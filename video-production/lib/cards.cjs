@@ -60,8 +60,12 @@ function tagFor({ spec, playlist }) {
 
 function thumbnail(g) {
   const title = g.card.title ?? g.spec.title;
+  // A phone stands upright and runs off the bottom edge; the wide box would
+  // crop it down to its header.
+  const phone = (g.spec.screen?.width ?? W) < 600;
+  const box = phone ? 'right:130px;top:50px;width:400px;height:780px' : 'right:-60px;top:70px;width:720px;height:500px';
   return page(W, H, `<div class="bg"></div>
-    <div style="position:absolute;right:-60px;top:70px;width:720px;height:500px;transform:rotate(-4deg);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);border:6px solid #fff;background:#fff">
+    <div style="position:absolute;${box};transform:rotate(-4deg);border-radius:22px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.6);border:6px solid #fff;background:#fff">
       <img src="${dataUrl(screenFor(g))}" style="width:100%;height:100%;object-fit:cover;object-position:left top"></div>
     <div style="position:absolute;left:0;top:0;bottom:0;width:760px;background:linear-gradient(90deg,#0b1120 55%,rgba(11,17,32,0))"></div>
     <div style="position:absolute;left:60px;top:50px;display:flex;align-items:center;gap:16px">

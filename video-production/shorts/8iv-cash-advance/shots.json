@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IV",
+  "title": "Asking for a Cash Advance",
+  "callout": "Check Requests → This is a cash advance to me",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Need money before a conference? In Check Requests, tap New Check Request.",
+      "caption": "Check Requests → New Check Request"
+    },
+    {
+      "id": "advance",
+      "say": "Tick This is a cash advance to me. Your name goes in as the payee, and the budget box goes away.",
+      "caption": "This is a cash advance to me"
+    },
+    {
+      "id": "rule",
+      "say": "The note says the deal: within 120 days of the check, submit an expense report against it and return anything not spent.",
+      "speak": "The note says the deal: within a hundred and twenty days of the check, submit an expense report against it and return anything not spent.",
+      "caption": "120 days to account for it"
+    },
+    {
+      "id": "details",
+      "say": "Enter the amount, pick the fiscal year, and say what the money is for.",
+      "caption": "Amount, fiscal year, purpose"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Save draft button. It opens as a Draft, marked as an advance.",
+      "caption": "Draft · Cash advance"
+    },
+    {
+      "id": "submit",
+      "say": "Then tap Submit for Approval. It waits on the Treasurer, like any check.",
+      "caption": "Submit for Approval → Pending Approval"
+    },
+    {
+      "id": "issued",
+      "say": "Once the check is issued, this page shows what you still owe on the advance, and the date it is due by.",
+      "caption": "Accounting for this advance · Due by"
+    }
+  ]
+}

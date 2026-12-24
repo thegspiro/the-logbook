@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KI",
+  "title": "Reading a Budget Line's Transactions",
+  "callout": "Finance → Budgets → open a line",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want to know what is behind a budget line's figures? In Finance, under Budgets, tap the line to open it.",
+      "caption": "Finance → Budgets → open a line"
+    },
+    {
+      "id": "figures",
+      "say": "At the top are its category and amount, then what is spent, what is committed, and what remains, with a bar for how much is used.",
+      "caption": "Spent · Committed · Remaining"
+    },
+    {
+      "id": "committed",
+      "say": "Below is the transaction history, newest first. An approved purchase request is committed until it is paid, even once it is ordered. So are the items of an approved expense report.",
+      "caption": "Approved, not paid: Committed"
+    },
+    {
+      "id": "reversed",
+      "say": "When a check is voided, it stays on the list, marked Reversed, with its amount struck through. It counts toward neither total.",
+      "caption": "Voided check: Reversed"
+    },
+    {
+      "id": "spent",
+      "say": "An issued check is spent. So is each item of a paid expense report, and a paid purchase request, at the amount actually paid.",
+      "caption": "Issued or paid: Spent"
+    },
+    {
+      "id": "sums",
+      "say": "Add up the spent rows and you get the spent figure. The committed rows add up to the committed figure.",
+      "caption": "The rows add up to the figures"
+    }
+  ]
+}

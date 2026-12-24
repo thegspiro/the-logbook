@@ -1631,6 +1631,9 @@ See [Online Knowledge Tests](#online-knowledge-tests).
 <!-- video: 16-training-07-knowledge-tests.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-02-knowledge-test.mp4 -->
+<!-- /video -->
+
 Training officers build and publish written tests under **Training Administration →
 Evaluations → Knowledge Tests**. Members take published tests from **Training →
 Knowledge Tests**. See the [Online Knowledge Tests guide](./02-knowledge-tests.md)
@@ -3145,6 +3148,9 @@ narrower or wider than the member types shown.
 <!-- video: 16-training-00-cold-open.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-06-audit-day.mp4 -->
+<!-- /video -->
+
 **Who can do this:** training officers.
 
 Open **Training Administration → Overview → Compliance Matrix** to work through who is
@@ -4022,6 +4028,9 @@ This one page covers:
 ### Asking to be excused from a training session _(2026-11-11)_
 
 <!-- video: 8en-asking-to-be-excused-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-15-waivers.mp4 -->
 <!-- /video -->
 
 A member can ask to be excused from one training session that counts toward
@@ -4993,14 +5002,15 @@ reopening a shift and the three-step wizard some departments use — see
 scheduling guide.
 
 **Driver and officer trainees on a training shift** _(2026-12-10)_. A member
-in a driver or officer program can ride a **Driver/Operator (training)** or
-**Officer (training)** seat beside the qualified member, who should be a
+in a driver or officer program can ride a **Driving Candidate** or **Officer
+Candidate** seat beside the qualified member, who should be a
 designated **Driver Trainer** or **Officer Trainer**. Only a member with an
 active enrollment in a program for that seat may take it, and the trainee's
 own program is recorded on the seat, so the draft made at close-out is filed
 against it. Once the trainer is seated, an officer is offered **Make … the
 evaluator for …'s report** when that trainer could finish the report. The
-trainee does not count toward the crew. See
+trainee counts toward the crew only when they use a crew seat they are cleared
+for. See
 [Training shifts](./03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer)
 in the scheduling guide; give trainers their qualification on the member's
 profile.
@@ -5384,6 +5394,9 @@ off when the report is approved.
 
 ## Shift Evaluations _(2026-10-31 / 11-01)_
 
+<!-- video: 8gm-shift-evaluation-vertical.mp4 -->
+<!-- /video -->
+
 A shift evaluation is the department's own form, filled out for a member after
 a shift. It is not the same as a skills evaluation or a member's yearly
 performance evaluation (see [Member Performance Evaluations](#member-performance-evaluations)).
@@ -5715,6 +5728,9 @@ Officers can export training records for state reporting, yearly reviews or
 one member, as CSV or PDF files.
 
 ### Exporting a Single Member's Records
+
+<!-- video: 27-testing-06-audit-day.mp4 -->
+<!-- /video -->
 
 1. Open the member's **Training History** page (from their profile or the
    member list).
@@ -7208,6 +7224,9 @@ The print is useful for:
 
 ## Realistic Example: Completing a Probationary Training Program
 
+<!-- video: 09-pipelines-officer-06-journey.mp4 -->
+<!-- /video -->
+
 This walkthrough follows **FF Alex Rivera**, a probationary firefighter at
 Oakville Fire Department, through a 6-month training program run by **Capt.
 Davis** (Training Officer). It shows enrollment, moving through phases, credit
@@ -8293,6 +8312,9 @@ member rated Meets on every item read as failing.
 ![A finalized evaluation's section grade, read-only: the calculated grade, Meets expectations, with Confirmed by the evaluator. beneath it](./images/02-256-evaluation-grade-confirmed.png)
 
 ### The page header _(2026-11-04)_
+
+<!-- video: 8gq-evaluations-header-vertical.mp4 -->
+<!-- /video -->
 
 The section strip shows counts: evaluations waiting on you and, for a conductor
 or manager, overdue ones. **New review period** and **New template** sit in the

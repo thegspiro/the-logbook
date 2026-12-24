@@ -1,0 +1,66 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/27-knowledge-and-skills-tests-guide.md — EPISODE 3",
+  "series": "Knowledge and Skills Tests",
+  "chapter": "Episode 3",
+  "title": "Make a Skills Test",
+  "callout": "Critical is for the steps that hurt people.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Start the sheet",
+      "say": "Ask three officers to judge the same ladder raise, and you'll get three different answers. A good skill sheet fixes that. Let's make one."
+    },
+    {
+      "id": "name",
+      "say": "In Evaluations, open Skills Test Templates, and choose New Template. Name it the way your crew says it."
+    },
+    {
+      "id": "link",
+      "say": "Next, link it to the training program. When a recruit passes this test, that line in their program is done."
+    },
+    {
+      "id": "limits",
+      "say": "Set a time limit for the whole test, and the score it takes to pass. We'll say five minutes, and eighty percent."
+    },
+    {
+      "id": "statement",
+      "section": "Write the steps",
+      "say": "Now the steps. The first one isn't graded. It's a statement, the words you read out loud, so every recruit hears the same instructions."
+    },
+    {
+      "id": "critical",
+      "say": "The next one is pass or fail. Did they look up for wires? Mark it critical. Miss a critical step, and the whole test is a fail, no matter how good the rest was. So save it for the things that hurt people."
+    },
+    {
+      "id": "score",
+      "say": "Some things aren't yes or no. Add a section for the raise itself, and make the first step a numeric score. Five points for control of the ladder. These points are what make up the percentage."
+    },
+    {
+      "id": "timed",
+      "say": "A timed task puts a stopwatch right on the sheet. Ladder up and in place, in ninety seconds. And there's a checklist type too, for things like rungs, halyard and pawls."
+    },
+    {
+      "id": "create",
+      "section": "Publish it",
+      "say": "Create the template. It's a draft, so read it once more. Then press Publish, and your examiners can use it."
+    },
+    {
+      "id": "practice",
+      "say": "Before you test anybody for real, try it out. Start a test, choose Practice Run, and score a friend. Nothing gets recorded, and you'll find the step that doesn't make sense."
+    },
+    {
+      "id": "paper",
+      "say": "And if the tablet stays in the truck, print a blank sheet. Next time, we'll run this test on a phone."
+    }
+  ]
+}

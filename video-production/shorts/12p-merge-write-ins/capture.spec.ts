@@ -6,6 +6,7 @@ import {
   SCREEN,
   ZONE,
   centre,
+  choose,
   offCamera,
   prepare,
   recordShots,
@@ -214,8 +215,7 @@ test('capture 12p-merge-write-ins', async ({ page }) => {
         await page.waitForTimeout(350);
       }
       const target = dialog.locator('#merge-target');
-      await tap(page, target);
-      await target.selectOption('c-john');
+      await choose(page, target, 'c-john');
       await page.waitForTimeout(500);
       await tap(page, dialog.getByRole('button', { name: 'Merge 2 Variants' }));
       await seen(page.getByText('Merged 2 write-in variants into John Smith')).waitFor();

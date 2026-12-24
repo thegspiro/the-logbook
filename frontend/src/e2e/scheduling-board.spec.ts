@@ -137,7 +137,7 @@ test.describe('scheduling board', () => {
       await expect(crew.getByText('Crew 1', { exact: true })).toBeVisible();
     } else {
       // The panel re-reads from the server, so the badge moves without a reload.
-      await expect(page.getByText('1 of 3 seat open')).toBeVisible();
+      await expect(page.getByText('1 of 3 seats open')).toBeVisible();
     }
   });
 

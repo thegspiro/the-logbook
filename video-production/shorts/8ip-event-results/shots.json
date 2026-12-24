@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IP",
+  "title": "Tracking Fundraising Event Results",
+  "callout": "Fundraising Events → Edit → Results",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The pancake breakfast is over, and it's time to record how it went. With permission to manage fundraising, tap Edit on its card.",
+      "caption": "Fundraising Events → Edit"
+    },
+    {
+      "id": "status",
+      "say": "Scroll down to Results, and set the status to Completed.",
+      "caption": "Results · Status: Completed"
+    },
+    {
+      "id": "figures",
+      "say": "Enter the attendance and the money raised. The expenses went in when the supplies were bought, so leave them.",
+      "caption": "Attendance · Money raised"
+    },
+    {
+      "id": "saved",
+      "say": "Tap Save event. The card now shows what it raised, the expenses, the net after them, and the attendance.",
+      "caption": "Raised · Expenses · Net · Attendance"
+    },
+    {
+      "id": "changed",
+      "say": "Money raised, expenses and attendance are sent only when you change them, so nothing recorded meanwhile is overwritten.",
+      "caption": "Unchanged figures aren't sent"
+    },
+    {
+      "id": "where",
+      "say": "That money stays on the event. It isn't added to the campaign's total, which counts donations.",
+      "caption": "Not added to the campaign's total"
+    }
+  ]
+}

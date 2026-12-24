@@ -217,6 +217,9 @@ although it had been saved.
 
 ### Past shifts lock
 
+<!-- video: 8gv-past-shifts-lock-vertical.mp4 -->
+<!-- /video -->
+
 After a shift is over, its roster locks. You can't confirm, decline or
 withdraw, and officers don't see **Remove** beside each name.
 
@@ -225,7 +228,7 @@ withdraw, and officers don't see **Remove** beside each name.
 | When does it lock?             | At the shift's **end time**, plus the grace period your department set for officers to add late members. An overnight crew keeps every control through the night                                         |
 | What if the shift has no end time? | It is treated as running for 12 hours after it starts, then the grace period. If your department lets check-in stay open longer than 12 hours, that longer time is used, up to 72 hours            |
 | What does it say?              | _"This shift ended too long ago to change its roster. A scheduling administrator can still correct it."_                                                                                                  |
-| Who can still change it?       | Officers who can manage schedules. Fixing an old roster is record-keeping, and that is their job. Once the shift is closed out (finalized), not even they can: reopen it first _(2026-12-07)_                |
+| Who can still change it?       | Officers who can manage schedules. Fixing an old roster is record-keeping, and that is their job. **Remove** also needs the permission to assign members, which most such officers hold as well _(2026-12-21)_. Once the shift is closed out (finalized), not even they can: reopen it first _(2026-12-07)_ |
 
 The lock is enforced by The Logbook itself, not just hidden on screen.
 
@@ -2203,11 +2206,26 @@ the chosen program, ready for the evaluator to finish.
 
 A member working towards the driver or officer seat cannot hold that seat
 until they finish their program. A **training shift** gives them a seat of
-their own beside it. The qualified driver or officer still holds the real
-seat, and the trainee rides in the **Driver/Operator (training)** or
-**Officer (training)** seat.
+their own beside it. On the crew board the driver's seat reads **Driver
+Trainer** and the trainee's seat, straight after it, reads **Driving
+Candidate** _(2026-12-22)_. An officer's training seat works the same way:
+**Officer Trainer** and **Officer Candidate**. A four-seat engine reads
+Officer, Driver Trainer, Driving Candidate, Firefighter. An ambulance reads
+the same with an EMT in place of the firefighter.
 
-**To make a shift a training shift**, open the shift and find **Training
+**Everyone on a training shift has a seat on the apparatus** _(2026-12-22)_.
+The trainee uses a spare seat when the apparatus has one. When it has none,
+they use one of the crew's seats, and the shift manager chooses which. A
+four-seat engine never carries five people. The number of seats is the
+apparatus's **Seating Capacity**, or the number of crew positions it lists
+when no capacity is entered.
+
+**To build a shift as a training shift**, choose the seat under **Training
+shift** in the **Create Shift** form, such as **Yes, train a Driving
+Candidate**. **The trainee uses** then shows where the trainee will sit, and
+**Seats on this shift** lists the whole crew in order before you save.
+
+**To make an existing shift a training shift**, open the shift and find **Training
 seats** under the crew. Under **Make this a training shift**, tick
 **Driver/Operator training seat**, **Officer training seat**, or the training
 seat for any other seat the shift's crew has, including your department's own
@@ -2215,7 +2233,14 @@ seats _(2026-12-11)_. This is
 for scheduling officers and the shift's officer, on a shift that is not past,
 cancelled or roster-locked. Untick a seat to remove it. A seat with a trainee
 in it shows **(in use)** and cannot be removed until the trainee is moved or
-removed. An open training seat reads **Open to members in the program**.
+removed.
+
+If the apparatus has no spare seat, you are asked which crew seat **the trainee
+uses**. The seat they are training for is not offered unless the shift has more
+than one, because the qualified member sits in it. If somebody already holds
+the seat you choose, you are asked **Who comes off the shift?** Choose the
+member, press **Add the training seat** and confirm. They come off the shift
+and are notified. Nobody comes off when the seat is free. An open training seat reads **Open to members in the program**.
 
 ![The Driver/Operator training seat is enabled and open, with Assign and a crew move form](./images/03-631-training-seats-section.png)
 
@@ -2223,22 +2248,27 @@ removed. An open training seat reads **Open to members in the program**.
 a training program for that seat, such as a driver candidate for the driver's
 training seat. A program trains for one of your department's own seats when
 that seat is its **Target Position** _(2026-12-11)_. Such a member sees a **Sign up** button on the open training
-seat, and can claim it from the calendar as well, where it is listed after the
-crew. An officer can also assign them with **Assign**. The program recorded is
+seat, and can claim it from the calendar as well. An officer can also assign them with **Assign**. The program recorded is
 always the member's own program for that seat. A member who is not
 enrolled is refused, and an officer's override does not change that.
 
 **To convert a shift that is already filled**, use **Move a crew member into
 a training seat**, in the same section. Pick the member and the seat, then
 **Move**. The member moves into the training seat, which is added if the shift
-does not have one free, and the seat they left shows as open again for a
-qualified member. The member must be enrolled in the program for that seat. A
+does not have one free. If the apparatus has a spare seat, the seat they left
+shows as open again. If it is full, they stay in the seat they ride in, and
+nobody else comes off the shift _(2026-12-22)_. The member must be enrolled in the program for that seat. A
 past, cancelled or roster-locked shift offers neither the tick boxes nor the
 move. Moving the shift's Shift Officer into a training seat leaves them named
 as Shift Officer; name someone else if they should no longer run the shift.
 
-A trainee in a training seat does not count towards the shift's minimum
-staffing or its crew total, and is not counted as the shift's driver or
+**Whether the trainee counts towards the crew** _(2026-12-22)_ depends on the
+crew seat they are using. A qualified firefighter learning to drive, in a
+firefighter's seat, still counts as that firefighter. A member who is not
+cleared for that seat does not count, and the calendar shows the shift as
+short, such as **Short 3/4**, although no seat is open. A trainee in a spare
+seat does not count. Nor does one in a seat your department blocks on medical
+clearance, so that the schedule never shows who is cleared. A trainee is never counted as the shift's driver or
 officer. The trainee's training program is recorded on the assignment, so the
 draft report at close-out is made against it.
 
@@ -5291,6 +5321,9 @@ To stop needing the override, grant the seat: a rank, a certification under
 <!-- video: 8ce-medical-clearance-seats-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 21-physicals-04-cleared.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage schedules.
 
 Your department can require a member to be **medically cleared for duty**
@@ -6169,6 +6202,9 @@ shift's total hours.
 Off stops new sessions; running ones can still be ended and reviewed.
 
 ### Importing years of past shifts
+
+<!-- video: 8gl-shift-history-import-vertical.mp4 -->
+<!-- /video -->
 
 A department moving off another scheduling system can bring its history in
 rather than starting from zero. It needs `scheduling.manage`.

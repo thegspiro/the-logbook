@@ -5,8 +5,8 @@
  *
  * The server decides who may do what (`can_ask`, `can_answer`,
  * `can_respond_to_changes`); nothing here works out who is an approver
- * (CLAUDE.md pitfall #29). The questions and answers are shown to the member
- * and their approvers only, and are never emailed.
+ * (CLAUDE.md pitfall #29). The questions and answers are shown to the member,
+ * their approvers and officers with `members.manage`, and are never emailed.
  */
 
 import React, { useState } from 'react';
@@ -258,7 +258,7 @@ export const LeaveMemberActions: React.FC<MemberActionsProps> = ({ request, busy
           onChange={(e) => setAnswer(e.target.value)}
         />
         <p id={`answer-help-${id}`} className="text-theme-text-muted text-xs">
-          Only your approvers read this, after signing in. It is never emailed.
+          The people deciding your request and officers who manage members can read this. It is never emailed.
         </p>
         <button type="submit" className="btn-primary" disabled={busy || !answer.trim()}>
           Send answer

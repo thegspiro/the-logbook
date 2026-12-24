@@ -1,0 +1,58 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 13: CLOSE THE YEAR",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 13",
+  "title": "Close the Year",
+  "callout": "Closing can be undone. Locked can't.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Begin the close",
+      "say": "The last day of your fiscal year isn't the day you close the books. Bills are still coming. Somebody still has receipts in their truck. So closing happens in two steps."
+    },
+    {
+      "id": "begin",
+      "say": "First, choose Begin year-end close. That marks the year as closing."
+    },
+    {
+      "id": "late",
+      "say": "Late bills and expense reports for the old year can still come in and be paid. You're telling everyone that the door is closing, so they should bring you what they've got."
+    },
+    {
+      "id": "lock",
+      "section": "Clear the list",
+      "say": "When you think you're done, choose Lock. It doesn't lock yet. It shows you what's still open, like the check that was never issued, or the request nobody decided. Go finish those."
+    },
+    {
+      "id": "reimb",
+      "say": "Two kinds of things won't stop you, so check them yourself. An approved reimbursement request can't be paid once the year is locked, so pay it or cancel it first."
+    },
+    {
+      "id": "advances",
+      "say": "And cash advances that are still out are listed, but they won't hold up the lock. Go get those receipts."
+    },
+    {
+      "id": "register",
+      "section": "Reconcile, then lock",
+      "say": "Check the payments register against your last bank statement. Run your last QuickBooks export. Print your final reports."
+    },
+    {
+      "id": "notes",
+      "say": "Then write down what you checked in the reconciliation notes, and choose Lock the year."
+    },
+    {
+      "id": "permanent",
+      "say": "Locking is permanent. You can reopen a year while it's closing, as long as the next one hasn't started. You can't reopen one that's locked. That's the point. Those are the numbers now, for you, for the auditor, and for whoever has this job after you."
+    }
+  ]
+}

@@ -94,6 +94,9 @@ from **My Issued Gear**.
 
 ### Putting your own items first
 
+<!-- video: 8gx-pin-your-items-vertical.mp4 -->
+<!-- /video -->
+
 The list is in alphabetical order. That is a poor match for how a quartermaster
 works: the gear you handle every day sits between things touched once a year.
 
@@ -109,6 +112,9 @@ Select the **pin** at the right of a row to pin that item. It moves to a
 
 ### Grouping the list
 
+<!-- video: 8ha-group-the-list-vertical.mp4 -->
+<!-- /video -->
+
 **Group by**, beside the filters, sorts the list into groups by **Category**,
 **Item type**, **Color**, **Size**, **Condition**, **Style**, **Location** or
 **Vendor**. Each group has a heading you can collapse.
@@ -120,8 +126,9 @@ Select the **pin** at the right of a row to pin that item. It moves to a
   already says it. When you group by Category, a **Size** column takes its
   place.
 
-**Export** gives you a spreadsheet of what you are looking at: the current
-filters and grouping, not the whole catalog.
+**Export** gives you a spreadsheet of what your filters show, not the whole
+catalog. Grouping is not applied to the file: it is one list, in the same sort
+order _(2026-12-21)_.
 
 ![The items list grouped by category, with collapsible group headings carrying whole-set counts and a Size column in place of the Category column](./images/05-03-items-grouped.png)
 
@@ -3385,10 +3392,10 @@ members are over their issuance allowance**. Then:
 
 ## Inventory Administration Hub
 
-<!-- video: 22-quartermaster-01-job.mp4 -->
+<!-- video: 23-inventory-01-job.mp4 -->
 <!-- /video -->
 
-<!-- video: 23-inventory-01-job.mp4 -->
+<!-- video: 22-quartermaster-01-job.mp4 -->
 <!-- /video -->
 
 The **Inventory Administration** page links to every inventory tool. It is

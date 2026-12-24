@@ -752,9 +752,10 @@ const FunctionalExpenses: React.FC = () => {
               </table>
             </div>
             <p className="text-theme-text-secondary mt-3 text-xs">
-              The same payments as the payments register for the period, net of voided checks. Each takes its own
-              classification if the finance office set one, otherwise its budget category&apos;s (or the parent
-              category&apos;s). Fundraising is the cost of raising money, not what donations bought.
+              The payments register&apos;s payments for the period, net of voided checks, less cash advances, which are
+              not expenses until they are accounted for. Each takes its own classification if the finance office set
+              one, otherwise its budget category&apos;s (or the parent category&apos;s). Fundraising is the cost of
+              raising money, not what donations bought.
             </p>
           </>
         )}
@@ -966,10 +967,10 @@ const ScreeningCosts: React.FC<{ years: FiscalYear[]; fiscalYearId: string; onYe
             )}
 
             <p className="text-theme-text-secondary text-xs">
-              Booked is screenings already scheduled; due is every current member&apos;s next screening and renewal, on
-              the date it falls due. Each is priced from its screening requirement, at the highest price among the
-              member&apos;s positions, and placed in the month the clinic bills it. No member&apos;s name or result
-              reaches finance.
+              Booked is screenings already scheduled, or held and not yet billed; due is every current member&apos;s
+              next screening and renewal, on the date it falls due. Each is priced from its screening requirement, at
+              the highest price among the member&apos;s positions, and placed in the month the clinic bills it. No
+              member&apos;s name or result reaches finance.
             </p>
           </div>
         )}

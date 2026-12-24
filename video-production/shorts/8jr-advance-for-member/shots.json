@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8JR",
+  "title": "Raising a Cash Advance for a Member",
+  "callout": "Check Requests → This is a cash advance → Advance for",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Raising an advance for a member who is away? In Check Requests, tap New Check Request.",
+      "caption": "Check Requests → New Check Request"
+    },
+    {
+      "id": "holder",
+      "say": "Tick This is a cash advance, then pick the member under Advance for. The check is made out to their legal name.",
+      "caption": "Advance for → the member"
+    },
+    {
+      "id": "details",
+      "say": "Enter the amount, the fiscal year, and what the money is for.",
+      "caption": "Amount, fiscal year, purpose"
+    },
+    {
+      "id": "save",
+      "say": "Tap Save draft. The page says you raised it for the member, who holds the advance.",
+      "caption": "Raised by you, for the member"
+    },
+    {
+      "id": "submit",
+      "say": "Now tap Submit for Approval. Since you raised it, you get no Approve button, only Deny, and the page says why.",
+      "caption": "No Approve for whoever raised it"
+    },
+    {
+      "id": "approved",
+      "say": "Once someone else approves it, you cannot issue its check either. Another officer has to.",
+      "caption": "No Issue Check either"
+    }
+  ]
+}

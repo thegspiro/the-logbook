@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HA",
+  "title": "Grouping the List",
+  "callout": "Inventory → Group by",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The items list runs from A to Z, so radios, tools and medical supplies all sit mixed together.",
+      "caption": "One list, A to Z"
+    },
+    {
+      "id": "group",
+      "say": "Above the items, set Group by to Category. Each category gets a heading, and a Size line takes the place of Category.",
+      "caption": "Group by → Category"
+    },
+    {
+      "id": "collapse",
+      "say": "Tap a heading to collapse its group. A collapsed group still shows how many items it holds.",
+      "caption": "Tap a heading to collapse it"
+    },
+    {
+      "id": "total",
+      "say": "That count is the real total. Radios says sixty-four, though the list loads fifty rows at a time.",
+      "caption": "Radios (64) · 50 loaded so far"
+    },
+    {
+      "id": "narrow",
+      "say": "On a wider screen, Export is at the top. First narrow the list, here to items in fair condition.",
+      "caption": "Filter: Fair condition"
+    },
+    {
+      "id": "export",
+      "say": "Tap the Export button. The spreadsheet holds what the filters show, not the whole catalog.",
+      "caption": "Export → the filtered list"
+    },
+    {
+      "id": "plain",
+      "say": "The groups stay on the screen. The file is one list, in the same sort order.",
+      "caption": "The file: one list, same sort"
+    }
+  ]
+}

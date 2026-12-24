@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HP",
+  "title": "A Budget Amendment Needs a Second Officer",
+  "callout": "Finance → Budgets → Add amendment",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The board approved more money for turnout gear. In Finance, under Budgets, open the Turnout Gear line.",
+      "caption": "Finance → Budgets → Turnout Gear"
+    },
+    {
+      "id": "form",
+      "say": "Tap Add amendment. Enter the amount added, the reason, who approved it, and the approval date.",
+      "caption": "Add amendment"
+    },
+    {
+      "id": "record",
+      "say": "Tap the Record amendment button. It is saved, waiting for a second officer.",
+      "caption": "Record amendment"
+    },
+    {
+      "id": "pending",
+      "say": "It shows Pending confirmation, and the line's budget has not changed. Your own entry offers Withdraw, but no Confirm.",
+      "caption": "Pending confirmation"
+    },
+    {
+      "id": "second",
+      "say": "A second officer, here the President, opens the line, taps Confirm, and then Confirm amendment.",
+      "caption": "A second officer confirms"
+    },
+    {
+      "id": "confirmed",
+      "say": "Now the budget goes up. The line shows the original budget, the current budget, and the amendments.",
+      "caption": "Amendments: +$2,500.00 (1)"
+    }
+  ]
+}

@@ -1134,6 +1134,10 @@ class ApprovalStepRecordResponse(UTCResponseBase):
     assignee_label: Optional[str] = None
     can_act: bool = False
     requires_override: bool = False
+    # Why approving would refuse the viewer on separation of duties (their
+    # own request, or a cash advance they raised for a member); Deny is still
+    # theirs. FinanceService.approve_refusal.
+    approve_refusal: Optional[str] = None
 
 
 class ApprovalActionRequest(BaseModel):
@@ -2006,6 +2010,9 @@ class PurchaseRequestUpdate(BaseModel):
 
     _check_priority = field_validator("priority")(_enum_check(_PRIORITIES, "priority"))
 
+    # The edit form sends the year it shows; update_purchase_request checks
+    # it is this department's and open, and that a cover line still fits.
+    fiscal_year_id: Optional[str] = None
     budget_id: Optional[str] = None
     # A restricted fund (a fundraising campaign marked restricted) this
     # payment spends; app/services/restricted_funds.py.
@@ -2102,6 +2109,9 @@ class PurchaseRequestResponse(UTCResponseBase):
     first_approved_by: Optional[str] = None
     first_approved_at: Optional[datetime] = None
     awaiting_second_approval: bool = False
+    # Detail responses: why approving would refuse the viewer on separation
+    # of duties, or null (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     denial_reason: Optional[str] = None
     ordered_at: Optional[datetime] = None
     received_at: Optional[datetime] = None
@@ -2401,6 +2411,9 @@ class ExpenseReportResponse(UTCResponseBase):
     first_approved_by: Optional[str] = None
     first_approved_at: Optional[datetime] = None
     awaiting_second_approval: bool = False
+    # Detail responses: why approving would refuse the viewer on separation
+    # of duties, or null (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     denial_reason: Optional[str] = None
     paid_at: Optional[datetime] = None
     payment_method: Optional[str] = None
@@ -2564,6 +2577,15 @@ class CheckRequestResponse(UTCResponseBase):
     # The finance officer who raised this advance on behalf of the member in
     # requested_by; null when the member raised it.
     raised_by: Optional[str] = None
+    # Detail responses, for an advance raised on a member's behalf: the
+    # officer's and the member's names, for "Raised by ... for ...".
+    raised_by_name: Optional[str] = None
+    advance_holder_name: Optional[str] = None
+    # Detail responses: whether the viewer may issue the check now -- holds
+    # finance.manage, it is approved, and FinanceService.assert_may_issue (the
+    # requester and raiser rule issue_check enforces) does not refuse them.
+    # The receipt rule is reported separately, as receipt_required.
+    can_issue: bool = False
     payee_name: str
     payee_address: Optional[str] = None
     amount: Decimal
@@ -2578,6 +2600,9 @@ class CheckRequestResponse(UTCResponseBase):
     first_approved_by: Optional[str] = None
     first_approved_at: Optional[datetime] = None
     awaiting_second_approval: bool = False
+    # Detail responses: why approving would refuse the viewer on separation
+    # of duties, or null (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     denial_reason: Optional[str] = None
     check_number: Optional[str] = None
     check_date: Optional[datetime] = None

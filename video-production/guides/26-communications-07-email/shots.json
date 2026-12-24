@@ -1,0 +1,47 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 7",
+  "series": "The Communications Guide",
+  "chapter": "Episode 7",
+  "title": "Make Sure Email Works",
+  "callout": "Use a department address, not a person's",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Where it comes from",
+      "say": "Password resets, ballots, every message you post. They all ride on email. If email is down, nobody tells you, because it would have told you by email. So let's check it. It takes two minutes."
+    },
+    {
+      "id": "from",
+      "say": "You'll need the chief, the president, or your IT manager for this one. In Organization Settings, open Email. This is where your department picks who carries its mail: Gmail, Microsoft 365, or another service. It should come from an address people recognize, like notices at your department. Not somebody's personal account."
+    },
+    {
+      "id": "connect",
+      "section": "Test it",
+      "say": "Choose Test Connection. That signs in with what's on the screen, and it doesn't send anything. If it fails, it tells you why. Usually, somebody changed a password."
+    },
+    {
+      "id": "send",
+      "section": "Send a real one",
+      "say": "Then send a real one. In Email Templates, open History, and choose Send Test Email. Send it to yourself, and to an address outside your department, like a personal one."
+    },
+    {
+      "id": "inbox",
+      "say": "Then go and find it. If it's in the junk folder, that's what your members are seeing, too. Hand that to whoever runs your email domain."
+    },
+    {
+      "id": "links",
+      "section": "Check the links",
+      "say": "One last thing. At the top of the Email page, look at the Email link address. Every button in every email goes there. If you see a warning, your links may only open at the station. Get your IT manager."
+    }
+  ]
+}

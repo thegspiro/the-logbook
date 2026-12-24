@@ -4,7 +4,7 @@
   "series": "The Quartermaster's Guide",
   "chapter": "Episode 1",
   "title": "Your Job and Your Front Page",
-  "callout": "New requests don't email you. Check the list.",
+  "callout": "The email is a nudge. The list is the job.",
   "endCard": {
     "headline": "Try The Logbook",
     "sub": "Free & Open Source",
@@ -39,9 +39,9 @@
       "say": "Now look at Waiting for action. That's your to-do list: gear requests to review, returns to receive, loans to check in. Each row has a button that takes you to the job."
     },
     {
-      "id": "noemail",
-      "say": "Here's something to know on day one. When a member asks for gear, The Logbook does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week.",
-      "speak": "Here's something to know on day one. When a member asks for gear, The Log Book does not email you. It goes on this list and waits. So come and look, every shift you work, or at least twice a week."
+      "id": "nudge",
+      "say": "Here's something to know on day one. When a member asks for gear, The Logbook emails you. But that email is just the knock on the door. The request waits on this list until somebody answers it. So come and look, at least twice a week.",
+      "speak": "Here's something to know on day one. When a member asks for gear, The Log Book emails you. But that email is just the knock on the door. The request waits on this list until somebody answers it. So come and look, at least twice a week."
     },
     {
       "id": "stops",

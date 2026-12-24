@@ -1,0 +1,64 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 5",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 5",
+  "title": "Set Up a Weekly Event Once",
+  "callout": "A new series doesn't check the room. You do.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "first",
+      "section": "Build the series",
+      "say": "Work night is every Tuesday, and it's going to be every Tuesday until the end of time. Fill in the first one, then tick Make this a recurring event."
+    },
+    {
+      "id": "pattern",
+      "say": "Choose how it repeats. Weekly is simple. For something like the second Monday of the month, choose Monthly by weekday, then pick second, and Monday."
+    },
+    {
+      "id": "start-date",
+      "section": "The first date",
+      "say": "Check your start date. The date you picked is always the first event, even when it doesn't match the pattern. If you want Tuesdays, start on a Tuesday."
+    },
+    {
+      "id": "how-long",
+      "section": "How long, and what to skip",
+      "say": "Give it an end date, or tick Rolling twelve-month cycle, and it keeps adding dates so there's always a year on the calendar."
+    },
+    {
+      "id": "skip",
+      "say": "Then skip the dates you already know about, like the week of the holidays."
+    },
+    {
+      "id": "room",
+      "say": "Before you save, search your events for that room, and see what's already there. A single event gets stopped when the room is taken. A new series doesn't."
+    },
+    {
+      "id": "scope",
+      "section": "Change one, or all",
+      "say": "Each date is its own event, with its own RSVPs and its own attendance. So when you edit one, you're asked a question."
+    },
+    {
+      "id": "scope-choice",
+      "say": "This event only changes tonight. This and all future events changes tonight and everything after it. The ones that already happened are left alone."
+    },
+    {
+      "id": "tell",
+      "section": "Tell people",
+      "say": "If you move the time for the whole series, tell people. Change one event, and The Logbook notifies the members who said they're coming. Change the rest of the series, and it doesn't."
+    },
+    {
+      "id": "announce",
+      "say": "Open the next one, go to Messages, and send an announcement to all members."
+    }
+  ]
+}

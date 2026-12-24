@@ -45,12 +45,16 @@ chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
   `8em-applicant-physicals-page`, `8er-undecided-requests-close`,
   `8fa-leave-reminders`, `8fb-declined-and-not-asked`,
   `8fe-screening-reminder-emails`, `8fg-website-events-page`, `8fi-months-on-leave`,
-  `8fj-website-news-posts`, `8fl-website-join-page`, `8fm-reading-a-requirement-card`, `8fn-waived-meeting-voting-rule`, `8fo-grading-by-section`, `8fp-website-address`, `8ft-attend-a-share-of-drills`, `8fu-the-last-review`, `8fw-figures-on-the-form`, `8fy-mandatory-from-the-ticks`, `8ga-leave-beside-training-hours`, `8gb-when-a-session-moves`, `8gf-declined-meeting-reminder`, `8gg-meeting-waiver-closes`, `8gi-my-applicants`, `8gj-pre-shift-work` and `8gk-follow-up-answers`. Their captures grade forms or render emails
+  `8fj-website-news-posts`, `8fl-website-join-page`, `8fm-reading-a-requirement-card`, `8fn-waived-meeting-voting-rule`, `8fo-grading-by-section`, `8fp-website-address`, `8ft-attend-a-share-of-drills`, `8fu-the-last-review`, `8fw-figures-on-the-form`, `8fy-mandatory-from-the-ticks`, `8ga-leave-beside-training-hours`, `8gb-when-a-session-moves`, `8gf-declined-meeting-reminder`, `8gg-meeting-waiver-closes`, `8gi-my-applicants`, `8gj-pre-shift-work`, `8gk-follow-up-answers`, `8gl-shift-history-import`, `8gm-shift-evaluation`, `8gv-past-shifts-lock` and `8gw-photo-location`. Their captures grade forms, check roster locks, strip uploaded photos or render emails
   and public pages with the backend's own code instead of a copy of it. Set `VIDEO_BACKEND_PYTHON` to that interpreter (it defaults
   to `python3`; a relative path is read from the directory you run
   `make-short.sh` in). `make-short.sh` checks it before anything is rendered
-  and stops with an error that says so. `8bz-dark-mode-email` also runs
-  backend code, but only a standard-library file, so any Python 3 does.
+  and stops with an error that says so. `8bz-dark-mode-email`,
+  `8gs-corner-messages` and `8kc-chart-of-accounts` also run backend code, but
+  only a standard-library file each, so any Python 3 does. `8gw-photo-location` also runs the backend's upload checks, which need
+  the native libmagic library beside the `python-magic` package (Debian and
+  Ubuntu: `apt-get install libmagic1`; macOS: `brew install libmagic`);
+  `make-short.sh` checks for it too.
 
 Python packages are installed into `build/.venv` on first run, from
 [`requirements.txt`](./requirements.txt). They are not backend dependencies.
@@ -152,8 +156,21 @@ button". If a line warns, reword it.
 A word the voice cannot say at all, in any wording, gets a respelling. Put the
 line as it should be heard in `say`, which captions nothing but is what the
 check scores against, and the respelt line in `speak`, which is what the voice
-reads. "Schedule" is the one so far: across five takes each, "Schedule" was
+reads. "Schedule" was the first: across five takes each, "Schedule" was
 heard right once and "Sked-yool" four times, so 8H's line speaks the second.
+
+When a respelling is not enough, give the sounds themselves in double square
+brackets, in the phonetic letters the voice is built on. The voice reads British
+letters with an American accent, so `ɑː` comes out with an R in it ("Nadia" was
+heard as "Najar") and `ɒ` is the plain American "ah". Punctuation right
+after the brackets is lost, and its pause with it, so put it inside, before a
+space: `[[lˈɒɡ bˌʊk. ]] Install it free`. Use these in `speak` for new lines:
+
+| Word        | In `speak`          | Without it, heard as |
+| ----------- | ------------------- | -------------------- |
+| The Logbook | `The [[lˈɒɡ bˌʊk]]` | "the logo"           |
+| Nadia       | `[[nˈɒ diːə]]`      | "Najar"              |
+| Nadia's     | `[[nˈɒdiːʌz]]`      | the same             |
 
 To see what a capture sends while it runs, set `VIDEO_DEBUG=1`: the 8E
 capture logs each request that changes something and each console error.
@@ -176,6 +193,12 @@ Its `shots.json` differs from a short's in three ways:
   start shows a banner over the screen and becomes a YouTube chapter.
 - Shots need no `"caption"`: the narration is carried by the subtitles.
 
+Two things are settled when a guide is assembled, so a capture need not work
+around them. A still, silent wait between two lines (a page loading) is cut to
+`QUIET_HOLD` seconds. And a section that starts less than ten seconds after the
+last chapter keeps its banner but is left out of the chapter list, because
+YouTube shows no chapters at all when one is shorter than that.
+
 The output, in `build/<id>/render/`, is `<id>.mp4`, `<id>.chapters.txt` (paste
 it into the video's description; YouTube needs the first at 0:00, at least
 three, each at least ten seconds) and `<id>.srt` (upload it as the video's
@@ -193,6 +216,38 @@ A guide opens on a title card (the shield, the series, the chapter and the
 title) and closes on an end card that keeps its right half empty for YouTube's
 end screen, and is held for its last 5 seconds: add two "next video" elements
 and Subscribe there in YouTube Studio, over those 5 seconds. A short's 9:16 end card stays centred, since Shorts have no end screen.
+
+### Recorded guides
+
+Most guides answer the app's API calls by hand, in the capture. The Community
+Outreach guides (`20-outreach-*`) and the Physicals Coordinator guides
+(`21-physicals-*`) cross too many screens that read each other's work for that,
+so theirs were recorded once from a real backend and are kept beside the
+capture as `api.json`. Both are filmed through `lib/recorded-guide.ts`. Rendering one needs no backend:
+`make-short.sh` plays the recording back, with the browser's date set to the
+moment it was made. A call the recording does not hold fails the capture and is
+named in the error.
+
+Record again when a screen in the guide starts asking for something new, or the
+capture takes a different path:
+
+1. Bring up a throwaway database, a backend on port 3001 and the frontend's dev
+   server, as `scripts/screenshots/README.md` describes, and run its
+   `bootstrap_demo.py`. Email must be on for the reminder settings to show, so
+   point `SMTP_HOST` at a local mail catcher and never at a real server.
+2. Run `python3 video-production/demo/seed_outreach.py`. The department is
+   invented, and its dates are counted from today: a full year of finished work
+   from mid-December, the same work drawn closer together before that, and
+   refused before March. A few captures pick a day by its date (episodes 1 and
+   5), so change those to the new days.
+3. Keep a dump of that database. Every guide changes the data it films, so
+   restore the dump before each one, and record one guide at a time.
+4. Run the capture with `VIDEO_RECORD_API=1` and `VIDEO_DRY_RUN=1`, which
+   writes `api.json` and the stills without needing the narration first.
+
+The emails on screen are `lib/outreach-mail.json`, copied from that mail
+catcher. Record all of the guides on the same day: the guides share one department, and its
+dates should agree from one video to the next.
 
 ### Recorded inventory guides
 
@@ -245,6 +300,110 @@ are `lib/quartermaster-mail.json`. Episode 3 scans an ID card, so
 `lib/quartermaster.ts` draws one for the browser's camera to look at; its
 barcode is an invented member's number.
 
+A dump goes stale when a migration merges. Restore it, start the backend on it once so
+it migrates, and dump it again before recording. Restoring an old dump under a running
+backend leaves the new code on the old tables: the recording then holds 500 answers and
+films a "did not respond" banner. `grep -E '"status": ?5' guides/<id>/api.json` finds one.
+
+The Communications guides (`26-communications-*`) are recorded the same way,
+through `lib/communications.ts`. What differs:
+
+- `demo/seed_communications.py` builds the whole department in one run, so all
+  nineteen start from one dump. It needs `SMTP_HOST` set to the mail catcher,
+  and a catcher that refuses mail to Tyler Cole, whose address is the one that
+  fails on screen.
+- Record Episodes 2, 7 and 8 first, then copy the emails they sent into
+  `lib/communications-mail.json`. The inbox on screen is drawn from that file.
+- Episode 7 shows the warning about a link address that only works at the
+  station: start the backend for that one with `FRONTEND_URL` on a private
+  address, such as `http://192.168.1.20:3000`.
+- The recorder renames suggestion box follow-up keys and swaps every QR code
+  for one that does not scan. Keep both when changing a capture.
+
+The Physicals Coordinator guides are recorded the same way, from
+`demo/seed_physicals.py`. After it, run it again with `--applicants` and keep a
+second dump, which only Episode 10 is recorded from. Then
+`demo/mail_physicals.py --inbox <the mail catcher's folder>`, run with the
+backend's Python, writes `lib/physicals-mail.json` and prints the applicant's
+private link; give that to the Episode 10 recording as `VIDEO_PRIVATE_LINK`, and
+the recording keeps a stand-in for it. Restore the first dump afterwards.
+
+## Recorded testing guides
+
+The Knowledge and Skills Tests guides (`27-testing-*`) are filmed from answers
+recorded once from a real backend and kept beside each capture as `api.json`,
+so rendering one needs no backend. `lib/recorded.ts` is what such a guide starts
+from, and `lib/replay.ts` records the answers and plays them back.
+
+To record them again, bring up a throwaway database, a backend on port 3001 and
+the frontend's dev server as `scripts/screenshots/README.md` describes, run its
+`bootstrap_demo.py`, and export the backend's `DB_*` settings. Then run
+`demo/seed_testing.py` once for each stage, in this order, and dump the database
+after each:
+
+| Stage      | Guides filmed from that dump                                          |
+| ---------- | --------------------------------------------------------------------- |
+| `people`   | `27-testing-01-make-knowledge-test`, `27-testing-03-make-skills-test` |
+| `ladders`  | `27-testing-02-knowledge-test`                                        |
+| `written`  | `27-testing-04-skills-test-phone`                                     |
+| `scba`     | `27-testing-05-test-day`                                              |
+| `finished` | `27-testing-06-audit-day`                                             |
+
+Each guide changes the data it films, so restore its dump first, and record one
+guide at a time with nothing else running, all on the same day. From `frontend/`:
+
+```sh
+VIDEO_RECORD_API=1 npx --no-install playwright test \
+  --config ../video-production/playwright.config.ts guides/<id>/capture.spec.ts
+```
+
+Add `VIDEO_DRY_RUN=1` to do it before there is any narration. Leave it off for
+the two that run a skills test: the scorecard shows how long the test took, and
+that is only right when it was recorded at the speed it is watched. The
+application picks the questions in `27-testing-02-knowledge-test`, so each
+recording of that one shows a different paper.
+
+`27-testing-04-skills-test-phone` is filmed on a phone. It passes `PHONE` as its
+screen, and its `shots.json` names the same size.
+
+## The home page overview
+
+[`overviews/overview-home-page/`](./overviews/overview-home-page/README.md) is
+the two-minute introduction on thelogbook.us. It is neither a short nor a guide:
+it has its own steps, described there, and `place_videos.py` lists it under
+**Overview**, apart from the lesson series and their playlists.
+
+[`overviews/ad-30-seconds/`](./overviews/ad-30-seconds/README.md) is the ad: 30
+seconds of music, words and app screens, wide and tall.
+[`overviews/ad-60-seconds/`](./overviews/ad-60-seconds/README.md) is the funny one: a
+drawn paper binder retires and the app takes over. Both reuse the overview's filmed
+screens and are listed beside it.
+
+## Recorded historian guides
+
+The Historian's Guide (`18-historian-*`) is filmed the same way as the testing
+guides above, from an invented archive that `demo/seed_history.py` builds.
+Uploads are checked by a virus scanner, so have ClamAV listening before you
+start. The photographs, the letter, the clipping and the minutes are drawn by
+`lib/history-art.cjs`, so no real person or department is in them; it also draws
+the desk they are shown on. Seed the stages in this order and dump the database
+after each:
+
+| Stage     | Guides filmed from that dump     |
+| --------- | -------------------------------- |
+| `people`  | `18-historian-02-lists`          |
+| `lists`   | `18-historian-03-person`         |
+| `papers`  | `18-historian-09-big-days`       |
+| `archive` | every other `18-historian` guide |
+
+Seed and record on the same day: the Mill Street fire is given today's date in
+1962, so it is on the dashboard in `18-historian-10-timeline`. Episode 9 types
+that date on camera, so change it there when you record again.
+
+`18-historian-13-share` also shows the website The Logbook makes. The capture
+asks for it at `WEBSITE` in `lib/replay.ts`, which sends the request to the
+backend.
+
 ## Thumbnails and playlist covers
 
 YouTube shows a thumbnail beside every guide and a cover on every playlist.
@@ -289,7 +448,7 @@ pulls in files that use all three.
 ## Placing videos in the documentation
 
 Every video is placed in the docs and wiki pages it demonstrates, by the file
-name its render produces: `<id>.mp4` for a guide, `<id>-vertical.mp4` for a
+name its render produces: `<id>.mp4` for a guide or an overview, `<id>-vertical.mp4` for a
 short (the file uploaded as a YouTube Short). Under each chosen heading sits an
 empty marker pair, invisible on GitHub and on the docs site:
 

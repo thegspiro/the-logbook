@@ -585,7 +585,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
         approvalStepCount={r.approvalSteps.length}
         awaitingSecondApproval={r.awaitingSecondApproval}
         firstApprovedBy={r.firstApprovedBy}
-        requesterId={r.requestedBy}
+        approveRefusal={r.approveRefusal}
         onDecided={() => void load()}
       />
 

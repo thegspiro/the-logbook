@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IU",
+  "title": "Creating a Check Request",
+  "callout": "Finance → Check Requests → New Check Request",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Need the department to pay a vendor by check? In Check Requests, tap New Check Request.",
+      "caption": "Check Requests → New Check Request"
+    },
+    {
+      "id": "payee",
+      "say": "Enter the payee, who the check is made out to, and their mailing address.",
+      "caption": "Payee Name and Payee Address"
+    },
+    {
+      "id": "amount",
+      "say": "Enter the amount, choose the fiscal year, and then the budget line it comes out of.",
+      "caption": "Amount, Fiscal Year and Budget"
+    },
+    {
+      "id": "route",
+      "say": "The form shows who will approve it before you send it: here, the Treasurer.",
+      "caption": "Who will approve this"
+    },
+    {
+      "id": "purpose",
+      "say": "Say what the check is for under Purpose, and add a memo for the check's memo line.",
+      "caption": "Purpose and Memo"
+    },
+    {
+      "id": "save",
+      "say": "Then tap the Save draft button. The request opens as a Draft, with its number.",
+      "caption": "Saved as a Draft"
+    },
+    {
+      "id": "submit",
+      "say": "Now tap the Submit for Approval button. The request waits on the Treasurer.",
+      "caption": "Submit for Approval → Pending Approval"
+    }
+  ]
+}

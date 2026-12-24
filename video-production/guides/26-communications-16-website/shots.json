@@ -1,0 +1,59 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 16",
+  "series": "The Communications Guide",
+  "chapter": "Episode 16",
+  "title": "Your Public Website",
+  "callout": "Preview it first. Then publish.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "You already have one",
+      "say": "Your department's website says the chicken dinner is in two weeks. That was two years ago, and nobody remembers the password. Good news. The Logbook can run one for you."
+    },
+    {
+      "id": "open",
+      "say": "Under Organization Settings, open Public Website. You'll need the chief, the president, or your IT manager. Nothing here is public until somebody publishes it."
+    },
+    {
+      "id": "look",
+      "section": "Set it up",
+      "say": "Pick a look. Then write a tagline and a short welcome."
+    },
+    {
+      "id": "pages",
+      "say": "Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
+    },
+    {
+      "id": "self",
+      "section": "It keeps itself up to date",
+      "say": "Here's the best part. You don't retype anything. Your public events show up on their own, and so do your phone number and address."
+    },
+    {
+      "id": "hidden",
+      "say": "But know what that means. A public education event, a fundraiser, a ceremony or a social is on the website as soon as you save it. If it isn't ready, leave it as a draft. Training and business meetings never show."
+    },
+    {
+      "id": "save",
+      "section": "Look before you publish",
+      "say": "Save your changes, and choose Preview website."
+    },
+    {
+      "id": "preview",
+      "say": "This is just what a visitor will see. The bar across the top tells you the public can't see it yet."
+    },
+    {
+      "id": "publish",
+      "say": "When it's right, switch on Publish the website. It asks first. The website has its own address, so ask whoever runs your server to set that up."
+    }
+  ]
+}

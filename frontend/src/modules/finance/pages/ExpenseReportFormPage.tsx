@@ -42,7 +42,7 @@ import { MileageTripLog } from '../components/MileageTripLog';
 import { useMileageRate } from '../hooks/useMileageRate';
 import { useTimezone } from '@/hooks/useTimezone';
 import { getTodayLocalDate } from '@/utils/dateFormatting';
-import { priceTrips, toTripPayload, tripLogError, type TripEntry } from '../utils/mileage';
+import { earliestTripDate, priceTrips, toTripPayload, tripLogError, type TripEntry } from '../utils/mileage';
 
 // =============================================================================
 // Validation Schema
@@ -186,6 +186,11 @@ const ExpenseReportFormPage: React.FC = () => {
     item.expenseType === ExpenseType.MILEAGE && Boolean(mileageRate) && item.trips.length > 0;
   const lineAmount = (item: LineItemEntry) =>
     isLogged(item) ? Number(priceTrips(item.trips, mileageRate) ?? 0) : item.amount || 0;
+  // A logged line is graded by its earliest trip, as the server dates it.
+  const lateTripWarning = (item: LineItemEntry) => {
+    const firstTrip = isLogged(item) ? earliestTripDate(item.trips) : null;
+    return firstTrip ? lateWarning(firstTrip) : null;
+  };
 
   const {
     register,
@@ -736,6 +741,7 @@ const ExpenseReportFormPage: React.FC = () => {
                           onChange={(trips) => updateLineItem(index, 'trips', trips)}
                           rate={mileageRate}
                           today={getTodayLocalDate(tz)}
+                          lateWarning={lateTripWarning(item)}
                         />
                       </div>
                     )}

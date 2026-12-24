@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "An applicant can't sign in, but they still need directions to their physical. On the Records tab, tap Add Record.",
+      "say": "An applicant can't sign in, but they still need directions to their physical. On Medical Screening, open Records and tap Add Record.",
       "caption": "Medical Screening → Records → Add Record"
     },
     {

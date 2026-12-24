@@ -1,0 +1,30 @@
+.story svg {
+  position: absolute;
+  inset: 0;
+}
+.story text {
+  font-family: 'Yusei Magic', 'DejaVu Sans', sans-serif;
+}
+.told {
+  position: absolute;
+  left: 0;
+  right: 0;
+  padding: 0 7%;
+  text-align: center;
+  font-family: 'EB Garamond', 'Liberation Serif', serif;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  text-shadow: 0 4px 24px rgb(0 0 0 / 0.8);
+}
+.told span {
+  font-family: inherit;
+}
+.told small {
+  display: block;
+  font-family: inherit;
+  font-size: 0.55em;
+  font-style: italic;
+  margin-top: 0.25em;
+}

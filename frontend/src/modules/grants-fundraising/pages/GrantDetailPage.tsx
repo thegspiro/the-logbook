@@ -1765,8 +1765,11 @@ export const GrantDetailPage: React.FC = () => {
                         )}
                       </div>
 
-                      {/* Content */}
-                      <div className="min-w-0 flex-1">
+                      {/* Content. The minimum width wraps the controls below
+                          the title on a phone; with none, a completed task's
+                          narrower controls shared the row and squeezed the
+                          title to a word a line. */}
+                      <div className="min-w-[12rem] flex-1">
                         <div className="flex flex-wrap items-center gap-2">
                           <h4 className="text-theme-text-primary text-sm font-semibold">{task.title}</h4>
                           <span

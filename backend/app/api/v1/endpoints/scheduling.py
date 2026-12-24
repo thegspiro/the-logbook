@@ -594,6 +594,61 @@ async def _shift_call_counts(
     return counts
 
 
+async def _seated_rosters(
+    service: SchedulingService,
+    organization_id: UUID | str,
+    shifts: list[Shift],
+    outreach_org: Organization | None,
+) -> dict[str, list[dict]]:
+    """Who holds a seat on each shift, by shift id, and who counts as crew.
+
+    A trainee in a training seat is on the roster, and is crew only when they
+    fill the crew seat they ride in.
+    """
+    seat_result = await service.db.execute(
+        select(ShiftAssignment)
+        .where(ShiftAssignment.shift_id.in_([s.id for s in shifts]))
+        .where(ShiftAssignment.organization_id == str(organization_id))
+        .where(
+            ShiftAssignment.assignment_status.in_(
+                [AssignmentStatus.ASSIGNED.value, AssignmentStatus.CONFIRMED.value]
+            )
+        )
+        .order_by(ShiftAssignment.created_at)
+    )
+    seats = list(seat_result.scalars().all())
+    seat_name_map = await service._get_user_name_map(
+        list({s.user_id for s in seats if s.user_id})
+    )
+    shifts_by_id = {str(s.id): s for s in shifts}
+    riding = service.trainee_riding_seats(shifts, seats)
+    filling = await service.trainee_crew_seats(organization_id, shifts, seats)
+    rosters: dict[str, list[dict]] = {}
+    for seat in seats:
+        key = str(seat.shift_id)
+        rosters.setdefault(key, []).append(
+            {
+                "assignment_id": str(seat.id),
+                "user_id": str(seat.user_id),
+                "user_name": seat_name_map.get(str(seat.user_id)),
+                "position": _enum_value(seat.position),
+                "outreach_role": seat.outreach_role,
+                "outreach_role_label": outreach_role_label(
+                    outreach_org, seat.outreach_role
+                ),
+                "status": _enum_value(seat.assignment_status),
+                "is_training": bool(seat.is_training),
+                "crew_seat": riding.get(str(seat.id)),
+                "counts_as_crew": (
+                    str(seat.id) in filling
+                    or service.training_seat_on_shift(shifts_by_id[key], seat.position)
+                    is None
+                ),
+            }
+        )
+    return rosters
+
+
 async def _enrich_shifts(
     service: SchedulingService,
     organization_id,
@@ -668,52 +723,19 @@ async def _enrich_shifts(
     officer_ids = list({s.shift_officer_id for s in shifts if s.shift_officer_id})
     user_name_map = await service._get_user_name_map(officer_ids)
 
-    # Compute attendee_count and the seated roster per shift (only active
-    # assignments). One pass over the assignment rows feeds both, so adding
-    # the roster costs no extra query over the count it replaces.
     shift_ids = [s.id for s in shifts]
     attendee_counts: dict[str, int] = {}
     rosters: dict[str, list[dict]] = {}
     call_counts: dict[str, int] = {}
     hours_map: dict[str, float] = {}
-    _active_statuses = [
-        AssignmentStatus.ASSIGNED.value,
-        AssignmentStatus.CONFIRMED.value,
-    ]
     if shift_ids:
-        seat_result = await service.db.execute(
-            select(ShiftAssignment)
-            .where(ShiftAssignment.shift_id.in_(shift_ids))
-            .where(ShiftAssignment.organization_id == str(organization_id))
-            .where(ShiftAssignment.assignment_status.in_(_active_statuses))
-            .order_by(ShiftAssignment.created_at)
-        )
-        seats = list(seat_result.scalars().all())
-        seat_name_map = await service._get_user_name_map(
-            list({s.user_id for s in seats if s.user_id})
-        )
-        shifts_by_id = {str(s.id): s for s in shifts}
-        for seat in seats:
-            key = str(seat.shift_id)
-            # attendee_count is the crew's strength: the calendar and the
-            # staffing-gap list measure it against the crew size. A trainee in
-            # a training seat is on the roster below but is not crew.
-            if service.training_seat_on_shift(shifts_by_id[key], seat.position) is None:
-                attendee_counts[key] = attendee_counts.get(key, 0) + 1
-            rosters.setdefault(key, []).append(
-                {
-                    "assignment_id": str(seat.id),
-                    "user_id": str(seat.user_id),
-                    "user_name": seat_name_map.get(str(seat.user_id)),
-                    "position": _enum_value(seat.position),
-                    "outreach_role": seat.outreach_role,
-                    "outreach_role_label": outreach_role_label(
-                        outreach_org, seat.outreach_role
-                    ),
-                    "status": _enum_value(seat.assignment_status),
-                    "is_training": bool(seat.is_training),
-                }
-            )
+        rosters = await _seated_rosters(service, organization_id, shifts, outreach_org)
+        # attendee_count is the crew's strength: the calendar and the
+        # staffing-gap list measure it against the crew size.
+        attendee_counts = {
+            key: sum(1 for seat in roster if seat["counts_as_crew"])
+            for key, roster in rosters.items()
+        }
 
         call_counts = await _shift_call_counts(service.db, organization_id, shifts)
 
@@ -1265,8 +1287,23 @@ async def get_shift(
         shift, current_user.organization_id, _signup_actor(shift, current_user)
     )
 
+    # The panel's crew count reads which trainees count as crew off the roster.
+    outreach_org = (
+        await db.scalar(
+            select(Organization).where(
+                Organization.id == str(current_user.organization_id)
+            )
+        )
+        if shift.is_outreach
+        else None
+    )
+    rosters = await _seated_rosters(
+        service, current_user.organization_id, [shift], outreach_org
+    )
+
     return {
         **d,
+        "roster": rosters.get(str(shift.id), []),
         "attendees": attendees,
         "attendee_count": len(attendees),
         "call_count": call_count,
@@ -1750,10 +1787,13 @@ async def set_shift_training_seats(
     """
     Set the training seats on a shift, which is what makes it a training shift.
 
-    A training seat is an extra seat beside one of the crew's — a driver's or
-    an officer's — for a member still in the program that leads to it. The
-    qualified member keeps the real seat, and the trainee is not counted
-    toward the crew or its minimum staffing. Only a member with an active
+    A training seat is beside one of the crew's — a driver's or an officer's —
+    for a member still in the program that leads to it. The qualified member
+    keeps the real seat. The trainee uses a spare seat on the apparatus, or
+    the crew seat named in ``in_place_of`` when it has none, and counts toward
+    the crew only when cleared for that crew seat themselves. If that seat is
+    taken, ``remove_assignment_id`` names the member who comes off the shift
+    to make room; they are notified. Only a member with an active
     enrollment in a program for that seat can take it, by signing up or by
     being assigned.
 
@@ -1771,8 +1811,10 @@ async def set_shift_training_seats(
         shift, error = await service.set_training_seats(
             shift_id,
             current_user.organization_id,
-            list(body.positions),
+            [seat.model_dump() for seat in body.positions],
             actor=_roster_actor(current_user),
+            remove_assignment_id=body.remove_assignment_id,
+            removed_by=current_user.id,
         )
     except CodedValueError as e:
         raise _curated_refusal(e)
@@ -1789,9 +1831,10 @@ async def set_shift_training_seats(
         event_data={
             "organization_id": str(current_user.organization_id),
             "shift_id": str(shift_id),
-            "training_positions": [
-                seat.get("position") for seat in shift.training_positions or []
-            ],
+            "training_positions": shift.training_positions or [],
+            "removed_assignment_id": (
+                str(body.remove_assignment_id) if body.remove_assignment_id else None
+            ),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -3458,9 +3501,10 @@ async def move_assignment_to_training_seat(
 
     Converts a filled shift in one step: the shift gains a training seat for
     ``position`` if it has no free one, the member's assignment moves into
-    it, and the crew seat they held is open again. The member must have an
-    active enrollment in a program for that seat; when they do not, nothing
-    changes, the added seat included.
+    it, and the crew seat they held is open again. On an apparatus with no
+    spare seat they stay in the seat they ride in, which becomes the training
+    seat. The member must have an active enrollment in a program for that
+    seat; when they do not, nothing changes, the added seat included.
 
     **Permissions required:** scheduling.assign, or being the shift's officer.
     A community outreach signup sheet has no training seats, so the move is

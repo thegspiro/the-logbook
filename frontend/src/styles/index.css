@@ -1665,6 +1665,10 @@ input:is(.form-checkbox, [class~='h-4']) {
  * opt-in class on the roster alone and became the tiers' own behaviour once
  * every other tier table was seen to have the same gap.
  *
+ * A body `<th>` marked `rwd-table-lead` spans the card the same way: the
+ * inventory list's group heading is one, and without the rule it sat in the
+ * first 10rem field with the category name wrapped down it.
+ *
  * `rwd-table-corner` on a cell that holds only a control with its own
  * accessible name (the roster's selection checkbox) pins it to the card's top
  * right corner without its label, instead of giving it a field of its own
@@ -1702,7 +1706,7 @@ input:is(.form-checkbox, [class~='h-4']) {
     .rwd-table.rwd-table-wide :is(tbody td, tfoot td, tfoot th) > * {
       max-width: 100%;
     }
-    .rwd-table.rwd-table-wide :is(tbody td, tfoot td, tfoot th).rwd-table-lead {
+    .rwd-table.rwd-table-wide :is(tbody td, tbody th, tfoot td, tfoot th).rwd-table-lead {
       grid-column: 1 / -1;
     }
     .rwd-table.rwd-table-wide tr:has(.rwd-table-corner) :is(tbody td, tfoot td, tfoot th).rwd-table-lead {
@@ -1744,7 +1748,7 @@ input:is(.form-checkbox, [class~='h-4']) {
     .rwd-table.rwd-table-xwide :is(tbody td, tfoot td, tfoot th) > * {
       max-width: 100%;
     }
-    .rwd-table.rwd-table-xwide :is(tbody td, tfoot td, tfoot th).rwd-table-lead {
+    .rwd-table.rwd-table-xwide :is(tbody td, tbody th, tfoot td, tfoot th).rwd-table-lead {
       grid-column: 1 / -1;
     }
     .rwd-table.rwd-table-xwide tr:has(.rwd-table-corner) :is(tbody td, tfoot td, tfoot th).rwd-table-lead {
@@ -1786,7 +1790,7 @@ input:is(.form-checkbox, [class~='h-4']) {
     .rwd-table.rwd-table-2xwide :is(tbody td, tfoot td, tfoot th) > * {
       max-width: 100%;
     }
-    .rwd-table.rwd-table-2xwide :is(tbody td, tfoot td, tfoot th).rwd-table-lead {
+    .rwd-table.rwd-table-2xwide :is(tbody td, tbody th, tfoot td, tfoot th).rwd-table-lead {
       grid-column: 1 / -1;
     }
     .rwd-table.rwd-table-2xwide tr:has(.rwd-table-corner) :is(tbody td, tfoot td, tfoot th).rwd-table-lead {

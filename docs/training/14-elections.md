@@ -453,6 +453,9 @@ is its own race: the preview lists it after the items, as the ballot does.
 
 ## Saved Ballot Templates
 
+<!-- video: 8gz-ballot-templates-vertical.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can manage elections.
 
 If your department runs the same officer slate every year, save this year's
@@ -462,7 +465,8 @@ ballot as a template and apply it next year.
 
 1. Build the ballot as usual on a draft election.
 2. In the **Ballot** section, select **Save as Template**. It shows once the ballot
-   has at least one item, and not on a closed election.
+   has at least one item, and only before voting opens: it is gone once the
+   election is open, closed or cancelled _(2026-12-21)_.
 3. Type a **Template name**, such as "Annual officer election", and select
    **Save Template**.
 
@@ -859,6 +863,9 @@ this election.
 - Both changes can only take a vote away, never give one.
 
 ### Rules Every Voter Must Meet _(2026-10-29)_
+
+<!-- video: 8gt-voter-rules-vertical.mp4 -->
+<!-- /video -->
 
 This is how an election created **before 2026-11-13** shows its rules. Its
 **Eligibility** section reads **Rules every voter must meet**, the rules

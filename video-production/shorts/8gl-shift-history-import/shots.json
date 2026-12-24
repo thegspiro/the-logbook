@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GL",
+  "title": "Importing Years of Past Shifts",
+  "callout": "Close-Out & History → Shift History Import",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "open",
+      "say": "Moving off another scheduling system? Bring your past shifts. In Scheduling Administration, under Close-Out and History, open Shift History Import.",
+      "caption": "Shift History Import"
+    },
+    {
+      "id": "template",
+      "say": "Download the template. It takes one row per member per shift.",
+      "caption": "One row per member per shift"
+    },
+    {
+      "id": "upload",
+      "say": "Choose the time zone the times were written in, and upload. That makes a draft. Nothing is written yet.",
+      "caption": "A draft: nothing written yet"
+    },
+    {
+      "id": "members",
+      "say": "Each issue opens the tab that settles it. Someone nobody matches can be created as an archived former member.",
+      "caption": "Create as an archived former member"
+    },
+    {
+      "id": "shifts",
+      "say": "Shifts shows the crews it built. Someone who signed in thirty minutes late is an eighty-five percent match. Same shift, or keep separate?",
+      "caption": "85% match: same shift?"
+    },
+    {
+      "id": "commit",
+      "say": "Once nothing blocks it, commit. The warning is plain: it can't be undone as a batch.",
+      "caption": "Can't be undone as a batch"
+    }
+  ]
+}

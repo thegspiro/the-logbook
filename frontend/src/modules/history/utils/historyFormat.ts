@@ -114,3 +114,6 @@ const getPurifier = () => {
 
 export const sanitizeArchiveHtml = (html: string): string =>
   getPurifier().sanitize(html, { ALLOWED_TAGS, ALLOWED_ATTR, ALLOWED_URI_REGEXP: ALLOWED_URI });
+
+/** "a station", "an event type": a list's noun with the article it is said with. */
+export const withArticle = (noun: string): string => `${/^[aeiou]/i.test(noun) ? 'an' : 'a'} ${noun}`;

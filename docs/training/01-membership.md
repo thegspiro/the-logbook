@@ -2654,6 +2654,9 @@ to confirm. It never repeats a reminder, so running it early does no harm.
 
 ## Leave of Absence
 
+<!-- video: 19-events-16-leave.mp4 -->
+<!-- /video -->
+
 > **Leave badges _(2026-10-31)_.** A leave on the member profile is badged by
 > its dates, not just "Active": **Future** before it starts, **Active** while
 > it runs, **Expired** after it ends, and **Permanent** for a leave with no
@@ -3007,7 +3010,8 @@ dropped. See
 ![The Approver cover card on Leave Requests: Dana Ruiz stands in for Marcus Bell, in effect now, with End cover, above the form for Approver who is away, Stand-in, First day away and Last day away](./images/01-63-leave-approver-cover.png)
 
 The reason is shown to the member, their approvers and officers who can manage
-member profiles only. No email, from
+member profiles. Once a leave that excuses training is recorded, officers who
+manage training can read it too, on the matching training waiver. No email, from
 any of these, carries a leave's reason or its type. The wording of each is a
 template under **Communications → Email Templates → Training &
 Certifications**.
@@ -3815,6 +3819,9 @@ straight away.
 
 ## History _(2026-11-03)_
 
+<!-- video: 8gp-department-history-vertical.mp4 -->
+<!-- /video -->
+
 History is your department's archive. It keeps a record of the people who
 served before, honors those who died in the line of duty, and lets the
 department check a record before anyone outside sees it.
@@ -3829,6 +3836,9 @@ edits records. Officers named on the clearance list review records before
 they go public.
 
 ### Opening History
+
+<!-- video: 18-historian-01-job.mp4 -->
+<!-- /video -->
 
 History is an optional module, and it is off until an administrator turns it
 on in **Settings → Modules → Additional Modules**.
@@ -3856,7 +3866,9 @@ The **Department History** page shows:
 - **Drafts**, if you can edit records;
 - **Latest articles** _(2026-11-23)_, up to five published articles, when
   there are any; and
-- **From the archive**, the latest published records.
+- **From the archive**, up to eight records you can read, in order of last
+  name. Drafts are left out, so a historian with drafts near the top of the
+  alphabet sees fewer than eight.
 
 Three permissions control the rest. The seeded **Historian**, **Chief** and
 **President** positions hold all three.
@@ -3872,6 +3884,9 @@ the department's settings. They can edit the clearance list and **Public
 website** there, but not the titles.
 
 ### Past Members
+
+<!-- video: 18-historian-03-person.mp4 -->
+<!-- /video -->
 
 **Past Members** is the roster of everyone the archive records. Search by
 name, nickname or badge number. Narrow the list with **Decade served**,
@@ -3931,13 +3946,17 @@ person's page moves the record between three levels:
 
 Select **Publish to members** to share a draft with the department.
 **Members only** takes a public record back to members, and **Return to
-draft** takes a members' record back to draft. Only a draft can be deleted.
+draft** takes a published record, public ones included, back to draft. Only a
+draft can be deleted.
 
 **What members see.** A member reading a published record sees the name,
 service, titles, biography and family. They never see the **Historian only**
 fields. They also do not see the record's change history.
 
 ### The Honor Roll
+
+<!-- video: 18-historian-06-honor-roll.mp4 -->
+<!-- /video -->
 
 The **Honor Roll** lists members who died in the line of duty, in order of
 the date they died. Each entry shows the person's name, titles, years of
@@ -3960,6 +3979,9 @@ Members see an Honor Roll entry only once the record is published to members.
 A detail set to **Historian only** is left off the entry.
 
 ### Titles
+
+<!-- video: 18-historian-02-lists.mp4 -->
+<!-- /video -->
 
 A title is a rank or role a person held, such as Chief or Lieutenant. You
 pick titles for each period of service under **Titles held**.
@@ -3987,6 +4009,9 @@ Manage the list on **Titles and clearance**, under **Historical titles**
 A title cannot be deleted while records use it. Merge it into another instead.
 
 ### Clearance
+
+<!-- video: 18-historian-12-publish.mp4 -->
+<!-- /video -->
 
 Clearance is the department's review before a record goes public. It has
 nothing to do with departure clearance for a member leaving, or with security
@@ -4038,6 +4063,9 @@ list and submit the record again.
 <!-- video: 8fr-history-documents-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 18-historian-08-papers.mp4 -->
+<!-- /video -->
+
 **Documents** keeps the department's papers: letters, minutes, newspaper
 clippings, certificates, programmes and reports. Members read the published
 ones; adding and editing needs `history.manage`.
@@ -4074,7 +4102,7 @@ file is catalogued and cleaned.
 
 A document can be deleted only while it is a draft. Document types are
 managed in History settings; a department starts with Letter, Minutes,
-Newspaper clipping, Certificate, Programme, Report and Other.
+Newspaper clipping, Certificate, Program, Report and Other.
 
 **Also added on 2026-11-13** (not yet written up in this guide):
 **Photos and media**, with albums that hold photos and documents together;
@@ -4085,6 +4113,9 @@ See the [History wiki page](../../wiki/Module-History.md) and
 ### Events, Apparatus and the Timeline _(2026-11-21)_
 
 <!-- video: 8fs-history-apparatus-timeline-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-09-big-days.mp4 -->
 <!-- /video -->
 
 **Apparatus** catalogues the department's engines and trucks, past and
@@ -4134,6 +4165,9 @@ also a record of its own; see [Stations](#stations-2026-12-07).
 ### Articles _(2026-11-23)_
 
 <!-- video: 8fq-articles-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-11-article.mp4 -->
 <!-- /video -->
 
 **Articles** holds the archive's written pieces: a station's history, a past
@@ -4195,6 +4229,9 @@ Articles are not placed on the timeline or in **Today in history**.
 ### Stations _(2026-12-07)_
 
 <!-- video: 8ej-history-stations-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-09-big-days.mp4 -->
 <!-- /video -->
 
 **Stations** keeps the department's firehouses, past and present. Until now a
@@ -4296,6 +4333,9 @@ station on that list now has an **Open record** button.
 ### The Public Website _(2026-11-24)_
 
 <!-- video: 8fz-history-on-your-website-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 18-historian-13-share.mp4 -->
 <!-- /video -->
 
 Your department's own website can show what History has published to the

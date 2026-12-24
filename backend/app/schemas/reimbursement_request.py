@@ -629,11 +629,17 @@ class ReimbursementRequestResponse(UTCResponseBase):
     other_requests_this_year: list[MemberYearRequestResponse] = []
     approval_steps: list[ApprovalStepRecordResponse] = []
     awaiting_second_approval: bool = False
+    # Why approving would refuse the viewer on separation of duties, or null
+    # (FinanceService.approve_refusal).
+    approve_refusal: Optional[str] = None
     # The type's questions as they stand, for the claim form.
     completion_questions: list[dict] = []
     # Questions that need proof and have no file yet.
     missing_proof: list[str] = []
     can_claim: bool = False
+    # Approved, no claim sent, and the claim's deadline has passed: the claim
+    # is no longer taken while the request waits to lapse.
+    completion_past_due: bool = False
     can_verify: bool = False
     # Whether the viewer may move the claim's deadline later.
     can_extend_deadline: bool = False

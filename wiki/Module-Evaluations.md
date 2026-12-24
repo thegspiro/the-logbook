@@ -17,6 +17,9 @@ evaluation is changed or removed, the member is told and the reason is kept.
 
 ## Where it lives
 
+<!-- video: 8gq-evaluations-header-vertical.mp4 -->
+<!-- /video -->
+
 When the Reports module is on, every member has one **Evaluations** entry in
 the navigation, which opens **My evaluations**. The other sections appear as a
 strip across the top of the evaluation pages, and only for a member whose

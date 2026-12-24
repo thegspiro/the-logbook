@@ -1,0 +1,75 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 1: YOUR JOB IN FINANCE",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 1",
+  "title": "Your Job in Finance",
+  "callout": "Your own request always needs somebody else",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "The dashboard",
+      "say": "You're the treasurer. Maybe you ran for it, maybe you missed the meeting where they voted. Either way, the department's money is now your job. Here's where all of it lives in The Logbook, and which parts are yours.",
+      "speak": "You're the treasurer. Maybe you ran for it, maybe you missed the meeting where they voted. Either way, the department's money is now your job. Here's where all of it lives in The [[lˈɒɡ bˌʊk, ]]and which parts are yours."
+    },
+    {
+      "id": "tiles",
+      "say": "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how many things need your attention."
+    },
+    {
+      "id": "years",
+      "say": "The two budget numbers are for the fiscal year that's active right now. Pending approvals counts everything on the books, older years included."
+    },
+    {
+      "id": "queue",
+      "say": "That last one is the list right below. Each line says what's waiting, and the button takes you straight to it."
+    },
+    {
+      "id": "spent",
+      "say": "Scroll down to Budget Health, and there are three bars. Spent is money that's gone."
+    },
+    {
+      "id": "encumbered",
+      "say": "Encumbered is money you've promised but not paid yet, like an approved purchase that hasn't arrived."
+    },
+    {
+      "id": "remaining",
+      "say": "Remaining is what you can still say yes to. When somebody asks if there's room in the budget, Remaining is the answer."
+    },
+    {
+      "id": "menu",
+      "section": "Finding the rest",
+      "say": "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals."
+    },
+    {
+      "id": "links",
+      "say": "Everything else is on these cards: budgets, dues, reports. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
+    },
+    {
+      "id": "own",
+      "section": "Nobody pays themselves",
+      "say": "One rule runs through everything, so learn it first. Nobody approves, pays, or issues their own request. Not even you. This is the treasurer's own expense report, and there's no approve button on it."
+    },
+    {
+      "id": "officer",
+      "say": "When you buy the coffee, another officer signs off on it. Here's the same report on the chief's screen, and there's the button."
+    },
+    {
+      "id": "audit",
+      "say": "It can feel slow, but it protects you more than anybody. When the auditor asks who approved the treasurer's expenses, the answer is never the treasurer."
+    },
+    {
+      "id": "next",
+      "say": "Next, we'll set up the year."
+    }
+  ]
+}

@@ -399,7 +399,7 @@ class TestAwardRange:
     async def test_the_largest_award_cannot_be_below_the_smallest(self, dept):
         service = GrantService(dept["db"])
         base = {"name": "AFG", "agency": "FEMA", "category": "equipment"}
-        with pytest.raises(ValueError, match="largest typical award"):
+        with pytest.raises(ValueError, match="largest award cannot be below"):
             await service.create_opportunity(
                 dept["org_id"],
                 {
@@ -414,7 +414,7 @@ class TestAwardRange:
             {**base, "typical_award_min": Decimal("500")},
             dept["user"].id,
         )
-        with pytest.raises(ValueError, match="largest typical award"):
+        with pytest.raises(ValueError, match="largest award cannot be below"):
             await service.update_opportunity(
                 opportunity.id, dept["org_id"], {"typical_award_max": Decimal("100")}
             )

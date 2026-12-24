@@ -50,7 +50,6 @@ const renderPanel = (overrides: Partial<React.ComponentProps<typeof ManualApprov
       entityId="pr-1"
       status="pending_approval"
       approvalStepCount={0}
-      requesterId="requester-1"
       onDecided={onDecided}
       {...overrides}
     />
@@ -109,10 +108,24 @@ describe('ManualApprovalPanel', () => {
       expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
     });
 
+    it("offers the officer who raised an advance only Deny, saying why in the server's words", () => {
+      // The viewer is not the requester: only the backend knows they raised it.
+      const refusal =
+        'You raised this cash advance for the member, so you cannot approve it. Separation of duties requires someone else to.';
+      renderPanel({ entityType: ApprovalEntityType.CHECK_REQUEST, approveRefusal: refusal });
+      expect(screen.getByText(`${refusal} You can still deny it.`)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
+    });
+
     it('offers the requester only Deny', () => {
+      // The backend decides they are the requester (approveRefusal), in its words.
+      const refusal =
+        'You cannot approve your own purchase request. Separation of duties requires a second person, so this must go to another authorized approver.';
       signIn('requester-1', ['finance.approve']);
-      renderPanel();
+      renderPanel({ approveRefusal: refusal });
       expect(screen.getByText(PROMPT)).toBeInTheDocument();
+      expect(screen.getByText(`${refusal} You can still deny it.`)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Deny' })).toBeInTheDocument();
     });

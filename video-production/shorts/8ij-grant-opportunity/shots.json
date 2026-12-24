@@ -1,0 +1,49 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IJ",
+  "title": "Adding a Grant Opportunity",
+  "callout": "Opportunities → Add Opportunity",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A state grant missing from your library? On Grant Opportunities, tap Add Opportunity.",
+      "caption": "Grant Opportunities → Add Opportunity"
+    },
+    {
+      "id": "program",
+      "say": "Type the program name, the only required field, and the funder. Then set the category to Equipment.",
+      "caption": "Program name · Agency or funder · Category: Equipment"
+    },
+    {
+      "id": "eligible",
+      "say": "Under Who is eligible, note which departments can apply.",
+      "caption": "Who is eligible"
+    },
+    {
+      "id": "range",
+      "say": "Enter the award range, with the largest typed as $500 by mistake. Tap Add opportunity, and the form refuses a largest award below the smallest.",
+      "speak": "Enter the award range, with the largest typed as five hundred dollars by mistake. Tap Add opportunity, and the form refuses a largest award below the smallest.",
+      "caption": "The largest award cannot be below the smallest."
+    },
+    {
+      "id": "deadline",
+      "say": "Correct it to $50,000, choose a fixed deadline, paste the application link, and tap Add opportunity.",
+      "speak": "Correct it to fifty thousand dollars, choose a fixed deadline, paste the application link, and tap Add opportunity.",
+      "caption": "Deadline: Fixed date · Application link"
+    },
+    {
+      "id": "listed",
+      "say": "Opportunity added. It's listed first, by deadline, with its award range and due date.",
+      "caption": "$5,000 - $50,000 · its deadline"
+    },
+    {
+      "id": "details",
+      "say": "Tap Details to see who is eligible and the link to apply.",
+      "caption": "Details → Eligibility Criteria · Application Website"
+    }
+  ]
+}

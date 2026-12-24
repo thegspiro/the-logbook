@@ -1,0 +1,56 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 6",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 6",
+  "title": "RSVPs, Limits and the Waitlist",
+  "callout": "Guests take seats. The waitlist runs itself.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "deadline",
+      "section": "Ask for an answer",
+      "say": "The caterer wants a number by Friday. So tick Require RSVP, and set the deadline for Thursday. That gives you a day to chase the stragglers."
+    },
+    {
+      "id": "limit",
+      "section": "Set a limit",
+      "say": "If the room holds sixty, put sixty in Max Attendees. If people can bring somebody, tick Allow guests. A guest takes a seat, so a member bringing two people counts as three."
+    },
+    {
+      "id": "waitlist",
+      "section": "The waitlist runs itself",
+      "say": "When it fills up, the next person to say Going lands on the waitlist, and can see their place in line."
+    },
+    {
+      "id": "promoted",
+      "say": "When somebody backs out, the next one in line gets the seat, and gets told. You don't have to do anything."
+    },
+    {
+      "id": "raise",
+      "say": "If you find a bigger room, raise the limit, and the waitlist moves up right away. If you lower it, nobody loses the seat they have."
+    },
+    {
+      "id": "food",
+      "section": "Food and access",
+      "say": "If you're feeding people, tick Ask about dietary restrictions."
+    },
+    {
+      "id": "requests",
+      "say": "The Attendance tab counts what people asked for, and you can filter to just those members. Open the three dots on a name to read the details. That's private. It's there so you can plan, so keep it to the people who need it."
+    },
+    {
+      "id": "visibility",
+      "section": "Who can see the list",
+      "say": "Last one. Who can see who's going. Unless your department changed it, only event managers can. For a social event, you might open it up to everyone. They'll see names, and nothing else."
+    }
+  ]
+}

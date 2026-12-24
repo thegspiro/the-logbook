@@ -38,8 +38,8 @@ describe('positionLabel', () => {
   it('names a training seat after the seat it trains for', () => {
     // The same wording `position_label` gives it in a reminder or on a
     // printed roster (backend/app/utils/positions.py).
-    expect(positionLabel('training:driver')).toBe('Driver/Operator (training)');
-    expect(positionLabel('Training:officer')).toBe('Officer (training)');
+    expect(positionLabel('training:driver')).toBe('Driving Candidate');
+    expect(positionLabel('Training:officer')).toBe('Officer Candidate');
     expect(trainingSeatBase('training:driver')).toBe('driver');
     expect(trainingSeatBase('driver')).toBeNull();
     expect(trainingSeatBase('training:')).toBeNull();

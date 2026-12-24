@@ -43,9 +43,18 @@ export function zoned(day: Date, hour: number, minute: number): Date {
   return new Date(wall + (asUtc.getTime() - asZone.getTime()));
 }
 
+/**
+ * The instant every zoneDay() in this process counts from, read on first use.
+ * A capture builds its fixture dates when the spec is imported and sets the
+ * browser's clock later, inside its test; one reading makes both name the
+ * same day even when a run crosses midnight in ZONE.
+ */
+let filmInstant: Date | null = null;
+
 /** The calendar day `offset` days from today in ZONE, as a UTC-midnight Date. */
 export function zoneDay(offset = 0): Date {
-  const key = new Date().toLocaleDateString('en-CA', { timeZone: ZONE });
+  filmInstant ??= new Date();
+  const key = filmInstant.toLocaleDateString('en-CA', { timeZone: ZONE });
   const day = new Date(`${key}T00:00:00Z`);
   day.setUTCDate(day.getUTCDate() + offset);
   return day;
@@ -148,8 +157,12 @@ export async function tap(page: Page, target: Locator): Promise<void> {
     });
   let box = await target.boundingBox();
   const viewHeight = page.viewportSize()?.height ?? SCREEN.height;
-  if (box && (box.y < 80 || box.y + box.height > viewHeight - 90 || (await covered()))) {
-    await target.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  const underBars = (at: { y: number; height: number }) => at.y < 80 || at.y + at.height > viewHeight - 90;
+  // A dialog covers the header and the tab bar, so only a covered control needs
+  // a scroll there.
+  const inDialog = await target.evaluate((el) => el.closest('[role="dialog"]') !== null);
+  if (box && ((!inDialog && underBars(box)) || (await covered()))) {
+    await scrollToMiddle(target);
     await page.waitForTimeout(750);
     box = await target.boundingBox();
   }
@@ -162,8 +175,8 @@ export async function tap(page: Page, target: Locator): Promise<void> {
   // re-render landing mid-way), leaving the target stopped below the fold:
   // 12-elections-05's first ballot choice at y=865 on a 640px screen. Scroll
   // once more before calling it covered.
-  if (box && (box.y < 80 || box.y + box.height > viewHeight - 90 || (await covered()))) {
-    await target.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  if (box && ((!inDialog && underBars(box)) || (await covered()))) {
+    await scrollToMiddle(target);
     await page.waitForTimeout(750);
     box = await holdStill(target);
   }
@@ -203,7 +216,7 @@ export async function choose(page: Page, select: Locator, value: string | { labe
   let box = await select.boundingBox();
   const viewHeight = page.viewportSize()?.height ?? SCREEN.height;
   if (box && (box.y < 80 || box.y + box.height > viewHeight - 90)) {
-    await select.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+    await scrollToMiddle(select);
     await page.waitForTimeout(750);
     box = await select.boundingBox();
   }
@@ -327,17 +340,20 @@ export const DEV_SERVER = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:3
  */
 async function devOriginOnScreen(page: Page): Promise<string | null> {
   const { origin, host } = new URL(DEV_SERVER);
-  return page.evaluate((own) => {
-    const texts = [document.body?.innerText ?? ''];
-    for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
-      if (el.getClientRects().length > 0) texts.push(el.value);
-    }
-    for (const text of texts) {
-      const hit = own.find((o) => text.includes(o));
-      if (hit) return hit;
-    }
-    return null;
-  }, [origin, host]);
+  return page.evaluate(
+    (own) => {
+      const texts = [document.body?.innerText ?? ''];
+      for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')) {
+        if (el.getClientRects().length > 0) texts.push(el.value);
+      }
+      for (const text of texts) {
+        const hit = own.find((o) => text.includes(o));
+        if (hit) return hit;
+      }
+      return null;
+    },
+    [origin, host]
+  );
 }
 
 /**
@@ -360,9 +376,29 @@ export async function bottomMost(loc: Locator): Promise<Locator> {
   return best;
 }
 
+/**
+ * Start a smooth scroll that brings `target` to the middle of the screen, as a
+ * viewer could: `scrollIntoView` alone also moves boxes that only clip their
+ * overflow, and a dialog's panel then slid up inside its own frame with blank
+ * space under its footer (8FC, 8GK).
+ */
+async function scrollToMiddle(target: Locator): Promise<void> {
+  await target.evaluate((el) => {
+    for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+      const { overflowX, overflowY } = getComputedStyle(box);
+      if (overflowX === 'hidden' && overflowY === 'hidden') box.style.overflow = 'clip';
+    }
+    // A viewer's scroll starts with a touch or a wheel turn. The training event
+    // form keeps a focused field in view until it sees one, so without it a
+    // scroll away from a list just chosen from snaps back.
+    window.dispatchEvent(new WheelEvent('wheel'));
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
+}
+
 /** Smooth-scroll an element to the middle of the screen. */
 export async function centre(page: Page, target: Locator): Promise<void> {
-  await target.evaluate((el) => el.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+  await scrollToMiddle(target);
   await page.waitForTimeout(800);
   await holdStill(target);
 }
@@ -424,7 +460,7 @@ const screencastOptions = (view: { width: number; height: number }) => ({
   everyNthFrame: 1,
 });
 
-let screencast: { cdp: CDPSession; options: ReturnType<typeof screencastOptions> } | null = null;
+let screencast: { cdp: CDPSession; options: ReturnType<typeof screencastOptions>; paused: boolean } | null = null;
 
 /**
  * Perform `act` with the recording paused, so the screen holds its last frame.
@@ -433,12 +469,30 @@ let screencast: { cdp: CDPSession; options: ReturnType<typeof screencastOptions>
  * see. The time still passes, so do it while a shot holds for its narration.
  */
 export async function offCamera(act: () => Promise<void>): Promise<void> {
+  await whilePaused(act);
+}
+
+/**
+ * `offCamera`, with `resuming` called just before the recording restarts. The
+ * first new frame can arrive before the restart is acknowledged, so anything
+ * that decides how frames are timed has to be settled by then.
+ */
+async function whilePaused(act: () => Promise<void>, resuming?: () => void): Promise<void> {
   if (!screencast) throw new Error('offCamera is for use inside recordShots');
-  const { cdp, options } = screencast;
+  if (screencast.paused) {
+    await act();
+    resuming?.();
+    return;
+  }
+  const recording = screencast;
+  const { cdp, options } = recording;
   await cdp.send('Page.stopScreencast');
+  recording.paused = true;
   try {
     await act();
   } finally {
+    recording.paused = false;
+    resuming?.();
     await cdp.send('Page.startScreencast', options);
   }
 }
@@ -461,6 +515,31 @@ function shotDurations(shortId: string): Record<string, number> {
   if (!source) throw new Error(`no shots.json for "${shortId}"`);
   const { shots } = JSON.parse(readFileSync(source, 'utf8')) as { shots: { id: string }[] };
   return Object.fromEntries(shots.map(({ id }) => [id, 0]));
+}
+
+/**
+ * Take every page.goto and page.reload off camera until the returned function
+ * is called. A load paints a blank white page before the app draws, and on a
+ * busy machine that filmed as a second or more of white in the video.
+ */
+function loadOffCamera(page: Page): () => void {
+  const goto = page.goto.bind(page);
+  const reload = page.reload.bind(page);
+  const load = async <T>(act: () => Promise<T>): Promise<T> => {
+    let result: { value: T } | null = null;
+    await offCamera(async () => {
+      result = { value: await act() };
+      await settle(page);
+    });
+    if (!result) throw new Error('the page load did not run');
+    return (result as { value: T }).value;
+  };
+  page.goto = (...args) => load(() => goto(...args));
+  page.reload = (...args) => load(() => reload(...args));
+  return () => {
+    page.goto = goto;
+    page.reload = reload;
+  };
 }
 
 /**
@@ -516,7 +595,8 @@ export async function recordShots(
   });
   const options = screencastOptions(view);
   await cdp.send('Page.startScreencast', options);
-  screencast = { cdp, options };
+  screencast = { cdp, options, paused: false };
+  const restoreLoads = loadOffCamera(page);
   await page.waitForTimeout(300);
 
   const marks: Record<string, number> = {};
@@ -548,8 +628,9 @@ export async function recordShots(
     await refuseOrigin('by the end of its hold');
     if (then) {
       const from = Date.now();
-      await offCamera(then);
-      skipped += (Date.now() - from) / 1000;
+      await whilePaused(then, () => {
+        skipped += (Date.now() - from) / 1000;
+      });
     }
   };
 
@@ -561,6 +642,7 @@ export async function recordShots(
     else renameSync(nextStillsDir, stillsDir);
     throw err;
   } finally {
+    restoreLoads();
     screencast = null;
   }
   rmSync(stillsDir, { recursive: true, force: true });

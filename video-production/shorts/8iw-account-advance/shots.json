@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IW",
+  "title": "Accounting for a Cash Advance",
+  "callout": "Expense Reports → Accounts for a cash advance",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Got a cash advance to account for? In Expense Reports, tap New Expense Report.",
+      "caption": "Expense Reports → New Expense Report"
+    },
+    {
+      "id": "advance",
+      "say": "Add a title, then under Accounts for a cash advance, pick your advance.",
+      "caption": "Accounts for a cash advance"
+    },
+    {
+      "id": "items",
+      "say": "Add each expense: the registration and two nights of lodging, with the amount, date and type.",
+      "caption": "One line per expense"
+    },
+    {
+      "id": "save",
+      "say": "Tap the Save draft button, and attach a receipt to each line.",
+      "caption": "Save draft → Attach receipt"
+    },
+    {
+      "id": "submit",
+      "say": "Then tap Submit for Approval. The advance covers the whole report.",
+      "caption": "Covered by the advance"
+    },
+    {
+      "id": "balance",
+      "say": "Tap View the advance. The report is taken off what you owe, leaving fifty-seven dollars outstanding.",
+      "caption": "$57.00 outstanding"
+    },
+    {
+      "id": "return",
+      "say": "Hand that back to the Treasurer, who taps Record returned cash. The amount is filled in.",
+      "caption": "Treasurer: Record returned cash"
+    },
+    {
+      "id": "recorded",
+      "say": "Pick the method, then Record return. The advance now reads Accounted for.",
+      "caption": "Accounted for"
+    }
+  ]
+}

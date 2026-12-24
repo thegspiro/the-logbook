@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IL",
+  "title": "Creating a Dues Schedule",
+  "callout": "Finance → Dues → New schedule",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Before anyone is billed, the Treasurer sets up a dues schedule. In Finance, under Dues, tap New schedule.",
+      "caption": "Finance → Dues → New schedule"
+    },
+    {
+      "id": "amount",
+      "say": "Name it, and enter the amount each member owes. Frequency is only a label. Nothing bills again on its own.",
+      "caption": "Amount per member: $125"
+    },
+    {
+      "id": "late",
+      "say": "Set the due date. Once the thirty-day grace period ends, anything still unpaid gets the late fee, here $10.",
+      "caption": "Grace period, then a late fee"
+    },
+    {
+      "id": "scope",
+      "say": "Pick the fiscal year. The due date has to fall inside it. This department doesn't bill life members, so tick the other three types.",
+      "caption": "Applies to: three membership types"
+    },
+    {
+      "id": "save",
+      "say": "Now tap the Create schedule button. The new schedule is selected, and nobody has been billed yet.",
+      "caption": "Create schedule"
+    },
+    {
+      "id": "listed",
+      "say": "It's listed as active, with the amount per member and the due date, so Generate dues is ready when you are.",
+      "caption": "Active, ready to generate"
+    }
+  ]
+}

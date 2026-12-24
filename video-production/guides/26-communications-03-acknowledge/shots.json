@@ -1,0 +1,46 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 3",
+  "series": "The Communications Guide",
+  "chapter": "Episode 3",
+  "title": "Did They Actually Read It?",
+  "callout": "Follow up with three people, not thirty-eight",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Ask for a yes",
+      "say": "'Nobody told me.' You've heard it. This video is about never having that argument again."
+    },
+    {
+      "id": "ask",
+      "say": "When people have to know something, like a changed procedure, tick Require acknowledgment before you post."
+    },
+    {
+      "id": "member",
+      "say": "Now opening the message isn't enough. Every member gets an Acknowledge button, and the message counts as new until they press it."
+    },
+    {
+      "id": "report",
+      "section": "See who hasn't",
+      "say": "Then come back in a day or two. On your message, choose the bar chart button. There's the count, and under it, every name. This one acknowledged it. This one read it, but never pressed the button. And these haven't opened it at all."
+    },
+    {
+      "id": "three",
+      "say": "Now you're not nagging thirty-eight people. You're talking to three."
+    },
+    {
+      "id": "failed",
+      "section": "When the email didn't go",
+      "say": "Look for red. If a member's email failed, it says so under their name. The Logbook tries again by itself for a couple of hours first. If it still says failed, the address is probably wrong. Call them, and fix the address while you're on the phone."
+    }
+  ]
+}

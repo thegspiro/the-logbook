@@ -89,7 +89,9 @@ def reminder_kind(dues: MemberDues, now: datetime, tz: ZoneInfo) -> Optional[str
     """Which reminder ``dues`` is due, if any, at ``now``.
 
     The rule the query below narrows to, stated once in Python so a test can
-    pin it and the loop can re-check a row it already loaded.
+    pin it and the loop can re-check a row it already loaded. Dues are overdue
+    once their due day has ended (``overdue_cutoff``), so the overdue email
+    goes out the day after the due date, never on it.
     """
     if dues.status not in OWING_STATUSES or dues.amount_paid >= dues.amount_due:
         return None

@@ -1,0 +1,42 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HR",
+  "title": "Closing and Locking a Fiscal Year",
+  "callout": "Finance Settings → Begin year-end close → Lock",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Last fiscal year has ended, and Finance Settings reminds you. Tap the Begin year-end close button.",
+      "caption": "Finance Settings → Begin year-end close"
+    },
+    {
+      "id": "begin",
+      "say": "Late requests are still taken while you close. Confirm with Begin close. The year now reads Closing.",
+      "caption": "Closing: late requests still taken"
+    },
+    {
+      "id": "open",
+      "say": "Tap Lock. It lists what's still open: a check not yet issued, and an amendment not yet confirmed. Until the list is empty, you can't lock.",
+      "caption": "Lock the year stays off while anything is open"
+    },
+    {
+      "id": "clear",
+      "say": "Once both are settled, tap Lock again. Nothing is open, so enter your reconciliation notes.",
+      "caption": "Reconciliation notes"
+    },
+    {
+      "id": "lock",
+      "say": "Tap the Lock the year button. The year now reads Closed, and a lock can't be undone.",
+      "caption": "Closed: locked for good"
+    },
+    {
+      "id": "final",
+      "say": "Open one of its budget lines. The Add amendment button is gone: the budget is final.",
+      "caption": "No more amendments in a locked year"
+    }
+  ]
+}

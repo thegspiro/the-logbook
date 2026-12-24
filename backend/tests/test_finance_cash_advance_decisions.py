@@ -33,6 +33,7 @@ from app.core.database import get_db
 from app.models.finance import (
     AdvanceStatement,
     ApprovalEntityType,
+    ApprovalStepType,
     Budget,
     CheckRequest,
     CheckRequestStatus,
@@ -376,6 +377,116 @@ class TestTheRaiserCannotApproveOrIssueIt:
             cr.id, dept["org_id"], "3001", acted_by=second_id
         )
         assert issued.status == CheckRequestStatus.ISSUED
+
+
+class TestTheDetailPageOffersOnlyWhatTheServerAllows:
+    """The check request's page reports what approve and issue would say to
+    the viewer, from the checks those paths run, so the raiser is not offered
+    a button that is refused on press."""
+
+    async def test_the_raiser_is_told_why_and_another_officer_may_approve(
+        self, db_session, dept
+    ):
+        officer_id, raiser = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        _second, other = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        cr = await _approved_on_behalf(db_session, dept, officer_id)
+        async with raiser:
+            mine = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()
+        async with other:
+            theirs = (await other.get(f"/finance/check-requests/{cr.id}")).json()
+
+        assert mine["status"] == "pending_approval"
+        assert mine["approveRefusal"].startswith(
+            "You raised this cash advance for the member, so you cannot approve it."
+        )
+        assert theirs["approveRefusal"] is None
+
+    async def test_the_raiser_sees_no_approve_on_its_chain_step(self, db_session, dept):
+        officer_id, raiser = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        _second, other = await _officer(
+            db_session, dept["org_id"], ("finance.manage", "finance.approve")
+        )
+        await FinanceService(db_session).create_approval_chain(
+            org_id=dept["org_id"],
+            created_by=officer_id,
+            name="Checks",
+            applies_to=ApprovalEntityType.CHECK_REQUEST,
+            is_default=True,
+            steps=[
+                {
+                    "step_order": 1,
+                    "name": "Any approver",
+                    "step_type": ApprovalStepType.APPROVAL,
+                    "approver_type": None,
+                    "approver_value": None,
+                }
+            ],
+        )
+        cr = await _approved_on_behalf(db_session, dept, officer_id)
+        async with raiser:
+            (mine,) = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()[
+                "approvalSteps"
+            ]
+        async with other:
+            (theirs,) = (await other.get(f"/finance/check-requests/{cr.id}")).json()[
+                "approvalSteps"
+            ]
+
+        # Deny stays open to the raiser, as deny_step allows; approve does not.
+        assert mine["canAct"] is True
+        assert "You raised this cash advance" in mine["approveRefusal"]
+        assert theirs["canAct"] is True
+        assert theirs["approveRefusal"] is None
+
+    async def test_only_another_officer_is_offered_the_issue(self, db_session, dept):
+        officer_id, raiser = await _officer(db_session, dept["org_id"])
+        second_id, other = await _officer(db_session, dept["org_id"])
+        cr = await _approved_on_behalf(db_session, dept, officer_id)
+        async with raiser, other:
+            pending = (await other.get(f"/finance/check-requests/{cr.id}")).json()
+            await FinanceService(db_session).manual_approve(
+                ApprovalEntityType.CHECK_REQUEST,
+                cr.id,
+                second_id,
+                org_id=dept["org_id"],
+            )
+            mine = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()
+            theirs = (await other.get(f"/finance/check-requests/{cr.id}")).json()
+
+        assert pending["canIssue"] is False
+        assert mine["status"] == "approved"
+        assert mine["canIssue"] is False
+        assert theirs["canIssue"] is True
+
+    async def test_it_names_who_raised_it_for_whom_before_it_is_issued(
+        self, db_session, dept
+    ):
+        officer_id, raiser = await _officer(db_session, dept["org_id"])
+        (await db_session.get(User, officer_id)).first_name = "Ruth"
+        member = await db_session.get(User, dept["member_id"])
+        member.first_name, member.last_name = "Alice", "Member"
+        await db_session.flush()
+        cr = await FinanceService(db_session).create_check_request(
+            dept["org_id"],
+            dept["member_id"],
+            raised_by=officer_id,
+            fiscal_year_id=dept["fy_id"],
+            is_advance=True,
+            payee_name="Alice Member",
+            amount=Decimal("80.00"),
+        )
+        async with raiser:
+            body = (await raiser.get(f"/finance/check-requests/{cr.id}")).json()
+
+        assert body["status"] == "draft"
+        assert body["raisedByName"] == "Ruth Treasurer"
+        assert body["advanceHolderName"] == "Alice Member"
 
 
 # ============================================

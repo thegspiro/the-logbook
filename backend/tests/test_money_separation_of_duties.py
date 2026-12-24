@@ -49,7 +49,9 @@ class TestFinanceDisbursementSoD:
 
     async def test_requester_cannot_issue_own_check(self):
         db = MagicMock()
-        db.execute = AsyncMock(return_value=_one(SimpleNamespace(requested_by="u1")))
+        db.execute = AsyncMock(
+            return_value=_one(SimpleNamespace(requested_by="u1", raised_by=None))
+        )
         # Not a reimbursement check: no expense report to lock before it.
         db.scalar = AsyncMock(return_value=None)
         svc = FinanceService(db)

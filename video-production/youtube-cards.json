@@ -75,18 +75,62 @@
       "tag": "Training Officer",
       "description": "Evaluating, reporting and running the calendar"
     },
-    "22": {
-      "name": "Quartermaster Guide",
-      "tag": "Quartermaster",
-      "description": "Getting gear out, and getting it back"
+    "19": {
+      "name": "Event Manager Guide",
+      "tag": "Event Manager",
+      "description": "Set it up, run the door, close it out"
+    },
+    "20": {
+      "name": "Community Outreach Guide",
+      "tag": "Outreach",
+      "description": "From the first request to the year's report"
+    },
+    "17": {
+      "name": "Treasurer Guide",
+      "tag": "Treasurer",
+      "description": "The department's money, start to finish"
     },
     "23": {
       "name": "Inventory Manager Guide",
       "tag": "Inventory Manager",
       "description": "Know what you own, and where it is"
+    },
+    "24": {
+      "name": "Membership Coordinator Guide",
+      "tag": "Membership Coordinator",
+      "description": "From the first form to the membership vote"
+    },
+    "22": {
+      "name": "Quartermaster Guide",
+      "tag": "Quartermaster",
+      "description": "Getting gear out, and getting it back"
+    },
+    "27": {
+      "name": "Knowledge & Skills Tests",
+      "tag": "Testing",
+      "description": "Make a test, give it, and prove it later"
+    },
+    "26": {
+      "name": "Communications Guide",
+      "tag": "Communications",
+      "description": "Say it once, and know they got it"
+    },
+    "18": {
+      "name": "Historian Guide",
+      "tag": "Historian",
+      "description": "Keeping the people, photos and papers"
+    },
+    "21": {
+      "name": "Physicals Coordinator Guide",
+      "tag": "Physicals",
+      "description": "Booking physicals, keeping results private, and knowing who's cleared"
     }
   },
   "thumbnails": {
+    "09-pipelines-officer-06-journey": {
+      "title": "A Trainee's Journey",
+      "shot": "counted"
+    },
     "07-secretary-06-documents": {
       "title": "Managing Documents"
     },
@@ -117,57 +161,74 @@
     "6-member-07-profile": {
       "title": "Your Profile & Settings"
     },
-    "22-quartermaster-01-job": {
-      "title": "Your Job & Front Page",
-      "shot": "waiting"
+    "19-events-01-job": {
+      "title": "Your Job in Events",
+      "shot": "areas"
     },
-    "22-quartermaster-02-ways": {
-      "title": "Three Ways Gear Goes Out",
-      "shot": "loan"
+    "19-events-02-create": {
+      "shot": "when"
     },
-    "22-quartermaster-03-hand": {
-      "shot": "add"
+    "19-events-03-reminders": {
+      "title": "Who Gets Reminded",
+      "shot": "reminder"
     },
-    "22-quartermaster-04-sizes": {
-      "shot": "where"
+    "19-events-04-repeat": {
+      "title": "Templates & Copies",
+      "shot": "use-template"
     },
-    "22-quartermaster-05-kit": {
-      "shot": "issue"
+    "19-events-05-weekly": {
+      "title": "Weekly Events, Once",
+      "shot": "pattern"
     },
-    "22-quartermaster-06-request": {
-      "shot": "answers"
+    "19-events-06-rsvp": {
+      "title": "RSVPs & Waitlists",
+      "shot": "waitlist"
     },
-    "22-quartermaster-07-shelf": {
-      "title": "Not on the Shelf?",
-      "shot": "sub"
+    "19-events-07-organizers": {
+      "title": "Hand Off the Door",
+      "shot": "transfer"
     },
-    "22-quartermaster-08-limits": {
-      "shot": "anyway"
+    "19-events-08-check-in": {
+      "title": "Check-In Setup",
+      "shot": "window"
     },
-    "22-quartermaster-09-loans": {
-      "shot": "tabs"
+    "19-events-09-door": {
+      "shot": "check-in"
     },
-    "22-quartermaster-10-back": {
-      "shot": "nonotice"
+    "19-events-10-changes": {
+      "shot": "postpone"
     },
-    "22-quartermaster-11-damaged": {
-      "title": "Damaged, Lost & Who Pays",
-      "shot": "decide"
+    "19-events-11-close-out": {
+      "title": "Close It Out",
+      "shot": "finalize"
     },
-    "22-quartermaster-12-leaves": {
-      "shot": "list"
+    "19-events-12-i-was-there": {
+      "shot": "inbox"
     },
-    "22-quartermaster-13-plan": {
-      "title": "Plan a Big Issue",
-      "shot": "answer"
+    "19-events-13-hours": {
+      "title": "Where the Hours Go",
+      "shot": "cards"
     },
-    "22-quartermaster-14-store": {
-      "title": "The Department Store",
-      "shot": "tally"
+    "19-events-14-routine": {
+      "shot": "ahead"
     },
-    "22-quartermaster-15-routine": {
-      "title": "Your Quartermaster Routine",
-      "shot": "monthly"
+    "19-events-15-waivers": {
+      "title": "How Waivers Work",
+      "shot": "review"
+    },
+    "19-events-16-leave": {
+      "title": "How Leave Works",
+      "shot": "effect"
+    },
+    "17-treasurer-02-fiscal-year": {
+      "shot": "table"
+    },
+    "17-treasurer-08-amendments": {
+      "title": "Change the Budget This Year",
+      "shot": "log"
+    },
+    "17-treasurer-09-dues": {
+      "shot": "generate"
     },
     "23-inventory-01-job": {
       "title": "Your Job in the Storeroom",
@@ -222,6 +283,161 @@
     },
     "23-inventory-16-phone": {
       "shot": "away"
+    },
+    "22-quartermaster-01-job": {
+      "title": "Your Job & Front Page",
+      "shot": "waiting"
+    },
+    "22-quartermaster-02-ways": {
+      "title": "Three Ways Gear Goes Out",
+      "shot": "loan"
+    },
+    "22-quartermaster-03-hand": {
+      "shot": "add"
+    },
+    "22-quartermaster-04-sizes": {
+      "shot": "where"
+    },
+    "22-quartermaster-05-kit": {
+      "shot": "issue"
+    },
+    "22-quartermaster-06-request": {
+      "shot": "answers"
+    },
+    "22-quartermaster-07-shelf": {
+      "title": "Not on the Shelf?",
+      "shot": "sub"
+    },
+    "22-quartermaster-08-limits": {
+      "shot": "anyway"
+    },
+    "22-quartermaster-09-loans": {
+      "shot": "tabs"
+    },
+    "22-quartermaster-10-back": {
+      "shot": "nonotice"
+    },
+    "22-quartermaster-11-damaged": {
+      "title": "Damaged, Lost & Who Pays",
+      "shot": "decide"
+    },
+    "22-quartermaster-12-leaves": {
+      "shot": "list"
+    },
+    "22-quartermaster-13-plan": {
+      "title": "Plan a Big Issue",
+      "shot": "answer"
+    },
+    "22-quartermaster-14-store": {
+      "title": "The Department Store",
+      "shot": "tally"
+    },
+    "22-quartermaster-15-routine": {
+      "title": "Your Quartermaster Routine",
+      "shot": "monthly"
+    },
+    "27-testing-01-make-knowledge-test": {
+      "shot": "more"
+    },
+    "27-testing-02-knowledge-test": {
+      "title": "Take It, Grade It, Done",
+      "shot": "result"
+    },
+    "27-testing-03-make-skills-test": {
+      "shot": "timed"
+    },
+    "27-testing-04-skills-test-phone": {
+      "title": "Run a Skills Test on Your Phone",
+      "shot": "stop"
+    },
+    "27-testing-05-test-day": {
+      "shot": "done"
+    },
+    "27-testing-06-audit-day": {
+      "title": "Prove They're Qualified",
+      "shot": "matrix"
+    },
+    "18-historian-01-job": {
+      "shot": "cards"
+    },
+    "18-historian-02-lists": {
+      "shot": "rename"
+    },
+    "18-historian-03-person": {
+      "shot": "circa"
+    },
+    "18-historian-04-import": {
+      "shot": "addto"
+    },
+    "18-historian-05-families": {
+      "shot": "sides"
+    },
+    "18-historian-06-honor-roll": {
+      "shot": "member"
+    },
+    "18-historian-07-photos": {
+      "shot": "album"
+    },
+    "18-historian-08-papers": {
+      "shot": "found"
+    },
+    "18-historian-09-big-days": {
+      "title": "Trucks, Stations & Big Days",
+      "shot": "connect"
+    },
+    "18-historian-10-timeline": {
+      "title": "The Timeline & Today",
+      "shot": "there"
+    },
+    "18-historian-11-article": {
+      "shot": "box"
+    },
+    "18-historian-12-publish": {
+      "shot": "review"
+    },
+    "18-historian-13-share": {
+      "title": "Share It With the Town",
+      "shot": "who"
+    },
+    "18-historian-14-routine": {
+      "title": "Your Historian Routine",
+      "shot": "left"
+    },
+    "21-physicals-01-job": {
+      "shot": "tabs"
+    },
+    "21-physicals-02-who-sees": {
+      "shot": "assign"
+    },
+    "21-physicals-03-require": {
+      "shot": "parts"
+    },
+    "21-physicals-04-cleared": {
+      "shot": "seats"
+    },
+    "21-physicals-05-page": {
+      "shot": "save"
+    },
+    "21-physicals-06-members-book": {
+      "shot": "badge"
+    },
+    "21-physicals-07-book": {
+      "shot": "invite"
+    },
+    "21-physicals-08-result": {
+      "shot": "passed"
+    },
+    "21-physicals-09-behind": {
+      "shot": "hook"
+    },
+    "21-physicals-10-applicants": {
+      "shot": "stage"
+    },
+    "21-physicals-11-cost": {
+      "shot": "treasurer"
+    },
+    "21-physicals-12-routine": {
+      "shot": "sixty"
     }
   }
 }

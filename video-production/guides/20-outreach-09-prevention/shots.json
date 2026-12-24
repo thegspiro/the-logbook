@@ -1,0 +1,68 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 9",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 9",
+  "title": "Log Community Risk Reduction",
+  "callout": "Resident details are optional.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Log an activity",
+      "say": "You put up two smoke alarms on Tuesday. Nobody called 911, nothing burned, and there's no report. That might be the most important thing your department did all week. So write it down."
+    },
+    {
+      "id": "log",
+      "say": "CRR is community risk reduction. It's everything you do to stop the next emergency. Open CRR Activities, and choose Log a CRR activity.",
+      "speak": "C. R. R. is community risk reduction. It's everything you do to stop the next emergency. Open C. R. R. Activities, and choose Log a C. R. R. activity."
+    },
+    {
+      "id": "pick",
+      "say": "Pick what you did, and it asks for the right numbers. For smoke alarms, that's how many alarms, and how many homes."
+    },
+    {
+      "id": "risk",
+      "say": "Then tick the risk you were working on, and who you helped, like older adults."
+    },
+    {
+      "id": "zip",
+      "say": "Add the ZIP code, and the city fills itself in. Those few taps are what turn into a map and a grant application later.",
+      "speak": "Add the zip code, and the city fills itself in. Those few taps are what turn into a map and a grant application later."
+    },
+    {
+      "id": "resident",
+      "section": "The resident",
+      "say": "You can add the resident's details, if you'll need to go back. That part's optional. It's stored encrypted, only a few people can see it, and it's cleared after two years unless your department changes that."
+    },
+    {
+      "id": "leave",
+      "say": "If you don't need it, leave it out."
+    },
+    {
+      "id": "who",
+      "section": "Who was there",
+      "say": "Last, add who took part, and for how long. They get the hours."
+    },
+    {
+      "id": "record",
+      "say": "Then tap Record activity, and you're done. It takes about as long as putting the ladder back."
+    },
+    {
+      "id": "event",
+      "say": "If it happened at an event, log it from the event's Staffing and outreach tab, and the two stay connected."
+    },
+    {
+      "id": "team",
+      "say": "You don't have to do all of this yourself, either. Members of the Community Outreach Team can log activities too. They just can't see the residents' details."
+    }
+  ]
+}

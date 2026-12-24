@@ -1,0 +1,71 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/17-treasurer-guide.md — EPISODE 9: COLLECT DUES WITHOUT THE SPREADSHEET",
+  "series": "Treasurer Guide",
+  "chapter": "Chapter 9",
+  "title": "Collect Dues Without the Spreadsheet",
+  "callout": "Create it, then Generate dues",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Set the schedule",
+      "say": "Dues can be the most awkward part of this job. Let's make it boring instead."
+    },
+    {
+      "id": "schedule",
+      "say": "In Finance, open Dues, and choose New schedule. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to.",
+      "speak": "In Finance, open Dues, and choose New sked-yool. Set the amount, the due date, the grace period, and a late fee if you charge one. You can also choose which members it applies to."
+    },
+    {
+      "id": "generate",
+      "section": "Generate the dues",
+      "say": "Here's the step people miss. Creating the schedule doesn't bill anybody. Select it, and choose Generate dues. Now every member has a balance, and can see it under My Dues.",
+      "speak": "Here's the step people miss. Creating the sked-yool doesn't bill anybody. Select it, and choose Generate dues. Now every member has a balance, and can see it under My Dues."
+    },
+    {
+      "id": "again",
+      "say": "If somebody joins in March, press it again. It adds the new people and leaves everyone else alone. But the next round doesn't come around by itself. When it's time to bill again, that's on you."
+    },
+    {
+      "id": "payment",
+      "section": "Record a payment",
+      "say": "When someone hands you a check at a drill, choose Record payment. Enter the amount, how they paid, and the check number as the reference. That reference matters. If you enter the same one twice, the member is only credited once."
+    },
+    {
+      "id": "extra",
+      "say": "If they paid too much, you'll be asked about the extra. Record it as a donation, or go back and fix the amount."
+    },
+    {
+      "id": "waive",
+      "section": "Waive with care",
+      "say": "Sometimes the right thing to do is let it go. Someone's out of work, or on leave. Choose Waive, and give a reason. Keep it short and kind, because it's a record."
+    },
+    {
+      "id": "unwaive",
+      "say": "If you waived the wrong person, you can reverse it."
+    },
+    {
+      "id": "own",
+      "say": "You can't record or waive your own dues. Have another officer do yours."
+    },
+    {
+      "id": "zeffy",
+      "section": "Payments from Zeffy",
+      "say": "If your members pay through Zeffy, those payments wait for you too. Open Zeffy, under Grants and Fundraising.",
+      "speak": "If your members pay through Zeffie, those payments wait for you too. Open Zeffie, under Grants and Fundraising."
+    },
+    {
+      "id": "match",
+      "say": "Check that it matched the right person, confirm the member, and credit the dues. Matching names is a guess. You're the one who knows there are two Mike Sullivans."
+    }
+  ]
+}

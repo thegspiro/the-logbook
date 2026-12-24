@@ -910,12 +910,17 @@ export interface ApprovalStepRecord {
   /**
    * For the viewer, decided by the backend's approver matching: true only on
    * the step the request is waiting on, when the viewer is its named approver.
-   * Separation of duties is not folded in — the approve call still refuses a
-   * requester with its own message.
+   * Deny is then theirs; Approve is too unless `approveRefusal` says otherwise.
    */
   canAct?: boolean;
   /** True only for an approvals admin who is not the named approver: they may act by giving an override reason. */
   requiresOverride?: boolean;
+  /**
+   * Set when approving would refuse the viewer on separation of duties (their
+   * own request, or a cash advance they raised for a member), in the words the
+   * approve call would use. Deny stays open to them.
+   */
+  approveRefusal?: string | null;
 }
 
 export interface PendingApproval {
@@ -1123,6 +1128,8 @@ export interface PurchaseRequest extends FunctionalClassFields, FundFields, Gran
   firstApprovedBy?: string | null;
   firstApprovedAt?: string | null;
   awaitingSecondApproval?: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   denialReason?: string;
   orderedAt?: string;
   receivedAt?: string;
@@ -1235,6 +1242,8 @@ export interface ExpenseReport {
   firstApprovedBy?: string | null;
   firstApprovedAt?: string | null;
   awaitingSecondApproval?: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   denialReason?: string;
   paidAt?: string;
   paymentMethod?: string;
@@ -1298,6 +1307,15 @@ export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFi
   advanceHolderId?: string | undefined;
   /** The finance officer who raised this advance on the member's behalf. */
   raisedBy?: string | null;
+  /** Detail responses, when `raisedBy` is set: the officer's and the member's names. */
+  raisedByName?: string | null;
+  advanceHolderName?: string | null;
+  /**
+   * Detail responses: whether the viewer may issue the check now, decided by
+   * the backend from the rule issue_check enforces (neither its requester nor
+   * the officer who raised it). The receipt rule is `receiptRequired`.
+   */
+  canIssue?: boolean;
   payeeName: string;
   payeeAddress?: string;
   amount: MonetaryAmount;
@@ -1314,6 +1332,8 @@ export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFi
   firstApprovedBy?: string | null;
   firstApprovedAt?: string | null;
   awaitingSecondApproval?: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   denialReason?: string;
   checkNumber?: string;
   checkDate?: string;
@@ -2761,11 +2781,16 @@ export interface ReimbursementRequestRecord {
   otherRequestsThisYear: MemberYearRequest[];
   approvalSteps: ApprovalStepRecord[];
   awaitingSecondApproval: boolean;
+  /** Detail responses: why approving would refuse the viewer on separation of duties, or null. */
+  approveRefusal?: string | null;
   /** The type's questions as they stand, for the claim form. */
   completionQuestions: ReimbursementStoredCompletionQuestion[];
   /** Questions that need proof and have no file yet. */
   missingProof: string[];
   canClaim: boolean;
+  /** Approved, no claim sent, and the claim's deadline has passed: no claim
+   * is taken while the request waits to lapse. */
+  completionPastDue: boolean;
   canVerify: boolean;
   /** Whether the viewer may move the claim's deadline later. */
   canExtendDeadline: boolean;

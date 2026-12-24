@@ -507,6 +507,14 @@ describe('BudgetAdoptionDialog', () => {
     await answerDiscardQuestion(user, onClose);
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it('says an adopted line still moves by a confirmed amendment', () => {
+    // add_budget_amendment has no stage check, so "can no longer change" was untrue.
+    renderIn(<BudgetAdoptionDialog fiscalYear={year} onClose={vi.fn()} onAdopted={vi.fn()} />);
+    const description = screen.getByText(/Record the board/);
+    expect(description).not.toHaveTextContent('can no longer change');
+    expect(description).toHaveTextContent("a line's amount changes only by a confirmed amendment");
+  });
 });
 
 describe('FiscalYearLockDialog', () => {

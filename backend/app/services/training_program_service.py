@@ -4594,6 +4594,16 @@ class TrainingProgramService:
                 # _reopen_if_below_target, which also tells the officers.
                 progress.status = RequirementProgressStatus.IN_PROGRESS
                 progress.completed_at = None
+            elif (
+                updates.status is None
+                and updates.progress_value > 0
+                and progress.status == RequirementProgressStatus.NOT_STARTED
+            ):
+                # Feeds such as a finalized class credit hours without naming a
+                # status, and "Not started" beside 12 of 16 hours is wrong.
+                progress.status = RequirementProgressStatus.IN_PROGRESS
+                if not progress.started_at:
+                    progress.started_at = datetime.now(timezone.utc)
 
         # Update notes. progress_notes is a whole-dict replacement for officers
         # and system callers, but a member's update is merged: officer-recorded

@@ -1,0 +1,50 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IE",
+  "title": "Creating a Fundraising Campaign",
+  "callout": "Campaigns → New Campaign",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Raising money for one goal? Open Campaigns and tap New Campaign.",
+      "caption": "Campaigns → New Campaign"
+    },
+    {
+      "id": "name",
+      "say": "Give it a name, and set the campaign type to Equipment.",
+      "caption": "Name · Campaign Type: Equipment"
+    },
+    {
+      "id": "goal",
+      "say": "Enter a goal of $24,000, a start date, and an end date if it has one.",
+      "speak": "Enter a goal of twenty-four thousand dollars, a start date, and an end date if it has one.",
+      "caption": "Goal Amount · Start Date · End Date"
+    },
+    {
+      "id": "status",
+      "say": "A new campaign starts as a Draft. Set the status to Active, then tap Create Campaign.",
+      "caption": "Status: Active → Create Campaign"
+    },
+    {
+      "id": "card",
+      "say": "Its card shows nothing raised yet: $0 of $24,000, at zero percent.",
+      "speak": "Its card shows nothing raised yet: zero dollars of twenty-four thousand dollars, at zero percent.",
+      "caption": "$0 of $24,000 (0%)"
+    },
+    {
+      "id": "gift",
+      "say": "When a gift comes in, open Donations and tap Record Donation. Enter the amount, leave it Completed, and choose this campaign and the donor.",
+      "caption": "Donations → Record Donation"
+    },
+    {
+      "id": "moved",
+      "say": "Back on Campaigns, $1,200 has moved the bar to five percent. Only completed donations count toward it.",
+      "speak": "Back on Campaigns, twelve hundred dollars has moved the bar to five percent. Only completed donations count toward it.",
+      "caption": "$1,200 of $24,000 (5%)"
+    }
+  ]
+}

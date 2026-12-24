@@ -1140,6 +1140,21 @@ def _short_label(name: str, limit: int = 40) -> str:
     return name if len(name) <= limit else name[: limit - 3] + "..."
 
 
+def _refuse_expense_report_category(applies_to, budget_category_id) -> None:
+    """An expense report is routed on its total alone, because its lines can
+    each charge a different budget line (``_request_chain`` passes it no
+    category), so a category on an expense-report chain would make
+    ``pick_approval_chain`` skip every report: a chain that is saved, listed
+    and never used."""
+    kind = getattr(applies_to, "value", applies_to)
+    if kind == ApprovalEntityType.EXPENSE_REPORT.value and budget_category_id:
+        raise ValueError(
+            "An expense report chain cannot be limited to a budget category: "
+            "an expense report's lines can charge different categories, so it "
+            "is routed on its total alone"
+        )
+
+
 def pick_approval_chain(
     chains: Sequence[ApprovalChain],
     amount: Decimal,
@@ -1504,11 +1519,12 @@ class FinanceService:
 
         Submitted items still in approval, approved purchases not yet paid,
         approved expense reports not yet paid, approved checks not yet
-        issued, and reimbursement requests awaiting a decision or approved
+        issued, reimbursement requests awaiting a decision or approved
         with a stage still unpaid (owner decision 2026-12-22: once the year
         is locked, an approved one could be neither paid nor cancelled, and
-        its hold would stay). An approved one's amount here is what is left to
-        pay. Drafts are not open items: they moved no money, and once the year is locked
+        its hold would stay), and budget amendments still awaiting a second
+        officer. An approved request's amount here is what is left to pay.
+        Drafts are not open items: they moved no money, and once the year is locked
         nothing submits them.
 
         ``for_lock``: read the blocking items with NOWAIT locking reads, for
@@ -3851,6 +3867,9 @@ class FinanceService:
         self, org_id: str, created_by: str, steps: Optional[list] = None, **kwargs
     ) -> ApprovalChain:
         await self._validate_approval_chain_fks(org_id, kwargs)
+        _refuse_expense_report_category(
+            kwargs.get("applies_to"), kwargs.get("budget_category_id")
+        )
         orders = [step_data["step_order"] for step_data in steps or []]
         for order in orders:
             if orders.count(order) > 1:
@@ -3891,6 +3910,14 @@ class FinanceService:
         new_max = kwargs["max_amount"] if "max_amount" in kwargs else chain.max_amount
         if new_min is not None and new_max is not None and new_min > new_max:
             raise ValueError("The minimum amount cannot be above the maximum amount")
+        _refuse_expense_report_category(
+            kwargs["applies_to"] if "applies_to" in kwargs else chain.applies_to,
+            (
+                kwargs["budget_category_id"]
+                if "budget_category_id" in kwargs
+                else chain.budget_category_id
+            ),
+        )
         apply_updates(chain, kwargs)
         await self.db.flush()
         await self.db.refresh(chain, ["updated_at"])
@@ -4746,16 +4773,8 @@ class FinanceService:
         # unguarded: withdrawing your own request is not a conflict. An
         # approvals-admin override does not lift this: the override answers
         # "who is named on the step", never "may you sign your own request".
-        assert_different_person(
-            approver_id,
-            await self._entity_creator_id(record.entity_type, record.entity_id, org_id),
-            action="approve",
-            record=record.entity_type.value.replace("_", " "),
-        )
-        assert_not_raiser(
-            approver_id,
-            await self._entity_raiser_id(record.entity_type, record.entity_id, org_id),
-            action="approve",
+        await self._assert_may_approve(
+            approver_id, record.entity_type, record.entity_id, org_id
         )
 
         await self._take_late_acknowledgement(
@@ -5070,6 +5089,9 @@ class FinanceService:
                 PurchaseRequest.title.label("title"),
                 PurchaseRequest.estimated_amount.label("amount"),
                 PurchaseRequest.requested_by.label("requester_id"),
+                # Purchase and check requests keep no submission time, so
+                # their creation stands in; the two that do keep one report it,
+                # matching the date their own pages call Submitted.
                 PurchaseRequest.created_at.label("submitted_at"),
                 # Whether it charges a restricted fund, so only those are
                 # loaded to work out a shortfall.
@@ -5088,7 +5110,7 @@ class FinanceService:
                 ExpenseReport.title,
                 ExpenseReport.total_amount,
                 ExpenseReport.submitted_by,
-                ExpenseReport.created_at,
+                func.coalesce(ExpenseReport.submitted_at, ExpenseReport.created_at),
                 exists().where(
                     ExpenseLineItem.expense_report_id == ExpenseReport.id,
                     ExpenseLineItem.fund_campaign_id.is_not(None),
@@ -5128,7 +5150,9 @@ class FinanceService:
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
                 ReimbursementRequest.requested_by,
-                ReimbursementRequest.created_at,
+                func.coalesce(
+                    ReimbursementRequest.submitted_at, ReimbursementRequest.created_at
+                ),
                 # Charges no restricted fund (see _finalize_approval).
                 literal(False),
                 # Nor a grant line: a reimbursement request has none to charge.
@@ -5297,6 +5321,46 @@ class FinanceService:
             a["grant_warnings"] = grant_over.get(a["entity_id"], [])
         return approvals
 
+    async def _assert_may_approve(
+        self,
+        approver_id: str,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> None:
+        """The separation-of-duties refusals approve_step and manual_approve
+        share: nobody approves their own request, and the officer who raised
+        a cash advance for a member does not approve it either. Denial is not
+        guarded (withdrawing your own request is no conflict)."""
+        assert_different_person(
+            approver_id,
+            await self._entity_creator_id(entity_type, entity_id, org_id),
+            action="approve",
+            record=entity_type.value.replace("_", " "),
+        )
+        assert_not_raiser(
+            approver_id,
+            await self._entity_raiser_id(entity_type, entity_id, org_id),
+            action="approve",
+        )
+
+    async def approve_refusal(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> Optional[str]:
+        """Why approving this request would refuse ``user`` on separation of
+        duties, or None. Runs ``_assert_may_approve`` itself, so a detail page
+        that hides Approve on this answer agrees with the refusal word for
+        word (CLAUDE.md pitfall #29)."""
+        try:
+            await self._assert_may_approve(str(user.id), entity_type, entity_id, org_id)
+        except SeparationOfDutiesError as e:
+            return str(e)
+        return None
+
     async def step_actor_flags(
         self, user: User, records: list[ApprovalStepRecord], org_id: str
     ) -> dict[str, dict]:
@@ -5310,8 +5374,13 @@ class FinanceService:
         ``finance.approve`` (owner decision 2026-11-01), and an unassigned step
         matches only holders of it. ``requires_override`` needs the override
         holder, who must hold ``finance.approve`` as well (``may_override``).
-        Separation of duties is not folded in: it depends on the request, and
-        the approve endpoint still refuses the requester with its own message.
+        Separation of duties is folded in as ``approve_refusal`` on the step
+        the viewer may act on: the message approve_step would refuse them with
+        as the requester, or as the officer who raised a cash advance for the
+        member (``approve_refusal``, which runs the same check). ``can_act``
+        and ``requires_override`` stay the match, because deny is still open
+        to both -- a requester may withdraw their own request -- so a page
+        offers Deny and withholds only Approve.
         """
         directory = ApproverDirectory(self.db, org_id)
         current = next(
@@ -5327,11 +5396,16 @@ class FinanceService:
                 "assignee_label": await describe_assignee(step, directory),
                 "can_act": False,
                 "requires_override": False,
+                "approve_refusal": None,
             }
             if record is current and step.step_type == ApprovalStepType.APPROVAL:
                 matched = await user_matches_step(self.db, user, step, org_id)
                 entry["can_act"] = matched
                 entry["requires_override"] = not matched and admin
+                if matched or admin:
+                    entry["approve_refusal"] = await self.approve_refusal(
+                        user, record.entity_type, record.entity_id, org_id
+                    )
             flags[str(record.id)] = entry
         return flags
 
@@ -5563,17 +5637,7 @@ class FinanceService:
             )
         # Same separation-of-duties control as approve_step (FIN-4): holding
         # finance.approve does not let a treasurer approve their own request.
-        assert_different_person(
-            approver_id,
-            await self._entity_creator_id(entity_type, entity_id, org_id),
-            action="approve",
-            record=entity_type.value.replace("_", " "),
-        )
-        assert_not_raiser(
-            approver_id,
-            await self._entity_raiser_id(entity_type, entity_id, org_id),
-            action="approve",
-        )
+        await self._assert_may_approve(approver_id, entity_type, entity_id, org_id)
         # A request held for a second approver cannot be completed by someone
         # who has already approved it, through its chain or here.
         people = await self._approvers_so_far(entity_type, entity, org_id)
@@ -6086,6 +6150,9 @@ class FinanceService:
                 PurchaseRequest.title.label("title"),
                 PurchaseRequest.estimated_amount.label("amount"),
                 PurchaseRequest.requested_by.label("requester_id"),
+                # Purchase and check requests keep no submission time, so
+                # their creation stands in; the two that do keep one report it,
+                # matching the date their own pages call Submitted.
                 PurchaseRequest.created_at.label("submitted_at"),
                 PurchaseRequest.first_approved_by.label("first_approved_by"),
                 self._has_step_records(
@@ -6107,7 +6174,7 @@ class FinanceService:
                 ExpenseReport.title,
                 ExpenseReport.total_amount,
                 ExpenseReport.submitted_by,
-                ExpenseReport.created_at,
+                func.coalesce(ExpenseReport.submitted_at, ExpenseReport.created_at),
                 ExpenseReport.first_approved_by,
                 self._has_step_records(
                     ApprovalEntityType.EXPENSE_REPORT, ExpenseReport.id
@@ -6146,7 +6213,9 @@ class FinanceService:
                 ReimbursementRequest.title,
                 ReimbursementRequest.total_amount,
                 ReimbursementRequest.requested_by,
-                ReimbursementRequest.created_at,
+                func.coalesce(
+                    ReimbursementRequest.submitted_at, ReimbursementRequest.created_at
+                ),
                 ReimbursementRequest.first_approved_by,
                 self._has_step_records(
                     ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
@@ -7075,7 +7144,7 @@ class FinanceService:
                     "title": report.title,
                     "amount": report.total_amount,
                     "requester_name": "",
-                    "submitted_at": report.created_at,
+                    "submitted_at": report.submitted_at or report.created_at,
                 }
         elif entity_type == ApprovalEntityType.CHECK_REQUEST:
             check_result = await self.db.execute(
@@ -7106,7 +7175,8 @@ class FinanceService:
                     "title": reimbursement.title,
                     "amount": reimbursement.total_amount,
                     "requester_name": "",
-                    "submitted_at": reimbursement.created_at,
+                    "submitted_at": reimbursement.submitted_at
+                    or reimbursement.created_at,
                 }
         return None
 
@@ -9414,6 +9484,41 @@ class FinanceService:
         await self.db.refresh(cr, ["updated_at"])
         return cr
 
+    @staticmethod
+    def assert_may_issue(
+        acted_by: Optional[str], requested_by: Optional[str], raised_by: Optional[str]
+    ) -> None:
+        """SoD (FIN-4): the person who issues a check is neither its requester
+        nor the officer who raised it for a member. Shared with the detail
+        response's ``can_issue``, so the page offers Issue Check only to
+        someone this does not refuse."""
+        assert_different_person(
+            acted_by, requested_by, action="issue", record="check request"
+        )
+        assert_not_raiser(acted_by, raised_by, action="issue")
+
+    async def member_labels(self, org_id: str, user_ids: list[str]) -> dict[str, str]:
+        """Display names for members of this department, by id; an id that
+        is not one is left out."""
+        wanted = {str(u) for u in user_ids if u}
+        if not wanted:
+            return {}
+        rows = await self.db.execute(
+            select(
+                User.id,
+                User.first_name,
+                User.last_name,
+                User.preferred_name,
+                User.username,
+            ).where(User.id.in_(wanted), User.organization_id == org_id)
+        )
+        labels: dict[str, str] = {}
+        for user_id, first, last, preferred, username in rows:
+            label = _user_label(first, last, preferred, username)
+            if label:
+                labels[str(user_id)] = label
+        return labels
+
     async def issue_check(
         self,
         cr_id: str,
@@ -9438,11 +9543,7 @@ class FinanceService:
         cr: CheckRequest | None = result.scalar_one_or_none()
         if not cr:
             raise ValueError("Check request not found")
-        # SoD (FIN-4): the person who issues the check must not be the requester.
-        assert_different_person(
-            acted_by, cr.requested_by, action="issue", record="check request"
-        )
-        assert_not_raiser(acted_by, cr.raised_by, action="issue")
+        self.assert_may_issue(acted_by, cr.requested_by, cr.raised_by)
         if cr.status != CheckRequestStatus.APPROVED:
             raise ValueError("Only approved requests can have checks issued")
         await self.require_year_accepts(cr.fiscal_year_id, org_id)
@@ -9802,16 +9903,11 @@ class FinanceService:
         if balance is None:
             raise FinanceEntityNotFoundError("Cash advance not found")
         cr, member = (await self._advance_rows(org_id, [advance_id]))[advance_id]
-        raiser_name = None
-        if cr.raised_by:
-            raiser = await self.db.execute(
-                select(
-                    User.first_name, User.last_name, User.preferred_name, User.username
-                ).where(User.id == cr.raised_by, User.organization_id == org_id)
-            )
-            row = raiser.one_or_none()
-            if row is not None:
-                raiser_name = format_display_name(row[0], row[1], row[2]) or row[3]
+        raiser_name = (
+            (await self.member_labels(org_id, [cr.raised_by])).get(str(cr.raised_by))
+            if cr.raised_by
+            else None
+        )
         reports = await self.db.execute(
             select(ExpenseReport)
             .where(
@@ -9965,9 +10061,9 @@ class FinanceService:
         return list(result.scalars().all())
 
     async def get_dues_schedule(
-        self, schedule_id: str, org_id: str
+        self, schedule_id: str, org_id: str, for_update: bool = False
     ) -> Optional[DuesSchedule]:
-        result = await self.db.execute(
+        query = (
             select(DuesSchedule)
             .options(selectinload(DuesSchedule.member_dues))
             .where(
@@ -9975,6 +10071,11 @@ class FinanceService:
                 DuesSchedule.organization_id == org_id,
             )
         )
+        if for_update:
+            # A locking read returns the latest committed row, and
+            # populate_existing writes it over any copy the session holds.
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         dues_schedule: Optional[DuesSchedule] = result.scalar_one_or_none()
         return dues_schedule
 
@@ -10163,9 +10264,23 @@ class FinanceService:
         """
         from app.services.dues_terms import bills_member
 
-        schedule = await self.get_dues_schedule(schedule_id, org_id)
+        # Two runs at once each found nobody billed and both inserted, billing
+        # every member twice (app-review FIN6-2), and a schedule retired while
+        # a run was under way was billed on the active flag read before it.
+        # The schedule row is read under a lock that serializes both, and the
+        # billed set below is a locking read so the second run sees the
+        # first's rows rather than its older snapshot (pitfall 27).
+        schedule = await self.get_dues_schedule(schedule_id, org_id, for_update=True)
         if not schedule:
             raise ValueError("Dues schedule not found")
+        # Marking a schedule inactive is how a treasurer retires it; the page
+        # disables Generate dues on one, and a direct request must not bill
+        # every member behind that switch.
+        if not schedule.is_active:
+            raise ValueError(
+                "This dues schedule is inactive. Make it active before "
+                "generating dues."
+            )
         await self._check_dues_fiscal_year(schedule, org_id, generating=True)
 
         # Get eligible members

@@ -394,6 +394,9 @@ are ignored.
 
 ## Building a Form
 
+<!-- video: 26-communications-11-form.mp4 -->
+<!-- /video -->
+
 **Who can do this:** roles that can create, edit and manage forms.
 
 ### Creating a New Form
@@ -701,6 +704,9 @@ Some templates are marked **Public**, and some say where they send responses
 
 ## Publishing and Sharing Forms
 
+<!-- video: 26-communications-12-share.mp4 -->
+<!-- /video -->
+
 A form takes submissions only once it is **published**. On a draft form's
 card, select **Publish Form**. Other buttons on a form's card are **Edit
 Fields**, **Submissions**, **Share**, **Integrations**, **Unpublish**,
@@ -897,6 +903,9 @@ whether it came from the app or the form's link.
 
 ## Viewing Submissions
 
+<!-- video: 26-communications-13-answers.mp4 -->
+<!-- /video -->
+
 1. Open the **Submissions** tab and choose the form (or select
    **Submissions** on its card).
 2. **Responses** lists submissions, newest first, 20 to a page. Each shows who
@@ -1039,6 +1048,9 @@ setting you ended on.
 
 ### Notification Rules
 
+<!-- video: 26-communications-06-rules.mp4 -->
+<!-- /video -->
+
 **Every notification already goes out with its built-in settings.** A rule is
 how you switch one off. It stops for the whole department only when **every**
 rule for its trigger is switched off. With no rules at all, nothing is off.
@@ -1093,6 +1105,9 @@ Each rule has its own on/off switch. A switched-off rule keeps its settings.
 ![Create Notification Rule named Gear request notices with the trigger Equipment Request Update, and the note under it about switching off every rule for that trigger](./images/07-30-rule-equipment-request.png)
 
 ### Changing or deleting a rule _(2026-10-25)_
+
+<!-- video: 8gn-notification-rule-changes-vertical.mp4 -->
+<!-- /video -->
 
 Members who manage notifications see an edit (pencil) and a delete (bin) icon on
 each rule's row. Either can switch a notification back **on** or **off** for
@@ -1161,6 +1176,9 @@ clears the message from your own dashboard and nobody else's (see
 
 <!-- /video -->
 
+<!-- video: 26-communications-01-tools.mp4 -->
+<!-- /video -->
+
 Department messages are announcements from leadership to the whole department
 or a chosen group.
 
@@ -1172,6 +1190,9 @@ or a chosen group.
   Department Messages**. This needs a role that can manage notification rules.
 
 ### Posting a message
+
+<!-- video: 26-communications-02-send.mp4 -->
+<!-- /video -->
 
 1. Open **Administration → Forms & Comms → Department Messages** and select **New
    message**.
@@ -1265,6 +1286,9 @@ unavailable**, with a way back to the inbox.
 
 ### Requiring acknowledgment
 
+<!-- video: 26-communications-03-acknowledge.mp4 -->
+<!-- /video -->
+
 Tick **Require acknowledgment** for messages members must confirm they have
 read, such as an SOP change.
 
@@ -1289,6 +1313,9 @@ read, such as an SOP change.
 
 ### Scheduling a message
 
+<!-- video: 26-communications-04-schedule.mp4 -->
+<!-- /video -->
+
 Set **Schedule for later** to a future time to post the message then, instead
 of now. Until then members cannot see it, and the officers' list shows a
 **Scheduled · (time)** badge. The Logbook checks about every 15 minutes, so it
@@ -1305,6 +1332,9 @@ scheduled and is tried again at the next check _(2026-11-28; before, it could
 be marked as posted while reaching nobody, and was never tried again)_.
 
 ### Editing and managing messages
+
+<!-- video: 26-communications-19-routine.mp4 -->
+<!-- /video -->
 
 - **Edit** — the pencil button reopens the form. Fix the title, text, audience,
   settings or expiry in place. Saving does **not** send it again.
@@ -1386,6 +1416,9 @@ The in-app notification always arrives, whatever these settings say.
 <!-- video: 8ay-required-email-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 26-communications-05-optout.mp4 -->
+<!-- /video -->
+
 **Administration → Forms & Comms → Member Emails & Texts** lists every email
 The Logbook sends to members and officers, under **Always sent** and
 **Members can turn off**, and the alerts that may also go by text under **Text
@@ -1427,6 +1460,9 @@ requires cannot be made optional. Each change is recorded in the audit log.
 <!-- /video -->
 
 <!-- video: 8az-compliance-box-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 26-communications-14-suggestions.mp4 -->
 <!-- /video -->
 
 A department can run any number of **suggestion boxes** — "Training ideas",

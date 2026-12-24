@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "Which screenings decide who may ride? On the Medical Screening Requirements tab, edit the Annual Physical.",
+      "say": "Which screenings decide who may ride? On the Medical Screening page, open Requirements and edit the Annual Physical.",
       "caption": "Requirements → edit Annual Physical"
     },
     {

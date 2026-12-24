@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/21-physicals-coordinator-guide.md — EPISODE 6",
+  "series": "The Physicals Coordinator's Guide",
+  "chapter": "Episode 6",
+  "title": "Let Members Book Their Own",
+  "callout": "Amber badge: nobody has checked this yet.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Less work for you",
+      "say": "You don't have to type in every appointment. Unless your department shows members only whether they're cleared, they can do part of this themselves."
+    },
+    {
+      "id": "setdate",
+      "say": "On their Physicals page, a member taps Set date when they've booked with the clinic, and Mark done when they've been. They still have to call the clinic. This doesn't do that for them."
+    },
+    {
+      "id": "badge",
+      "section": "What comes back to you",
+      "say": "When a member marks one done, it waits on the doctor, just like one you enter. If they went on time, they stay compliant. It shows up on your Records tab with an amber badge that says Self-recorded. You won't get an email about it, so make a habit of looking."
+    },
+    {
+      "id": "notclear",
+      "say": "It doesn't clear them for duty. Not until someone who manages screenings checks it."
+    },
+    {
+      "id": "check",
+      "section": "Check it, then save it",
+      "say": "So get the paperwork from the clinic. Then edit the record. Fix the date if it's wrong, set the status to what the clinic said, and save."
+    },
+    {
+      "id": "gone",
+      "say": "The badge goes away, and now it counts for duty. Don't save it just to clear the badge. Your save is the check."
+    },
+    {
+      "id": "yours",
+      "section": "Your own physical",
+      "say": "The same goes for you. If you record your own physical, it gets the badge too, and it won't clear you. You need a second person with the manage permission."
+    },
+    {
+      "id": "backup",
+      "say": "Pick a backup now. They can cover for you when you're on vacation, and they can check yours."
+    }
+  ]
+}

@@ -1,0 +1,52 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GM",
+  "title": "Filling In a Shift Evaluation",
+  "callout": "Shift Completion Report → Start evaluation",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "After a shift, each trainee who needs an evaluation has a line on the Shift Completion Report.",
+      "caption": "One line per trainee"
+    },
+    {
+      "id": "status",
+      "say": "It reads Not started, In progress, Submitted or Optional. This one is required before close-out.",
+      "caption": "Not started · Required before close-out"
+    },
+    {
+      "id": "open",
+      "say": "Tap Start evaluation. Its page names the shift, the unit and the program, and the calls come from the shift.",
+      "caption": "Its own page"
+    },
+    {
+      "id": "rate",
+      "say": "Tap a rating for each item, on the form's own scale.",
+      "caption": "One tap per item"
+    },
+    {
+      "id": "low",
+      "say": "A low rating opens a required comment by itself. Say what the trainee should work on.",
+      "caption": "2 or lower → comment required"
+    },
+    {
+      "id": "na",
+      "say": "Not Observed covers anything you did not see on the shift.",
+      "caption": "N/A — Not Observed"
+    },
+    {
+      "id": "submit",
+      "say": "Then tap Submit evaluation. Drafts also save as you go.",
+      "caption": "Submit evaluation"
+    },
+    {
+      "id": "done",
+      "say": "Back on the report, it reads Submitted, with the average. Only a submitted evaluation counts toward evaluated shifts.",
+      "caption": "Submitted · Average 3.0"
+    }
+  ]
+}

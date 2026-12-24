@@ -16,8 +16,10 @@ Pledge coming due   the active ``fundraising.manage`` holders —     see below
 ==================  ==============================================  ============
 
 **Compliance task.** Two reminders per task and due date. The *advance*
-reminder is due from ``reminder_days_before`` days before the due date (the
-per-task number the task form sets, 14 by default; 0 turns it off). The
+reminder is due from ``reminder_days_before`` days before the due date (set
+on the task: the schema's 14 by default, 30 for the closeout and inventory
+tasks an award creates; the Add Task form does not send it; 0 turns it
+off). The
 *due* reminder is due on the due date, and — so a report nobody finished is
 not left unmentioned — on any run up to :data:`OVERDUE_CATCH_UP_DAYS` days
 after it. The catch-up limit keeps the first run after an upgrade from

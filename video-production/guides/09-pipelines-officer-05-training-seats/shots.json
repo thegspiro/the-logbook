@@ -18,41 +18,59 @@
     {
       "id": "open",
       "section": "Making a training shift",
-      "say": "A driver candidate can't hold the driver's seat until they finish their program. A training shift gives them a seat of their own, beside it. Open the shift, and scroll down to Training seats, under the crew."
+      "say": "A driver candidate can't hold the driver's seat until they finish their program. On a training shift they ride beside a trainer instead. Open the shift, and scroll down to Training seats, under the crew."
     },
     {
       "id": "tick",
-      "say": "Under Make this a training shift, tick Driver Operator training seat. A new seat appears, marked as training, and open to members in the program."
+      "say": "Under Make this a training shift, tick Driver Operator training seat. Engine 2 seats four, and the crew needs all four, so the app asks which seat the trainee will use."
+    },
+    {
+      "id": "give",
+      "section": "No fifth person",
+      "say": "Choose Firefighter. Both firefighters' seats are taken, so choose who comes off the shift. Here, that's Lee Nakamura."
+    },
+    {
+      "id": "confirm",
+      "say": "Add the training seat, and confirm. Lee comes off the shift, and is notified. If the engine had a spare seat, the trainee would use that, and nobody would come off."
+    },
+    {
+      "id": "board",
+      "say": "The crew board now reads Officer, Driver Trainer, Driving Candidate, and Firefighter. That's still four seats. An ambulance reads the same, with an EMT in place of the firefighter.",
+      "speak": "The crew board now reads Officer, Driver Trainer, Driving Candidate, and Firefighter. That's still four seats. An ambulance reads the same, with an E M T in place of the firefighter."
     },
     {
       "id": "needed",
       "section": "The trainer in the real seat",
-      "say": "From the moment that box is ticked, the real driver's seat is held for a designated trainer. The shift says so, right under the new seat: Driver Operator trainer needed."
+      "say": "The Driver Trainer seat is now held for a designated trainer. The shift says so, under Training seats: Driver Operator trainer needed."
     },
     {
       "id": "rule",
-      "say": "A trainer is a member holding the Driver Trainer qualification. Other members can no longer sign themselves up for the driver's seat. An officer can still assign one, but the note stays until a trainer is there."
+      "say": "A trainer is a member holding the Driver Trainer qualification. Other members can no longer sign themselves up for that seat. An officer can still assign one, but the note stays until a trainer is there."
     },
     {
       "id": "assign",
-      "say": "Assign the driver's seat to Casey Morgan, who holds Driver Trainer."
+      "say": "Now fill the seats. Next to Driver Trainer, press Assign someone, and pick Casey Morgan, who holds that qualification."
     },
     {
       "id": "cleared",
-      "say": "The note clears, and the training seat now names Casey as its trainer."
+      "say": "The note clears, and Casey is named as the trainer."
     },
     {
       "id": "refused",
       "section": "The candidate's seat",
-      "say": "Only a member enrolled in a program for that seat can take the training seat. Try Drew Larson, who isn't enrolled, and the assignment is refused."
+      "say": "Only a member enrolled in a program for that seat can be the Driving Candidate. Try Drew Larson, who isn't enrolled, and the assignment is refused."
     },
     {
       "id": "enrolled",
-      "say": "Jamie Ortiz is enrolled in the Driver Operator program. Assign Jamie instead, and Jamie takes the training seat."
+      "say": "Jamie Ortiz is enrolled in the Driver Operator program. Search for Jamie instead, press Assign, and this time it goes through. The crew is complete."
+    },
+    {
+      "id": "counts",
+      "say": "Jamie is already cleared as a firefighter, so Jamie still counts as the fourth crew member. A trainee who isn't cleared for the seat they use doesn't count, and the shift shows as short."
     },
     {
       "id": "program",
-      "say": "The seat records Jamie's own program, so at close-out a draft report is made against it. A trainee doesn't count toward the crew or its minimum staffing. And because Casey may file trainee reports, the shift offers to make Casey the evaluator."
+      "say": "At close-out, a draft report is made against Jamie's own program. And because Casey may file trainee reports, the shift offers to make Casey the evaluator."
     },
     {
       "id": "settings",
@@ -66,7 +84,7 @@
     },
     {
       "id": "outro",
-      "say": "That's a training shift: the candidate in a seat of their own, with a trainer beside them."
+      "say": "That's a training shift: the candidate beside a trainer, and nobody on board without a seat."
     }
   ]
 }

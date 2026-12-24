@@ -389,6 +389,9 @@ const PurchaseRequestFormPage: React.FC = () => {
     // so there is no save coming; "Saving soon…" here waited for ever.
     if (autosave.draftId && !autosave.hasUnsaved) return 'Draft saved';
     if (!canSaveDraft(formValues)) return 'Add a title and an amount to start saving a draft.';
+    // isSavable holds the autosave while a grant has no line chosen.
+    if (grantLineMissing(pendingGrant, formValues.grantBudgetItemId))
+      return "Choose the grant's budget line to start saving a draft.";
     return 'Saving soon…';
   })();
 

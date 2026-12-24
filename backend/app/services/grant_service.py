@@ -59,11 +59,6 @@ def _check_grant_period(start: Optional[date], end: Optional[date]) -> None:
         raise ValueError("The grant's end date cannot be before its start date.")
 
 
-def _check_award_range(lowest: Optional[Decimal], highest: Optional[Decimal]) -> None:
-    if lowest is not None and highest is not None and highest < lowest:
-        raise ValueError("The largest typical award cannot be below the smallest.")
-
-
 def _status_value(value: Any) -> str:
     """Read an enum-backed column as its wire value.
 
@@ -209,26 +204,39 @@ class GrantService:
         return list(result.scalars().all())
 
     async def get_opportunity(
-        self, opportunity_id: str, organization_id: str
+        self, opportunity_id: str, organization_id: str, for_update: bool = False
     ) -> Optional[GrantOpportunity]:
-        result = await self.db.execute(
-            select(GrantOpportunity).where(
-                GrantOpportunity.id == opportunity_id,
-                GrantOpportunity.organization_id == organization_id,
-            )
+        query = select(GrantOpportunity).where(
+            GrantOpportunity.id == opportunity_id,
+            GrantOpportunity.organization_id == organization_id,
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         grant_opportunity: Optional[GrantOpportunity] = result.scalar_one_or_none()
         return grant_opportunity
+
+    @staticmethod
+    def _check_opportunity(opportunity: GrantOpportunity) -> None:
+        # The opportunity form refuses both of these (validateOpportunity in
+        # GrantOpportunityFormPage.tsx, same wording); checked here against the
+        # whole row so a direct POST, or a PUT that sends one side, cannot
+        # store a backwards range or a "fixed" deadline with no date.
+        low, high = opportunity.typical_award_min, opportunity.typical_award_max
+        if low is not None and high is not None and high < low:
+            raise ValueError("The largest award cannot be below the smallest.")
+        if opportunity.deadline_type == "fixed" and opportunity.deadline_date is None:
+            raise ValueError("A fixed deadline needs its date.")
 
     async def create_opportunity(
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> GrantOpportunity:
-        _check_award_range(data.get("typical_award_min"), data.get("typical_award_max"))
         opportunity = GrantOpportunity(
             organization_id=organization_id,
             created_by=user_id,
             **data,
         )
+        self._check_opportunity(opportunity)
         self.db.add(opportunity)
         await self.db.flush()
         await self._audit(
@@ -249,15 +257,16 @@ class GrantService:
         organization_id: str,
         data: Dict[str, Any],
     ) -> Optional[GrantOpportunity]:
-        opportunity = await self.get_opportunity(opportunity_id, organization_id)
+        # Locked so two partial saves cannot each pass _check_opportunity
+        # against the same stale row and together store a backwards range or
+        # an undated fixed deadline; the second waits and checks the first's.
+        opportunity = await self.get_opportunity(
+            opportunity_id, organization_id, for_update=True
+        )
         if not opportunity:
             return None
-        if "typical_award_min" in data or "typical_award_max" in data:
-            _check_award_range(
-                data.get("typical_award_min", opportunity.typical_award_min),
-                data.get("typical_award_max", opportunity.typical_award_max),
-            )
         apply_updates(opportunity, data, skip={"organization_id", "id"})
+        self._check_opportunity(opportunity)
         await self.db.flush()
         await reload_updated_at(self.db, opportunity)
         return opportunity
@@ -943,6 +952,16 @@ class GrantService:
         app = await self.get_application(application_id, organization_id)
         if not app:
             raise ValueError("Application not found")
+        if data.get("sort_order") is None:
+            # The Add Budget Item dialog sends no order, and lines are listed
+            # by (sort_order, id) with random ids, so a line stored at the
+            # default 0 landed anywhere in the table. It goes last instead.
+            highest = await self.db.scalar(
+                select(func.max(GrantBudgetItem.sort_order)).where(
+                    GrantBudgetItem.application_id == application_id
+                )
+            )
+            data = {**data, "sort_order": 0 if highest is None else highest + 1}
         item = GrantBudgetItem(application_id=application_id, **data)
         # Remaining is otherwise set only when an expenditure is recorded, so
         # a new line answered null and an edited budget a stale figure.

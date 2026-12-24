@@ -257,22 +257,27 @@ they open the menu.
 
 ### Quick Add
 
+<!-- video: 8hg-quick-add-vertical.mp4 -->
+<!-- /video -->
+
 The round **Add** button in the middle of the bottom bar opens a short list of
 the things members log most. Each row opens the screen that already handles
 that entry. Quick Add has no forms of its own.
 
-| Row                    | Who sees it                                            |
-| ---------------------- | ------------------------------------------------------ |
-| **Log training hours** | Everyone, when Training is turned on                   |
-| **Start a rig check**  | Everyone, when Inventory is turned on                  |
-| **Add an action item** | Everyone                                               |
-| **Clock in**           | Everyone                                               |
-| **Check into a shift** | Everyone, when Scheduling is turned on                 |
-| **Scan a member ID**   | Members who can view the member list or manage members |
-| **Log a shift report** | Officers who can manage training records               |
-| **Request equipment**  | Everyone, where the Inventory module is on              |
-| **Create an event**    | Officers who can manage all events                     |
-| **Add a member**       | Officers who can manage member profiles                |
+The sheet groups its rows under three headings, in this order _(2026-12-21)_:
+
+| Row                    | Section       | Who sees it                                                  |
+| ---------------------- | ------------- | ------------------------------------------------------------ |
+| **Log training hours** | Log something | Everyone, when Training is turned on                         |
+| **Start a rig check**  | Log something | Everyone, when Inventory is turned on                        |
+| **Add an action item** | Log something | Everyone, when Meeting Minutes is turned on                  |
+| **Log a shift report** | Log something | Officers who can manage training, when Training is turned on |
+| **Clock in**           | Check in      | Everyone                                                     |
+| **Check into a shift** | Check in      | Everyone, when Scheduling is turned on                       |
+| **Scan a member ID**   | Check in      | Members who can view the member list or manage members       |
+| **Request equipment**  | Department    | Everyone, when Inventory is turned on                        |
+| **Create an event**    | Department    | Officers who can manage all events                           |
+| **Add a member**       | Department    | Officers who can create new members                          |
 
 A row only appears if you can actually open the page behind it. You never get
 a row that leads to an "Access Denied" page.
@@ -613,6 +618,9 @@ through the same single reload, rather than showing an error page.
 
 ### Checking and Forcing an Update Yourself
 
+<!-- video: 8hf-force-refresh-vertical.mp4 -->
+<!-- /video -->
+
 An installed app has no address bar and no reload button. When a device is
 stuck on an old version, **My Account → App** is the place to go. It shows:
 
@@ -624,6 +632,8 @@ stuck on an old version, **My Account → App** is the place to go. It shows:
   not, it says **"This device is running the version your server has."** That
   is useful too: it rules the device out. It does not look for new releases of
   The Logbook. Those reach your server only when whoever runs it updates it.
+  If the device has already failed to install the newer version, it says so
+  and points you to **Force refresh** instead _(2026-12-21)_.
 - **Force refresh.** The last resort. It deletes every stored copy of the app on
   this device, then reloads it fresh. You confirm first, in a
   **"Force refresh this device?"** dialog.
@@ -784,6 +794,9 @@ with the **X** at its top. See
 
 ### Signing Out Clears Queued Work
 
+<!-- video: 8hk-sign-out-clears-vertical.mp4 -->
+<!-- /video -->
+
 Station computers are shared. Whoever is on duty signs in on the same browser,
 and anything left on the device can be read by the next person. So **signing
 out clears the work stored on the device**:
@@ -809,14 +822,15 @@ device.
 
 **If you have queued work, get back online and let it send before you sign
 out.** Anything still waiting is deleted. Unsent skills evaluations are the
-one exception that asks first: **Sign Out** tries to send them, and if it
-cannot, it warns you and offers **Stay signed in**. The app tells you what was
-lost: if signing out threw away unsent items, the sign-in page says how many,
+one exception that asks first: **Logout** (at the foot of the menu) tries to
+send them, and if it cannot, it warns you and offers **Stay signed in**. The
+app tells you what was lost: if signing out threw away unsent items, the
+sign-in page says how many, for a few seconds at the top of the screen,
 for example _"2 unsent items were cleared from this device at sign-out to
 protect your privacy on a shared computer. Re-enter them after signing back
 in."_
 
-The device is also cleared **without you selecting Sign Out**, and without
+The device is also cleared **without you selecting Logout**, and without
 that message, in two cases:
 
 - **Your session has expired** and The Logbook cannot renew it. The app

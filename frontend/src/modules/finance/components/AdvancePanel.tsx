@@ -25,6 +25,7 @@ import {
   type AdvanceDetail,
   type AdvanceReturn,
 } from '../types';
+import { AdvanceRaisedByNote } from './AdvanceRaisedByNote';
 import { AdvanceReturnDialog } from './AdvanceReturnDialog';
 
 const REPORT_STATUS_LABELS: Record<string, string> = {
@@ -129,9 +130,9 @@ export const AdvancePanel: React.FC<AdvancePanelProps> = ({ advanceId, canManage
       </div>
 
       {advance.raisedBy && (
-        <p className="text-theme-text-secondary mb-4 text-sm">
-          Raised by {advance.raisedByName || 'the finance office'} for {advance.memberName}, who holds the advance.
-        </p>
+        <div className="mb-4">
+          <AdvanceRaisedByNote raisedByName={advance.raisedByName} holderName={advance.memberName} />
+        </div>
       )}
 
       <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">

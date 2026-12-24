@@ -43,6 +43,23 @@ an operator an officer made inactive is left alone. If the training is later
 voided, an officer lowers the level by hand. A lapsed certificate at the _same_
 level is not renewed by this; an officer updates its dates.
 
+## Elections — An Applicant's Statement Can Outlive Anonymization in a Reworked Copy (Owner Decision, 2026-12-22)
+
+The coordinator's supporting statement about an applicant is shown on the
+membership ballot. Anonymizing that person later clears it from the original
+ballot and from ordinary copies of it. Two copies are not cleared:
+
+- An officer clones the election, then both retitles the applicant's question
+  and rewords its statement.
+- An officer clones the election, changes the applicant's question to a General
+  Vote with the statement left in, and saves that ballot as a template.
+
+In both, nothing left on the question ties the text to the applicant. Clearing
+by the question's id alone would also erase questions that an officer reused
+for something else.
+
+**Owner decision (2026-12-22): accept both.**
+
 ## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
 
 The historical import brings in past business meetings for voting eligibility
@@ -65,6 +82,39 @@ The historical import brings in past business meetings for voting eligibility
   changes its zone should check imported meetings near midnight and delete any
   duplicate. Raised by review on #5484; the owner accepted it rather than store
   every row's start with each meeting.
+
+## Owner Decisions of 2026-12-22 — A Trainee's Seat on the Apparatus
+
+Until 2026-12-22 a training seat was always one more seat, so a four-seat
+engine could carry five people. The guide is
+[Training shifts](./training/03-scheduling.md#training-shifts-a-training-seat-for-the-driver-or-officer).
+
+- **Nobody rides without a seat.** A trainee uses a spare seat on the
+  apparatus first. When there is none, the shift manager chooses which crew
+  seat becomes the training seat. If that seat is held, they also name the
+  member who comes off the shift, and that member is notified.
+- **A trainee counts toward the crew only if they are cleared for the seat
+  they use.** A qualified firefighter learning to drive still counts as that
+  firefighter. This replaces the 2026-12-10 rule that a trainee never counts.
+- **A shift can be built as a training shift.** It reads Officer, Driver
+  Trainer, Driving Candidate, Firefighter, with an EMT in place of the
+  firefighter on an ambulance.
+
+**Limits that remain:**
+
+- An apparatus that states neither a **Seating Capacity** nor crew positions
+  has no limit to hold a shift to.
+- A trainee never counts toward a seat the department **blocks** on medical
+  clearance, even when they are cleared. The crew count is shown to everyone on
+  the schedule, so counting only the cleared trainees would show who is not.
+- Naming a new shift officer is refused when it would move the member already
+  in the officer seat into the seat a trainee is using. Move or remove that
+  member first.
+- Outside a training shift, an officer can still assign more people than the
+  apparatus seats when the shift names no positions. That was already the case
+  and is deliberate: see `enforce_capacity` in `scheduling_service.py`.
+- Shift templates and patterns do not carry a training seat, so shifts they
+  generate are made into training shifts one at a time.
 
 ## Owner Decisions of 2026-12-20 — Covering a Grant Overrun
 
@@ -17405,3 +17455,141 @@ caught path, at the cost of a second Redis call; or to accept this, since it
 only appears once the form is already at its limit.
 
 ✅ **Owner decision 2026-12-16: a honeypot-caught submission reads the day's counter without spending it, so at the limit it is refused like a person's.** Built 2026-12-22 (#5596).
+
+## Shift Reports — Cross-Tab Sign-In After a Sign-Out (2026-12-21)
+
+Raised by the Devin review on thegspiro/the-logbook#5512.
+
+### A report left open in one tab stops saving its draft after a sign-out and sign-in in another
+
+Shift-report drafts are kept on the device. On a shared station computer, a
+draft written after a sign-out could be read by the next person, so a sign-out
+in any tab blocks draft saves in every open tab. A tab lifts its own block only
+when a member signs in **in that tab**.
+
+So if a report is open in tab A and the same member signs out and back in in
+tab B, tab A stays blocked. Notes typed in tab A afterwards are not saved as a
+draft, and are lost if the report is closed without submitting. Submitting
+still works. This fails closed: no draft outlives a sign-out.
+
+Lifting the block safely is an account-boundary change in the auth store. When
+another tab signs in, tab A would re-check who is signed in. It would unblock
+only for the same member, and end its own session for a different one, without
+announcing another purge (which would sign tab B out again).
+
+**The decision:** whether to build that cross-tab check, or to accept the
+current behaviour. A middle option is a notice in the report saying that drafts
+are no longer being saved and the page should be reloaded.
+
+## Video Captures — Reading the Clock When a Capture Loads (2026-12-21)
+
+Raised by the Codex review on thegspiro/the-logbook#5512.
+
+### Capture scripts compute their dates when they load, which Pitfall #40 forbids in tests
+
+The capture scripts under `video-production/` build their fixture dates when
+the script loads, and set or read the browser's clock later, inside the test.
+190 of them do this through `zoneDay()` in `video-production/lib/recorder.ts`.
+A run crossing midnight in the department's zone could therefore film one day's
+data under the next day's clock.
+
+That mismatch is fixed: `zoneDay()` now counts every date from one reading of
+the clock per run, so the dates computed at load and in the test always agree.
+The 8GO capture was also restructured to read the day only when the test starts.
+
+The scripts still read the clock once at load, which Pitfall #40's wording
+("no test module reads the clock at module level") forbids. That rule is written
+for and enforced on `backend/tests/`, and no test suite or CI job runs these
+scripts.
+
+**The decision:** whether video captures must meet the rule's letter too. Doing
+so means restructuring each capture's fixtures the way 8GO's were, one script at
+a time, with a re-render to check each.
+
+## Fundraising Events — Money Raised Does Not Count Toward the Campaign (2026-12-22)
+
+Found while filming short 8ID.
+
+A fundraising event linked to a campaign records its own **Money raised** and
+**Expenses**, and its card shows the net. That money is not added to the
+campaign: `FundraisingService._update_campaign_total` sets a campaign's raised
+amount from its completed donations only, and the dashboard and the Fundraising
+report count donations too. A $4,150 pancake breakfast for the Rescue Tools
+Fund leaves the fund's progress bar where it was, unless someone also records
+the takings as a donation, which would then count once in each place.
+
+The handbook's "Tracking Results" now says so, so nobody is misled, but the
+behaviour itself is a choice.
+
+**The decision:** whether an event's money raised (or its net, after expenses)
+should count toward its campaign's total and the fundraising figures, or stay
+on the event as now, with takings recorded separately as donations when they
+should count.
+
+## Finance — Found While Filming the Finance Shorts, Awaiting an Owner Decision (2026-12-22)
+
+Each was found by checking a short's narration against the code. None was
+changed, because each is a choice about behaviour rather than a mistake in
+it.
+
+- **When a purchase request can be marked paid.** The detail page offers
+  **Mark Paid** only once a request is **Received**
+  (`canMarkPaid` in `PurchaseRequestDetailPage.tsx`), but
+  `FinanceService.mark_pr_paid` also accepts **Approved** and **Ordered**, as
+  a prepaid order would need. The handbook and short 8JE describe the screen.
+  Decide whether the screen should offer payment from Approved and Ordered, or
+  the server should require Received.
+- **A retired dues schedule still charges late fees and sends reminders.**
+  Clearing **Active** stops the schedule generating dues, but neither
+  `dues_terms.apply_late_fees` nor `dues_reminders.send_dues_reminders` checks
+  `is_active`, so dues already generated from it still get the late fee and
+  the dues emails. The dialog and handbook now say retiring stops new billing
+  only. Decide whether retiring should also stop those.
+- **A cash advance's payee can be edited, and nothing on the server ties it to
+  the holder.** The advance form leaves **Payee Name** editable. Decide whether
+  to lock it to the member the advance is for.
+- **An approver who holds only `finance.approve` sees a breadcrumb they cannot
+  follow.** A reimbursement request's page reads Finance › Reimbursement
+  Requests, a list that needs `finance.request`, `finance.view` or
+  `finance.manage`.
+- **A returned dues check cannot be taken back off a member's dues.** A
+  recorded dues payment cannot be edited, removed or reversed (the amount must
+  be more than zero, and there is no delete or reversal route), so a check
+  that bounces still counts toward what the member has paid. The payment
+  history identifies which payment it was by its reference. Decide whether a
+  finance manager may record a reversal, with a reason, that reopens the
+  balance.
+- **The Approvals queue still lists your own request.** Since 2026-12-22 a
+  request's page withholds **Approve** from its requester and from the officer
+  who raised a cash advance for a member (`approve_refusal`), but
+  `get_pending_approvals` does not apply that check, so such a request still
+  appears in that person's **Approvals** queue as one they can act on, and an
+  approval from there is refused. Decide whether the queue should leave those out,
+  or keep them for **Deny**.
+- **A late fee is charged on the day members are told is still safe.**
+  `late_fee_deadline` (`dues_terms.py`) is the due date's local midnight plus
+  the grace days, which is the _start_ of the day it names. My Dues and the
+  reminder email say the fee is added if the balance is "still unpaid after"
+  that day, but `apply_late_fees` charges once the instant has passed, and the
+  daily run at 06:00 charges on that day itself. The grace days are also added
+  in UTC, so across a daylight-saving change the instant can fall on the day
+  before. Relatedly, `effective_dues_status` reads dues **Overdue** for the whole
+  of their due date. Decide whether the grace period should run to the end of
+  the named day (charge from the next day's midnight, in the department's zone),
+  or the screens should name the day before. ✅ **Owner decision 2026-12-22:
+  charge the next day; built the same day.** The fee is now charged from the
+  department's midnight after the last day the screens name
+  (`last_day_before_late_fee`), with the grace days counted on the
+  department's calendar, so a daylight-saving change cannot move it. The
+  Overdue status on the due date is FIN2-6, decided 2026-12-16 and built
+  2026-12-22.
+- **The screening costs report compares part of a year with all of it.**
+  **Expected** covers today to the year's end, but **Budget** is the category's
+  whole `amount_budgeted` (`screening_cost_forecast`), with nothing already
+  spent taken off. Mid-year, "Expected costs exceed the budget" can stay silent
+  while the money left is already short. Decide whether to compare with what
+  remains on the category instead.
+- **"Send to the board" says nothing can change while a budget is before the
+  board**, but `add_budget_amendment` has no stage check, so an amendment can
+  still be entered and confirmed. Decide whether board review should block
+  amendments, or the confirmation should stop saying so.

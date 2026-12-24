@@ -63,6 +63,9 @@ _RSVP_, _check-in window_ and _finalize_.
 
 ## Events Overview
 
+<!-- video: 19-events-01-job.mp4 -->
+<!-- /video -->
+
 Select **Events** in the sidebar to see your department's upcoming events.
 Past events are hidden until you ask for them.
 
@@ -379,6 +382,9 @@ are ready for one at a time.
 <!-- video: 8au-whos-going-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-06-rsvp.mp4 -->
+<!-- /video -->
+
 **Who's going.** A member can see a **Who's going** list on an event — names
 and going status only — when the department allows it. Contact details, notes,
 dietary and accessibility needs, guest counts and check-in times are never
@@ -611,6 +617,12 @@ who does not manage events, finds them beside the title:
 
 ### "I was there" — asking to be marked present
 
+<!-- video: 8gu-i-was-there-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-12-i-was-there.mp4 -->
+<!-- /video -->
+
 A dead phone, no signal, a QR code nobody put up: a member who was at an event
 but has no check-in can ask its organizer to mark them present.
 
@@ -704,6 +716,9 @@ they leave. The usual way is a QR code shown at the door.
 ### For Officers (Setting Up Check-In)
 
 <!-- video: 8d-qr-check-in-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-08-check-in.mp4 -->
 <!-- /video -->
 
 1. Open the event page.
@@ -1050,6 +1065,9 @@ cards** (see [Membership](./01-membership.md#the-member-id-cards-page)).
 <!-- video: 04-chief-13-monitoring.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-09-door.mp4 -->
+<!-- /video -->
+
 Officers can watch check-ins as they happen. On the event page, open **More →
 Monitoring Dashboard**. It shows:
 
@@ -1225,6 +1243,9 @@ The second appears only once the first is ticked. A
 ### A guest QR code for an event with no kiosk room _(2026-10-25)_
 
 <!-- video: 04-chief-21-guest-qr.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-07-open-house.mp4 -->
 <!-- /video -->
 
 The second code used to exist only on a room's kiosk display, so an event held
@@ -1406,6 +1427,9 @@ in with an email would appear)_.
 <!-- /video -->
 
 <!-- video: 07-secretary-04-events.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-02-create.mp4 -->
 <!-- /video -->
 
 **Who can do this:** officers who can manage events (the **Manage all events**
@@ -1609,6 +1633,9 @@ Edge cases:
 <!-- video: 04-chief-09-reminders.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-03-reminders.mp4 -->
+<!-- /video -->
+
 The **Notifications** section separates **who** gets reminders from **when**.
 
 **Who should receive reminders?**
@@ -1685,6 +1712,9 @@ full list of what the box supports.
 ![The event description field with its markdown toolbar and syntax hint](./images/04-36-description-markdown.png)
 
 ### Organizer, alternate and transferring an event
+
+<!-- video: 19-events-07-organizers.mp4 -->
+<!-- /video -->
 
 Every event names an **organizer** and, optionally, an **alternate**. They
 vouch for a member who missed check-in (see
@@ -1967,6 +1997,9 @@ events alike.
 
 ## Ending and Finalizing an Event
 
+<!-- video: 19-events-11-close-out.mp4 -->
+<!-- /video -->
+
 When an event is over, its attendance is **finalized**: the roster is fixed
 and hours are credited to everyone who was checked in. These tools are on the
 event page, for officers who can manage events, and for training managers on a
@@ -2217,6 +2250,9 @@ in the training guide.
 
 ### Event-to-Admin-Hours Integration
 
+<!-- video: 19-events-13-hours.mp4 -->
+<!-- /video -->
+
 Events can credit attendance to **admin hours** categories, which count toward
 compliance requirements.
 
@@ -2283,6 +2319,12 @@ credited automatically.
 ### Templates
 
 <!-- video: 04-chief-12-templates.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-04-repeat.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-07-open-house.mp4 -->
 <!-- /video -->
 
 A template saves the settings you use again and again — title, type,
@@ -2404,6 +2446,9 @@ was lost.
 ![Event Templates page: the starter templates, then the department's own templates with their type and active state](./images/04-09-event-templates.png)
 
 ### Recurring Events
+
+<!-- video: 19-events-05-weekly.mp4 -->
+<!-- /video -->
 
 To create a series of repeating events:
 
@@ -2550,6 +2595,9 @@ the events list. On any occurrence's page:
 ---
 
 ## Apparatus Events: Crews Without Shifts
+
+<!-- video: 20-outreach-08-engine.mp4 -->
+<!-- /video -->
 
 _(2026-11-16)_ Some outreach puts an apparatus on the road with a named crew
 but is **not a shift**: a Santamobile run (Driver, Navigator, Santa, Elves), a
@@ -3047,7 +3095,13 @@ instead — see
 
 ## Managing Many Events at Once
 
+<!-- video: 19-events-14-routine.mp4 -->
+<!-- /video -->
+
 ### Duplicating an event
+
+<!-- video: 19-events-04-repeat.mp4 -->
+<!-- /video -->
 
 **More → Duplicate Event** on an event's page makes a copy with the same
 settings, date and time, and opens it for editing so you can change the date.
@@ -3089,6 +3143,9 @@ behind a drill from a training file) and **The Logbook** for the rest. It is
 the last column, so a spreadsheet that reads columns by position keeps working.
 
 ### Cancelling an event or a series
+
+<!-- video: 19-events-10-changes.mp4 -->
+<!-- /video -->
 
 **More → Cancel Event** asks for a reason (at least 10 characters) and offers
 **Notify members who RSVP'd Going or Maybe**. **Keep Event** backs out.
@@ -3148,6 +3205,9 @@ cancelled.
 ### Postponing an event to a new time _(2026-11-10)_
 
 <!-- video: 8de-postpone-an-event-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-10-changes.mp4 -->
 <!-- /video -->
 
 **Who can do this:** whoever can edit the event (a training officer can
@@ -4203,6 +4263,9 @@ recorded in the audit log.
 <!-- video: 8fx-meeting-waiver-more-info-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 19-events-15-waivers.mp4 -->
+<!-- /video -->
+
 Members can ask to be excused from a **business meeting** the same way they ask
 to be excused from a training session. The screens are the training ones,
 working on the meeting policy.
@@ -4324,6 +4387,9 @@ The officer asks from the request's page, and the member answers on the
 meeting's event page, where their notice links.
 
 ### Leave of Absence & Meeting Attendance
+
+<!-- video: 19-events-16-leave.mp4 -->
+<!-- /video -->
 
 When a member has an active **leave of absence**, meetings during the leave
 are left out of their count automatically. Leaves are created on the
@@ -4564,6 +4630,9 @@ minutes for that event (see [Meeting Minutes](#creating-minutes-from-a-meeting-o
 
 ## Public Outreach Request Pipeline
 
+<!-- video: 20-outreach-13-routine.mp4 -->
+<!-- /video -->
+
 The **Public Outreach Request Pipeline** lets people in your community ask
 your department for an event — a fire-safety talk, a station tour, a school
 visit, a CPR class. Your department controls the workflow, who handles it,
@@ -4589,6 +4658,12 @@ scheduling and communication.
    on the event's page.
 
 ### Setting Up Public Requests
+
+<!-- video: 20-outreach-02-requests-open.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-03-emails.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events.
 
@@ -4647,10 +4722,21 @@ scheduling and communication.
      `{{organization_name}}` and `{{outreach_type}}`. Type them with double
      curly braces and no spaces.
    - The event's date and time are printed in your department's time zone.
-   - A template can also have a trigger (for example "7 days before event")
-     to send itself.
+   - A template can also have a trigger (for example "Request scheduled" or
+     "7 days before event") to send itself. It replaces the built-in email for
+     that stage, and only goes out while that stage's automatic email is on. If
+     two templates share a stage, the newest is sent.
+   - On a declined request, `{{decline_reason}}` adds the reason. On a
+     postponed one, `{{message}}` adds the note. The built-in email shows these
+     by itself; your own template shows them only if you add them.
 
 ### Managing Requests
+
+<!-- video: 20-outreach-04-answer.mp4 -->
+<!-- /video -->
+
+<!-- video: 20-outreach-05-calendar.mp4 -->
+<!-- /video -->
 
 Requests arrive on the **Outreach Requests** tab of Events Administration. _(2026-11-08)_
 The tab is a triage list grouped by what needs doing next:
@@ -4898,6 +4984,9 @@ How it differs from a public submission:
 <!-- video: 8fh-outreach-volunteers-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 20-outreach-06-volunteers.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 An outreach event you put on the calendar yourself — a **Public Education**,
@@ -5017,6 +5106,9 @@ opens the signups. You can change the roles until then.
 
 ### Outreach Goals
 
+<!-- video: 20-outreach-12-impact.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events.
 
 **Events Administration → Settings → Outreach Goals** sets targets for the calendar
@@ -5096,6 +5188,9 @@ its records concern children, so they are kept on their own page,
 ![CRR Catalogue lists Smoke alarm install, the counts and tags it uses, its Admin Hours category, and the link to Youth Firesetter Cases](./images/04-111-crr-catalogue.png)
 
 ### CRR Activities
+
+<!-- video: 20-outreach-09-prevention.mp4 -->
+<!-- /video -->
 
 **Who can do this:** members of the Community Outreach Team and anyone who can
 manage events. Only the Community Outreach Manager, the chiefs, the president
@@ -5481,6 +5576,9 @@ go through.
 
 ### The Outreach Overview
 
+<!-- video: 20-outreach-01-home.mp4 -->
+<!-- /video -->
+
 **Who can do this:** officers who can manage events — usually the Community
 Outreach Manager.
 
@@ -5526,6 +5624,9 @@ events.
 ![Outreach Overview shows a request waiting for a reply, an event short of volunteers, the month calendar and annual figures](./images/04-108-outreach-overview.png)
 
 ### Measuring Outreach: Outreach Impact
+
+<!-- video: 20-outreach-12-impact.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events.
 
@@ -5622,6 +5723,9 @@ in a table with its **Target**, what it **Reached** and its **Status**.
 ![Outreach Impact shows smoke alarm visits and their year-over-year change, the Fire risk, and a street map with two ZIP circles](./images/04-113-crr-impact-map.png)
 
 #### Recording a guest headcount
+
+<!-- video: 20-outreach-10-close-out.mp4 -->
+<!-- /video -->
 
 For an event where guests did not sign in one by one — an assembly, a block
 party — open the event's **Staffing & outreach** tab, select **Record
@@ -5731,6 +5835,9 @@ whoever runs the department's social media still has to act on it.
 ![The Materials handed out card on Outreach Impact for this year: each item recorded at an event's close-out with the total handed out](./images/04-107-materials-handed-out.png)
 
 #### Feedback from requesters
+
+<!-- video: 20-outreach-11-feedback.mp4 -->
+<!-- /video -->
 
 **Who can do this:** officers who can manage events.
 

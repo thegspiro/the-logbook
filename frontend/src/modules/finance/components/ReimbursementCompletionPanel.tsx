@@ -89,7 +89,10 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
   // The deadline matters until the first claim is sent; one sent in time and
   // sent back has met it.
   const deadline = r.completionClaimNumber === 0 ? (r.completionDueOn ?? null) : null;
-  if (!r.canClaim && !claimed && !verified && !sentBack && !(deadline && r.canExtendDeadline)) return null;
+  // Past the deadline the server takes no claim until the morning pass lapses
+  // the request; say so rather than dropping the section with no reason.
+  const pastDue = Boolean(deadline) && r.completionPastDue;
+  if (!r.canClaim && !claimed && !verified && !sentBack && !pastDue && !(deadline && r.canExtendDeadline)) return null;
 
   const blankRequired = r.completionQuestions.filter((q) => q.required !== false && !(values[q.label] ?? '').trim());
   const claimBlocked = r.missingProof.length > 0 || blankRequired.length > 0;
@@ -140,7 +143,9 @@ export const ReimbursementCompletionPanel: React.FC<Props> = ({ request: r, onCh
         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
           <p className="text-theme-text-primary flex items-center gap-2">
             <CalendarClock className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Send the completion claim by {formatCalendarDate(deadline)}, or the approval lapses.
+            {pastDue
+              ? `The last day to send the completion claim was ${formatCalendarDate(deadline)}. No claim can be sent now, and the approval will lapse unless the finance office extends the deadline.`
+              : `Send the completion claim by ${formatCalendarDate(deadline)}, or the approval lapses.`}
           </p>
           {r.canExtendDeadline && (
             <button type="button" onClick={() => setExtending(true)} className="btn-secondary text-sm">

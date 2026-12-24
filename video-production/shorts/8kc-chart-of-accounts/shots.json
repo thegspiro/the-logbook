@@ -1,0 +1,48 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8KC",
+  "title": "Checking Account Names Against QuickBooks",
+  "callout": "Finance → QuickBooks Export → Upload chart of accounts",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "A misspelled account only fails once QuickBooks imports the file. Catch it first, on Finance, QuickBooks Export.",
+      "caption": "Finance › QuickBooks Export"
+    },
+    {
+      "id": "source",
+      "say": "In QuickBooks Online, open Reports, then Account List, and export it to Excel or CSV.",
+      "speak": "In QuickBooks Online, open Reports, then Account List, and export it to Excel or C S V.",
+      "caption": "Reports › Account List"
+    },
+    {
+      "id": "upload",
+      "say": "Under QuickBooks chart of accounts, tap Upload chart of accounts and choose that file.",
+      "caption": "Upload chart of accounts"
+    },
+    {
+      "id": "flagged",
+      "say": "Every category is checked against it. One whose account isn't on the list reads Not in chart of accounts, naming the account.",
+      "caption": "Not in chart of accounts"
+    },
+    {
+      "id": "exact",
+      "say": "Names must match exactly, capitals included. The chart spells Station with a capital.",
+      "caption": "Capitals included"
+    },
+    {
+      "id": "refused",
+      "say": "An export that would post to it is refused until the name is fixed.",
+      "caption": "Refused until fixed"
+    },
+    {
+      "id": "remove",
+      "say": "Upload the chart again whenever you add or rename an account. Remove chart turns the check off.",
+      "caption": "Remove chart"
+    }
+  ]
+}

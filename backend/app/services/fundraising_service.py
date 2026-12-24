@@ -97,11 +97,6 @@ def _public_choices(campaign: FundraisingCampaign) -> Dict[str, Any]:
     return choices
 
 
-def _check_campaign_dates(start: Optional[date], end: Optional[date]) -> None:
-    if start and end and end < start:
-        raise ValueError("The campaign's end date cannot be before its start date.")
-
-
 def pledge_share(pledge_id: Any, amount: Any, payment_status: Any) -> Decimal:
     """What a donation counts toward its pledge: its amount once completed.
 
@@ -132,6 +127,16 @@ def pledge_status_after(
     if status == PledgeStatus.OVERDUE:
         return status
     return PledgeStatus.PARTIAL if fulfilled > 0 else PledgeStatus.PENDING
+
+
+def _check_campaign_dates(start: Optional[date], end: Optional[date]) -> None:
+    """Refuse a campaign that ends before it starts.
+
+    The form checks this too, but an update may send only one of the two
+    dates, so the rule is applied to the values the row will hold.
+    """
+    if start is not None and end is not None and end < start:
+        raise ValueError("The end date cannot be before the start date.")
 
 
 class FundraisingService:
@@ -176,17 +181,18 @@ class FundraisingService:
         return list(result.scalars().all())
 
     async def get_campaign(
-        self, campaign_id: str, organization_id: str
+        self, campaign_id: str, organization_id: str, for_update: bool = False
     ) -> Optional[FundraisingCampaign]:
         # Deleting a campaign only clears ``active``, so every by-id read and
         # mutation goes through here and treats a deleted one as not found.
-        result = await self.db.execute(
-            select(FundraisingCampaign).where(
-                FundraisingCampaign.id == campaign_id,
-                FundraisingCampaign.organization_id == organization_id,
-                FundraisingCampaign.active.is_(True),
-            )
+        query = select(FundraisingCampaign).where(
+            FundraisingCampaign.id == campaign_id,
+            FundraisingCampaign.organization_id == organization_id,
+            FundraisingCampaign.active.is_(True),
         )
+        if for_update:
+            query = query.with_for_update().execution_options(populate_existing=True)
+        result = await self.db.execute(query)
         fundraising_campaign: Optional[FundraisingCampaign] = (
             result.scalar_one_or_none()
         )
@@ -277,7 +283,12 @@ class FundraisingService:
         data: Dict[str, Any],
         user_id: Optional[str] = None,
     ) -> Optional[FundraisingCampaign]:
-        campaign = await self.get_campaign(campaign_id, organization_id)
+        # Locked, so two saves moving opposite dates cannot each pass the date
+        # check against the row as both read it and store a campaign that ends
+        # before it starts: the second waits and checks the first's dates.
+        campaign = await self.get_campaign(
+            campaign_id, organization_id, for_update=True
+        )
         if not campaign:
             return None
         public_before = _public_choices(campaign)
@@ -298,11 +309,6 @@ class FundraisingService:
                 "Payments are charged to this restricted fund, so it cannot be "
                 "made unrestricted."
             )
-        if "start_date" in data or "end_date" in data:
-            _check_campaign_dates(
-                data.get("start_date", campaign.start_date),
-                data.get("end_date", campaign.end_date),
-            )
         apply_updates(
             campaign,
             _json_safe_amounts(data),
@@ -311,6 +317,7 @@ class FundraisingService:
         self._note_first_listing(campaign)
         if campaign.is_restricted and not (campaign.restriction_purpose or "").strip():
             raise ValueError("A restricted fund needs the purpose it is for.")
+        _check_campaign_dates(campaign.start_date, campaign.end_date)
         await self.db.flush()
         # Listing a campaign on the public website, or printing one of its
         # figures or its donors there, publishes the department's data to

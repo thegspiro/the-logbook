@@ -44,7 +44,7 @@ const letter = {
   taken_date: null,
   taken_date_precision: 'year' as const,
   taken_date_circa: false,
-  document_type_name: 'Programme',
+  document_type_name: 'Program',
   page_count: 4,
   has_thumbnail: false,
   publication_level: 'members' as const,

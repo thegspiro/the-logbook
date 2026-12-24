@@ -263,6 +263,7 @@ from app.services.screening_cost_forecast import (
     set_chosen_category,
 )
 from app.services.screening_invoice_service import ScreeningInvoiceService
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
 from app.utils.csv_export import SafeCsvWriter
@@ -358,7 +359,8 @@ async def list_fiscal_year_options(
         require_permission("finance.request", "finance.view", "finance.manage")
     ),
 ):
-    """Active and draft fiscal years, for the request forms' picker.
+    """Draft, active and closing fiscal years (every year not yet locked),
+    for the request forms' picker.
 
     **Requires permission: finance.request, finance.view or finance.manage**
 
@@ -571,11 +573,11 @@ async def begin_fiscal_year_close(
 
     **Requires permission: finance.manage**
 
-    From here no new purchase requests, expense reports or check requests can
-    be raised or submitted against the year; what was already submitted can
-    still be approved, paid, issued or cancelled, and amendments are still
-    allowed. Lock it once nothing is open. A year in another department is
-    404.
+    Late requests are still taken against a closing year (owner decision
+    2026-12-18), and each draws on the budget only once approved; what was
+    already submitted can still be approved, paid, issued or cancelled, and
+    amendments are still allowed. Lock it once nothing is open. A year in
+    another department is 404.
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -610,8 +612,10 @@ async def list_fiscal_year_open_items(
     **Requires permission: finance.manage**
 
     Purchase requests, expense reports and check requests submitted but not
-    yet decided, and approved ones not yet paid or issued. A year in another
-    department is 404.
+    yet decided, and approved ones not yet paid or issued (purchases also
+    while ordered or received); reimbursement requests awaiting a decision;
+    and pending budget amendments. Outstanding cash advances are listed too,
+    with ``blocks_lock`` false. A year in another department is 404.
     """
     service = FinanceService(db)
     try:
@@ -1510,10 +1514,11 @@ async def list_budget_transactions(
 
     **Requires permission: finance.view** — or ownership of this line.
 
-    Approved and paid purchase requests, issued and voided check requests,
-    and paid expense-report line items charged to the line, each with its
-    requester's name and its effect (spent, encumbered, or none for a
-    voided check). Paginated with ``limit``/``offset``; ``total`` counts
+    Approved, ordered, received and paid purchase requests, issued and voided
+    check requests, expense-report line items charged to the line once their
+    report is approved, and approved reimbursement requests still holding
+    money, each with its requester's name and its effect (spent, encumbered,
+    or none for a voided check); the service method lists the exact rules. Paginated with ``limit``/``offset``; ``total`` counts
     every row. Same gate as the line (``_authorize_budget_view``).
     """
     await _authorize_budget_view(db, current_user, budget_id)
@@ -2854,9 +2859,9 @@ async def functional_expenses_report(
     **Requires permission: finance.view**
 
     Program services, management & general and fundraising, as IRS Form 990
-    Part IX reports expenses, plus anything not yet classified. The same
-    payments as the payments register for the period, so the totals agree. A
-    period longer than 366 days is 400. ``format=csv`` downloads the same rows.
+    Part IX reports expenses, plus anything not yet classified. The payments
+    register's payments for the period less cash advances, which are not an
+    expense until accounted for. A period longer than 366 days is 400. ``format=csv`` downloads the same rows.
     """
     service = FinanceReportService(db)
     try:
@@ -4557,6 +4562,32 @@ def _with_payment_warnings(schema, paid, viewer: User):
     return redact_grant_figures(viewer, payload)
 
 
+async def _with_check_viewer_fields(
+    service, payload: CheckRequestResponse, org_id: str, viewer: User
+) -> None:
+    """Whether the viewer may issue the check, and who raised an advance for
+    whom. Issuing is decided by the rule issue_check enforces
+    (``assert_may_issue``), not re-derived on the page (pitfall #29)."""
+    try:
+        service.assert_may_issue(
+            str(viewer.id), payload.requested_by, payload.raised_by
+        )
+        refused = False
+    except SeparationOfDutiesError:
+        refused = True
+    payload.can_issue = (
+        user_has_permission(viewer, "finance.manage")
+        and payload.status == CheckRequestStatus.APPROVED
+        and not refused
+    )
+    if payload.raised_by:
+        names = await service.member_labels(
+            org_id, [payload.raised_by, payload.requested_by]
+        )
+        payload.raised_by_name = names.get(str(payload.raised_by))
+        payload.advance_holder_name = names.get(str(payload.requested_by))
+
+
 async def _with_approval_steps(
     service, payload, entity_type, entity_id, org_id, viewer: User
 ):
@@ -4588,6 +4619,11 @@ async def _with_approval_steps(
     payload.awaiting_second_approval = service.is_awaiting_second_approval(
         entity_type, payload, records
     )
+    payload.approve_refusal = await service.approve_refusal(
+        viewer, entity_type, entity_id, org_id
+    )
+    if entity_type == ApprovalEntityType.CHECK_REQUEST:
+        await _with_check_viewer_fields(service, payload, org_id, viewer)
     classifier = await FunctionalClassifier.load(service.db, org_id)
 
     def effective(

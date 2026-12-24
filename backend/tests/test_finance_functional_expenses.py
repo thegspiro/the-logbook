@@ -4,7 +4,8 @@ Owner decision, 2026-10-13: a budget category carries the default class for
 payments against its lines (a subcategory with none inherits its parent's),
 and the finance office can override it on one purchase, check or expense
 line. Functional expenses reports a period's payments by class, then by
-category — the same payments as the payments register, so the totals agree.
+category — the payments register's payments less cash advances, which are
+not an expense until accounted for.
 
 The department, all paid in March 2026 unless noted:
 

@@ -84,7 +84,9 @@ describe('the schedule form', () => {
   it('says where a schedule made inactive goes', () => {
     render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(
-      screen.getByLabelText('Active — an inactive schedule is listed last and bills nobody; its dues records stay.')
+      screen.getByLabelText(
+        'Active — an inactive schedule is listed last and cannot generate dues; dues already generated from it still count.'
+      )
     ).toBeChecked();
   });
 
@@ -181,6 +183,22 @@ describe('the schedule form', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save schedule' }));
     expect(screen.getByText(/whole number of days/i)).toBeInTheDocument();
     expect(updateSchedule).not.toHaveBeenCalled();
+  });
+});
+
+describe('the edit form says what an edit and retiring reach', () => {
+  it('names the terms that reach dues already generated, and that a retired schedule stays listed', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    const dialog = screen.getByRole('dialog');
+    // apply_late_fees reads the schedule's current grace period and late fee,
+    // and DuesManagementPage keeps an inactive schedule listed as "inactive".
+    expect(dialog).toHaveTextContent(
+      'A new amount or due date applies to dues generated from now on. A new grace period or late fee also applies to unpaid dues not yet charged one.'
+    );
+    expect(dialog).toHaveTextContent(
+      'Active — an inactive schedule is listed last and cannot generate dues; dues already generated from it still count.'
+    );
+    expect(dialog).not.toHaveTextContent('hidden from the schedule list');
   });
 });
 

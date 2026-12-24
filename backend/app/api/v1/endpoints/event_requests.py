@@ -2415,7 +2415,8 @@ async def update_task_completion(
     org_result = await db.execute(
         select(Organization).where(Organization.id == current_user.organization_id)
     )
-    known_task_ids = configured_task_ids(org_result.scalar_one_or_none())
+    org = org_result.scalar_one_or_none()
+    known_task_ids = configured_task_ids(org)
     if update.completed and update.task_id not in known_task_ids:
         raise HTTPException(
             status_code=400,
@@ -2470,6 +2471,11 @@ async def update_task_completion(
         activity.new_status = EventRequestStatus.IN_PROGRESS.value
     db.add(activity)
     await db.commit()
+
+    # Ticking the first task starts work just as "Start working" does, so the
+    # requester gets the same email whichever way the coordinator began.
+    if auto_transitioned and org:
+        await _send_request_notification(db, event_request, "on_in_progress", org)
 
     return {
         "message": f"Task '{update.task_id}' {'completed' if update.completed else 'uncompleted'}",

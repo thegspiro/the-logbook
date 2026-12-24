@@ -3286,8 +3286,8 @@ screening.]**
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: The **Physicals** page, **Your physicals** at the top: "You
-are not cleared for duty. Contact your medical officer to arrange what is
-due.", **Annual Physical** "Not up to date", **Drug Screening** "Up to date
+are cleared for duty.", **Annual Physical** "Due by …", three weeks away,
+**Drug Screening** "Up to date
 until …", each with **Set date** and **Mark done**.]**
 
 > "Have a physical coming up? Put it in yourself. At the top of the Physicals
@@ -3311,29 +3311,29 @@ button now **Change date**.]**
 > "It now shows as booked, and a reminder comes the day before."
 
 **[0:27 — SCREEN: After the visit: **Mark done**; **Mark it done**, "Annual
-Physical. It counts right away, and your officers can see you recorded it.",
-**Date it was done** filled with the booked date; **Mark done**; "Marked
-done."]**
+Physical. It then waits on the doctor. If you went before it was due, you stay
+up to date while you wait.", **Date it was done** filled with the booked date;
+**Mark done**; "Marked done, waiting on the doctor."]**
 
 > "After the visit, tap Mark done. The date it was done comes from your
 > booking. Tap Mark done again to save it."
 
-**[0:36 — SCREEN: Annual Physical: "Up to date until" a year after the
-visit; the booking is gone.]**
+**[0:36 — SCREEN: Annual Physical: "Up to date. Visit on …, waiting on the
+doctor"; the booking is gone.]**
 
-> "It counts toward your requirement right away, and your officers can see you
-> recorded it yourself."
+> "It now waits on the doctor. You went before your last one ran out, so you
+> stay up to date in the meantime."
 
-**[0:41 — SCREEN: The duty line at the top of the box, unchanged: "You are not
-cleared for duty. …"]**
+**[0:41 — SCREEN: The duty line at the top of the box, unchanged: "You are
+cleared for duty."]**
 
-> "But it does not clear you for duty until an officer who manages screenings
-> checks and saves the record."
+> "If your last one had already run out, you are not up to date until an officer
+> who manages screenings records the result."
 
 **Production:** new footage. An ordinary member with no medical-screening
 permission, in a department on the default **Requirements and due dates**
-view, with Annual Physical marked **Required for duty** and lapsed. No
-results, providers or medical detail appear: the page shows none under that
+view, with Annual Physical marked **Required for duty** and due in
+three weeks. No results, providers or medical detail appear: the page shows none under that
 view.
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8cf-book-your-physical`). The
@@ -3346,12 +3346,11 @@ completion (`POST …/complete` with exactly `{completed_date}`, the booked
 date, since the department offers no admin hours). Between the two the
 browser's clock moves to the afternoon of the appointment, because **Mark
 done** refuses a future date and fills **Date it was done** from a booking
-only once that day has come. The closing line follows `duty_clearance` in
-`medical_screening_service.py`, which leaves a `self_recorded` record out
-until someone who can manage screenings saves it (2026-12-14); the compliance
-grade counts it at once, so the row reads "Up to date" while the duty line
-still reads "not cleared". The **Self-recorded** badge itself is on the
-officers' screens, not the member's, so it is narrated rather than shown. The
+only once that day has come. Re-filmed 2026-12-23: a visit now
+waits on the doctor, and `current_result` in `medical_screening_service.py`
+counts it meanwhile only while the result before it was still in date. The
+short therefore shows a member who goes on time, and the closing line covers
+one whose last result had lapsed, which is narrated rather than shown. The
 opening line is reworded from "Booked your physical?", which the voice said as
 "Book to your physical".]**
 
@@ -3563,8 +3562,8 @@ CSV** is greyed out while no request matches. The browser saves the file as
 Physical** and **Drug Screening**, both **Active**, neither marked. Tap the
 pencil beside **Annual Physical**.]**
 
-> "Which screenings decide who may ride? On the Medical Screening Requirements
-> tab, edit the Annual Physical."
+> "Which screenings decide who may ride? On the Medical Screening page, open
+> Requirements and edit the Annual Physical."
 
 **[0:07 — SCREEN: **Edit Screening Requirement**, scrolled to **Required for
 duty** and its hint: "A member is cleared for duty only when every
@@ -3716,8 +3715,8 @@ the card **What members see about their own screenings**, its sentence
 member anything about another.", and the three choices, **Requirements and
 due dates** selected.]**
 
-> "How much should members see of their own screenings? On the Medical
-> Screening Info Page tab, pick one of three."
+> "How much should members see of their own screenings? On the Medical Screening
+> page, open Info Page and pick one of three."
 
 **[0:06 — SCREEN: A member's **Physicals** page. **Your physicals**: "You are
 cleared for duty.", **Annual Physical** and **Drug Screening**, each "Up to
@@ -4040,7 +4039,7 @@ saved".]**
 > "Scroll down and tap the Save Settings button."
 
 **[0:28 — SCREEN: Rescue 1's day shift, **Training seats**; **Rescue Swimmer
-training seat** ticked; a **Rescue Swimmer (training)** seat appears with
+training seat** ticked; a **Rescue Swimmer Candidate** seat appears with
 "Rescue Swimmer trainer needed. No designated trainer is in the Rescue Swimmer
 seat."]**
 
@@ -4910,8 +4909,8 @@ column. Runs 48 seconds with the end card.]**
 standard** and **Add Requirement** under the title. Tap **Start from a
 standard**.]**
 
-> "No need to type every screening requirement. On the Requirements tab, tap
-> Start from a standard."
+> "No need to type every screening requirement. On Medical Screening, open
+> Requirements and tap Start from a standard."
 
 **[0:05 — SCREEN: The **Start from a standard** window: **NFPA 1582 annual
 medical evaluation**, its note, and the components, each with its screening
@@ -4941,8 +4940,7 @@ then **Add 10 requirements**; "Added 10 requirements from NFPA 1582".]**
 
 **[0:31 — SCREEN: The list now carries the new requirements, each badged
 **NFPA 1582**; **Physical examination** also **Required for duty**. Edit it:
-**Grace Period (days past expiration)** reads 0 and **Standard** reads NFPA
-1582. Type 30, **Save Changes**, "Requirement updated".]**
+**Grace Period (days past expiration)** reads 0 and **Standard** reads NFPA 1582. Type 30, **Save Changes**, "Requirement updated".]**
 
 > "Each one starts with no grace period. Edit one to allow thirty days, and
 > save."
@@ -5685,7 +5683,8 @@ they can claim the time they spent as admin hours in this category…" **Credit
 physicals to** reads "Don't offer admin hours". Choose **Health & Wellness**.]**
 
 > "Want members credited for the time at their physicals? On the Medical
-> Screening Info Page tab, choose a category under Credit physicals to."
+> Screening page, open Info Page, and choose a category under Credit physicals
+> to."
 
 **[0:07 — SCREEN: Tap **Save page**. "Information page saved".]**
 
@@ -5708,8 +5707,9 @@ done**.]**
 > "They enter when it started and finished, on the day it was done, and tap
 > Mark done."
 
-**[0:27 — SCREEN: "Marked done. Your hours are waiting for approval." Annual
-Physical now reads "Up to date until" a year on.]**
+**[0:27 — SCREEN: "Marked done, waiting on the doctor. Your hours are
+waiting for approval." Annual Physical now reads "Up to date. Visit on …,
+waiting on the doctor".]**
 
 > "The message says their hours are waiting for approval."
 
@@ -6745,7 +6745,7 @@ screenings for applicants in the membership pipeline
 tab, no records yet. Tap **Add Record**.]**
 
 > "An applicant can't sign in, but they still need directions to their
-> physical. On the Records tab, tap Add Record."
+> physical. On Medical Screening, open Records and tap Add Record."
 
 **[0:07 — SCREEN: **Add Screening Record**. Under **Record is for**, tap
 **Prospect**, pick **Taylor Brooks**, and set **Linked Requirement** to
@@ -10974,8 +10974,7 @@ attended, and the member needs the percentage of the sessions charged,
 rounded up (`_sessions_needed`). Every name is invented.
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8ft-attend-a-share-of-drills`).
-Filmed as planned, as a training officer, with the date fixed at September 15,
-2026. The capture asserts the whole create body `RequirementModal` sends
+Filmed as planned, as a training officer, with the date fixed at September 15, 2026. The capture asserts the whole create body `RequirementModal` sends
 (`requirement_type: "session_attendance"`, `required_attendance_pct: 60`,
 `allows_chief_override: false`, every other type's target null) and that the
 form drops **Training Type** and never shows **Required Hours**. The card is
@@ -12550,3 +12549,10337 @@ the drawer's Interview button is an icon (its label is hidden below 480px),
 titled "Open interview view". The handbook's election package option is not
 filmed. Narration runs about 38 seconds, every take scoring 1.00; the short
 runs 43 with the end card.]**
+
+---
+
+## SHORT 8GL: Importing Years of Past Shifts
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Importing years of past
+shifts", under "Pre-Shift Work and Importing Shift History" (2026-10-11),
+Scheduling)
+**Audience:** Scheduling administrators bringing a department over from
+another scheduling system
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone on Scheduling Administration. Tap the
+**Close-Out & History** tab, then **Shift History Import** in its page strip.
+The page opens on **Upload a file** and an empty **Imports** list.]**
+
+> "Moving off another scheduling system? Bring your past shifts. In Scheduling
+> Administration, under Close-Out and History, open Shift History Import."
+
+**[0:10 — SCREEN: Tap **Download template**: shift_history_template.csv. The
+card reads "A CSV with one row per member per shift".]**
+
+> "Download the template. It takes one row per member per shift."
+
+**[0:14 — SCREEN: old-system-2021.csv is chosen; **Times in the file are in**
+changes from "The department's time zone" to **UTC**; tap **Upload and
+review**. "Read 7 rows from old-system-2021.csv", and the draft opens: "7 rows
+· times read in UTC · 2 issues to resolve", **Commit import** disabled.]**
+
+> "Choose the time zone the times were written in, and upload. That makes a
+> draft. Nothing is written yet."
+
+**[0:20 — SCREEN: The **Issues** tab: "No member matches 'Dale Ostrow'. Map
+the rows to a member, or create an archived former member." Tap **Resolve**:
+the **Members** tab, Dale Ostrow · #098, **No match**. Choose **Create as an
+archived former member**; with **Show settled** ticked, his row reads **Will
+be created**.]**
+
+> "Each issue opens the tab that settles it. Someone nobody matches can be
+> created as an archived former member."
+
+**[0:28 — SCREEN: The **Shifts** tab: "E1 - Engine 1 · Mar 6, 11:00 AM –
+11:00 PM", three members, Priya Okafor's line badged **85% match**. Tap **Same
+shift**.]**
+
+> "Shifts shows the crews it built. Someone who signed in thirty minutes late
+> is an eighty-five percent match. Same shift, or keep separate?"
+
+**[0:37 — SCREEN: "ready to commit". Tap **Commit import**: "Commit this
+import?" — 3 new shifts, 7 entries, 1 archived former-member record, and
+**This cannot be undone as a batch.** Tap **Commit import**: "Imported 7
+attendance records on 3 shifts", and the committed import's figures.]**
+
+> "Once nothing blocks it, commit. The warning is plain: it can't be undone as
+> a batch."
+
+**Production:** new footage. The page is `ShiftHistoryImportPage`
+(`/scheduling/admin/history-import`, `scheduling.manage`), the review
+`ShiftHistoryImportReviewPage` with its Issues, Columns & time zone, Members,
+Units, Positions, Shifts and Rows tabs; the API is
+`/scheduling/history-import` (`shift_history_import.py`). The upload posts the
+file and `timezone` as multipart and stores a draft; the template is the
+engine's `TEMPLATE_HEADERS`. Members are matched by membership number, email,
+username or exact name; a 60–89% crew match (`PROBABLE_MATCH_CONFIDENCE`,
+`AUTO_MATCH_CONFIDENCE` in `shift_history_import_engine.py`) blocks until
+answered. A created former member is an `ARCHIVED` record with no password
+(`create_former_members`). The Units, Positions and Rows tabs, the overlap fix
+in the Rows tab and the remembered decisions are not filmed.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gl-shift-history-import`). The
+handbook's path, **Administration → Scheduling → After the shift**, is not what
+the screen shows: "After the shift" is the area's internal section name, and
+its tab reads **Close-Out & History**, so the narration names that. Every
+review screen is the backend's own reading of the file: `draft.py` runs the
+upload route's `read_csv` and `detect_column_mapping`, then the engine's
+`parse_rows` and `analyze` and the service's `analysis_view` over an invented
+department (four members, Engine 1 and Ladder 2), once for each decision, and
+validates each with `ShiftHistoryImportDetail`; the 85% and the dialog's
+counts come from there. The capture asserts the upload's multipart body (the
+file and `timezone=UTC`), `{members: {"number:098": {action: "create"}}}` to
+`PUT /mappings`, `{match_decision: "accept"}` to `PATCH /rows/{line 4}`, and
+`POST /commit` with axios's `null`, then parses the bodies with the endpoints'
+request schemas, and fails on any unmocked GET. The committed figures are
+derived from the last analysis, since a commit needs a database. The dialog
+says "This cannot be undone as a batch", so the narration says that too. The
+overlap fix was left out to keep the short under 50 seconds. Narration runs
+about 39 seconds, every take scoring 0.95 or above; the short runs 49 with the
+end card.]**
+
+---
+
+## SHORT 8GM: Filling In a Shift Evaluation
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Shift Evaluations"
+(2026-10-31 / 11-01), "After a shift" and "What a submitted evaluation
+credits, and when it changes", Training)
+**Audience:** Shift officers and training officers who evaluate trainees
+**Added:** 2026-12-20
+
+**[0:00 — SCREEN: A phone, the shift officer on the Shift Completion Report
+for yesterday's Engine 1 shift, scrolled to **Crew Members**. Under Devon
+Marsh, a trainee in Probationary Firefighter, the line **Firefighter Shift
+Evaluation**, "Probationary Firefighter", **Not started**, "Required before
+close-out" and **Start evaluation**.]**
+
+> "After a shift, each trainee who needs an evaluation has a line on the Shift
+> Completion Report."
+
+**[0:06 — SCREEN: Below it, Lena Ortiz's line: **In progress**, "2 rated so
+far", **Continue evaluation**.]**
+
+> "It reads Not started, In progress, Submitted or Optional. This one is
+> required before close-out."
+
+**[0:12 — SCREEN: Tap **Start evaluation**. The page "Firefighter Shift
+Evaluation — Devon Marsh": the date, "7:00 AM–7:00 PM · Engine 1 ·
+Probationary Firefighter", **Not saved yet**, a chip per trainee on the shift,
+and **Shift statistics** with **Number of Calls** already reading 4.]**
+
+> "Tap Start evaluation. Its page names the shift, the unit and the program,
+> and the calls come from the shift."
+
+**[0:19 — SCREEN: The rating key (1 Unsatisfactory to 4 Exceeds
+expectations, N/A Not Observed). Under **Fireground Skills**, tap 4 for
+Donning gear and SCBA and 3 for Hose line advancement.]**
+
+> "Tap a rating for each item, on the form's own scale."
+
+**[0:23 — SCREEN: Tap 2 for Radio communications. **Comment \*** "— required
+for a rating of 2 or lower" opens beneath it; type "Repeat orders back to
+command."]**
+
+> "A low rating opens a required comment by itself. Say what the trainee
+> should work on."
+
+**[0:28 — SCREEN: Tap **N/A** for Ladder raise.]**
+
+> "Not Observed covers anything you did not see on the shift."
+
+**[0:32 — SCREEN: Tap **Submit evaluation**. "Evaluation submitted", and the
+page returns to the report.]**
+
+> "Then tap Submit evaluation. Drafts also save as you go."
+
+**[0:36 — SCREEN: Devon's line now reads **Submitted**, "Average 3.0 · 1 low
+rating", **View / edit**.]**
+
+> "Back on the report, it reads Submitted, with the average. Only a submitted
+> evaluation counts toward evaluated shifts."
+
+**Production:** new footage. The line is `ShiftEvaluationStatusLine` on the
+report (`ShiftReportsTab`), fed by `GET
+/training/shift-evaluations/shifts/{shift}`; its four badges and the "rated so
+far" and "Average … · … low rating" details are that component's. The page is
+`ShiftEvaluationPage` with `ShiftEvaluationFields`: a comment is required at
+or below the form's `comment_required_at_or_below` (`commentRequired`, and
+`ShiftEvaluationService._settle_answers` on the server), the calls are
+prefilled by `_prefill_statistics` from the shift, drafts autosave every 30
+seconds and on leaving, and **Submit evaluation** saves with `submit: true`
+and returns to the report. Only a submitted evaluation earns credit
+(`sync_credit` runs on submission), and then only once the member may see it.
+Building the form is out of scope; SHORT 8DN covers grades by evaluator, 8ED
+the self-evaluation beside it, and 8GC outside agencies' shifts.
+
+**[PRODUCTION NOTE — 2026-12-20, as filmed (`8gm-shift-evaluation`). The
+officer is the fixture user, the shift's own officer, also holding
+`training.manage`. The form and the summary are not copied: `settle.py`
+parses the form with the backend's `ShiftEvaluationTemplateWrite` and serves
+that snapshot, then parses the expected save with `ShiftEvaluationSave` and
+settles it with `_settle_answers`, which refuses a submission with anything
+unanswered; the saved evaluation and the Submitted line carry its average
+(3.0), rated count (3) and low-rating count (1). The capture asserts the one
+write: `PUT /training/shift-evaluations/shifts/{shift}/members/{member}/{scope}`
+with exactly the four answers (4, 3, 2 with its comment, N/A), `statistics:
+{calls: 4}`, `closing_comments: null` and `submit: true`; an autosaved draft,
+had one fired, would have been checked as a `submit: false` subset. No GET is
+left unmocked. A separate calls shot was cut to keep the short under 50
+seconds. Two app faults are on or just off screen. At phone width the
+**Trainee — Probationary Firefighter** badge in each crew row runs under the
+row's **Calls** label. And opened from its link, the report shows today's date
+and no hours instead of the shift's: the dev build's StrictMode remount saves
+a local draft of the empty form, which the draft restore then lays over the
+shift's prefill (in production the same happens whenever the shift loads more
+than a second after the page), so the capture starts scrolled to the crew.
+Narration runs about 40 seconds, every take scoring 1.00; the short runs 49
+with the end card.]**
+
+---
+
+## SHORT 8GN: Changing or Deleting a Notification Rule
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Changing or deleting a rule"
+(2026-10-25), under "Notification Rules & Logs", Documents & Forms)
+**Audience:** Officers who manage notification rules
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **Notifications → Notification Rules**: the
+**Notification Rules**, **Active Rules** and **Sent This Month** cards, then
+the rules — "Drill reminder — 24 hours out" (Event Reminder, **Active**),
+"Gear request notices" (Equipment Request Update, **Disabled**), "Business
+meeting reminder" (Event Reminder, **Active**) and "Cert expiry alerts"
+(Training Expiry, **Active**), each with its pencil, bin and on/off
+switch.]**
+
+> "To change a notification rule, open Notification Rules. Each rule has a
+> pencil to edit it and a bin to delete it."
+
+**[0:07 — SCREEN: Tap the drill reminder's pencil. **Edit Notification Rule**
+opens with **Rule Name**, **Trigger Event** (Event Reminder) and
+**Description**. Add "and training night" to the description; tap **Save
+Changes**. The row shows the new description.]**
+
+> "The pencil opens Edit Notification Rule, with the same fields. Change the
+> description, and tap Save Changes."
+
+**[0:17 — SCREEN: Tap the gear rule's pencil and set **Trigger Event** to
+**Suggestion Submitted**. A warning appears: "Saving this changes the
+trigger. Equipment Request Update notifications go out again for the whole
+department, with their default settings. Suggestion Submitted notifications
+stop for the whole department, because this rule is switched off."]**
+
+> "Moving a rule to another trigger can switch a notification on or off for
+> the whole department. The window says which, before you save."
+
+**[0:25 — SCREEN: Tap **Cancel**, then the gear rule's bin. **Delete this
+rule?**: "Equipment Request Update notifications are switched off by this
+rule. With no rule left for that trigger, they go out again for the whole
+department with their default settings."]**
+
+> "Deleting can do the same. This rule is what keeps gear request notices
+> switched off, so the window says so."
+
+**[0:32 — SCREEN: Beneath it, "To change who receives it without that, edit
+the rule or switch it on or off instead." Tap **Keep it**; the rule stays.]**
+
+> "It suggests editing the rule or switching it instead. Tap Keep it to leave
+> it as it is."
+
+**[0:38 — SCREEN: Tap the business-meeting reminder's bin: "“Business meeting
+reminder” is removed. Whether Event Reminder notifications go out does not
+change." Tap **Delete rule**; the row is gone.]**
+
+> "When deleting changes nothing, the window says that. Tap Delete rule, and
+> the rule is gone."
+
+**Production:** new footage. The screen is `NotificationsPage`
+(`/notifications?tab=rules`); the pencil and bin show for
+`notifications.manage`. **Save Changes** sends `PATCH
+/notifications/rules/{id}` with the name, the trigger and the description
+(an emptied description as `null`), adding the category only when the
+trigger moved; the bin sends `DELETE /notifications/rules/{id}`. The two
+warnings are the page's `editEffect` and `effectOfRemoving`, which mirror
+`NotificationRuleResolver` (`services/notification_rules.py`): a trigger
+with no rule sends with its defaults, and one with rules sends while any of
+them is on. Creating a rule is not filmed; switching one off with its
+on/off switch is in SHORT 8FE.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gn-notification-rule-changes`). The
+handbook section sits in chapter 07, Documents & Forms, but the rules are
+notification rules, as the handbook says. The capture
+asserts the one edit: exactly `{name: "Drill reminder — 24 hours out",
+trigger: "event_reminder", description: "Reminds members the day before each
+drill and training night"}` to `PATCH /notifications/rules/rule-drill`, with
+no category because the trigger did not move. The trigger change to
+Suggestion Submitted is cancelled and asserted to send nothing, as is
+**Keep it**; the one delete is asserted to be `DELETE
+/notifications/rules/rule-meeting`, after which the row is gone. Each
+warning is asserted word for word. No GET is left unmocked. Rather than the
+handbook's "Delete rule, or Keep it" in one step, the short shows both: Keep
+it on the rule that matters, Delete rule on one that changes nothing.
+Narration runs about 39 seconds, every take scoring 1.00; the short runs 48
+with the end card.]**
+
+---
+
+## SHORT 8GO: Follow-up Form Reminders and the Coordinator Notice
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Reminders" and "The
+coordinator notice" (2026-10-29), Prospective Members)
+**Audience:** Membership coordinators, and the administrators who manage the
+department's email templates
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone showing Rosa Delgado's email, "Reminder: Gear
+Sizing", from the department to rosa.delgado@example.com. Scroll to "A
+Reminder About Your Form".]**
+
+> "Follow-up form not back yet? Seven days after the last contact, the
+> applicant is reminded, up to three times."
+
+**[0:08 — SCREEN: "The answers you have saved so far are still there." and
+the **Open the Form** button.]**
+
+> "It carries the same link, and says the answers they saved are still
+> there."
+
+**[0:12 — SCREEN: The recruitment pipeline. Tap Rosa Delgado; in her drawer,
+**Follow-up Forms** shows Gear Sizing, "Stage: Gear Sizing", **Draft saved**,
+**Last sent**, **Reminders** "2 of 3, last" today at 9:04 AM, and **Draft
+saved**.]**
+
+> "Open the applicant, and Reminders counts them. A saved draft or a resend
+> moves the next one back."
+
+**[0:19 — SCREEN: The same row, centred on **Resend**.]**
+
+> "They go out after nine in the morning, department time, and stop once the
+> form is in or the applicant moves on."
+
+**[0:26 — SCREEN: The coordinator's email, "Mateo Alvarez submitted Applicant
+Details Confirmation", to jamie.carver@example.com: "Follow-up Form
+Submitted", Mateo Alvarez submitted Applicant Details Confirmation for the
+Confirm Your Details stage.]**
+
+> "When the form comes in, the membership coordinators are emailed the
+> applicant, the form and the stage."
+
+**[0:32 — SCREEN: "The applicant changed their contact details. Check them on
+the applicant's page." and **View Applicant**.]**
+
+> "It says when contact details changed, and links to the Interview page. It
+> never carries an answer."
+
+**[0:42 — SCREEN: Email Templates, **Prospective Members**: Application
+Follow-up Form Reminder (selected) with Application Follow-up Form Submitted
+below it. In the editor, switch the reminder off and confirm **Switch off**;
+it reads "Off — not sent".]**
+
+> "Both are templates under Prospective Members. Switch the reminder off, and
+> no applicant is reminded."
+
+**Production:** new footage. The reminders are
+`FollowUpFormService.send_due_reminders` / `_remind_one`
+(`follow_up_form_service.py`), run hourly by the `prospect_follow_up_reminders`
+scheduled task: `REMINDER_INTERVAL_DAYS` 7, `MAX_REMINDERS` 3, sent only in
+`REMINDER_HOURS` 09:00–20:00 in the department's time zone, counted in its
+calendar days from the latest of the link email, a resend, a reminder and a
+saved draft, and only while the applicant is still on the stage and the
+application is active or on hold (not frozen by a recruitment pause). Each
+reminder is the **Application Follow-up Form Reminder** template with the same
+`form_url`. The notice is `_notify_coordinators_of_submission`, sent after the
+submission is committed to the holders of the Membership Coordinator and
+Assistant Membership Coordinator positions (else everyone with
+`prospective_members.manage`), less anyone who turned **Membership and store
+administration** emails off unless the department requires them; it carries
+`applicant_url`, the applicant's Interview page, and never an answer.
+Interviewers get no reminder here; their own email is **Interview Requested**
+(handbook, Interviews). SHORT 8GK covers reading the answers.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8go-applicant-reminders`). Nothing
+on screen is scheduled by hand: `notices.py` asks the backend's own
+`reminder_due` about a run of moments (not seven days after the link, because
+the draft moved it back; not six days after the draft; not before 09:00 or
+after 20:00; never a fourth) and runs the real `_remind_one` with a stand-in
+session to send the first reminder seven days ago and the second today, both
+at 09:04, refusing a second send the same day; the drawer's row is the
+backend's `describe` of the result. It then runs
+`_notify_coordinators_of_submission` over four members: the Membership
+Coordinator and one assistant are emailed, an assistant who turned Membership
+and store administration off and a chief who holds neither position are not.
+The capture asserts all of this before filming. The emails are laid over the
+app as they render; every link is on the `.invalid` decoy origin. The one
+write is asserted: exactly `{is_active: false}` PUT to the reminder template,
+once; no other write is sent and no GET is left unmocked. The case managers'
+own notice of a submission (**Applicant Needs Your Attention**, sent to case
+managers who did not already get the coordinators' notice) is not filmed.
+Narration runs about 41 seconds, every take scoring 1.00; the short
+runs 53 with the end card.]**
+
+---
+
+## SHORT 8GP: Your Department's History Archive
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "History" (2026-11-03),
+Membership, and "Enabling it" in the History wiki page)
+**Audience:** Administrators, historians, every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **Organization Settings → Modules**, **Standard
+Modules** showing. Tap **Additional Modules**; beside **History** ("The
+department archive: past members, the Honor Roll, and a review list before
+anything goes public"), tap **Enable**. It reads **Enabled**, with
+**Disable** beside it.]**
+
+> "History, your department's archive, is an optional module. In Settings,
+> under Modules, open Additional Modules, and tap Enable beside History."
+
+**[0:09 — SCREEN: Tap **More** in the bottom bar; the menu now has
+**History**. Tap it, then **Overview**. **Department History** opens: the
+cards **Past members**, **Photos and media**, **Documents**, **Timeline**,
+**Events**, **Articles**, **Apparatus**, **Stations**, **Honor Roll** and
+**Titles, lists and clearance**.]**
+
+> "History now shows in the menu. Its Overview, Department History, has a
+> card for each part of the archive: past members, photos, documents, the
+> timeline, and more."
+
+**[0:20 — SCREEN: **Today in history**: "1931 Northside Station dedicated".
+Below it **From the archive**: Margaret Albright, Henry "Hank" Delgado,
+Walter Pruitt and Thomas Whitcombe, each with years and **Published to
+members** or **Public**.]**
+
+> "Below the cards, Today in history shows what happened on this date in
+> earlier years. From the archive lists the published records."
+
+**[0:28 — SCREEN: Tap the **Honor Roll** card. Thomas Whitcombe —
+Lieutenant, Firefighter, 1946–1958, "Died Feb 14, 1958" and the
+circumstances.]**
+
+> "The Honor Roll lists the members who died in the line of duty, with the
+> date and the circumstances when they are shared."
+
+**[0:35 — SCREEN: Tap his name. His record as a member reads it: **Died in
+the line of duty**, **Service** (Badge 14, 1946 – Feb 14, 1958, Firefighter,
+Lieutenant), **Biography** and **In memoriam**.]**
+
+> "Tap a name to open the record: service, titles and biography. Every
+> signed-in member can read what has been published."
+
+**Production:** new footage. Enabling the module is `SettingsPage`
+(`/settings?tab=modules&page=additional`, `settings.manage`), which sends
+`PATCH /organization/modules` with `{history: true}`; the menu entry follows
+at once, because `updateModuleSettings` broadcasts the new list to every
+navigation surface. The overview is `HistoryHomePage`, the Honor Roll
+`HistoryHonorRollPage` (`GET /history/honor-roll`, ordered by date of death)
+and the record `HistoryPersonPage` in its member view. Reading needs no
+History permission, only a signed-in member. Adding, editing, publishing and
+clearance are not filmed; SHORTS 8EJ, 8FQ, 8FR and 8FS cover stations,
+articles, documents and apparatus with the timeline.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gp-department-history`). Filmed
+as an administrator holding `settings.manage` and no History permission, so
+the overview shows **Titles, lists and clearance** but not **Import a
+roster** or **Drafts**, and the record is the member view, with no
+**Historian only** panel and no **Publication** panel (both asserted). The
+capture asserts the one write: exactly `{history: true}` to `PATCH
+/organization/modules`, once; nothing else is written and no GET is left
+unmocked. The narration does not call **From the archive** "the latest
+records", as the handbook does: the overview asks `GET
+/history/people?limit=8`, which `HistoryService.list_people` orders by last
+name, so the section lists the first eight readable records alphabetically,
+and the mock follows that order. The memorial's resting place is kept to the
+historian, so the Honor Roll and the record show only the date and the
+circumstances. The planned separate beat for opening the menu was folded into
+the overview's line to keep the short under fifty seconds. The capture
+compiles the three History pages before filming: the dev server's first
+compile of the lazy overview otherwise held the closed drawer on screen for
+ten seconds. Narration runs about 38 seconds, every take scoring 1.00; the
+short runs 46 with the end card.]**
+
+---
+
+## SHORT 8GQ: The Performance Evaluations Header
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "The page header" (2026-11-04),
+under "Member Performance Evaluations", Training)
+**Audience:** Officers who manage or configure member evaluations
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **Evaluations → Templates & periods**. Above the
+title, the section strip: **My evaluations** with a red **1**, **All
+evaluations** with a red **3**, and **Templates & periods**, the open section,
+with no count.]**
+
+> "Every evaluations page opens with a strip of its sections, and the strip
+> carries counts."
+
+**[0:06 — SCREEN: The strip at its start, **My evaluations 1** in view.]**
+
+> "My evaluations counts your own evaluations waiting on you: a
+> self-evaluation, or one to acknowledge."
+
+**[0:13 — SCREEN: The strip scrolls to **All evaluations 3**.]**
+
+> "If you conduct or manage evaluations, the next section counts the ones
+> that are overdue."
+
+**[0:18 — SCREEN: The strip scrolls to **Templates & periods**. Under the
+title and its subtitle, **New review period** and **New template**.]**
+
+> "In the header, New review period shows for those who manage evaluations,
+> and New template for those who configure them."
+
+**[0:25 — SCREEN: Hold on the two buttons, each as wide as the page.]**
+
+> "On a phone, each button takes a full row."
+
+**[0:28 — SCREEN: Tap **New review period**. In **New review period**, type
+"2027 Annual Review" for **Name**, set **Starts** to January 1, 2027 and
+**Ends** to December 31, 2027, and tap **Open period**. "Review period
+opened".]**
+
+> "Tap New review period, name it, set when it starts and ends, and tap Open
+> period."
+
+**[0:36 — SCREEN: Under **Review periods**, **2027 Annual Review**, Jan 1,
+2027 – Dec 31, 2027, **Open**, 0 evaluations, above 2026 Annual Review.]**
+
+> "The new period is listed, marked Open."
+
+**[0:40 — SCREEN: Back at the top: the subtitle ends "The emails people
+receive about their evaluations are worded in **Email Templates**."]**
+
+> "Emails about evaluations are worded in Email Templates, linked from the
+> line under the title."
+
+**Production:** new footage. The page is `EvaluationsPage`
+(`/reports/evaluations`) under `EvaluationsPageHeader`. The strip's badges are
+`GET /evaluations/attention` (`attention_counts`): `mine` is the caller's own
+evaluations with their self-evaluation or acknowledgement open, `overdue` the
+evaluations the caller may list on the conduct page with an open step past
+due, 0 for anyone without `evaluations.conduct`, `view_all` or `manage`. The
+conduct list is named **All evaluations** for `view_all` and `manage`,
+**Evaluations I conduct** otherwise. **New review period** shows for
+`evaluations.manage`, **New template** for `evaluations.configure`; on a phone
+`page-header-actions` grows each to the row. **Open period** sends `POST
+/evaluations/periods`. The **Email Templates** link shows for
+`settings.manage`, which its route asks for; anyone else reads that an
+administrator words the emails under Communications → Email Templates.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gq-evaluations-header`). The
+officer holds `evaluations.manage`, `evaluations.configure` and
+`settings.manage`. The department is already running (two published forms, an
+open period with evaluations drafted, a second member who conducts), so the
+**Getting started** checklist stays hidden and the lists sit straight under
+the header. The capture asserts the badges (1 and 3, none on Templates &
+periods), that each button is as wide as the row and the two are stacked, and
+that **Open period** sends exactly `{name: "2027 Annual Review", start_date:
+"2027-01-01", end_date: "2027-12-31"}` to `POST /evaluations/periods`, the
+only write. **New template** and the **Email Templates** link are pointed to,
+not opened. The handbook's note that the **Where evaluations happen** box is
+gone is not filmed. No GET is left unmocked. Narration runs about 45 seconds,
+every take scoring 1.00; the short runs 49 with the end card.]**
+
+---
+
+## SHORT 8GR: Require Events, Then See Who Came
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Event Attendance Requirements"
+(2026-12-19), Administration and Reports)
+**Audience:** Compliance officers and the officers who set a department's
+compliance profiles
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on compliance settings, the **Profiles** tab: the
+**Active Firefighters** card (Types: active, probationary; Required: Annual
+Training Hours, SCBA Fit Test), no event attendance yet.]**
+
+> "Want every firefighter at three outreach events a year? Set it on their
+> compliance profile."
+
+**[0:05 — SCREEN: Tap the gear (**Edit**) on the card. **Edit Profile** opens
+with the profile's name; down to **Required Event Attendance**, tap **Add event
+attendance requirement**. A requirement appears: **Name**, **Events** 1,
+**Period** Per year.]**
+
+> "On the Profiles tab, tap the gear to edit the profile. Then tap Add event
+> attendance requirement."
+
+**[0:12 — SCREEN: Type "Community outreach" for **Name** and 3 for
+**Events**. **Period** stays **Per year**, **Periods start on** January 1.]**
+
+> "Name it Community outreach and set Events to three. Leave it per year, from
+> January first."
+
+**[0:18 — SCREEN: **Events that count**, its note "A member's validated
+check-in at an event of any type or category ticked here counts. Cancelled
+events never do."; tick **Public Education**.]**
+
+> "Under Events that count, tick Public Education. A check-in counts. An RSVP
+> alone does not."
+
+**[0:25 — SCREEN: Tap **Update Profile**. "Profile updated"; the card now
+shows **Required Event Attendance:** with the green "Community outreach: 3
+events / year".]**
+
+> "Tap Update Profile. The card lists Community outreach, three events a
+> year."
+
+**[0:30 — SCREEN: **More** opens the menu; tap **Reports**.]**
+
+> "To see who meets it, open Reports from the menu."
+
+**[0:38 — SCREEN: The **Event Attendance Requirements** card (Date Range);
+tap **Generate Report**.]**
+
+> "On Event Attendance Requirements, tap Generate Report."
+
+**[0:43 — SCREEN: The report, Jan 1 – Dec 31 of this year: **1**
+Requirements, **4** Members, **2** Met, **0** Not Met. Sam Okafor's row,
+**Attended** 2 of 2, **Met**, two events that counted; then Jordan Reyes, 2 of
+3, **In progress**.]**
+
+> "Each row shows attended against target, and the status. Check-ins from
+> earlier in the year count at once."
+
+**Production:** new footage. The form is `EventCountRequirementsEditor` on
+`ComplianceRequirementsConfigPage` (`/training/compliance-config`, for
+`settings.manage` or `compliance.manage`); a new requirement starts at 1 event,
+Per year, January 1, **Scale by the time left in the period**, no reminders
+(`newEventCountRequirement`). **Update Profile** sends `PUT
+/compliance/config/profiles/{id}` with the whole profile and its
+`event_count_requirements`. The report is `_generate_event_requirements` in
+`reports_service.py`, listed for `compliance.view` or `compliance.manage`; its
+standings are `EventCountRequirementService.standings`, which stores nothing
+and counts the check-ins already made, so a requirement saved in December
+counts the year's earlier events. Only a checked-in RSVP or an officer's
+recorded check-in counts, at an event not cancelled and not a draft.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed
+(`8gr-event-attendance-requirements`). The officer holds `compliance.manage`,
+`compliance.view` and `reports.view`. The capture asserts that **Update
+Profile** sends exactly the profile's fields with `event_count_requirements:
+[{name: "Community outreach", event_types: ["public_education"],
+custom_categories: [], required_count: 3, period: "year",
+period_start_month: 1, period_start_day: 1, proration: "time_left",
+proration_percent: null, quarterly_reminders: false}]`, and that **Generate
+Report** sends `{report_type: "event_requirements", start_date:
+"<year>-01-01", end_date: "<year>-12-31"}` (the page's This Year preset);
+those are the only writes, and no GET is left unmocked. Sam Okafor joined in
+July and owes 2, as `prorated_target` gives with about half the year left. The
+gear has no visible label, so the line says "tap the gear"; its accessible
+name is **Edit**. Quarterly reminders, proration choices, the member's own
+profile card and the requirement filter (shown only with two or more
+requirements) are not filmed. Planned with a tap on **Compliance** among the
+report categories, a closing line that the training compliance percentage does
+not change, and separate beats for **Edit** and **Add event attendance
+requirement**; the first two were cut and the last two merged for length.
+Reports is opened from **More**, where it sits under **Administration**; a
+blank frame of about 0.2 s shows while the page loads. Narration runs about 43
+seconds (scores 0.94 to 1.00); the short runs 54 with the end card, a little
+over the 50 aimed for, because opening the menu and generating the report take
+about ten seconds on screen.]**
+
+---
+
+## SHORT 8GS: Messages in the Corner of the Screen
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Messages in the corner of the
+screen" (2026-12-19), under "Getting Started")
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone on **My Account → Account**, at **Contact
+Information**. "217-555-0147 cell" is typed into **Mobile**.]**
+
+> "After you save, send or delete something, a short message tells you how it
+> went. Here, the word cell is typed after a mobile number."
+
+**[0:09 — SCREEN: Tap **Save Profile**. A red notice slides in across the top,
+under the header: "Mobile: Enter a phone number using digits, spaces, dashes
+or parentheses, with an optional leading + and extension (for example
+703-555-0101 ext 4). (Error code: LB-API-400)", with an **X** beside it.]**
+
+> "Now save the profile. On a phone, the message appears across the top,
+> under the header."
+
+**[0:14 — SCREEN: Hold on the red notice, well past four seconds.]**
+
+> "A red message means something went wrong. It says what to fix, and it
+> stays until you close it, however long you take to read it."
+
+**[0:21 — SCREEN: Tap the **X**. The notice closes.]**
+
+> "To close it, tap the X beside it. A screen reader calls it Close this
+> notice."
+
+**[0:27 — SCREEN: " cell" is deleted from **Mobile**, and **Save Profile**
+tapped again. A green tick: "Profile saved".]**
+
+> "Take out the word cell after the number, and save the profile again."
+
+**[0:33 — SCREEN: The green notice goes by itself; **Mobile** reads
+217-555-0147.]**
+
+> "A green tick means it worked. It goes away by itself after about four
+> seconds."
+
+**[0:41 — SCREEN: Hold on the saved number.]**
+
+> "Missing one loses nothing. On a computer, messages show at the top right,
+> and signing out clears them all."
+
+**Production:** new footage. The notices are react-hot-toast's, mounted once
+by `<Toaster position="top-right">` in `App.tsx` and drawn by
+`components/AppToast.tsx`: every notice lasts 4 seconds except an error, whose
+duration is `Infinity`, and only an error carries the **Close this notice**
+button. On a screen under 768px wide, `.app-toaster` in `styles/index.css`
+pins the toaster under the mobile header with a 1rem gutter each side, and
+`.app-toast` caps a notice's height so a long one scrolls with its button
+pinned at the top. `authStore` removes every open notice at sign-out and when
+a different member signs in. The refusal is the backend's own:
+`_validated_phone_changes` in `endpoints/users.py` answers a mobile number
+that `validate_member_phone` refuses with a 400 "Mobile: …", and the error
+handler in `main.py` adds the fallback code LB-API-400, which the toast
+appends.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gs-corner-messages`). The
+member, Morgan Ellis, has no phone, mobile or address on file. The refusal's
+wording and the verdicts on both numbers come from
+`app/utils/phone_numbers.py`, run at capture time. The capture asserts that
+each **Save Profile** sends `PATCH /users/{id}/profile` with the whole form
+(blanks as `null`, `address_country` "USA") and the mobile as typed, first
+"217-555-0147 cell", then "217-555-0147", and that nothing else is written;
+that the red notice sits 16px from each edge and below the 64px header, is
+still open 5.5 seconds later, and closes on its **X**; and that the green
+notice has no **X** and is gone within seven seconds. Not filmed: a long
+notice scrolling, the keyboard **Tab** order into notices inside a pop-up,
+and signing out, which the last line only states. On a phone only an error
+this long spans the top: the short "Profile saved" sits at the right end of
+the same strip. No GET is left unmocked. Narration runs about 47 seconds,
+every take scoring 1.00; the short runs 52 with the end card.]**
+
+---
+
+## SHORT 8GT: Rules Every Voter Must Meet
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Rules Every Voter Must Meet"
+(2026-10-29), Elections)
+**Audience:** Election secretaries and officers who hold elections.manage and
+run an election created before 2026-11-13, and the members who vote in it
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, on a draft election created before 2026-11-13, the
+2027 Officer Election, opened at its **Eligibility** section. The panel is
+headed **Rules every voter must meet**: "Copied from the department's defaults
+in Election Settings when this election was created. They can be changed until
+voting opens. A voter override still lets a member vote who fails them."]**
+
+> "An older election has one set of rules every voter must meet, on top of each
+> membership tier's own voting rules."
+
+**[0:07 — SCREEN: Under **Meeting attendance**, **Requirement** changes from
+**No attendance requirement** to **Attended a number of recent meetings**:
+**Meetings attended** 6, **Out of the last** 12 meetings, and under **Meetings
+that count** only **Business meeting** ticked.]**
+
+> "Under Meeting attendance, choose Attended a number of recent meetings. It
+> starts at six of the last twelve business meetings."
+
+**[0:14 — SCREEN: **Waiting period before a member may vote**, one row per
+member type (**Junior members** already at **Never eligible to vote**).
+**Probationary members** changes from **No waiting period** to **Wait a number
+of months**, which starts at **12** months.]**
+
+> "Each member type also has a waiting period. Set probationary members to Wait
+> a number of months. It starts at twelve."
+
+**[0:22 — SCREEN: **Why these rules differ from the defaults**: "Bylaws
+Article IV: six of the last twelve business meetings to vote." is typed in;
+tap **Save voter rules**; the toast reads **Voter rules saved**.]**
+
+> "The rules now differ from the defaults, so write down why. Then tap Save
+> voter rules."
+
+**[0:34 — SCREEN: The night of the meeting, voting open, a regular member
+signed in. The election's page: **Open**, voting closes at 9:00 PM.]**
+
+> "Once voting opens, a member who falls short is not sent a ballot, and the
+> election page tells them why."
+
+**[0:40 — SCREEN: In place of the ballot, the yellow note: "Attended 4 of the
+last 12 meetings; 6 required to vote".]**
+
+> "This member attended four of the last twelve meetings, and six are required
+> to vote."
+
+**Production:** new footage. The election page is `ElectionDetailPage`
+(`/elections/{id}/eligibility`, shown to **elections.manage**); an election
+whose stored `eligibility_rules` carry no `version` is headed **Rules every
+voter must meet** in `ElectionEligibilityRulesPanel` and edited in
+`EligibilityRulesEditor`. Switching the requirement on starts at
+`ATTENDANCE_RULE_STARTERS` (6 of 12) with `NEW_RULE_MEETING_TYPES`
+(**Business meeting**); a timed wait starts at 12 months. **Save voter rules**
+sends `PATCH /elections/{id}` with `eligibility_rules` and
+`eligibility_override_reason`; `update_election`
+(`backend/app/api/v1/endpoints/elections.py`) asks for the reason through
+`_settle_override_reason` while the rules differ from the kind's defaults, and
+refuses the rules once voting opens. A member who fails them is skipped by the
+ballot send (off the roll frozen at open), and `check_voter_eligibility`
+(`backend/app/services/election_service.py`) runs the tier's own rules and
+then `_election_rules_reason` for a version 1 election; the in-app ballot
+(`GET /elections/{id}/ballot`, `ElectionBallot`) shows the refusal written by
+`attendance_check` (`backend/app/services/voter_rules.py`). **Kind of vote**,
+**Discard changes**, the percentage requirement and the waiting-period refusal
+("Probationary members may vote 12 months after becoming probationary;
+eligible from …") are not shown.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gt-voter-rules`). The election
+is stored with junior members never eligible and no attendance rule; the
+department's defaults are version 2 rules, so the saved election differs from
+them and the reason is filled in. The capture asserts the only write is one
+`PATCH /elections/{id}` carrying exactly `eligibility_rules` `{attendance:
+{mode: count, meeting_types: [business], min_meetings: 6, of_last_meetings:
+12}, waiting_periods: {junior: never, probationary: 12 months}}` and the typed
+reason. The roster beneath the panel lists five invented members and, after
+the save, Jordan Pike as ineligible with the attendance reason; it is not
+pointed to. The cut to the meeting night and to the member's phone happens off
+camera: the election is then open and the member's ballot reads every item as
+refused with "Attended 4 of the last 12 meetings; 6 required to vote", the
+wording `attendance_check` gives when no meeting in the window was waived. The
+narration says "twelve business meetings" for the rule while the refusal reads
+"meetings": the backend's sentence does not name the meeting type. No GET is
+left unmocked. Narration runs about 37 seconds, every take scoring 1.00; the
+short runs 50 with the end card.]**
+
+## SHORT 8GU: I Was There — Asking to Be Marked Present
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "'I was there' — asking to be
+marked present", Events & Meetings)
+**Audience:** Members who were at an event but have no check-in for it
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A member's phone, the **Hose Testing Drill** event page
+(Training, last night 6:30–8:30 PM, **Counts toward attendance**, the
+member's RSVP **Going**, no check-in).]**
+
+> "Your phone died at last night's drill, so you never checked in. Open the
+> drill's page."
+
+**[0:05 — SCREEN: Below the date, time and location, the card "Were you at
+this event but never checked in? Ask the organizer to mark you present." with
+the **I was there** button; tap it.]**
+
+> "Once check-in has closed, a member with no check-in sees this card, for
+> thirty days after the event. Tap the I was there button."
+
+**[0:13 — SCREEN: The **Ask to be marked present** dialog; under **Why is there
+no check-in?** the member types "My phone died on the way in, so I could not
+scan the code. I ran the hose tester with Engine 2."]**
+
+> "Ask to be marked present opens. Say why there is no check-in. That part is
+> required."
+
+**[0:18 — SCREEN: **When did you arrive?** set to yesterday, 6:30 PM; **When
+did you leave?** to yesterday, 8:30 PM.]**
+
+> "Your arrival and departure times are optional. This member stayed for the
+> whole drill."
+
+**[0:23 — SCREEN: Tap **Send request**; the toast reads "Request sent to the
+event organizer".]**
+
+> "Tap the Send request button. It goes to the event's organizer and alternate,
+> in the app and by email."
+
+**[0:31 — SCREEN: In place of the card: "You asked to be marked present on …
+The event organizer has been notified and will confirm or decline it." with
+**Withdraw request**.]**
+
+> "The page shows it is waiting. Until it is decided, you can withdraw it and
+> send a corrected one."
+
+**[0:37 — SCREEN: The same page later: "Your attendance was confirmed by Lt.
+Robin Hale." and "Note: Saw you on the hose tester all night."]**
+
+> "Once the organizer approves, the page says who confirmed it. Your hours are
+> credited when attendance is finalized."
+
+**Production:** new footage. The card and dialog are
+`EventAttendancePetitionPrompt`, shown by `EventDetailPage` once the event's
+check-in window has closed (`check_in_closes_at`) on an event that is neither a
+draft nor cancelled; whether the member may ask is the server's answer
+(`GET /events/{id}/attendance-petitions/mine`, `can_request`, decided by
+`_ineligibility` in `backend/app/services/event_attendance_petition_service.py`:
+check-in closed, within `PETITION_WINDOW_DAYS = 30` of the event's end, not
+already present). **Send request** posts `POST /events/{id}/attendance-petitions`
+with `reason` (required, up to 1,000 characters, `AttendancePetitionCreate`)
+and the optional `requested_check_in_at` / `requested_check_out_at`. The
+request goes to the organizer and alternate in the app and by email (**Event
+officer duties**), falling back to the event type's position, the Secretary,
+then event managers; approving writes the same override **Edit Times** writes,
+credited when attendance is finalized. Not shown: the organizer's
+**Attendance Requests** card and its **Confirm attendance** dialog, a decline
+with its reason, and withdrawing.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gu-i-was-there`). The member
+holds only **events.view**; the drill is a Training event with its check-in
+window closed at the scheduled end, and the training-waiver card answers 404
+so it renders nothing. The capture asserts the only write is one
+`POST /events/{id}/attendance-petitions` carrying exactly the typed `reason`
+and `requested_check_in_at` / `requested_check_out_at` as the UTC instants for
+6:30 and 8:30 PM yesterday in the department's zone (America/Chicago). The
+planned line naming the times ("six thirty to eight thirty") was heard as
+digits and replaced by "This member stayed for the whole drill". The approval
+happens off camera: the mock flips the request to approved with a note, the
+clock moves to midday and the page reloads, so the last screen is what the
+member sees afterwards rather than the organizer's side. The events header
+shows **Attendance Requests** to every member, by design (the page lists only
+requests routed to the viewer). No GET is left unmocked. Narration runs about
+47 seconds, every line scoring 0.95 or better; the short runs 52 with the end
+card.]**
+
+## SHORT 8GV: Why a Past Shift Is Locked
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Past shifts lock", Scheduling)
+**Audience:** Members on a shift roster, officers who assign crew, and
+scheduling administrators who correct old rosters
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone. **Shift Details** for today's Engine 1 shift,
+**7:00 AM - 7:00 PM**, opened at 8:00 PM by a firefighter on the crew. Her own
+row reads **Assigned** with the confirm (check mark) and decline buttons, and
+**You are assigned to this shift** has **Withdraw** beside it.]**
+
+> "Your shift ended at seven, and your department gives an hour's grace. Until
+> eight, you can still confirm it, decline it, or withdraw."
+
+**[0:08 — SCREEN: The screen left open a few seconds past 8:00 PM. The check
+mark is tapped; the error notice reads "Unable to confirm assignment. This
+shift ended too long ago to change its roster. A scheduling administrator can
+still correct it."]**
+
+> "Leave the screen open past eight, then tap the check mark. It's refused:
+> this shift ended too long ago to change its roster."
+
+**[0:17 — SCREEN: The notice closed. Her row shows only **Assigned**; the
+confirm and decline buttons and **Withdraw** are gone.]**
+
+> "Close the notice. The buttons and Withdraw are gone, but your status stays."
+
+**[0:25 — SCREEN: The same shift on the lieutenant's phone (he assigns crew and
+is the shift officer): the crew list, with no **Remove** beside any name.]**
+
+> "An officer sees no Remove beside any name."
+
+**[0:31 — SCREEN: The same shift on a scheduling administrator's phone:
+**Remove** beside every crew member.]**
+
+> "A scheduling administrator can still correct it. Fixing an old roster is
+> their job."
+
+**[0:40 — SCREEN: The shift after it is closed out: the green **Shift finalized
+on** badge with **Reopen**, and the crew list with no **Remove**.]**
+
+> "Once the shift is closed out, the crew is locked for everyone. To fix it,
+> reopen the shift first."
+
+**Production:** new footage. Needs three viewers on one shift: a member on the
+crew with nothing but **scheduling.view**, an officer with
+**scheduling.assign** (not **scheduling.manage**), and an administrator with
+**scheduling.assign** and **scheduling.manage**. The grace period is
+**Officers can add members until** (`late_signup_grace_minutes`, default 60).
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gv-past-shifts-lock`). On
+screen nothing names the lock: Shift Details simply stops offering the
+controls, re-checking the clock every 30 seconds. The refusal is only seen by
+a request that gets there after the deadline, so the capture opens the panel
+at exactly 8:00:00 PM (still inside the grace period: the rule is "later than
+the deadline") and taps 29 seconds later, before the panel's next clock tick.
+The tap is asserted to POST `/scheduling/assignments/{id}/confirm` with no
+body, and the mock answers with the backend's own detail: `lock.py` runs
+`_roster_deadline_from` and `SchedulingService._roster_locked_error` behind the
+confirm endpoint's `_safe_detail`, so the notice carries the endpoint's
+"Unable to confirm assignment." before the handbook's sentence. An error
+notice stays until it is closed, hence "Close the notice". The repaint after
+the refused tap applies the lock, so the buttons go at once. The lieutenant is
+also the shift's named officer, which is why his phone shows **Cancel shift**
+and **Close out shift**; the signup-reopen buttons are gone from it too
+(asserted, not narrated). The administrator needs **scheduling.assign** as well
+as **scheduling.manage** to see **Remove** at all. The closing line does not
+show the refusal "Shift was finalized"; `lock.py` confirms it is what the
+administrator gets. No GET is left unmocked. Narration runs about 47 seconds,
+every line scoring 1.00; the short runs 51 with the end card.]**
+
+---
+
+## SHORT 8GW: Location in the Photos You Upload
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Location in the Photos You
+Upload", Privacy & Data Rights)
+**Audience:** Every member who uploads photos; officers who file them in
+Documents
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Documents & Files** on a phone; the **Station
+Information** folder opened, holding one PDF, **Station 1 Floor Plan**.]**
+
+> "Your phone records where a photo was taken, inside the photo file. Here is
+> what happens when you upload one to Documents."
+
+**[0:07 — SCREEN: **Upload Document**, **Choose File**, `IMG_0042.jpg`
+chosen; **Document Name** left blank; **Upload**.]**
+
+> "Tap Upload Document, then Choose File, and pick the photo. Leave the name
+> blank, and tap the Upload button."
+
+**[0:14 — SCREEN: The folder lists **IMG_0042.jpg**, 861.9 KB, JPEG image,
+above the floor plan.]**
+
+> "Before it is kept, the location, the time and the phone's make are taken
+> out. The picture is not re-compressed, and a sideways photo still shows
+> upright."
+
+**[0:23 — SCREEN: **Upload Document** again with `IMG_0043.HEIC`; the folder
+then lists it as **IMG_0043.jpg**, JPEG image.]**
+
+> "An iPhone's HEIC photo is turned into a JPEG, with nothing hidden in it. It
+> keeps its name, ending in JPG."
+
+**[0:33 — SCREEN: **Upload Document** with a damaged `IMG_0044.jpg`; the form
+shows "We couldn't read this photo. Save it again and retry. (Error code:
+LB-UPLD-002)". **Cancel**, **Discard changes**.]**
+
+> "A damaged photo is refused. Open it, save a new copy or take a screenshot,
+> and upload that. Here, just close the form."
+
+**[0:46 — SCREEN: The folder's three documents; the floor plan, a PDF.]**
+
+> "A PDF, a Word or an Excel file is kept as you upload it."
+
+**Production:** new footage. Needs **documents.manage** to upload. The photos
+are invented and built at capture time: a grainy gradient with EXIF naming an
+invented phone (`ExamplePhone Demo 1`), a time, a sideways orientation and a
+GPS position of 0° N, 0° E (open ocean, nobody's home). Nothing on screen
+shows the metadata itself; the narration and the caption say what goes.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gw-photo-location`). What the
+server keeps is computed by the backend's own code, not a copy of it:
+`photos.py` runs each invented file through
+`FileStorageService.photo_for_storage` with Documents' `DOCUMENT_FILE_RULES`
+(the call `prepare_upload` makes in `upload_document`) and names it with
+`_resolve_document_name`, as an unnamed upload is named. The capture asserts
+the JPEG comes back with no GPS, make, model or time and its orientation
+(6) alone, smaller than uploaded; the HEIC comes back as a JPEG named
+`IMG_0043.jpg` with no EXIF at all; and the damaged JPEG (cut off before its
+image data) is refused with a 400, "We couldn't read this photo. Save it again
+and retry." and code `LB-UPLD-002`, which the dialog shows with "(Error code:
+LB-UPLD-002)" after it. Each **Upload** is asserted to POST
+`/documents/upload` with exactly two parts, `file` (the very bytes chosen,
+under their own name) and `folder_id`, and no `name`; the three POSTs are the
+only writes, and no GET is left unmocked. The sizes and names on the cards
+are the backend's. The first upload shows the **Choose File** tap; the HEIC and
+damaged ones set the file straight on the same input. The planned "upright"
+claim is spoken, not shown: Documents has no photo preview (its preview opens
+HTML only). Closing the form after the refusal asks **Discard your changes?**
+first, because a file is still chosen. Narration runs about 41 seconds, every
+line scoring 1.00; the short runs 54 with the end card.]**
+
+---
+
+## SHORT 8GX: Putting Your Own Items First
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Putting your own items first",
+Inventory)
+**Audience:** Quartermasters and officers who manage inventory
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Inventory** on a phone; the **Available** cards going by
+in name order: Air Cylinder, Ceiling Hook, Exam Gloves, Foam Eductor.]**
+
+> "The items list is in alphabetical order, so the gear you handle every day
+> sits between things you touch once a year."
+
+**[0:09 — SCREEN: The **Radio Battery** card; the pin at its right, above
+**Edit** and **Retire**, tapped. A **Pinned (1)** section appears above
+**Available**.]**
+
+> "Tap the pin at the right of a row. The item moves to a Pinned section,
+> above Available and Unavailable."
+
+**[0:18 — SCREEN: The pins on **Exam Gloves, Large (Box)** and **Air Cylinder,
+45 Minute** tapped; **Pinned (3)**.]**
+
+> "Pin the other two everyday items the same way. Each one joins the end of
+> the list."
+
+**[0:24 — SCREEN: The **Order** row on the Air Cylinder card; its up arrow
+tapped twice, until it leads the Pinned section and its up arrow is
+disabled.]**
+
+> "To change the order on a phone, use the up and down arrows beside each
+> pinned item. Dragging does not work on a phone."
+
+**[0:35 — SCREEN: Down the pinned cards, each pin now drawn crossed out (it
+unpins).]**
+
+> "Pins are yours alone. Another quartermaster's pins never change your list.
+> You can pin up to twenty-five items."
+
+**Production:** new footage. Needs **inventory.manage** for the items list
+(the pin endpoints themselves need only **inventory.view**). Pins are kept per
+member (`inventory_item_pins`, unique on member and item); a new pin takes the
+next position (`pin_item` in `inventory_service.py`), and the cap is
+`MAX_PINS = 25`. On a phone the grip is hidden and HTML5 drag never fires on
+touch, so the arrows are the only way to reorder there.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gx-pin-your-items`). Planned
+filming first found the pin missing from every phone and tablet: its cell had
+no `data-label`, and the reflowed list hides unlabelled cells, so the button
+showed only where the list is a table (a container of 78rem, about a
+1600px-wide window). Fixed before filming in ba75407d21. On the phone card the
+pin sits at the card's right, above **Edit** and **Retire**, beside the
+chevron to the item. Each pin is asserted to be one POST
+`/inventory/items/{id}/pin` with no body; each arrow tap is one PUT
+`/inventory/items/pins/order` with `ordered_item_ids` listing all three pinned
+ids in the new order (the backend rejects a partial list); those five are the
+only writes, and no GET is left unmocked. The mock lists pinned items first by
+position and the rest by name, as `list_items` does for the caller. The items
+and the supply room are invented. The 25-item cap and "yours alone" are
+spoken, not shown. Narration runs about 41 seconds; four lines scored 1.00 and
+the pin line 0.95 (the voice said "pinned section" and the check heard "pin
+section"); the short runs 46 with the end card.]**
+
+---
+
+## SHORT 8GY: Photo Use Consent
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Photo Use Consent", Privacy &
+Data Rights)
+**Audience:** Every member; communications officers / PIOs, historians and
+outreach managers who choose photos for publication
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **My Account** on a phone; the **Privacy** section opened.]**
+
+> "Before your photo goes in a newsletter, the department needs your answer.
+> Open My Account, then Privacy."
+
+**[0:06 — SCREEN: **Privacy Choices**; **Photo use** reads "(not answered)".
+**Yes** chosen; the "Privacy choice saved" toast, and "(not answered)" gone.]**
+
+> "Under Privacy Choices, Photo use says not answered. Choose Yes or No. It
+> saves right away."
+
+**[0:13 — SCREEN: The menu (**More**), **Administration → Forms & Comms →
+Photo Use Consent**.]**
+
+> "The communications officer sees every answer on one page. Open the menu,
+> and choose Photo Use Consent."
+
+**[0:23 — SCREEN: The **Agreed**, **Declined** and **Not answered** tiles (3,
+2, 2), then the warning "A member who has not answered has not agreed."]**
+
+> "Members are counted as agreed, declined, or not answered. Someone who has
+> not answered has not agreed, so treat them as a no."
+
+**[0:30 — SCREEN: The roster's cards: name, membership number, **Rank**,
+**Station**, **Photo use**, **Decided**; the member's own card now reads
+**Agreed**, decided today.]**
+
+> "Each card shows only the name, rank, station and membership number. No
+> phone numbers, no email."
+
+**[0:37 — SCREEN: **Include inactive members** turned on; a retired captain's
+card appears, "#061 · Retired".]**
+
+> "Inactive members are left out. Turn on Include inactive members to see
+> them too."
+
+**[0:42 — SCREEN: Back at the top: "Members set this themselves under My
+Account → Privacy → Privacy Choices; it cannot be changed on their behalf from
+here."]**
+
+> "The roster is read only. Only members can change their own answer."
+
+**Production:** new footage. The roster needs **users.view_consents**,
+**notifications.manage**, **members.manage** or **users.edit**
+(`GET /users/consents/photo-use`); the Communications Officer / PIO, Historian
+and Community Outreach Manager positions hold the first by default, and all
+three also hold **users.view**, which opens the menu's Administration section.
+The member's answer is `PUT /users/me/consents/photo_use?granted=true`,
+audited as `consent_updated`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gy-photo-use-consent`). One
+signed-in member holds the PIO's relevant grants (**users.view**,
+**users.view_consents**, **notifications.manage**), answers for themselves and
+then opens the roster, so their own card is the Agreed answer just saved. The
+page is not under a "Communications" menu: on a phone it is **More →
+Administration → Forms & Comms → Photo Use Consent**, and its breadcrumb reads
+Administration › Forms & Comms (the handbook said "Communications → Photo Use
+Consent" and was corrected with this short). On a phone the roster is a list
+of cards, not a table. The save is asserted to be exactly one PUT
+`/api/v1/users/me/consents/photo_use` with the query `?granted=true` and no
+request body (the choice travels in the query string), the only write; the
+roster is asserted to be read with `include_inactive=false` and then, after
+the toggle, `include_inactive=true`; no GET is left unmocked. The mocked
+roster follows `ConsentService.roster`: active and probationary members unless
+inactive are included, ordered by last name, no answer as Not answered, no
+contact fields. "No phone numbers, no email" is spoken, not shown: the cards
+simply carry none. Every name and number is invented. Narration runs about 40
+seconds, every line scoring 1.00; the short runs 50 with the end card.]**
+
+---
+
+## SHORT 8GZ: Saved Ballot Templates
+
+**Length:** 50 seconds
+**Extracted From:** Script 12, Ballot Items & Templates (the August 14 saved
+ballots insert); the handbook's "Saved Ballot Templates" (Elections)
+**Audience:** Secretaries and election managers who run the same officer
+slate every year
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: This year's officer election, a **Draft**, on its **Ballot**
+page: **Ballot Items (4)**, Chief, Assistant Chief, Secretary and
+Treasurer.]**
+
+> "You elect the same officers every year. Save this year's ballot while the
+> election is still a draft."
+
+**[0:06 — SCREEN: **Save as Template**; **Template name** typed as "Annual
+officer election".]**
+
+> "On the Ballot page, tap Save as Template, and name it Annual officer
+> election."
+
+**[0:12 — SCREEN: The note under the name: "Saves ballot configuration
+only—never candidates, voters, votes, or attendance."]**
+
+> "A template keeps the structure only: the items, positions, voting method,
+> winning rules, write-ins and who can vote."
+
+**[0:19 — SCREEN: **Save Template**; the "Ballot template saved" toast.]**
+
+> "It never keeps candidates, voters or votes. Then tap the Save Template
+> button."
+
+**[0:26 — SCREEN: Next year's draft election, **Ballot Items (0)**; **Use
+Template** opens the picker, "Annual officer election — 4 items · replaces
+current ballot" under **Your saved ballots**, above the built-in
+templates.]**
+
+> "Next year, open the new draft election's ballot and tap Use Template. Your
+> saved ballots are at the top."
+
+**[0:33 — SCREEN: The saved ballot selected; **Replace** / **Cancel**;
+**Replace**, then "Applied "Annual officer election"".]**
+
+> "Pick Annual officer election, then tap Replace. It replaces the whole
+> ballot."
+
+**[0:38 — SCREEN: **Ballot Items (4)**: the same four races, each still
+Candidate Selection, Operational Members, Attendance Req.]**
+
+> "The same questions are back, with nobody nominated. Add this year's
+> candidates, and check the voting method it brought."
+
+**Production:** new footage. Needs **elections.manage** (list, save and
+delete saved templates all require it). **Save as Template** shows only while
+the ballot has at least one item and the election is not open, closed or
+cancelled; **Use Template** replaces the whole ballot and writes the
+template's voting method and write-in setting over the election's.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8gz-ballot-templates`). Filmed
+as planned on a phone, one secretary throughout, in two invented draft
+elections a year apart. The save is asserted to be exactly one POST
+`/api/v1/elections/templates/saved-ballots` with only `name` ("Annual officer
+election"), `ballot_items` (the four races as they stand), `voting_method` and
+`allow_write_ins`; `SavedBallotTemplateCreate` and its items are
+`extra="forbid"`, so a candidate, voter or vote could not be stored even if
+sent. The apply is asserted to be exactly one PATCH `/api/v1/elections/{id}`
+on next year's draft with only `ballot_items` (the same four races under
+fresh `item_…` ids), `voting_method` and `allow_write_ins` — no other write,
+and no GET left unmocked. Both elections use the same voting method, so the
+method the template brings changes nothing on screen; the closing line tells
+the viewer to check it, as the handbook's warning does. "Nobody nominated" is
+spoken, not shown: this year's election has four nominees, none of them in
+the saved body, and next year's has none. The built-in templates in the picker are the
+first five of `ElectionService.get_ballot_templates`. Narration runs about 40
+seconds; five lines scored 1.00, the structure line 0.95 ("write-ins" heard
+as "right ins") and the Use Template line 0.95; the short runs 50 with the end
+card.]**
+
+---
+
+## SHORT 8HA: Grouping the List
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Grouping the list",
+Inventory)
+**Audience:** Quartermasters and officers who manage inventory
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Inventory** on a phone; the **Available** cards going by
+in name order: Air Cylinder, Bandage Shears, Exam Gloves.]**
+
+> "The items list runs from A to Z, so radios, tools and medical supplies all
+> sit mixed together."
+
+**[0:07 — SCREEN: **Group by:**, above the items, changed from **No
+grouping** to **Category**. A **Breathing Air (4)** heading opens the
+Available cards; each card has a **Size** line and no **Category** line.]**
+
+> "Above the items, set Group by to Category. Each category gets a heading,
+> and a Size line takes the place of Category."
+
+**[0:15 — SCREEN: The **Breathing Air** heading tapped, then **EMS Supplies
+(5)**; both fold shut and keep their counts.]**
+
+> "Tap a heading to collapse its group. A collapsed group still shows how many
+> items it holds."
+
+**[0:20 — SCREEN: **Available (50 so far)**, the two collapsed headings, and
+**Radios (64)** open beneath them.]**
+
+> "That count is the real total. Radios says sixty-four, though the list loads
+> fifty rows at a time."
+
+**[0:28 — SCREEN: The same page on a wider screen: **Export** among the
+buttons at the top; the condition filter set to **Fair**.]**
+
+> "On a wider screen, Export is at the top. First narrow the list, here to
+> items in fair condition."
+
+**[0:35 — SCREEN: **Export** tapped; the "CSV exported" toast.]**
+
+> "Tap the Export button. The spreadsheet holds what the filters show, not the
+> whole catalog."
+
+**[0:40 — SCREEN: Hold at the top of the page, **Group by** still on
+**Category**.]**
+
+> "The groups stay on the screen. The file is one list, in the same sort
+> order."
+
+**Production:** new footage. Needs **inventory.manage** (the export endpoint
+requires it; the list itself needs **inventory.view**). The list pages at 50
+rows (`PAGE_SIZE`); the heading counts come from `get_item_group_counts`,
+which counts every matching item, split into Available and Unavailable. The
+groupable dimensions are `InventoryService.GROUPABLE`. Export sends the list's
+filters and sort but drops `group_by` (`exportCsv` in
+`InventoryItemsPage.tsx`), and `GET /inventory/items/export` does not accept
+it.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ha-group-the-list`). The
+handbook says Export gives "the current filters and grouping"; the code drops
+the grouping (the page strips `group_by` before calling the export, and the
+endpoint's docstring says "Pinning and grouping are not accepted"), so the
+short says the file is one list in the list's sort order, as the wiki does.
+**Export** is hidden on a phone (`hidden sm:inline-flex`, under 640px), so
+after the Radios line the screen changes off camera to 640×1050, the phone's
+shape at the narrowest width that shows it, as 8BJ changes screens. At that
+width the cards are laid out as a grid and each group heading is squeezed
+into one column of it, so the wider screen is filmed at the top of the page
+only. **Group by:** sits above the items, below the filters, not beside them.
+Asserted: the list requests are, in order, ungrouped, `group_by=category`,
+and `group_by=category` with `condition=fair`, each `sort_by=name`,
+`sort_order=asc`, `skip=0`, `limit=50`; the export is one
+`GET /inventory/items/export` with `condition=fair`, `sort_by=name` and
+`sort_order=asc`, and no `group_by`, `skip` or `limit`; nothing is written and
+no GET is left unmocked. The mock orders rows as `_run_items_page` does
+(availability, then the group key, then the sort), so the 64 radios run past
+the first page: the 41st is the last loaded, and **Load More (50 of 85)** sits
+below, off camera. The items, serial numbers and supply room are invented.
+Narration runs about 40 seconds: four lines scored 1.00, the Group by and
+Radios lines 0.95 ("group by two category", "Radio says") and the Export line
+0.93 (the check heard "Attack the export button"; "Tap Export" was heard the
+same way); the short runs 49 with the end card.]**
+
+---
+
+## SHORT 8HB: Why a Rig Shows Deficiency
+
+**Length:** 36 seconds
+**Extracted From:** Standalone (the handbook's "Why a Rig Shows Deficiency",
+Apparatus & Facilities)
+**Audience:** Officers, apparatus officers and crews who read the apparatus
+list
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Apparatus** on a phone; the **Engine 3** card, its
+**Status** line reading **IN SERVICE** with a red **Deficiency** badge beside
+it.]**
+
+> "Engine 3 is in service, but the apparatus list shows a red Deficiency badge
+> beside its status."
+
+**[0:07 — SCREEN: The card's **View** button tapped; Engine 3's page, the
+**Deficiency** badge in its header with the status.]**
+
+> "An equipment check on the engine found a problem. Open the engine, and the
+> badge is on its page too."
+
+**[0:12 — SCREEN: Under the header: "An equipment check on this apparatus
+found a problem on 11/17/2026."]**
+
+> "Under the header, the page says the day the check found the problem."
+
+**[0:16 — SCREEN: The rest of the sentence: "The Deficiency badge clears when
+the next check passes; logging a repair does not clear it."]**
+
+> "Logging a repair does not clear the badge. Only the next passing check
+> does."
+
+**[0:21 — SCREEN: **See what was found →** tapped.]**
+
+> "If you can view check results, tap See what was found."
+
+**[0:24 — SCREEN: **Equipment Check Reports**, the **Failures** tab, the
+range starting on the day the problem was found, and under that day the
+morning check's three failed items on Engine 3.]**
+
+> "Check Reports opens on the Failures tab, from that day on. Here is what the
+> crew found on the engine."
+
+**Production:** new footage. The list needs **apparatus.view**; the link
+needs **inventory.check_view** (the gate on Check Reports, checked in
+`ApparatusDetailHeader.tsx`) and the Inventory module. The flag is
+`has_deficiency` / `deficiency_since`, set by a failed check and cleared only
+by a passing one (`EquipmentCheckService._update_apparatus_deficiency`);
+nothing else writes it. The link opens
+`/inventory/admin/checklists/reports?tab=failures&from=<day>`. Departments on
+the simple **Apparatus & Vehicles** list get no badge.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hb-rig-deficiency`). The
+problem is dated 34 days before the capture day, because Check Reports uses
+`from` only when it is earlier than its default 30-day range: a problem found
+within the last 30 days opens on that range instead, which still includes the
+day, so "from that day on" is true as filmed and approximate for a recent
+problem. The link carries no apparatus filter, so the Failures tab lists every
+vehicle's failures from that day; the narration says what the crew found on
+the engine because the mock's only failures in the range are Engine 3's. On a
+phone the badge wraps under the unit number on the vehicle page rather than
+sitting beside the status. The page shows the date as 11/17/2026 (it moves
+with the capture day). Asserted: one apparatus list request
+(`is_archived=false`, `page=1`, `page_size=25`), the engine's GET, the link's
+`href`, and one failure-log query, `date_from` the problem day, `date_to`
+today, `limit=25`, `offset=0`, with no `apparatus_id`; nothing is written and
+no GET is left unmocked. The units, makes, member and notes are invented.
+Narration runs about 31 seconds; five lines scored 1.00 and the Open line
+0.95 ("on its page two"); the short runs 36 with the end card.]**
+
+---
+
+## SHORT 8HC: Required EVOC Level on a Vehicle
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Required EVOC Level on a
+Vehicle", Apparatus & Facilities)
+**Audience:** Apparatus officers and scheduling officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Engine 2**'s page on a phone; **Edit** tapped.]**
+
+> "Engine two is a pumper. Open the vehicle and tap the Edit button."
+
+**[0:04 — SCREEN: **Edit Engine 2**, **Staffing & Specifications**:
+**Required EVOC Level** changed from **No EVOC requirement** to **Level 3 —
+EVOC 3 - Engine / Pumper**; its hint reads "EVOC level required to drive
+this apparatus".]**
+
+> "Under Staffing and Specifications, set Required EVOC Level to level three,
+> engine or pumper."
+
+**[0:11 — SCREEN: **Save Changes** at the foot of the form; the "Apparatus
+updated" toast over the apparatus list.]**
+
+> "No EVOC requirement takes it off again. Tap the Save Changes button."
+
+**[0:19 — SCREEN: Tonight's shift on Engine 2, **Assign** on the open
+**Driver/Operator** seat, **Casey Morgan** picked, **Assign**.]**
+
+> "Tonight, an officer puts Casey Morgan in Engine two's driver seat."
+
+**[0:25 — SCREEN: **Driver qualification required**: "Casey Morgan was not
+assigned as driver of Engine 2." and "This apparatus requires EVOC Level 3
+(EVOC 3 - Engine / Pumper). This member has EVOC Level 2 (EVOC 2 -
+Ambulance). Driver assignment is blocked until the certification is on file,
+or a chief approves a driver qualification exception for this member."]**
+
+> "It is refused. Casey's highest current EVOC level is two, and this truck
+> needs three."
+
+**[0:31 — SCREEN: **Who can approve an exception** (Dana Whitfield · Chief,
+Avery Lund · Deputy Chief); **Request an exception** tapped, and the form
+reading "It grants nothing until a chief other than you approves it."]**
+
+> "The window names who can approve an exception. A request grants nothing
+> until a chief approves it."
+
+**[0:38 — SCREEN: The form's foot: "The member stays off this shift as driver
+until the exception is approved." Nothing is submitted.]**
+
+> "Turn off Enforce EVOC for drivers in the scheduling settings, and it is
+> only a warning."
+
+**Production:** new footage. Needs **apparatus.edit** (or
+**apparatus.manage**) for the form, and **scheduling.assign** or
+**scheduling.manage** to assign and to see **Request an exception**. The
+select is drawn only when `GET /apparatus/evoc-levels` returns an active
+level (`evocLevels.length > 0` in `ApparatusFormPage.tsx`). The check is
+`EvocLevelService.check_driver_evoc_eligibility` on the shift's date, wrapped
+by `ShiftEligibilityService.evaluate_driver_for_apparatus`, which refuses
+only while `enforce_evoc` is on (the default) and no approved exception
+covers the member, the vehicle and the date; with it off the assignment
+returns its warning in `evoc_warnings` and the shift panel shows it as a
+toast.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hc-evoc-on-a-vehicle`). The
+levels shown are the four `DEFAULT_EVOC_LEVELS` that `seed_defaults` adds on
+the first read of `GET /apparatus/evoc-levels`, so every department has
+levels from that first read; the field is missing only when every level has
+been deactivated or the lookup fails (it fails silently). The
+**Enforce EVOC for drivers** switch (Scheduling settings, "Safety") is
+described, not filmed. Asserted: Save Changes sends one
+`PATCH /apparatus/app-engine2` carrying `requiredEvocLevelId: "evoc-3"` with
+`unitNumber`, `apparatusTypeId` and `statusId` (the form sends the whole
+record, camelCase); the driver assignment is one
+`POST /scheduling/shifts/{id}/assignments` with `user_id` Casey and
+`position: "driver"`, answered as the service answers it, a 400 carrying
+`LB-SCHED-001` and the sentence `evaluate_driver_for_apparatus` builds; the
+exception form is opened and nothing is posted; no GET is left unmocked. The
+handbook's What-if row "The member has no operator record on that vehicle"
+does not match the code: the operator query in
+`check_driver_evoc_eligibility` has no `apparatus_id` filter, so a current
+record on any vehicle counts. The vehicle, members and approvers are
+invented. Narration runs about 44 seconds; five lines scored 1.00, the
+assign line 0.91 ("engine 2's") and the setting line 0.91 ("and force
+EVOC"); the short runs 48 with the end card.]**
+
+---
+
+## SHORT 8HD: Nesting Rooms Inside Rooms
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Nesting Rooms Inside Rooms",
+Apparatus & Facilities)
+**Audience:** Facilities managers and officers who set up a station's rooms
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A station's page on a phone; **Rooms** tapped in the
+section list.]**
+
+> "A storage space inside an office is still a room of its own. Open the
+> station's page and tap Rooms."
+
+**[0:07 — SCREEN: **Rooms (4)**: Apparatus Bay, Training Room with
+Equipment Closet indented under it, and Training Room reading **1
+sub-room**.]**
+
+> "The rooms are a tree. A sub-room sits indented under the room that holds
+> it, and that room says how many it has."
+
+**[0:13 — SCREEN: The plus button on the Volunteer Office row (**Add a room
+inside this one**) tapped; **Add Room** opens.]**
+
+> "On the volunteer office, tap the plus button: Add a room inside this one."
+
+**[0:18 — SCREEN: **Located Inside** already on Volunteer Office; the name
+Quartermaster's Storage typed, **Type** set to Storage, **Save Room**
+tapped.]**
+
+> "Located Inside is already set to the volunteer office. On any room's form,
+> you can choose it yourself. Name the room, and tap Save Room."
+
+**[0:27 — SCREEN: "Room added"; Quartermaster's Storage indented under
+Volunteer Office, which now reads **1 sub-room**.]**
+
+> "The new room now sits under the volunteer office."
+
+**[0:30 — SCREEN: **Create Event**, the **Location** picker set to the new
+room; the card under it reads "Quartermaster's Storage — Volunteer Office —
+Station 1".]**
+
+> "Its event location takes the whole path as its name: Quartermaster's
+> Storage, Volunteer Office, Station 1."
+
+**[0:38 — SCREEN: Hold on the card: **Building: Station 1**, the address,
+**Floor 2**.]**
+
+> "So when you pick it for an event, nobody mixes it up with another storage
+> room."
+
+**Production:** new footage. Needs **facilities.create** or
+**facilities.edit** for the room form (`useFacilitiesAccess`) and
+**events.manage** for Create Event. The tree, the sub-room count and the
+**Add a room inside this one** button are `RoomsSection.tsx`; the button seeds
+`parent_room_id` (`openCreate(room.id)`), which a create sends only when set.
+The location name is `FacilitiesService._room_location_name`: the room, each
+containing room outward, then the facility, joined by " — " (an em dash with
+spaces), cut at 200 characters; `create_room` syncs it at once.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hd-rooms-inside-rooms`). The
+plus is an icon button: **Add a room inside this one** is its tooltip, and
+its accessible name is "Add a room inside Volunteer Office", so the short says
+"tap the plus button". The row's buttons are hidden until hover only for a
+mouse (`pointer-fine:`), so the capture runs as a touch screen, where they
+show, as on a phone. On a phone the **Located Inside** box is half the form's
+width and reads "Volunteer…". The event picker lists a room by its full path
+only when the department's locations span more than one facility: with every
+room in one facility it lists each room by its own name
+(`formatLocationLabel`'s `hasSingleFacility`), and the card under the picker
+shows the full path either way. So the filmed department has a second
+station, and the narration names the path from the card. The picker's option
+reads the path followed by " — 100 Example Street, Oakville". The location
+list is mocked with the names the service builds, not produced by it.
+Asserted: Save Room sends exactly one `POST /facilities/rooms` with
+`facility_id`, `name` "Quartermaster's Storage", `room_type` storage,
+`zone_classification` unclassified and `parent_room_id` the volunteer
+office's id, and nothing else; every room list read carries the facility and
+`limit=500`; nothing else is written and no GET is left unmocked. The
+stations, rooms and addresses are invented. Every narration line scored 1.00;
+the short runs 46 seconds with the end card.]**
+
+---
+
+## SHORT 8HE: Crew Seats
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Crew Seats", Apparatus &
+Facilities)
+**Audience:** Officers and apparatus officers who set up who rides each unit
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **Engine 2**'s page on a phone; the **Edit** button
+tapped; **Edit Engine 2** opens.]**
+
+> "Who rides the engine, and in what order? Open Engine two and tap the Edit
+> button."
+
+**[0:05 — SCREEN: Under **Staffing & Specifications**, **Crew Positions /
+Seats**: seat 1 **Officer — Captain**, seat 2 **nozzle (legacy position)**,
+seat 3 **Firefighter — Captain, Engineer, Firefighter**, the **Add Seat**
+button above them.]**
+
+> "Crew Positions and Seats lists them in the order the crew rides, from the
+> built-in positions and your department's own."
+
+**[0:12 — SCREEN: Hold on the seats; each closed picker shows its position
+and the ranks after it.]**
+
+> "Each option names the ranks that can fill it."
+
+**[0:15 — SCREEN: Seat 2's **nozzle (legacy position)**; Driver/Operator
+chosen in its picker, and the legacy entry is gone.]**
+
+> "Seat two still holds an old typed-in name, marked legacy position. Choose
+> Driver Operator to replace it."
+
+**[0:22 — SCREEN: **Add Seat** tapped twice: seat 4 set to Firefighter
+again, seat 5 to the department's **Rescue Tech — Firefighter**. The help
+line below: "List seats in riding order. Each option shows the ranks that can
+fill it. Repeat a position for each seat of that kind. New shifts on this
+apparatus start with these seats."]**
+
+> "Add Seat adds another. A position can repeat, so add a second firefighter,
+> then a rescue tech."
+
+**[0:28 — SCREEN: **Save Changes** tapped; "Apparatus updated" over the
+apparatus list.]**
+
+> "Tap the Save Changes button."
+
+**[0:34 — SCREEN: Scheduling's **Create Shift**: a start date, **Apparatus**
+set to Engine 2 — Pumper, and under it "Positions on Engine 2:" with five
+chips; **Create Shift** tapped.]**
+
+> "New shifts on this apparatus start with these seats. Make one with the
+> Create Shift button."
+
+**[0:41 — SCREEN: The shift's day on the board: **Day Duty Crew**, **5 of 5
+seats open**: Officer, Driver/Operator, Firefighter, Firefighter, Rescue
+Tech.]**
+
+> "On the shift's day, it has the same five seats, in the same order."
+
+**Production:** new footage. The edit form needs **apparatus.edit**; Create
+Shift needs **scheduling.manage**. The list is `ApparatusFormPage.tsx`: each
+seat is a select of the nine built-in crew positions (`CREW_POSITION_CODES`:
+Officer, Driver/Operator, Firefighter, EMT, Captain, Lieutenant, Probationary,
+Volunteer, Other) followed by the department's own positions from Scheduling's
+**Position Names** (`customPositions`), each option followed by " — " and the
+ranks whose `eligible_positions` include it. A stored value no option covers
+is offered as "<value> (legacy position)" until another is chosen. The PATCH
+sends `crewPositions` with empty seats dropped; the schema trims and
+lower-cases each (`normalize_crew_positions`). A new shift takes the
+apparatus's seats: Create Shift sends them from `GET
+/scheduling/apparatus-options` as `positions`, and
+`SchedulingService.create_shift` fills them itself for a shift sent with the
+apparatus and no seats.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8he-crew-seats`). On a phone
+the closed pickers cut the rank list short ("Firefighter — Captain, E",
+"Driver/Operator — Capt"); only seat 1's "Officer — Captain" fits, and the
+open option list is drawn by the phone, not the page, so it is not shown. The
+legacy value is "nozzle", short enough that "(legacy position)" fits. The
+Create Shift dialog's "Positions on Engine 2:" chips print each seat's stored
+value, capitalized ("Driver", "Rescue"), not its label, so the short shows
+the labels on the board instead. After Create Shift the board moves to the
+shift's week, and the shift's day is tapped to show its seats. The narration
+puts the help line's last sentence on the Create Shift beat. Asserted: Save
+Changes sends exactly one `PATCH /apparatus/app-engine2` with `unitNumber`,
+`apparatusTypeId`, `statusId` and `crewPositions` `["officer", "driver",
+"firefighter", "firefighter", "rescue"]`; Create Shift sends exactly one
+`POST /scheduling/shifts` with `shift_date`, `apparatus_id`, `min_staffing`
+3 and `positions` those five seats as `{position, required: true,
+allow_administrative_members: false}`; the board lists the five seats in
+order; no GET is left unmocked. The vehicle, ranks and department are
+invented. Every narration line scored 1.00 but the Add Seat line, 0.97 ("seat
+adds another"); the short runs 50 seconds with the end card.]**
+
+---
+
+## SHORT 8HF: Checking and Forcing an Update Yourself
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Checking and Forcing an Update
+Yourself", Mobile & PWA)
+**Audience:** Every member who uses the installed app on a phone
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: **My Account** on a phone; the section strip scrolled to
+**App** and tapped.]**
+
+> "An installed app has no reload button. If yours looks out of date, open My
+> Account and tap App."
+
+**[0:07 — SCREEN: **App Version**: **Installed version**, the build id and
+"Released Dec 18, 2026, 6:42 PM" under it.]**
+
+> "Installed version is what this device is running, and when it was
+> released. Read it out when you report a problem."
+
+**[0:12 — SCREEN: **Check for updates** tapped; "You're on the latest
+version." appears.]**
+
+> "Tap Check for updates. If your server has a newer version, the app updates
+> and reloads onto it."
+
+**[0:19 — SCREEN: Under the button's description: "This device is running
+the version your server has."]**
+
+> "Here it says this device is running the version your server has."
+
+**[0:23 — SCREEN: **Force refresh** tapped; the **Force refresh this
+device?** dialog, with **Keep browsing** and **Force refresh**.]**
+
+> "Still looks wrong? Then use the Force refresh button. It asks first: Force
+> refresh this device?"
+
+**[0:30 — SCREEN: Hold on the dialog's text: "You stay signed in, and
+anything saved offline but not yet synced is kept."]**
+
+> "You stay signed in, offline work that has not synced is kept, and push
+> notifications keep working."
+
+**[0:36 — SCREEN: **Force refresh** confirmed with the server out of reach:
+"Cannot reach the server — nothing was cleared." and, under the section, "The
+server could not be reached, so nothing was cleared."]**
+
+> "It needs a connection, so it checks first. With the server out of reach, it
+> says nothing was cleared, and leaves the device alone."
+
+**Production:** new footage. Any member: the section is `AppVersionSection`
+under **My Account → App** (`/account?tab=app`). The build id and release
+date are the bundle's own (`__BUILD_ID__`, `__BUILD_TIME__`), shown as the
+first 12 characters and a short date and time. **Check for updates** and the
+reachability check behind **Force refresh** both fetch `/version.json`
+(`fetchServerBuildId`, `cache: 'no-store'`); `canReachServer` needs a
+parseable build id from it, not merely `navigator.onLine`, so a captive
+portal counts as unreachable. `forceAppRefresh` clears Cache Storage, the API
+cache and the stored department name and logo, pulls a fresh service worker
+and reloads; it does not unregister the service worker (which holds the push
+subscription), and it leaves the offline queues in IndexedDB and the session
+alone.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hf-force-refresh`). Nothing is
+actually cleared on camera: confirming **Force refresh** while the server is
+reachable reloads the page, so the short films the refusal. `/version.json`
+is mocked to answer with the running build for **Check for updates** and to
+fail (a dropped connection) for the force refresh. The dev server stamps a
+random build id and its own start time into the bundle, so the module that
+reads them is served with a made-up id (`1a2b3c4d5e6f…`) and a release three
+days before the filming day. A successful check also shows the toast
+"You're on the latest version." beside the inline line. The success-case
+guarantees are narrated from the dialog's text and from `forceAppRefresh`,
+which never unregisters the service worker, so push stays subscribed; they
+are not demonstrated. Asserted: Check for updates makes exactly one version
+request and shows the inline line; the confirmed force refresh makes exactly
+one, which fails, shows the toast and the red notice, and leaves the Force
+refresh button enabled; afterwards a Cache Storage entry planted before
+filming, the stored department name and the session flag are all still
+there and the page was never reloaded; nothing is written to the API and no
+GET is left unmocked. Every narration line scored 1.00; the short runs 49
+seconds with the end card.]**
+
+---
+
+## SHORT 8HG: Quick Add
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Quick Add", Mobile & PWA)
+**Audience:** Every member who uses the app on a phone; officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: The dashboard on a phone, as an ordinary member; the round
+**Add** button in the middle of the bottom bar is tapped and the **Quick add**
+sheet opens over the page. The bottom bar hides behind it.]**
+
+> "Want to log something from your phone? Tap the round Add button in the
+> middle of the bottom bar."
+
+**[0:05 — SCREEN: **Log something**: **Log training hours**, **Start a rig
+check**, **Add an action item**. **Check in**: **Clock in**, **Check into a
+shift**. Each row has a one-line description under it.]**
+
+> "Quick Add lists what members log most. Log training hours, start a rig
+> check, add an action item, clock in, or check into a shift."
+
+**[0:14 — SCREEN: Hold on the sheet: rows and a close button, no fields.]**
+
+> "It has no forms of its own. Each row opens the screen that already handles
+> it."
+
+**[0:19 — SCREEN: **Log training hours** tapped; the sheet closes and the
+existing **Submit External Training** page opens, with the bottom bar back.]**
+
+> "Tap Log training hours, and you are on the usual Submit External Training
+> page."
+
+**[0:24 — SCREEN: An officer's phone. **Quick add** again, now with **Log a
+shift report** under Log something, **Scan a member ID** under Check in, and
+a **Department** section: **Request equipment**, **Create an event**, **Add a
+member**. The sheet scrolls down to them.]**
+
+> "An officer sees more rows, like Log a shift report, Scan a member ID,
+> Create an event, and Add a member."
+
+**[0:35 — SCREEN: Hold on the Department rows.]**
+
+> "The rows follow your department's modules and your permissions. A row
+> appears only if you can open the page behind it."
+
+**Production:** new footage. The sheet is `QuickAddSheet`
+(`frontend/src/components/layout/QuickAddSheet.tsx`, dialog title "Quick
+add"), opened by the **Add** tab in `BottomNavigation.tsx`; its rows are
+`QUICK_ADD_ACTIONS` in `quickAddActions.ts`, in three sections — **Log
+something**, **Check in**, **Department** — and in this order. Gates: **Log
+training hours** and **Log a shift report** need Training on (the second
+also `training.manage`); **Start a rig check** and **Request equipment** need
+Inventory on (the second also `inventory.manage`); **Add an action item**
+needs Meeting Minutes on; **Check into a shift** needs Scheduling on; **Clock
+in** has no gate; **Scan a member ID** needs `users.view` or
+`members.manage`; **Create an event** needs `events.manage`; **Add a member**
+needs `users.create`. Each gate matches the route it opens
+(`navGateIntegrity.test.ts`), and the Add tab is hidden when no row is
+available. Phone only: the bottom bar is `md:hidden`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hg-quick-add`). The member holds
+exactly the seeded baseline **Member** position's grants
+(`DEFAULT_POSITIONS["member"]`), which carry `members.view` but not
+`users.view`, so **Scan a member ID** is an officer row here; the officer
+holds those grants plus the five officer gates and sees all ten rows. The
+department has Training, Inventory, Meeting Minutes and Scheduling on. The
+officer is reached by signing in again off camera, so the cut goes from the
+Submit External Training page straight to the officer's dashboard. The
+narration leaves out **Request equipment**: it opens the inventory admin's
+**Gear Requests** page ("Review member requests for equipment"), a review
+queue rather than a way to ask for gear, which a member does from **My
+Equipment**. Asserted: both sheets' sections, rows and order equal the
+registry's for those grants; the member's sheet has no Department section
+and no input of any kind; opening the sheet, choosing a row and landing on
+`/training/submit` write nothing to the API; the sheet closes and the bottom
+bar returns on arrival; no GET is left unmocked. Every narration line scored
+1.00; the short runs 46 seconds with the end card.]**
+
+---
+
+## SHORT 8HH: Unlocking a Retake
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Retakes", Online Knowledge Tests)
+**Audience:** Training officers; members who sit knowledge tests
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A member's phone, Training → **Knowledge Tests**. The
+Hazmat Awareness Refresher card: **Not passed**, "Last result: 64%", the
+badge **Officer unlock needed** and "An officer must unlock a retake". No
+button on the card.]**
+
+> "Failed a knowledge test, and the card says Officer unlock needed? Here's
+> why."
+
+**[0:08 — SCREEN: The training officer's phone, Training Administration →
+Evaluations → **Knowledge Tests**. **Settings** on the test opens **Edit test
+settings**, scrolled to **Retake rules**: **Cooldown in hours (optional)** 24,
+**Require an officer unlock for retakes** ticked.]**
+
+> "Each test has retake rules: a cooldown in hours, and Require an officer
+> unlock for retakes."
+
+**[0:14 — SCREEN: **Draw a fresh paper on each retake**, ticked, above
+them.]**
+
+> "A retake can also draw a fresh paper."
+
+**[0:17 — SCREEN: **Cancel**; the **Grading Queue** section ("No attempts
+awaiting review."); **Filter by test** set to the test, which lists its
+attempts: Jordan Reyes, **Submitted**, Attempt 1, Score 64%, and another
+member's 85%.]**
+
+> "To unlock it, close the settings, open the Grading Queue, and filter by
+> the test."
+
+**[0:26 — SCREEN: **Unlock retake** on Jordan's row opens the **Unlock
+retake** dialog: "Give Jordan Reyes one more attempt at Hazmat Awareness
+Refresher. This lifts the cooldown and officer-unlock rule for that attempt,
+but does not lift attempt limits."]**
+
+> "On Jordan's attempt, tap Unlock retake."
+
+**[0:29 — SCREEN: Hold on the dialog, with its optional **Retake note**.]**
+
+> "It's good for one attempt, and skips the cooldown and the unlock rule, but
+> not a pending review or a requirement's attempt limit."
+
+**[0:37 — SCREEN: **Confirm unlock**; the queue reads "Retake unlocked for
+Jordan Reyes on Hazmat Awareness Refresher."]**
+
+> "Tap Confirm unlock, and it's done."
+
+**[0:43 — SCREEN: Back on the member's phone, the card has **Take again**;
+tapped, the new attempt opens with its 30-minute clock.]**
+
+> "Now Jordan sees Take again, and the new attempt starts."
+
+**Production:** new footage. Settings: `TestSettingsEditor.tsx` (fieldset
+**Retake rules**). Queue and button: `GradingQueuePanel.tsx` — **Filter by
+test** lists the test's attempts, and **Unlock retake** appears only on a
+**Submitted** (graded) attempt; the dialog is `RetakeUnlockDialog.tsx` and
+POSTs `/training/knowledge-tests/{test_id}/retake-unlocks` with `{user_id,
+note}` (`training.manage`). The member's card is `MyKnowledgeTestsPage.tsx`,
+reading `my_retake` from `retake_status` in
+`backend/app/api/v1/endpoints/knowledge_tests.py`: an open attempt resumes; a
+pending review blocks before any unlock is counted; an unused unlock then
+lets the member start; otherwise the unlock rule, then the cooldown, blocks.
+`start_attempt` spends an unlock only when the retake needed it, checks
+requirement attempt caps separately, and refuses a second unused unlock for
+the same member with 409.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hh-retake-unlock`). The test has
+both a 24-hour cooldown and the unlock rule; with both, `retake_status`
+reports the unlock rule, so the member's card shows **Officer unlock needed**
+and "An officer must unlock a retake" rather than a "Next eligible" time (a
+cooldown-only test shows **Retake cooldown** and "Next eligible: …"
+instead). The screen labels the graded attempt **Submitted**, so the
+narration says "Jordan's attempt" rather than "graded attempt". The
+member's failed attempt also reads "Requirement credit recorded.": the
+backend records a failed score on the linked requirement and sets
+`credited`, so that line appears under **Not passed** too. **Settings** opens
+the test's detail page with the settings dialog over it, so closing it shows
+that page before the Grading Queue. The cut from member to officer and back
+is a sign-in off camera. Asserted: the card's blocked state and no button
+before the unlock; the settings' values; Confirm unlock sends exactly one
+`POST …/retake-unlocks` with `{user_id: <Jordan>, note: null}`; the stand-in
+refuses a start with 409 until an unused unlock exists, and the only start
+POST comes after the unlock, returns 201 and spends the unlock; no GET is
+left unmocked. Narration scored 1.00 on every line but one at 0.96; the short
+runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8HI: Working the Review Queue
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Working the Review Queue",
+PayPal, Integrations Guide); follows Short 13e, which covers automatic
+matching
+**Audience:** Quartermasters and store administrators
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the store console's **Orders & Payments** area,
+**Payments** tab: **Inbound payments**, "3 payments need review."]**
+
+> "When a PayPal payment can't settle an order by itself, it waits here, on
+> the store's Payments tab."
+
+**[0:06 — SCREEN: The three cards in turn, each with its outcome badge:
+**Matched — not applied**, **No order found**, **Needs a decision**.]**
+
+> "Each card says why. No order found, needs a decision, or matched, but not
+> applied."
+
+**[0:14 — SCREEN: The **Needs a decision** card: a second payment on an order
+that reads "already has no balance due".]**
+
+> "Nothing is matched by the payer's name or amount. Two members can easily
+> owe the same amount, and crediting the wrong one is worse than a short
+> wait."
+
+**[0:22 — SCREEN: The **Matched — not applied** card, "Automatic application
+is turned off for this integration."; **Apply to order** tapped; the toast
+"Payment applied".]**
+
+> "This one found its order, but automatic settlement is off. Select Apply to
+> order."
+
+**[0:28 — SCREEN: The hub header again; the count drops to "2 payments need
+review."]**
+
+> "That settles the order as if it was marked paid by hand. Its history, the
+> receipt email, and the window totals all update."
+
+**[0:34 — SCREEN: A $50.00 **No order found** card, reference "Pancake
+breakfast donation"; **Dismiss** tapped; the toast "Payment dismissed".]**
+
+> "A donation is not a store order. Tap Dismiss, and it leaves the queue."
+
+**[0:40 — SCREEN: **Show resolved** ticked: the applied payment reads
+**Applied**, "Applied to order ORD-…-0051.", with no buttons; the donation
+reads **Dismissed**.]**
+
+> "Turn on Show resolved. Once applied, a payment has no buttons left, and
+> can't be dismissed."
+
+**Production:** new footage, on a phone. The queue is `StorePaymentsTab`
+(`frontend/src/modules/storefront/components/StorePaymentsTab.tsx`); the
+outcomes and their notes are written by `record_external_payment` in
+`backend/app/services/storefront_service.py`, which matches on an
+`ORD-YYYY-NNNN` order number only (`find_order_by_reference`: "Fuzzy matching
+on payer name or amount was considered and rejected"). Applying goes through
+`apply_payment_event` → `record_payment(mark_paid=True, notify_member=True)`,
+which adds the order's **Payment recorded** history entry and sends the
+receipt when the store's payment receipts are on. Dismissing an applied
+payment is refused by `ignore_payment_event` ("An applied payment cannot be
+dismissed"), and the card hides both buttons once a payment is resolved.
+Needs **storefront.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hi-paypal-review-queue`). The
+planned shot of typing an order into an unmatched payment and applying it was
+**not filmed**, because it does not work: the box (placeholder "Order ID to
+credit") sends what is typed as `orderId`, and `apply_payment_event` looks it
+up with `get_order` by the order's internal id, which no screen shows. An
+officer typing the order number they can see (`ORD-…`) gets "Order not
+found". The apply is instead shown on a **Matched — not applied** payment
+(automatic settlement off), which sends no order and settles the one the
+matcher found; the donation dismissed is a **No order found** card, as
+planned. The tab sits inside the hub's **Orders & Payments** area, beside
+**Orders**. Each card's note is the backend's own text for its outcome.
+Asserted: the apply POST goes to that payment with an empty body (no order
+chosen), the dismiss POST to the donation with an empty body, the count falls
+from 3 to 2 to 1, the applied card shows "Applied to order ORD-…-0051." and no
+buttons; no GET is left unmocked. Every narration line scored 1.00; the short
+runs 51 seconds with the end card.]**
+
+**[PRODUCTION NOTE — 2026-12-21, after filming. The box now takes the order
+number: it asks for one (placeholder "Order number, e.g. ORD-2026-0042") and
+the server looks the number up in the department's orders. The short still
+shows the matched case; a re-shoot could type a number into the No order found
+card instead.]**
+
+---
+
+## SHORT 8HJ: A Late Fuel Receipt Never Rolls the Odometer Back
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Fuel and Mileage Logs",
+Apparatus & Facilities)
+**Audience:** Apparatus officers, engineers and anyone who logs fill-ups
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Apparatus** → **Utility 4**, its Overview;
+**Quick Stats** reads **Mileage 51,820**. Back to the top, the **Fuel Logs**
+tab tapped: "No fuel logged yet. Select Add Fuel Log to record a fill-up."]**
+
+> "Utility 4 reads 51,820 miles. Fuel receipts go on its Fuel Logs tab."
+
+**[0:07 — SCREEN: **Add Fuel Log** opens the **Add Fuel Log** dialog:
+**Date** today, **Fuel Type** Diesel; **Gallons** 22.4 typed.]**
+
+> "Tap Add Fuel Log. Check the date and the fuel type, then enter the
+> gallons."
+
+**[0:13 — SCREEN: **Price / Gallon ($)** 3.199 typed; **Total Cost ($)**
+fills in as 71.66.]**
+
+> "Enter the price per gallon, and the total cost is filled in for you."
+
+**[0:18 — SCREEN: **Mileage at Fill** 52000; **Add Fuel Log** tapped; "Fuel
+log added", and the fill is on the tab.]**
+
+> "Add the mileage at fill from the pump, 52,000, and tap Add Fuel Log."
+
+**[0:24 — SCREEN: **Add Fuel Log** again: **Date** set to last month,
+**Gallons** 24.1, **Price / Gallon ($)** 3.059 (**Total Cost** 73.72),
+**Mileage at Fill** 48000; **Add Fuel Log**.]**
+
+> "Now last month's receipt turns up. Enter it with its own date and its own
+> reading, 48,000."
+
+**[0:30 — SCREEN: The tab lists both fills, newest first; the late one's
+**Mileage** reads 48,000.]**
+
+> "On the log, the late receipt keeps 48,000."
+
+**[0:34 — SCREEN: Back to the top, **Edit** tapped; **Edit Utility 4**,
+scrolled to **Usage Tracking**: **Current Mileage** 52000.]**
+
+> "But open Edit: Current Mileage reads 52,000. The new receipt moved it up,
+> and the late one never moves it down."
+
+**[0:42 — SCREEN: Hold on **Current Mileage**.]**
+
+> "If a reading really is wrong, correct it here and save."
+
+**Production:** new footage. The dialog is `FuelLogModal.tsx` (fields
+**Date**, **Fuel Type**, **Gallons**, **Price / Gallon ($)**, **Total Cost
+($)**, **Mileage at Fill**, **Engine Hours at Fill**, **Full tank fill-up**,
+station and notes; the total is worked out as gallons × price as either is
+typed) and POSTs `/apparatus/fuel-logs`; the tab offers **Add Fuel Log** to
+`apparatus.maintenance`, `.edit` or `.manage`, the endpoint's own gate. The
+rule is `ApparatusService.create_fuel_log` → `_advance_meter`: the fill's
+mileage (and engine hours) become the vehicle's only when the vehicle has
+none or the fill's is higher, compared inside the `UPDATE`; the log keeps its
+own reading either way. The vehicle edit (`ApparatusFormPage.tsx`, **Usage
+Tracking** → **Current Mileage**) sets the figure as entered.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hj-fuel-log`). The vehicle is a
+diesel utility pickup, so **Fuel Type** stays on the dialog's default
+(Diesel) and the narration says "check" rather than "pick". After a save the
+page reloads only the tab's list, not the vehicle, so the Overview's
+**Mileage** would still read 51,820 until the page is reopened; the short
+shows the vehicle's mileage on **Edit**, which reads the vehicle afresh. The
+late receipt is dated 26 days before the capture day; the date shown moves
+with it. The **Fuel Logs** tab label wraps to two lines on a phone. Asserted:
+two `POST /apparatus/fuel-logs` bodies, exactly `{apparatusId, fuelDate
+(local noon on the chosen day), fuelType: "diesel", gallons, pricePerGallon,
+totalCost, mileageAtFill, isFullTank: true}` (22.4 / 3.199 / 71.66 / 52000,
+then 24.1 / 3.059 / 73.72 / 48000); no other write, so no apparatus PATCH or
+PUT touches the mileage; the stand-in server applies the never-down rule and
+the edit page reads 52000; no GET is left unmocked. The unit, make and
+figures are invented. Narration scored 1.00 on seven lines and 0.93 on the
+Add line ("Add Fuel Lock"); the short runs 50 seconds with the end card.]**
+
+**[PRODUCTION NOTE — 2026-12-22, after filming. Saving a fuel log now
+re-reads the vehicle too, so the Overview shows the new mileage at once; the
+short still shows it on the Edit page, which is equally true.]**
+---
+
+## SHORT 8HK: Signing Out on a Shared Station Clears Queued Work
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Signing Out Clears Queued
+Work", Mobile & PWA guide); a companion to Short 8BR
+**Audience:** Members who use a shared station computer
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the menu opened from **More**; at its foot,
+**Offline · 2 pending**.]**
+
+> "On a shared station computer, logging out deletes work that hasn't been
+> sent. With no signal, the menu shows two items waiting."
+
+**[0:08 — SCREEN: The connection returns; the menu's foot now reads **2
+pending sync — retry**.]**
+
+> "A drill and an RSVP. Signal is back, but the server hasn't taken them yet,
+> so the menu says two pending sync, retry."
+
+**[0:17 — SCREEN: **Logout**, then **Confirm Logout** → **Logout**.]**
+
+> "Log out now: tap the log out button, and confirm it."
+
+**[0:24 — SCREEN: The sign-in page, with the notice at the top: "2 unsent
+items were cleared from this device at sign-out to protect your privacy on a
+shared computer. Re-enter them after signing back in."]**
+
+> "The sign-in page says two unsent items were cleared from this device, to
+> protect your privacy. Re-enter them after signing back in."
+
+**[0:32 — SCREEN: Hold on the sign-in page.]**
+
+> "So before you log out, tap retry, and wait until it says Synced. Only
+> unsent skills evaluations ask first, and offer Stay signed in."
+
+**Production:** new footage, on a phone. The clean-up is
+`purgeLocalMemberData` (`frontend/src/utils/purgeLocalMemberData.ts`), run by
+`logout()` in `frontend/src/stores/authStore.ts`; it counts the unsent
+equipment checks, shift reports, skills evaluations and generic queue items
+(training submissions, RSVPs, NFC put-aways, shelf audits) it discards, and
+`LoginPage` shows the count once as a toast. The menu's pill is in
+`SideNavigation.tsx`. The skills-evaluation exception is `useSkillsLogoutGuard`
+(**Sign out and delete** / **Stay signed in**). Needs no permission beyond
+signing in.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hk-sign-out-clears`), on the
+phone viewport: the side menu is where the pending count lives, and a phone
+shows it as well as a station terminal would. The button is **Logout** and its
+dialog **Confirm Logout** (the handbook said **Sign Out**, and was corrected
+with this short). The notice is a toast on the sign-in page, shown for about
+eight seconds, not a line in the page. The two items are queued off camera
+through the app's own services with the device offline
+(`trainingSubmissionService.createSubmission` and
+`eventService.createOrUpdateRSVP`, exactly as the Submit Training form and the
+RSVP button queue them), so the short opens on the menu rather than on the
+form. To keep them unsent once signal returns, the server answers their
+replays with **502**: a 5xx is not a strike against a queued item, and the API
+client retries only a 503. The dev server's StrictMode is switched off for the
+capture, because in development it runs the sign-in page's notice effect twice
+and shows two identical toasts; a production build shows one. The skills
+exception is said, not shown. Asserted: both items are in the device's queue,
+owned by the member, before sign-out, and the queue is empty after; their
+replays posted exactly the queued bodies; `POST /auth/logout` ran once; one
+toast, with the app's exact text; no GET is left unmocked. Every narration
+line scored 0.96 or better; the short runs 46 seconds with the end card.]**
+
+---
+
+## SHORT 8HL: A Gift Toward a Pledge Updates the Pledge
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Recording What Came In",
+Grants & Fundraising)
+**Audience:** Fundraising officers, treasurers and anyone who records gifts
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Grants & Fundraising → Pledges**: one pledge
+from Marisol Quint to the Thermal Camera Fund, **Pledged** $600.00,
+**Received** $0.00, **Remaining** $600.00, **Status** Pending.]**
+
+> "A donor pledged $600 to the thermal camera fund. It reads Pending, with
+> nothing received yet."
+
+**[0:07 — SCREEN: **More** → **Donations** → **Record Donation**; **Amount**
+250 typed (**Payment status** stays Completed), **Campaign** set to Thermal
+Camera Fund.]**
+
+> "When the first check comes in, open Donations and tap Record Donation.
+> Enter $250, and choose the campaign it was given to."
+
+**[0:16 — SCREEN: **Donor** set to Marisol Quint; **Pays toward a pledge**
+appears beneath it with its hint, and the $600.00 pledge is picked; **Record
+donation**; "Donation recorded".]**
+
+> "Choose the donor. Under Pays toward a pledge, pick the $600 pledge, and
+> record the donation."
+
+**[0:23 — SCREEN: **More** → **Pledges**: **Received** $250.00,
+**Remaining** $350.00, **Status** Partly received.]**
+
+> "Back on Pledges, $250 is received, $350 remains, and the status reads
+> Partly received."
+
+**[0:33 — SCREEN: **Record Donation** again for the same donor and campaign:
+**Amount** 350, the same pledge picked, **Record donation**.]**
+
+> "When the rest comes in, record $350 more, and pick the same pledge again."
+
+**[0:40 — SCREEN: **More** → **Pledges**: **Received** $600.00,
+**Remaining** $0.00, **Status** Fulfilled.]**
+
+> "Open Pledges again. It reads Fulfilled, with nothing remaining, and its due
+> date reminders stop."
+
+**Production:** new footage. The form is `DonationFormPage.tsx`: **Pays toward
+a pledge (optional)** shows once a donor with an open pledge (Pending, Partly
+received or Overdue) is chosen, lists each as "$600.00 pledged Nov 30, 2026,
+$0.00 received" (its pledge date), and sends `pledgeId` in
+`POST /grants/donations`. The roll-up is `FundraisingService.create_donation`
+→ `_check_pledge_link` (the donor's own open pledge only) and
+`_move_pledge`: a completed gift's amount is added to
+`fulfilled_amount`, and `pledge_status_after` makes the pledge `partial`
+(labelled **Partly received**) while money is owed and `fulfilled` once it is
+paid in full; a Cancelled pledge stays Cancelled and an Overdue one stays
+Overdue until paid in full. `_pledge_reminders` in
+`grant_reminder_notifications.py` reminds only Pending, Partly received and
+Overdue pledges with money outstanding, and emails fundraising managers, never
+the donor. Needs **fundraising.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hl-pledge-payments`). The
+pledge list's columns are **Received** and **Remaining**; "Amount received so
+far" is the label in the pledge's own edit dialog. The status reads **Partly
+received** (`PLEDGE_STATUS_LABELS`), not "Partial", which the handbook said in
+two places and was corrected with this short, along with its troubleshooting
+row claiming pledge statuses are set by hand only. On a phone the picker's
+chosen option is cut off after the date, so the narration does not read the
+"$250.00 received" it carries the second time. The second gift's form is
+reached by a cut to Record Donation opened with `?donorId=` and
+`?campaignId=`, which preselect both, so the menu route is shown once; the
+donor-never-emailed point did not fit the length and is left to the handbook.
+Asserted: two `POST /grants/donations` bodies, exactly `{amount: "250.00" then
+"350.00", donationDate (midnight Central on the capture day), paymentMethod:
+"check", paymentStatus: "completed", donorId, campaignId, pledgeId,
+isAnonymous: false, taxDeductible: true}`; the stand-in server applies the
+backend's roll-up, and the list reads $250.00 / $350.00 / Partly received,
+then $600.00 / $0.00 / Fulfilled; no GET is left unmocked. The donor, campaign
+and figures are invented. Every narration line scored 1.00; the short runs 51
+seconds with the end card.]**
+
+---
+
+## SHORT 8HM: Next Due Doesn't Schedule the Next Service
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Logging Maintenance",
+Apparatus & Facilities guide)
+**Audience:** Apparatus officers, driver/operators who log service
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Engine 3**'s page; the **Maintenance** tab, then
+**Add Record**.]**
+
+> "Engine 3 just had its oil changed. On its Maintenance tab, tap Add Record."
+
+**[0:05 — SCREEN: **Add Maintenance Record**: **Maintenance Type** set to
+**Oil Change**, **Mark as completed** ticked, **Completed Date** today.]**
+
+> "Choose Oil Change, tick Mark as completed, and set today's date."
+
+**[0:10 — SCREEN: **Vendor** filled in; **Next Due Date** set four weeks
+out, under the note "The Next Due fields are kept on this record. They do not
+add the next service to Maintenance Due; for that, add a separate record with
+a Due Date."; **Add Record**. The tab lists the oil change as **Completed**.]**
+
+> "Add the vendor, set the Next Due Date four weeks out, and tap the Add
+> Record button."
+
+**[0:19 — SCREEN: The fleet page: the **Maintenance Due** tile reads **0**
+("30 days, incl. overdue"). Tapped, it opens the list: "0 maintenance items
+due in the next 30 days or overdue", "No apparatus maintenance is due in the
+next 30 days."]**
+
+> "On the fleet page, the Maintenance Due tile shows zero. Open it: the next
+> oil change isn't there."
+
+**[0:26 — SCREEN: Back on Engine 3's **Maintenance** tab, **Add Record**:
+**Oil Change**, **Mark as completed** left unticked, **Due Date** four weeks
+out; **Add Record**. The tab lists it as **Pending**, "Due _date_".]**
+
+> "It needs a record of its own. Back on Engine 3, add another Oil Change,
+> unticked, with a Due Date."
+
+**[0:35 — SCREEN: The fleet page: **Maintenance Due** reads **1**; the list
+shows "1 maintenance item due in the next 30 days or overdue" and **Engine
+3**, **Oil Change**, with its due date.]**
+
+> "Now the Maintenance Due tile shows one: Engine 3's oil change."
+
+**[0:40 — SCREEN: Hold on the list.]**
+
+> "A record counts once its due date is within thirty days, or overdue."
+
+**Production:** new footage, on a phone. The dialog is
+`MaintenanceRecordModal.tsx`, opened from **Add Record** on `MaintenanceTab`
+(offered for `apparatus.maintenance`, `.edit` or `.manage`); it POSTs
+`/apparatus/maintenance`. The tile and its list are on `ApparatusListPage`
+(`/apparatus?maintenance=due`, `MaintenanceDueList.tsx`), shown only for
+`apparatus.manage`. Both count `ApparatusService.get_maintenance_due`
+(`days_ahead=30`, overdue included): records not completed whose `due_date`
+falls on or before today plus 30 days, or that are flagged overdue. Nothing
+there reads `next_due_date`, `next_due_mileage` or `next_due_hours`; the one
+reader of a Next Due Date is the NFPA tab, for NFPA-required types.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hm-maintenance-due`). Both dates
+are four weeks out so that the next oil change falls inside the 30-day window:
+the first time it is missing because Next Due is not read, not because it is
+too far off; at the seeded Oil Change interval of three months it would not
+be listed yet even as its own record. The form's note about Next Due is shown
+on screen rather than read out, to keep the length down. The fleet page is reached in-app, not through the menu. Ladder 1's
+annual inspection, due in 75 days, and Engine 3's earlier brake inspection,
+completed with a Next Due Date 20 days out, sit in the data and are never
+listed. Asserted: the two `POST /apparatus/maintenance` bodies exactly —
+`{apparatusId, maintenanceTypeId, isCompleted: true, completedDate (the
+capture day), vendor: "Example Fleet Service", nextDueDate}`, then
+`{apparatusId, maintenanceTypeId, isCompleted: false, dueDate}` with no
+completion or next-due field; no other write; every
+`GET /apparatus/maintenance/due` asks `days_ahead=30&include_overdue=true`,
+and the stand-in server, applying the backend's rule, returned no rows the
+first time and only the new open record the last; the fleet summary's
+**Maintenance Due** is that same count; no GET is left unmocked. The
+handbook's "Viewing Maintenance" and "Logging Maintenance" now give the
+30-day window, that the tiles need full apparatus management, and the NFPA
+tab's use of Next Due Date. The units, make and vendor are invented.
+Narration scored 1.00 on six lines and 0.91 on the tile line ("Engine 3
+oil change"); the short runs 49 seconds with the end card.]**
+
+---
+
+## SHORT 8HN: Set the Dates Before You Mark a Grant Awarded
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Tasks created when a grant is
+awarded", Grants & Fundraising)
+**Audience:** Grant writers, grant managers and anyone who moves an
+application to Awarded
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, a grant application's page: **Thermal Imaging
+Camera Grant**, **Submitted**, the funder beneath it; the **Grant Period**
+stat runs from the first of next month to a year less a day later.]**
+
+> "The funder said yes. Before you mark this grant Awarded, check its dates."
+
+**[0:05 — SCREEN: **Edit**; the form shows **Grant Opportunity** linked to an
+Equipment-category opportunity, **Grant Start Date** and **Grant End Date**
+filled in, and **Reporting Frequency** set to Quarterly.]**
+
+> "Tap Edit. It links an equipment opportunity, a start and an end date, and
+> quarterly reporting."
+
+**[0:14 — SCREEN: **Application Status** (offering Submitted, Under Review,
+Awarded, Denied) set to **Awarded**; **Save Changes**; "Application updated.",
+and the page's badge reads Awarded.]**
+
+> "Set Application Status to Awarded, and tap the Save Changes button."
+
+**[0:20 — SCREEN: The **Compliance & Follow-Up** tab: **Performance Report
+#1**, **#2** and **#3**, each "Submit quarterly performance report to
+grantor.", due three, six and nine months after the start date.]**
+
+> "Open Compliance and Follow-Up. A Performance Report falls due every three
+> months from the start date."
+
+**[0:27 — SCREEN: **Grant Closeout Report** (High), due 90 days after the end
+date; **Grant-Funded Equipment Inventory**, due on the end date.]**
+
+> "The Grant Closeout Report is due ninety days after the end date, and the
+> equipment inventory on the end date."
+
+**[0:34 — SCREEN: The **Activity Log** tab: "Auto-generated 5 compliance
+tasks based on grant award." above "Status changed from submitted to
+awarded".]**
+
+> "The Activity Log notes that five compliance tasks were created."
+
+**[0:38 — SCREEN: Hold on the Activity Log.]**
+
+> "Set the dates and the frequency first, or in the same save. Added later,
+> they create nothing."
+
+**Production:** new footage, on a phone. The status is changed on the edit
+form (`GrantApplicationFormPage.tsx`), whose **Application Status** picker
+offers the current status plus the server's `allowedNextStatuses`
+(`APPLICATION_STATUS_TRANSITIONS`: only Submitted and Under Review can move to
+Awarded); **Save Changes** sends `PUT /grants/applications/{id}` with every
+field the form owns. `GrantService.update_application` writes the fields with
+`apply_updates` first and then, on a change into `awarded`, runs
+`_generate_compliance_tasks` once per application
+(`compliance_tasks_generated`): **Performance Report #n** at the start date
+plus n periods while on or before the end date (needs a Reporting Frequency
+of monthly, quarterly, semi-annual or annual and both dates), **Grant
+Closeout Report** at the end date plus 90 days, and **Grant-Funded Equipment
+Inventory** for an opportunity in the Equipment or Vehicles category, due on
+the end date (or the department's today without one), and adds the
+"Auto-generated _n_ compliance tasks based on grant award." note. The tab and
+the log are `GrantDetailPage.tsx`. Needs **fundraising.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hn-award-creates-tasks`). The
+grant runs from the first of next month to a year less a day later, so a
+fourth quarterly report would fall the day after the end date and is not
+created; the closeout report stands in for it. The task due dates and the
+"same save" point are not read out as dates, to keep the length; the
+handbook's paragraph now says the same save counts and that a grant already
+won is created as Submitted, since only Submitted and Under Review can move to
+Awarded. Asserted: one `PUT /grants/applications/{id}` body, exactly the
+stored application with `applicationStatus: "awarded"` (`grantProgramName`,
+`grantAgency`, `opportunityId`, `amountRequested: 48000`, `amountAwarded:
+null`, `matchAmount: 2400`, `matchSource`, the deadline and submitted dates,
+`awardDate: null`, `grantStartDate`, `grantEndDate`, `projectDescription`,
+`narrativeSummary`, `budgetSummary`, `keyContacts` and `federalAwardId` null,
+`performancePeriodMonths: 12`, `reportingFrequency: "quarterly"`, both report
+dues null, `assignedTo: null`, `priority: "high"`, `notes: null`); the
+stand-in server applies the backend's rule to dates built in the test, and the
+cards read the three report dates, the end date plus 90 days and the end
+date; no GET is left unmocked. The real list is not sorted (the
+`compliance_tasks` relationship has no `order_by`), so it is shown in the
+order the tasks are created. The grant, funder and opportunity are invented.
+Every narration line scored 1.00; the short runs 49 seconds with the end
+card.]**
+
+---
+
+## SHORT 8HO: Deleting a Budget Category That's in Use Retires It
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Retiring a Category", Finance
+guide)
+**Audience:** Treasurers, finance officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, the **Budget Categories**
+card: **Fuel**, **Pancake Breakfast**, **Station Supplies**, **Turnout
+Gear**. Tap the delete button beside **Fuel**.]**
+
+> "Fuel has budget lines this year. In Finance Settings, under Budget
+> Categories, tap the delete button beside Fuel."
+
+**[0:08 — SCREEN: **Delete Category**: "Delete "Fuel"? If budget lines in any
+fiscal year, budget requests or approval chains use it, it is deactivated
+instead of deleted: they keep it, and new budget lines can't choose it.
+Otherwise it is deleted, which can't be undone." Tap **Delete**.]**
+
+> "The confirmation says a category that budget lines use is deactivated
+> instead of deleted. Tap Delete."
+
+**[0:15 — SCREEN: The toast: "Fuel is still used by budget lines, budget
+requests or approval chains, so it was deactivated instead of deleted. Those
+keep it; new budget lines can't use it." **Fuel** now carries an
+**Inactive** badge.]**
+
+> "The message says Fuel was deactivated instead of deleted, and the list now
+> marks it Inactive."
+
+**[0:21 — SCREEN: Delete **Pancake Breakfast**, confirm; "Category deleted",
+and it leaves the list.]**
+
+> "A category nothing uses, like Pancake Breakfast, is deleted outright."
+
+**[0:28 — SCREEN: **New Purchase Request**; the **Budget** picker, opened:
+"No budget linked", **Station Supplies**, **Turnout Gear** — no Fuel.]**
+
+> "On a new purchase request, the Budget list no longer offers the Fuel line."
+
+**[0:36 — SCREEN: **Edit Purchase Request** for the draft "Diesel for the
+spring pump drills"; its **Budget** picker lists "Fuel — $8,579.50 remaining
+(inactive category)", selected.]**
+
+> "A draft already on Fuel still shows its line, marked inactive category, but
+> it can't be submitted on it."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`, `finance.request`). The page is `FiscalYearSettingsPage`
+(`/finance/settings`); its delete is `DELETE /finance/budget-categories/{id}`,
+which answers 204 either way and says `X-Delete-Outcome: deleted` or
+`deactivated` (`app/utils/delete_outcome.py`).
+`FinanceService.delete_budget_category` deactivates when
+`budget_category_in_use` finds a budget line in any fiscal year, an approval
+chain or a budget request naming the category. The request forms' picker is
+`selectableBudgetOptions` / `budgetOptionLabel` (`useRequestFormOptions.ts`),
+fed by `list_budget_options`' `category_active`; the server refuses a new
+charge, a move onto the line, or a submit on it
+(`_assert_budget_open_for_new_charges`).
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ho-retire-a-category`). The
+contrast with an unused category fitted and is kept. The pickers are shown
+as an opened list, with the type stepped down so the longest label fits the
+phone's width (a listbox row does not wrap). The draft is opened with a fresh
+load between the two forms, off camera. Asserted: the confirmation and both
+toasts word for word; exactly two writes, `DELETE
+/finance/budget-categories/cat-fuel` and `.../cat-pancake-breakfast`, with no
+body, and no draft saved by either form; the stand-in server applies
+`budget_category_in_use` (Fuel has a line, Pancake Breakfast nothing) and its
+budget options carry `categoryActive` from the category; the new form offers
+exactly No budget linked, Station Supplies and Turnout Gear, the draft's form
+those plus "Fuel — $8,579.50 remaining (inactive category)"; no GET is left
+unmocked. The handbook's "Retiring a Category" said "requests" for budget
+requests and that the confirmation says which outcome happened (it explains
+both; the toast says which); both corrected, with the Inactive badge and the
+draft's picker added. The categories, lines and draft are invented.
+Narration scored 1.00 on five lines and 0.92 on the draft line ("in active
+category"); the short runs 47 seconds with the end card.]**
+
+---
+
+## SHORT 8HP: A Budget Amendment Needs a Second Officer
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Budget Amendments" and
+"Confirming an Amendment", Finance guide)
+**Audience:** Treasurers, finance officers, budget reviewers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Budgets**; tap the **Turnout Gear**
+line.]**
+
+> "The board approved more money for turnout gear. In Finance, under Budgets,
+> open the Turnout Gear line."
+
+**[0:06 — SCREEN: Tap **Add amendment**. The dialog: **Amount added** 2500,
+**Reason**, **Approved by** "Board vote 12/15", **Approval date** moved back
+from today to the vote.]**
+
+> "Tap Add amendment. Enter the amount added, the reason, who approved it, and
+> the approval date."
+
+**[0:18 — SCREEN: Tap **Record amendment**; the toast "Amendment recorded —
+awaiting confirmation by a second officer".]**
+
+> "Tap the Record amendment button. It is saved, waiting for a second officer."
+
+**[0:23 — SCREEN: The card: "1 amendment is awaiting confirmation by a second
+officer and is not yet in these figures.", **Budgeted** still $42,000. Under
+**Amendments**, +$2,500.00 marked **Pending confirmation**, with **Withdraw**
+and no **Confirm**.]**
+
+> "It shows Pending confirmation, and the line's budget has not changed. Your
+> own entry offers Withdraw, but no Confirm."
+
+**[0:31 — SCREEN: Signed in as the President, the same line; tap **Confirm**.
+**Confirm amendment**: "This raises the line's budget by $2,500.00. Confirm
+only if it matches what Board vote 12/15 approved." Tap **Confirm
+amendment**.]**
+
+> "A second officer, here the President, opens the line, taps Confirm, and then
+> Confirm amendment."
+
+**[0:38 — SCREEN: "Amendment confirmed"; the card now shows **Original
+budget** $42,000.00, **Current budget** $44,500.00, **Amendments**
++$2,500.00 (1).]**
+
+> "Now the budget goes up. The line shows the original budget, the current
+> budget, and the amendments."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`
+and `finance.manage`; the President `finance.view` and `finance.budget_review`.
+The page is `BudgetDetailPage` (`/finance/budgets/{id}`) with
+`AmendmentDialog`. `POST /finance/budgets/{id}/amendments` (`finance.manage`)
+enters the amendment pending (`FinanceService.add_budget_amendment`);
+`POST …/amendments/{amendment_id}/confirm` (`finance.budget_review` or
+`finance.manage`) applies it, and `assert_different_person` refuses whoever
+entered it. The line's figures come from `_budget_row`: confirmed amendments
+only, pending ones counted apart, and the original is the current amount less
+the confirmed total.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hp-budget-amendment`). The
+officers are the Treasurer and the President, a budget reviewer, rather than
+two finance managers: the President has no **Add amendment** or **Edit**, but
+gets **Confirm** and **Reject**. The switch of officer is a cut while the
+Treasurer's list is on screen. The first render showed the line's title
+squeezed to no width beside the finance manager's **Add amendment** and
+**Edit** buttons on a 390px phone; the header now wraps the buttons below the
+title (2026-12-22), and the short was rendered again with that fix. Asserted: the dialog's description,
+both toasts and the confirmation word for word; exactly two writes, the
+amendment's POST with the body `{amount: "2500.00", reason, approvedBy,
+approvedOn}` field for field, and the confirm POST with no body, sent as the
+President; the Treasurer is offered Withdraw and no Confirm; before
+confirming the card reads Budgeted $42,000 with no Original budget, after it
+$42,000.00 / $44,500.00 / +$2,500.00 (1); no GET is left unmocked. The
+stand-in server applies the service's rules (amount above zero, reason and
+approver given, no future approval date, year not locked, a different
+person confirming). The handbook said nothing is emailed when an amendment is
+waiting; the other possible confirmers are emailed (`notify_amendment_pending`,
+_Finance duties_), and **Finance > Budget amendments** lists them; corrected.
+Names and amounts are invented. Narration scored 1.00 on all six lines; the
+short runs 49 seconds with the end card.]**
+
+---
+
+## SHORT 8HQ: Proposing New Privacy Wording Doesn't Publish It
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Changing the wording
+(Officers)", Privacy & Data Rights guide)
+**Audience:** Lieutenants, captains, the secretary and other officers who
+propose wording; the Fire Chief, President and IT Manager who publish it
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, as a lieutenant (**legal.propose** only):
+**Governance → Legal Documents**, the **Privacy Policy** tab, **What members
+see now** ("Oakville Fire Department publishes its own wording, published by
+Pat Lindqvist …"); tap **Propose a revision**.]**
+
+> "A lieutenant wants new privacy wording. In Governance, Legal Documents,
+> choose Propose a revision."
+
+**[0:06 — SCREEN: **Propose a Privacy Policy revision**: **Document text**
+opens filled in with the published wording; "five" is selected and typed over
+with "seven".]**
+
+> "The editor opens with the wording members see today. Change what you need:
+> seven years, not five."
+
+**[0:12 — SCREEN: **Save draft** is refused: under **What does this change,
+and why?** "Say what this revision changes and why." The reason is typed in,
+naming Article IV of the bylaws.]**
+
+> "Saving is refused until you say what this changes and why. Name the bylaw or
+> the law behind it."
+
+**[0:20 — SCREEN: **Save draft** again; the toast "Draft saved. It is not
+public until it is published."; **Proposed revisions (1)**, "Morgan Okafor
+proposed this", with **Edit** and **Discard** but no **Publish**.]**
+
+> "Tap the Save draft button again. It is a proposal now, and not public until
+> it's published."
+
+**[0:27 — SCREEN: **Open /privacy**: the public **Privacy Policy** page still
+reads "Training records are kept for five years …".]**
+
+> "Open the public privacy page. It still says five years."
+
+**[0:33 — SCREEN: The Fire Chief's phone (**legal.publish**): the same
+proposal card, now with **Publish**; tap it. **Publish the Privacy Policy?**
+"Everyone who visits /privacy sees this text immediately. The version
+published now is archived, not deleted." Tap **Publish it**.]**
+
+> "Publishing needs its own permission. The Fire Chief has it. She taps
+> Publish, then Publish it."
+
+**[0:39 — SCREEN: The toast "Privacy Policy published"; **Published
+history**: "Live now — published by Dana Whitfield", "Proposed by Morgan
+Okafor", and below it "Replaced — published by Pat Lindqvist".]**
+
+> "It is live at once. The version it replaced is archived, not deleted."
+
+**[0:44 — SCREEN: **Open /privacy** again: "Training records are kept for
+seven years …".]**
+
+> "And the public privacy page now says seven years."
+
+**Production:** new footage, on a phone. The screen is `LegalDocumentsPage`
+with `RevisionEditorModal` (`/governance/legal`); proposing is `POST
+/legal-documents/revisions` (needs `legal.propose`, `legal.publish` or
+`settings.manage`; body and change note required and not blank, at most ten
+open proposals per member per document), publishing `POST
+/legal-documents/revisions/{id}/publish` (needs `legal.publish` or
+`settings.manage`; only a draft), which archives the live revision and writes
+the text into `settings["legal"]`, the only thing `GET /api/public/v1/legal`
+reads. Nothing stops a publisher from publishing their own proposal; the short
+uses two people to show the split.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hq-propose-not-publish`). The
+editor's own check refuses the blank reason, so the first **Save draft** sends
+nothing. **Open /privacy** opens a new tab; the capture follows it in the same
+tab so the recording can show the page. The switch to the chief's phone is a
+fresh sign-in, off camera, after the public page. The voice ran "Propose a
+revision" together as "proposal revision", so the hook speaks it with a comma.
+Asserted: exactly two writes, `POST /legal-documents/revisions` with
+`{documentType: "privacy_policy", body, changeNote}` exactly (no effective
+date: none was published, so none is seeded) and `POST
+.../revisions/rev-privacy-seven-years/publish` with no body; the toasts and the
+confirmation word for word; the lieutenant's card offers Edit and no Publish;
+/privacy shows five years before publishing and seven after; no GET is left
+unmocked. The stand-in server applies the endpoint and service rules above.
+The handbook section matched the code and needed no change. Names and the
+department are invented. Narration scored 1.00 on all eight lines; the short
+runs 53 seconds with the end card.]**
+
+---
+
+## SHORT 8HS: Moving a Grant Application Along
+
+**Length:** 46 seconds
+**Extracted From:** Standalone (the handbook's "Moving an Application Between
+Stages", Grants & Fundraising)
+**Audience:** Grant writers, grant managers and anyone who moves an
+application through the pipeline
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, a grant application's page: **Rescue Boat
+Replacement Grant**, **Preparing**, the funder beneath it, and the **Edit**
+button.]**
+
+> "The proposal went out today, but this grant application still says
+> Preparing. Here's how to move it along."
+
+**[0:06 — SCREEN: **Edit**; the form's **Application Status** reads
+Preparing, and offers only Researching, Preparing, Internal Review and
+Submitted.]**
+
+> "Members who manage fundraising have an Edit button. The Application Status
+> list offers only the stages allowed next."
+
+**[0:13 — SCREEN: **Application Status** set to **Submitted**; under
+**Dates**, today typed into **Submitted**.]**
+
+> "Choose Submitted. Under Dates, enter today as the Submitted date. No stage
+> requires it, but it keeps the record straight."
+
+**[0:21 — SCREEN: **Save Changes**; "Application updated.", and the page's
+badge reads Submitted.]**
+
+> "Tap the Save Changes button. The badge now reads Submitted."
+
+**[0:26 — SCREEN: The Overview's **Key Dates** card: **Submitted**, today.]**
+
+> "On the Overview, Key Dates shows the day it went out."
+
+**[0:30 — SCREEN: The **Activity Log** tab: "Status changed from preparing to
+submitted" above "Status changed from researching to preparing".]**
+
+> "The Activity Log notes the status change from preparing to submitted."
+
+**[0:35 — SCREEN: Hold on the Activity Log.]**
+
+> "From here it can go only to Under Review, Awarded or Denied. It can't slip
+> back into drafting."
+
+**Production:** new footage, on a phone. The status is changed on the edit
+form (`GrantApplicationFormPage.tsx`), reached by the application page's
+**Edit** button, which shows only with **fundraising.manage** (the `PUT
+/grants/applications/{id}` it saves through needs the same). Its
+**Application Status** picker offers the current status plus the server's
+`allowedNextStatuses`, from `APPLICATION_STATUS_TRANSITIONS` in
+`app/models/grant.py`; `GrantService.update_application` refuses any other
+move with a 400 naming the allowed ones (`assert_status_transition`), writes
+the fields with `apply_updates`, and on a status change adds the note "Status
+changed from _old_ to _new_" (raw status values) and an audit event. No stage
+requires a field: the form and `GrantApplicationUpdate` accept Submitted with
+no Submitted date. The badge, **Key Dates** and the **Activity Log** are
+`GrantDetailPage.tsx`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hs-application-stages`). The
+brief imagined a move that requires a field (a submitted date); none does, so
+the Submitted date is entered as worth keeping, and the narration says no
+stage requires it. Asserted: the picker's options are exactly Researching,
+Preparing, Internal Review and Submitted; exactly one write, `PUT
+/grants/applications/{id}`, whose body is exactly the stored application with
+`applicationStatus: "submitted"` and `submittedDate` set to the render day
+(`grantProgramName`, `grantAgency`, `opportunityId: null`, `amountRequested:
+36500`, `amountAwarded: null`, `matchAmount: 1825`, `matchSource`,
+`applicationDeadline`, `awardDate`, both grant dates, `narrativeSummary`,
+`budgetSummary`, `keyContacts`, `federalAwardId`, `performancePeriodMonths`,
+`reportingFrequency` and both report dues null, `projectDescription`,
+`assignedTo: null`, `priority: "high"`, `notes: null`); "Application
+updated.", the Submitted badge, the Key Dates row and the three notes in
+order; and, for the closing line, that the server then reports Under Review,
+Awarded and Denied as next. The stand-in server reads
+`APPLICATION_STATUS_TRANSITIONS` from the backend model itself (parsed, not
+copied) and applies its refusal and note rules; no GET is left unmocked. The
+handbook section matched the code and needed no change. The grant, funder and
+figures are invented. Every narration line scored 1.00; the short runs 46
+seconds with the end card.]**
+
+---
+
+## SHORT 8HR: Closing and Locking a Fiscal Year
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Closing and Locking a Fiscal
+Year", Finance guide)
+**Audience:** Treasurers, finance officers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, **Fiscal Years**: the banner
+"FY 2026 ended 11/30/2026. Begin its year-end close to start reconciling.";
+FY 2026 reads **Active**; tap **Begin year-end close**.]**
+
+> "Last fiscal year has ended, and Finance Settings reminds you. Tap the Begin
+> year-end close button."
+
+**[0:06 — SCREEN: **Begin year-end close**: "Begin FY 2026's year-end close?
+Members can still raise and submit requests against it for last-minute costs,
+… Budget amendments are still allowed." Tap **Begin close**; the toast "FY
+2026 is closing", the badge **Closing**, and the row "Year-end close began
+{date}. Late requests are still taken; everything must be decided and paid or
+cancelled before it is locked."]**
+
+> "Late requests are still taken while you close. Confirm with Begin close. The
+> year now reads Closing."
+
+**[0:12 — SCREEN: Tap **Lock**. **Lock FY 2026**: "Locking signs off the
+year's reconciliation. … the lock cannot be undone." "2 still open — pay,
+issue, cancel or deny each first": check request CR-2026-0118, Example Hose
+Supply, approved, $1,240.00; Amendment to Turnout Gear, pending, $2,500.00.
+**Lock the year** is disabled.]**
+
+> "Tap Lock. It lists what's still open: a check not yet issued, and an
+> amendment not yet confirmed. Until the list is empty, you can't lock."
+
+**[0:24 — SCREEN: Two weeks on, **Lock** again: "Nothing is open: every
+request is paid, issued or closed." **Reconciliation notes**: "Reconciled to
+the November 30 bank statement; reviewed by the audit committee."]**
+
+> "Once both are settled, tap Lock again. Nothing is open, so enter your
+> reconciliation notes."
+
+**[0:30 — SCREEN: Tap **Lock the year**; the toast "FY 2026 locked", the badge
+**Closed** with a lock, and the row "Locked {date} · Reconciled to the
+November 30 bank statement; …". No **Reopen** or **Lock** is left.]**
+
+> "Tap the Lock the year button. The year now reads Closed, and a lock can't be
+> undone."
+
+**[0:39 — SCREEN: **Finance > Budgets**, FY 2026; tap **Turnout Gear**. The
+line offers **Edit** but no **Add amendment**; its confirmed amendment has no
+**Reverse**.]**
+
+> "Open one of its budget lines. The Add amendment button is gone: the budget
+> is final."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`,
+`finance.manage` and `finance.request`. The screen is `FiscalYearSettingsPage`
+(`/finance/settings`) with `YearCloseControls` and `FiscalYearLockDialog`;
+the line is `BudgetDetailPage`, which hides **Add amendment** and the
+amendment actions once the line's year is locked (**Edit** stays, for the
+line's notes, station and owner). `POST /finance/fiscal-years/{id}/begin-close`
+(`finance.manage`, only the active year) makes it `closed` with
+`closing_started_at`; `GET …/open-items` is `FinanceService.list_open_items`
+(purchase requests submitted to received, expense reports and check requests
+submitted to approved, reimbursement requests pending approval and pending
+amendments block; outstanding cash advances are listed apart and do not);
+`POST …/lock` with `{notes}` is `lock_fiscal_year` (notes required, only a
+closing year, refused while anything blocking is open). The banner is
+`close_due`: the active, unlocked year whose end date has passed.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hr-close-fiscal-year`). The
+year is the twelve months ending on the last day of the month before the
+render day (FY 2026, 12/1/2025 – 11/30/2026, rendered in December), and is
+the department's only year, so **Finance > Budgets** opens on it after the
+lock. The two open items are settled off camera (the check issued, the
+amendment confirmed by a second officer, Jordan Avery) and the browser's clock
+moved on sixteen days, a cut after the list is shown; the settling is not
+filmed and sends no request. Asserted: the banner, the begin-close
+confirmation, the lock dialog's description, both open-item rows and their
+links, "Nothing is open: …", both toasts and the locked row word for word;
+**Lock the year** disabled while anything is open; no **Reopen** or **Lock**
+on the locked year; on the line, **Edit** and no **Add amendment** or
+amendment buttons; exactly two writes, `POST …/begin-close` with no body and
+`POST …/lock` with `{notes}` exactly; no GET is left unmocked. The stand-in
+server applies the service's rules above. The handbook section omitted
+pending budget amendments from what blocks the lock, called the email kind
+_Treasurer duties_ (it is _Finance duties_), and quoted the closing row
+without its "Year-end close began {date}." opening; corrected, and **Begin
+close** named. The `begin-close` endpoint's docstring still says no new
+requests can be raised or submitted against a closing year, which the service
+(owner decision 2026-12-18) and the confirmation contradict; reported, not
+changed. Names and amounts are invented. Narration scored 1.00 on all six
+lines; the short runs 50 seconds with the end card.]**
+
+---
+
+## SHORT 8HU: Correcting a Mistaken Amendment
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Correcting a Mistaken
+Amendment", Finance guide)
+**Audience:** Treasurers, finance officers, budget reviewers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the **Turnout Gear** budget line: **Original
+budget** $42,000.00, **Current budget** $44,500.00, **Amendments** +$2,500.00
+(1). Under **Amendments**, the +$2,500.00 amendment, approved by "Board vote
+12/12", confirmed by Jordan Avery.]**
+
+> "This turnout gear amendment is already confirmed, but it was typed with an
+> extra zero."
+
+**[0:05 — SCREEN: Tap **Reverse** on it. The **Reverse amendment** dialog:
+"Reversing the +$2,500.00 amendment approved 12/12/2026 by Board vote 12/12."
+and "Once a second officer confirms it, this lowers the current budget by
+$2,500.00. The original amendment stays on record."]**
+
+> "An amendment can't be edited or deleted. To correct it, tap Reverse on it."
+
+**[0:10 — SCREEN: **Amount to reverse**, filled in with 2500.00, changed to
+2250; the note now reads "… lowers the current budget by $2,250.00. $250.00 of
+the amendment stays, and the original amendment stays on record." **Reason**
+"Entered $2,500 instead of the $250 the board approved.", **Approved by**
+"Board vote 12/12", **Approval date** left at today.]**
+
+> "Enter the amount to reverse, just the part entered by mistake, then the
+> reason and who approved it."
+
+**[0:21 — SCREEN: Tap **Record reversal**; the toast "Reversal recorded —
+awaiting confirmation by a second officer".]**
+
+> "Tap the Record reversal button. Like any amendment, it waits for a second
+> officer."
+
+**[0:26 — SCREEN: "1 amendment is awaiting confirmation by a second officer
+and is not yet in these figures."; the reversal "−$2,250.00 · Reverses the
+12/12/2026 amendment of +$2,500.00", **Pending confirmation**, with
+**Withdraw** and no **Confirm**; the original "Reversal of $2,250.00 entered
+12/21/2026 by Alex Tester, awaiting confirmation".]**
+
+> "The budget hasn't moved yet, and the original reads Reversal entered,
+> awaiting confirmation."
+
+**[0:35 — SCREEN: Signed in as the President, the same line; tap **Confirm**
+on the reversal. **Confirm amendment**: "This lowers the line's budget by
+$2,250.00. Confirm only if the reversal matches what was approved." Tap
+**Confirm amendment**.]**
+
+> "Someone other than you, here the President, a budget reviewer, taps Confirm,
+> then Confirm amendment."
+
+**[0:41 — SCREEN: "Amendment confirmed"; the list keeps both entries, the
+reversal "Confirmed … by Jordan Avery" and the original, not struck through,
+"Reduced by $2,250.00 on 12/21/2026 by Alex Tester"; the card shows
+**Original budget** $42,000.00, **Current budget** $42,250.00,
+**Amendments** +$250.00 (2).]**
+
+> "Both entries stay on the record, and the current budget drops by the
+> mistake."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`
+and `finance.manage`; the President `finance.view` and `finance.budget_review`.
+The page is `BudgetDetailPage` (`/finance/budgets/{id}`) with
+`ReverseAmendmentDialog`. `POST /finance/budgets/{id}/amendments/{amendment_id}/reverse`
+(`finance.manage`) enters the reversal pending as a negative row
+(`FinanceService.reverse_budget_amendment`): an optional `amount`, up to the
+amendment's, left out for the whole; only a confirmed amendment that is not
+itself a reversal and has not been reversed; not in a locked year; refused
+with "Insufficient available budget" if the lower budget would not cover what
+is spent and committed. `POST …/amendments/{amendment_id}/confirm`
+(`finance.budget_review` or `finance.manage`) applies it, and
+`assert_different_person` refuses whoever entered it. The figures come from
+`_budget_row` (confirmed rows only, reversals included, so the amendments
+total is net) and the reversed-amendment fields from `list_budget_amendments`.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hu-reverse-amendment`). The
+handbook section, written before partial reversals were built (owner decision
+2026-11-01), said the whole amendment is always reversed and a $2,500-for-$250
+mistake is fixed by reversing it and recording a new $250 amendment; the
+dialog has had **Amount to reverse** since, and the code's own example is one
+reversal of $2,250. The short films that partial reversal, so the original is
+not struck through but reads **Reduced by**, and the card's **Amendments**
+reads the net +$250.00 over two confirmed rows. The handbook section is
+corrected (the **Amount to reverse** field and its two notes, the partly
+reversed wording, who may confirm). The line opens directly on its page rather
+than from **Finance > Budgets**, and the officer switch is a cut while the
+Treasurer's pending list is on screen. Asserted: the dialog's description in
+full and its partial-reversal note, both toasts and the confirmation word for
+word; the Treasurer offered **Withdraw** and no **Confirm** or **Reverse**
+while the reversal is pending; exactly two writes, the reverse POST with the
+body `{reason, approvedBy, approvedOn, amount: "2250.00"}` field for field
+from the Treasurer, and the confirm POST with no body from the President;
+the figures before and after; no GET is left unmocked. The stand-in server
+applies the service's rules above. Names and amounts are invented. Narration
+scored 1.00 on six lines and 0.93 on the President's line ("here" heard as
+"hear"); the short runs 50 seconds with the end card.]**
+
+---
+
+## SHORT 8HT: Large Requests Need Two Approvers
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Large Requests Need Two
+Approvers", Finance guide)
+**Audience:** Treasurers, chiefs and other finance approvers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Settings > Approval Chains**; the card
+_Second approver for large requests_: "Requests of $1,000.00 or more need two
+different approvers."]**
+
+> "A large purchase can need two approvers. In the finance settings, under
+> Approval Chains, this department set the line at one thousand dollars."
+
+**[0:09 — SCREEN: **Approvals**, the section _Waiting for a decision on their
+own page_: "Thermal imaging camera for Engine 2", Purchase request, $2,400.00,
+Needs "An approver (no chain applies)". Tap it; the request reads **Pending
+Approval**.]**
+
+> "On the Approvals screen, the Treasurer opens a twenty-four hundred dollar
+> request for a thermal imaging camera."
+
+**[0:15 — SCREEN: Tap **Approve**; the **Approve request** dialog ("The
+request will be marked approved."), tap **Approve**; the toast "Approval
+recorded".]**
+
+> "Tap Approve, and then Approve again in the dialog."
+
+**[0:20 — SCREEN: Still **Pending Approval**. The panel: "This request needs a
+second approval from someone who has not approved it yet." and "You gave the
+first approval, so someone else has to give the second. You can still deny
+it.", with **Deny** only.]**
+
+> "It is still Pending Approval. It needs a second approval from someone else,
+> so the Treasurer is offered only Deny."
+
+**[0:29 — SCREEN: Signed in as the Chief, **Approvals**: the same request,
+Needs "A second approver".]**
+
+> "Now the Chief signs in. On the Approvals screen, the request needs a second
+> approver."
+
+**[0:35 — SCREEN: The Chief opens it, taps **Approve**, then **Approve** in
+the dialog.]**
+
+> "The Chief opens it, taps Approve, and confirms."
+
+**[0:42 — SCREEN: The request reads **Approved**, with the time it was
+approved.]**
+
+> "Two different people have approved it, so now it is Approved."
+
+**Production:** new footage, on a phone. The rule is the department's
+`finance.dual_approval_threshold` (whole dollars), read by
+`FinanceSettings.threshold_for` and shown by `DualApprovalSettingsCard` from
+`GET /finance/settings`; only `settings.manage` can change it. The request has
+no approval chain, so it is decided on its own page by `ManualApprovalPanel`
+(`POST /finance/approvals/manual/purchase_request/{id}/approve`,
+`finance.approve`). `FinanceService.manual_approve` refuses the requester
+(`assert_different_person`) and anyone who has already approved it; at or
+over the threshold `_held_for_second_approver` records `first_approved_by` and
+leaves the request pending until two different people have approved it.
+`GET /finance/approvals/unrouted` lists it, `awaitingSecondApproval` marking
+the second approval.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ht-two-approvers`). The
+Treasurer holds `finance.view`, `finance.approve`,
+`finance.configure_approvals` and `finance.request`; the Chief
+`finance.view`, `finance.approve` and `finance.request`. No office is named
+for the second approval ("Any finance approver other than the first may give
+the second approval."), and only check requests have a chain. The switch of
+officer is a cut after the Treasurer's held request is shown. The requester's
+own bar on approving is not filmed: the line saying so was cut to bring the
+short under 50 seconds. Asserted: the card's rule, its read-only line, its
+purchase-request row and its office line; both panel messages and both
+toasts word for word; the Treasurer offered **Deny** and no **Approve** after
+the first approval; the unrouted row's _Needs_ before and after; exactly two
+writes, both `POST …/manual/purchase_request/{id}/approve` with the body `{}`
+(no note), the first sent as the Treasurer and the second as the Chief; no GET
+is left unmocked. The stand-in server applies `manual_approve`'s rules above.
+The handbook said nobody is emailed while a request waits for its second
+approval; the members who could give it are emailed _"Second approval needed:
+{title} ({amount})"_ under _Finance duties_ (`notify_second_approval_needed`).
+It also left out the thresholds by request type and the named office;
+corrected. Names and amounts are invented. Narration scored 1.00 on all seven
+lines; the short runs 50 seconds with the end card. Re-rendered 2026-12-22
+after the card and the Approval Chains page were corrected to name
+reimbursement requests, which the rule and the chains already covered.]**
+
+---
+
+## SHORT 8HV: Recording a Pledge
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Recording a Pledge" and
+"Pledge Reminders", Grants & Fundraising)
+**Audience:** Fundraising officers, treasurers and anyone who takes a donor's
+promise of a gift
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Grants & Fundraising → Pledges**, no pledges yet
+("No pledges found"); tap **Record Pledge**.]**
+
+> "When a donor promises a gift that hasn't come in yet, record it as a
+> pledge. On Pledges, tap Record Pledge."
+
+**[0:07 — SCREEN: The **Record pledge** dialog: **Donor (optional)** set to
+Tobias Wren, **Campaign (optional)** set to Rescue Tools Fund.]**
+
+> "Choose the donor and the campaign the gift is for. Both are optional."
+
+**[0:11 — SCREEN: **Amount pledged** 1200 typed; **Pledge date** already
+today; **Due date (optional)** set about eleven weeks out.]**
+
+> "Enter the amount pledged, $1,200. The pledge date starts at today. Add a
+> due date for when the money is expected."
+
+**[0:19 — SCREEN: **Send reminders**, ticked, and its note: "Emails the
+department's fundraising managers 14 days and 1 day before the due date while
+money is still owed. The donor is never emailed."]**
+
+> "Leave the Send reminders box ticked. While money is still owed, the
+> department's fundraising managers are emailed fourteen days and one day
+> before the due date."
+
+**[0:28 — SCREEN: Hold on the same note.]**
+
+> "The donor is never emailed. Following up with them is up to your
+> officers."
+
+**[0:32 — SCREEN: **Record pledge**; "Pledge recorded"; the list's new row:
+Tobias Wren, Rescue Tools Fund, **Pledged** $1,200.00, **Received** $0.00,
+**Remaining** $1,200.00, the due date, **Status** Pending.]**
+
+> "Tap the Record pledge button. The pledge starts as Pending, with all $1,200
+> still remaining."
+
+**Production:** new footage. The dialog is `PledgeDialog.tsx`, opened by
+**Record Pledge** on `PledgesPage.tsx` (shown only with **fundraising.manage**,
+the gate on `POST /grants/pledges`). A create sends `donorId`, `campaignId`,
+`pledgedAmount` (two decimals), `pledgeDate` (defaulting to today in the
+department's zone), `dueDate` and `reminderEnabled` (ticked by default),
+omitting blank optional fields. `PledgeCreate` requires an amount above zero
+and at most $1,000,000; `FundraisingService._validate_pledge_fks` refuses a
+donor or campaign outside the department; the row's `status` and
+`fulfilled_amount` take the model's server defaults, `pending` and 0.00. The
+reminders are `_pledge_reminders` in `grant_reminder_notifications.py`:
+`PLEDGE_OFFSETS_DAYS = (14, 1)`, only pledges with `reminder_enabled`, a due
+date, a Pending, Partly received or Overdue status and money outstanding, sent
+by email to the active `fundraising.manage` holders and never to the donor.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hv-record-a-pledge`). Filmed as
+planned. The page's button is **Record Pledge** and the dialog's title and
+submit button are **Record pledge**; "Donor", "Campaign" and "Due date" carry
+"(optional)" in their labels, and the donor picker's blank choice reads "Not
+in the donor directory". The Notes field is passed over. The reminder line
+says "Leave the Send reminders box ticked", because "Leave Send reminders
+ticked" was heard as "leaves and reminders" and scored no better than 0.92
+in six takes. Asserted: one write
+only, `POST /grants/pledges` with exactly `{donorId, campaignId,
+pledgedAmount: "1200.00", pledgeDate: <capture day>, dueDate: <75 days on>,
+reminderEnabled: true}`; the stand-in server applies the create schema's
+amount limits and the donor and campaign check, and stores the row Pending
+with $0.00 received; the list reads $1,200.00 / $0.00 / $1,200.00 / Pending;
+no GET is left unmocked. The donors, campaigns and figures are invented.
+Every narration line scored 1.00; the short runs 43 seconds with the end
+card.]**
+
+---
+
+## SHORT 8HW: Adding a Compliance Task to a Grant
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Managing Tasks" and "Task
+Reminders", Grants & Fundraising)
+**Audience:** Grant managers and anyone who manages fundraising
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, an awarded grant application's page: **Station
+Generator Grant**, **Awarded**. Tap the **Compliance & Follow-Up** tab: the
+two tasks the award created.]**
+
+> "This grant was awarded. Its follow-up work is kept as tasks on the
+> Compliance and Follow-Up tab."
+
+**[0:06 — SCREEN: **Add Task** opens **Add Compliance Task**. **Task Type**
+set to Financial Report; **Title** "Six-Month Financial Report" typed in.]**
+
+> "Tap Add Task. Choose the task type, a Financial Report, and give it a
+> title."
+
+**[0:12 — SCREEN: **Due Date** three weeks out, **Priority** High,
+**Assigned To (optional)** set to a current member; the list offers only
+current members.]**
+
+> "Set the due date and the priority, and assign it to a member. Only current
+> members are offered."
+
+**[0:18 — SCREEN: **Add Task**; the toast "Compliance task added"; the new
+card reads High, Financial Report, "Due:" the date and "Assigned:" the
+member.]**
+
+> "Tap Add Task. The new task shows its due date and who it is assigned to."
+
+**[0:24 — SCREEN: Hold on the new task's card.]**
+
+> "Reminder emails go to that member fourteen days before it is due, and again
+> on the due date. If no one is assigned, everyone who manages fundraising
+> gets them."
+
+**[0:34 — SCREEN: **Mark Complete**; the toast "Task marked complete"; the
+card's status reads **Completed** and the button is gone.]**
+
+> "When the report is sent, tap Mark Complete. Its status reads Completed, and
+> the reminders stop."
+
+**[0:40 — SCREEN: The **Activity Log** tab: "Compliance task completed:
+Six-Month Financial Report".]**
+
+> "The Activity Log notes that the task was completed."
+
+**Production:** new footage, on a phone. The tab, the **Add Compliance Task**
+dialog and **Mark Complete** are `GrantDetailPage.tsx`; the **Assigned To**
+picker reads `GET /users` and offers only active and probationary members
+(`isActiveAccount`), and appears only to someone who can view the member
+list. **Add Task** sends `POST /grants/applications/{id}/compliance-tasks`;
+`GrantService.create_compliance_task` refuses a newly chosen assignee who is
+not a current member ("Only current members can be chosen as the assignee"),
+and the schema stores the task Pending with a 14-day reminder (the form does
+not send one). **Mark Complete** sends `PUT /grants/compliance-tasks/{id}`
+with status `completed` and the department's today;
+`update_compliance_task` adds the "Compliance task completed: _title_" note.
+The reminders are `grant_reminder_notifications.py`: an open task's advance
+reminder from `reminder_days_before` days out and its due reminder on the due
+date (or up to seven days after, if missed), to the assignee when they are
+active and can open Grants & Fundraising, otherwise to the active
+**fundraising.manage** holders; completed and waived tasks are never
+reminded. Email only, under _Grants and fundraising reminders_. Needs
+**fundraising.manage**.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hw-compliance-tasks`). The
+grant was awarded a month ago with an annual reporting frequency, so the
+award created Performance Report #1 (due on the end date) and the Grant
+Closeout Report; the new task is added after them, since the list is in
+creation order. The task is completed on the day it is added rather than
+"later", to keep the length; the reminder line is said over a hold on the
+card. The picker's list includes a retired member, who is not offered.
+Asserted: one `POST …/compliance-tasks` body, exactly `{taskType:
+"financial_report", title: "Six-Month Financial Report", description: null,
+dueDate: <21 days on>, priority: "high", reportTemplate: null, assignedTo:
+<the member's id>}`; one `PUT /grants/compliance-tasks/{id}` body, exactly
+`{status: "completed", completedDate: <capture day>}`; no other write; the
+options of **Task Type** and **Assigned To**, both toasts, the card's due
+date, assignee, priority and type, the **Completed** status with no **Mark
+Complete** button, and the log entry; no GET is left unmocked. The stand-in
+server applies the assignee rule and the completion note. The grant, funder
+and members are invented. Every narration line scored 1.00; the short runs
+48 seconds with the end card. Re-rendered 2026-12-22 after the task card was
+fixed: a completed task's title had been squeezed to a word a line on a
+phone.]**
+
+---
+
+## SHORT 8HX: Spotting an Approval Step Nobody Can Act On
+
+**Length:** 39 seconds
+**Extracted From:** Standalone (the handbook's "Steps nobody can act on",
+Finance guide)
+**Audience:** Treasurers and anyone who sets up approval chains
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Settings > Approval Chains**: "Set who
+approves purchase requests, expense reports, check requests and reimbursement
+requests".]**
+
+> "When nobody can act on an approval step, its requests just wait. The
+> Approval Chains page in the finance settings warns you."
+
+**[0:08 — SCREEN: Below the settings cards, the amber banner: "1 approval step
+has no one who can act on it. Requests waiting on it need an approvals admin
+to override, or fix the step."]**
+
+> "This amber banner counts the approval steps that have no one who can act on
+> them."
+
+**[0:12 — SCREEN: The chain _Purchase Request Approval_ (Purchase Requests,
+Default, "1 step needs an approver"); tap it open. Step 1, _Company officer
+review_, Position: Captain, "No active member can act on this step", "3
+requests waiting"; step 2, _Treasurer review_, no warning.]**
+
+> "Open the chain. The company officer review step names the Captain position,
+> but no active member can act on it, and three requests are waiting."
+
+**[0:21 — SCREEN: Tap the step's edit button; the **Edit step** dialog,
+**Approver type** Position; **Position** changed from Captain to
+Lieutenant.]**
+
+> "The Treasurer taps Edit, and chooses the Lieutenant position instead."
+
+**[0:26 — SCREEN: **Save step**; the toast "Step saved". The step reads
+Position: Lieutenant with no warning, the chain's badge is gone, and so is the
+banner above it.]**
+
+> "Save the step. The page checks again, and the warning and the banner are
+> gone. A lieutenant can now act on the three waiting requests."
+
+**Production:** new footage, on a phone. The page is
+`ApprovalChainsSettingsPage.tsx` (`finance.configure_approvals`). Its warnings
+come from `GET /finance/approval-chains/approver-coverage`
+(`FinanceService.get_approver_coverage`), which runs every active member
+through `user_matches_step`, the rule approve and deny enforce, and gives each
+approval step a `problem` (`no_value`, `not_found`, `invalid_email`,
+`no_active_members`) and the number of requests whose current step it is.
+The page re-reads it after every chain or step change. Saving the step sends
+`PUT /finance/approval-chains/{chain}/steps/{step}`;
+`_validate_step_approver` refuses a position that does not exist. The
+waiting requests keep their step, whose approver is read when someone acts,
+so a lieutenant can approve or deny them at once.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hx-stuck-approval-step`).
+Filmed as planned. The Treasurer holds `finance.view`, `finance.approve`,
+`finance.configure_approvals` and `finance.request`. The banner sits below
+the five settings cards, above the chains, not at the top of the page, and
+the chain opens collapsed with the badge "1 step needs an approver" on its
+header; the step's own warning shows once it is opened. The handbook put the
+banner "at the top" and did not mention the badge; corrected. The step dialog is
+**Edit step**, its approver picker is labelled **Position**, and its button
+**Save step**. Asserted: the page description, the banner, the badge, the
+step's warning and "3 requests waiting" word for word, the Treasurer step
+carrying no warning; exactly one write, `PUT …/steps/{step}` with exactly
+`{name: "Company officer review", step_type: "approval", approver_type:
+"position", approver_value: "lieutenant", allow_self_approval: false,
+auto_approve_under: null}`; the coverage report read again after it; the
+warning, the badge and the banner gone; no GET is left unmocked. The stand-in
+server applies `_validate_step_approver`'s position check and
+`_coverage_problem`. Positions, members and the chain are invented. Narration
+scored 0.95 on the first line and 1.00 on the other four; the short runs 39
+seconds with the end card. Re-rendered 2026-12-22 after the chain header was
+fixed: its name had been squeezed to a word a line on a phone.]**
+
+---
+
+## SHORT 8HY: A Business Donor Needs No Contact Name
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Donor Record",
+Grants & Fundraising)
+**Audience:** Fundraising officers and anyone who keeps the department's donor
+list
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Grants & Fundraising → Donors**, three individual
+donors listed; tap **Add Donor**.]**
+
+> "When a business gives to the department, there may be no person to name.
+> Open the Donors page, and tap Add Donor."
+
+**[0:07 — SCREEN: The **New Donor** form, **Donor Type** Individual; **First
+Name \*** and **Last Name \*** carry the required star.]**
+
+> "The type of donor starts at Individual, and an individual needs a first and
+> last name. Both are marked required."
+
+**[0:14 — SCREEN: **Donor Type** changed to Business; the names relabel to
+**Contact First Name** and **Contact Last Name**, with no star, and
+**Organization Name** appears below the type.]**
+
+> "Change the type of donor to Business. The names become an optional contact,
+> and an Organization Name box appears."
+
+**[0:21 — SCREEN: **Save Donor** with everything blank; under **Organization
+Name**: "Enter the organization's name, or a contact's first and last
+name."]**
+
+> "Save with nothing filled in, and the form asks for the organization's name,
+> or the first and last name of a contact."
+
+**[0:28 — SCREEN: **Organization Name** Oakville Lumber & Supply typed; the
+contact boxes left empty.]**
+
+> "Enter the organization's name, and leave the contact empty. Foundation,
+> Government and Other work the same way."
+
+**[0:35 — SCREEN: **Save Donor**; "Donor added"; the list now reads Avery
+Dunn, Lena Marchetti, Oakville Lumber & Supply (**Business**, $0.00), Tobias
+Wren.]**
+
+> "At the foot of the form, tap Save Donor. The new donor is listed by its
+> organization name, sorted among the surnames."
+
+**Production:** new footage. The form is the inline **New Donor** form on
+`DonorsPage.tsx`, opened by **Add Donor** (shown only with
+**fundraising.manage**, the gate on `POST /grants/donors`). An individual needs
+both names; any other type needs the organization's name or a contact's first
+and last name (`handleSubmit` on the page, and
+`FundraisingService.check_donor_name` on the server). A create sends every
+field the form owns, a blank one as `null`. `list_donors` orders by
+`COALESCE(last_name, company_name)`, then first name, and the Name column leads
+with the person's name, else the organization's.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hy-business-donor`). Filmed as
+planned, with one beat added: a blank **Save Donor** on Business, which shows
+that the organization's name is not strictly required — a contact's full name
+alone is accepted too — so **Organization Name** carries no star. The handbook
+said any other type "needs only the Organization Name"; corrected to say
+either will do. The narration says "the type of donor" rather than "Donor
+Type", which the voice ran together as "donut type", and "Open the Donors page,
+and tap Add Donor" rather than "On Donors, tap the Add Donor button" (0.90 in
+six takes). Asserted: the stars and `aria-required` on the individual's names
+and not on the contact's; the blank save's message word for word, sending
+nothing; exactly one write, `POST /grants/donors` with exactly `{firstName:
+null, lastName: null, email: null, phone: null, donorType: "business",
+companyName: "Oakville Lumber & Supply", addressLine1: null, city: null, state:
+null, postalCode: null}`; the list in the order Dunn, Marchetti, Oakville
+Lumber & Supply, Wren; no GET is left unmocked. The stand-in server applies
+`DonorBase`'s field limits, `check_donor_name` and `list_donors`' order. The
+donors, addresses and figures are invented. Narration scored 0.95 on the first
+line and 1.00 on the other five; the short runs 48 seconds with the end
+card.]**
+
+---
+
+## SHORT 8HZ: My Budgets for Line Owners
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "My Budgets (for budget-line
+owners)", Finance guide)
+**Audience:** Members whose position owns a budget line — a Training Officer,
+a Quartermaster — but who are not finance viewers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the Training Officer's **My Dues** page ("You have
+no dues"). Tap **More**; the menu opens and **Finance** expands: My Budgets,
+My Dues, My Purchase Requests and the member's other request lists.]**
+
+> "If your position owns a budget line, you can follow its spending yourself,
+> without access to the rest of finance. Open the menu."
+
+**[0:07 — SCREEN: Tap **My Budgets**. The page: "The budget lines your
+position owns, in every fiscal year. Committed is money approved for purchases
+that have not been paid yet."]**
+
+> "Under Finance, My Budgets appears only for a member who owns at least one
+> line."
+
+**[0:13 — SCREEN: The heading _FY 2026_ with the badge **Current year** over
+two lines, _Training · Department-wide_ and _Training · Station 2_; scroll to
+_FY 2025_, badge **Closed**, with last year's _Training · Department-wide_
+line ($479.25 remaining).]**
+
+> "Your lines are grouped by fiscal year. This year comes first, then closed
+> years, which you keep seeing."
+
+**[0:20 — SCREEN: The _Training · Station 2_ card: Owner: Training Officer;
+Budget $4,500.00 (Original $4,000.00); Spent $3,120.00; Committed $600.00;
+Remaining $780.00; the bar, 82.7% used.]**
+
+> "Each line shows its owner position, the current budget, what is spent, what
+> is committed, meaning approved but not yet paid, and what remains."
+
+**[0:29 — SCREEN: Tap the card. The line's page: Back to My Budgets, the
+Training header with Station and Owner, Original budget, Current budget and
+Amendments +$500.00 (1), the four figures and the bar; no Add amendment or
+Edit button. Scroll to **Amendments** (the +$500.00 amendment, confirmed, with
+no buttons) and **Transaction History** (a committed purchase request, an
+issued check and a paid purchase request, none of them links).]**
+
+> "Tap a line to read it, with its amendments and its transaction history.
+> Nothing here can be changed. That stays with the Treasurer."
+
+**[0:38 — SCREEN: A link to the Quartermaster's line opens on "Budget not
+found": "The budget you are looking for does not exist, has been removed, or
+is not one of yours."]**
+
+> "And a link to a line you don't own just says, Budget not found."
+
+**Production:** new footage, on a phone. The member holds `finance.request`
+only (every member has it); no `finance.view`. The menu entry is
+`financeNavigation.ts`'s, offered on `useOwnsBudgets` — the answer of
+`GET /finance/my-budgets/summary` (`ownsAny`), since ownership is a position
+on the line or its category, not a permission. The page is
+`MyBudgetsPage.tsx`, reading `GET /finance/my-budgets`
+(`FinanceService.list_my_budgets`, confined by `owned_budgets_query`, which
+reports `amount_remaining` and `percent_used`) and grouping by fiscal year
+with `groupByFiscalYear` (active, then draft, then closed). A card opens
+`BudgetDetailPage.tsx`, whose reads (`GET /finance/budgets/{id}`, its
+`/amendments` and `/transactions`) pass `_authorize_budget_view`: the line's
+owner or `finance.view`, and a 404 "Budget not found" for anyone else. The
+page draws Add amendment and Edit only for `finance.manage`, and Confirm,
+Reject and Reverse only for a second officer or the Treasurer; every write
+endpoint stays behind those permissions.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8hz-my-budgets`). Filmed as
+planned. The Training Officer position owns the three Training lines itself
+(Owner: Training Officer, not "(from category)"), so the **Who can charge your
+lines** card, which appears only to a category's owner, is not on the page.
+The short opens on My Dues because a member without `finance.view` has no
+Finance dashboard. The line's page keeps the breadcrumb "Finance > Budgets"
+(plain text, not a link, for an owner) above **Back to My Budgets**. The other
+line is opened by following a link in the app, not by a reload. Asserted: the
+page description, the two year headings and their badges, the card figures
+word for word ($4,500.00 with Original $4,000.00, $3,120.00, $600.00,
+$780.00, 82.7% used), no Add amendment, Edit, Confirm, Reject, Reverse or
+Withdraw button on the line's page, no link in its transaction history, the
+"Budget not found" answer to the 404, no write of any kind (the feature only
+reads) and no GET left unmocked. The stand-in server applies
+`list_my_budgets`' remaining and percent-used figures and
+`_authorize_budget_view`'s 404. Names, stations and amounts are invented.
+Narration scored 0.93 on the second line ("My Budgets" heard as "my budget")
+and 1.00 on the other five; the short runs 47 seconds with the end card. The
+handbook said the Who can charge your lines card sits below the lines; it sits
+above them, and the handbook is corrected.]**
+
+---
+
+## SHORT 8IA: Who Will Approve This
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (the handbook's "Previewing Chain Resolution",
+Finance guide)
+**Audience:** Members raising purchase requests, expense reports and check
+requests; treasurers checking how their approval chains route
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance > Purchase Requests > New Purchase
+Request** ("Your request is saved as a draft as you type. Submit it for
+approval from the next page."). Type the title "Four fog nozzles for Engine
+2".]**
+
+> "Before you send a purchase request, you can see who will approve it. Start
+> a new one and give it a title."
+
+**[0:07 — SCREEN: Type 3200 in **Estimated Amount**. Below the Budget picker,
+**Who will approve this**: _Standard Purchases_, "Chief Approval — waits on
+Fire Chief position", and "At this amount it also needs a second, different
+approver."]**
+
+> "Type the estimated amount. Who will approve this appears below, with the
+> chain that applies and who each step waits on."
+
+**[0:14 — SCREEN: Choose **Equipment** in **Budget**; the panel changes to
+_Equipment Purchases_.]**
+
+> "Now choose the Equipment budget line. Equipment has its own chain, so the
+> panel changes to it."
+
+**[0:20 — SCREEN: The panel: "Captain Approval — approved automatically at
+this amount" (a green tick), "Chief Approval — waits on Fire Chief position",
+"Treasurer Notification — notified, nothing to approve" (a bell), and the
+second-approver line.]**
+
+> "The captain's step is approved automatically at this amount, and the
+> treasurer is only notified. It also needs a second approver."
+
+**[0:28 — SCREEN: Change the amount to 350. The panel: "No approval chain
+applies, so a finance approver decides it by hand." The second-approver line
+is gone.]**
+
+> "Change the amount to three hundred fifty dollars. No chain covers that, so
+> a finance approver decides it by hand."
+
+**[0:35 — SCREEN: Under the form, "Draft saved at 10:00 AM", **Discard
+draft**, **Close** and **Save draft**. Nothing is tapped.]**
+
+> "The draft saves as you type, but nothing goes for approval until you
+> submit it."
+
+**Production:** new footage, on a phone. The member holds `finance.request`
+only. The panel is `ApprovalRoutePreview.tsx`, on `PurchaseRequestFormPage`
+(and the expense report and check request forms, and a draft's own page),
+shown once the amount is above zero and asked again 400 ms after the amount
+or the line changes. Everything it shows is the answer of
+`GET /finance/approval-chains/route-preview` (`entity_type`, `amount`,
+`budget_id`), `FinanceService.preview_request_route`: `_request_chain` takes
+a purchase or check request's line's category (an expense report is routed on
+its total alone), `resolve_approval_chain` considers active chains of that
+type only and `pick_approval_chain` scores them (category +4, range +2,
+default +1; both ends of a range included). `describe_route` marks an approval
+step auto-approved when the amount is under its **Auto-approve under ($)**,
+gives a notification step no approver, names each approver as
+`describe_assignee` does ("Fire Chief position"), and sets
+`second_approver_required` at or over `threshold_for` the request type. With
+no chain, or one with no steps, the answer is `manual`. Meanwhile the form's
+autosave (`useDraftAutosave`) creates the draft once it has a title, a fiscal
+year and an amount, and updates it as it changes; nothing is submitted.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ia-who-will-approve`). Filmed as
+planned. The department's purchase-request chains are _Equipment Purchases_
+(Equipment category, $500 and over: Captain Approval, auto-approved under
+$5,000; Chief Approval; Treasurer Notification) and _Standard Purchases_
+(the default, $500 and over: Chief Approval); a check-request chain is never
+a candidate. The dual-approval threshold is $2,500. The member sees the
+budget lines by name only, without the amount left, as a member who owns
+none of them does. The Estimated Amount box starts at 0, so the capture
+selects it before typing; typed after the 0 it reads "03200". The panel sits
+below the Budget picker, too far from the amount to frame both on a phone,
+so each change of amount is typed and then the screen moves to the panel.
+Asserted: the panel's text word for word at each stage; the preview asked
+with `purchase_request`, the amount (`3200.00`, then `350.00`) and the line
+on the form; exactly three writes, the draft's autosave —
+`POST /finance/purchase-requests` with `{title, estimatedAmount: "3200.00",
+priority: "medium", fiscalYearId}`, then `PUT /finance/purchase-requests/{id}`
+with every field the form owns after the line is chosen and again after the
+amount changes; no submit; no GET left unmocked. The stand-in server applies
+the rules above. Names, chains and amounts are invented. Narration scored
+1.00 on all six lines; the short runs 44 seconds with the end card. The
+handbook said a draft shows the panel "beside Submit for Approval" (it is on
+the draft's page, in the Approval Timeline card for a purchase request, well
+below that button) and that the budget line changes it on every form (not on
+an expense report); corrected.]**
+
+---
+
+## SHORT 8IB: Recording Outside Spending on a Grant
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Expenditures", Grants &
+Fundraising)
+**Audience:** Treasurers and Finance managers, grant managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, an awarded grant application's page: **Rescue
+Tools Grant**, **Awarded**. Tap the **Expenditures** tab: one row already
+there, its **Source** reading **Finance** with the purchase request number as
+a link.]**
+
+> "Spending paid through Finance shows up on a grant's Expenditures tab by
+> itself. Record only money spent outside Finance."
+
+**[0:08 — SCREEN: **Record Expenditure** opens the **Record Expenditure**
+dialog; its own **Record Expenditure** button pressed with nothing filled in:
+"Describe the expenditure.", "Enter the amount spent." and "Enter the date of
+the expenditure." under the three boxes.]**
+
+> "With the Finance manager permission, tap Record Expenditure. Saved blank,
+> each required box says what it needs."
+
+**[0:16 — SCREEN: **Description** "Hydraulic cutter, bought by the county",
+**Amount** 9850.00, **Date** three days ago.]**
+
+> "Enter a description, the amount and the date it was spent."
+
+**[0:24 — SCREEN: **Vendor (optional)** "Example Rescue Supply",
+**Invoice / PO Number (optional)** "INV-0417", **Budget Item (optional)** set
+to "Equipment - Hydraulic cutter and spreader".]**
+
+> "Vendor and the invoice or PO number are optional. Pick the equipment budget
+> item."
+
+**[0:32 — SCREEN: **Record Expenditure**; the toast "Expenditure recorded";
+the new row, $9,850.00, Budget Category Equipment, Source **Recorded outside
+Finance**, with Edit and Delete.]**
+
+> "Tap the Record Expenditure button. It is listed as recorded outside
+> Finance."
+
+**[0:38 — SCREEN: The **Budget** tab: the Equipment line's **Spent** reads
+$9,850.00 and **Remaining** $8,150.00.]**
+
+> "On the Budget tab, the equipment line's spent figure went up. Overspending
+> a line or the award warns you, but is still recorded."
+
+**Production:** new footage, on a phone. The tab and the dialog are
+`GrantDetailPage.tsx`; **Record Expenditure** is shown only to a holder of
+**finance.manage**, which `POST /grants/applications/{id}/expenditures`
+requires (not **fundraising.manage**). The three required fields are checked
+on the page before anything is sent. `GrantService.create_expenditure`
+refuses a budget item that is not one of the grant's lines ("Budget item not
+found"), stores the row as a manual one, and `recompute_line_totals` sets the
+line's spent to the sum of its expenditures and its remaining to budgeted
+less spent less reserved. An expenditure over the line or the award is never
+refused: the response carries `spending_warnings`, shown as toasts after
+"Expenditure recorded", and the write is audited (GF-7). A Finance row is
+written by `grant_charges` when its document is paid and has no Edit or
+Delete.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ib-grant-expenditure`). The
+grant was awarded $24,000 with an Equipment line of $18,000 and a Training
+line of $6,000; the Training line already carries a $2,400 Finance
+expenditure (PR-2026-0042), which the opening shows. The new expenditure is
+within its line and the award, so no warning appears; the warning is said,
+not shown. Asserted: the three blank-save messages with nothing sent; the
+**Budget Item** options; one `POST …/expenditures` body, exactly
+`{description: "Hydraulic cutter, bought by the county", amount: 9850,
+expenditureDate: <three days before the capture day>, vendor: "Example
+Rescue Supply", invoiceNumber: "INV-0417", budgetItemId: <the Equipment
+line's id>}`; no other write; the toast, the new row's amount, vendor,
+category, source and Edit button, the Finance row with no buttons, the
+line's Spent and Remaining afterwards, and no overspend banner; no GET is
+left unmocked. The stand-in server applies the budget-item check, the line
+recompute and the warning wording. The grant, funder, vendors and numbers are
+invented. Narration scored 0.95 on the first line, 0.96 on the last and 1.00
+on the other four; the short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8IC: Waiving a Member's Dues
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Waiving Dues", Finance)
+**Audience:** Treasurers and Finance managers; members
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**: the **Expected**,
+**Collected**, **Outstanding** and **Collection Rate** cards.]**
+
+> "The board agreed to waive a member's dues this year. Here's how the
+> Treasurer records it."
+
+**[0:05 — SCREEN: Down the list to Riya Patel's annual dues, **Overdue**,
+**Amount Paid** $0.00, with **Record payment** and **Waive**.]**
+
+> "Open Finance, then Dues, and find the member. The Waive button shows only
+> on dues still owing, and only with the Finance manager permission. You
+> can't waive your own."
+
+**[0:15 — SCREEN: **Waive** opens the **Waive dues** dialog. **Waive dues**
+pressed with the **Reason** empty: "Reason is required." The reason is typed:
+"Hardship waiver for this year, approved by the board."]**
+
+> "Tap the Waive button. A reason is required, and the member will read it, so
+> write it for them."
+
+**[0:22 — SCREEN: **Waive dues**; the toast "Dues waived"; Riya's row reads
+**Waived** with only **Reverse waiver**; up to the cards, **Outstanding**
+down from $225.00 to $75.00.]**
+
+> "Confirm the waiver. The member's status is now Waived, and Outstanding
+> falls by the amount forgiven."
+
+**[0:28 — SCREEN: Casey Morgan's dues, waived after $60.00 was paid:
+**Amount Paid** $60.00, **Waived**, **Reverse waiver** and no **Record
+payment**.]**
+
+> "A partly paid charge keeps what was paid, and only the rest is waived. No
+> payment can be recorded until the waiver is reversed."
+
+**[0:39 — SCREEN: Riya's own phone, **Finance → My Dues**: "You are paid
+up.", the **Annual Membership Dues** card marked **Waived**, **Still owed**
+$0.00, and "Waived: Hardship waiver for this year, approved by the board."]**
+
+> "On My Dues, the member sees Waived, nothing still owed, and the reason you
+> gave."
+
+**Production:** new footage, on a phone. The page is `DuesManagementPage.tsx`;
+**Waive** and **Record payment** show only to a holder of **finance.manage**
+and only on Pending, Partial and Overdue dues. The dialog is a `PromptDialog`
+(label **Reason**, hint "Kept on the dues record.", buttons **Keep owing** and
+**Waive dues**) and sends nothing while the reason is blank.
+`POST /finance/dues/{id}/waive` requires **finance.manage** and a non-empty
+`reason`; `FinanceService.waive_dues` refuses the officer's own dues
+(separation of duties) and dues already waived, and records who waived them,
+when and why. Payments already made stay; `get_dues_summary` counts only the
+unpaid part as waived (`waived_portion`). `list_my_dues` returns a zero
+balance for waived dues, no late-fee warning, and the reason while the record
+is Waived.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ic-waive-dues`). The partly
+paid case is shown on a second member already waived, not by waiving one on
+camera: the dialog says the member "will no longer owe" the full amount due
+($150.00) even when part is paid, which would contradict the narration (see
+the report with this short). The Outstanding card is the summary's
+expected less collected less waived; Collected stays $285.00 and the
+Collection Rate 47.5%, as waived dues stay in the expected figure. The switch
+to Riya's phone is a reload, made off camera. Asserted: the blank save's
+"Reason is required." with nothing sent; one `POST …/waive` body, exactly
+`{reason: "Hardship waiver for this year, approved by the board."}`; no
+other write; the dialog's text and hint, the toast, the row's status and
+buttons before and after, the cards before and after, Casey's row, and My
+Dues' status, reason, Still owed and "You are paid up."; no GET is left
+unmocked. The stand-in server applies the own-dues and already-waived
+refusals, the Overdue derivation, `waived_portion` and `list_my_dues`' rules.
+Names and figures are invented. Narration scored 1.00 on four lines, 0.97 on
+the second and 0.95 on the third; the short runs 49 seconds with the end
+card.]**
+
+---
+
+## SHORT 8ID: Adding a Fundraising Event
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Adding a Fundraising Event"
+and "Tracking Results", Grants & Fundraising)
+**Audience:** Fundraising managers, officers who run fundraisers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Events**,
+empty: "No fundraising events found — Add an event to plan it, then record
+what it raised afterwards." Tap **Add Event**.]**
+
+> "Planning a pancake breakfast for a campaign? On Fundraising Events, tap Add
+> Event."
+
+**[0:06 — SCREEN: The **Add fundraising event** dialog. **Name** "Pancake
+Breakfast"; **Type** changed from **Dinner** to **Other**.]**
+
+> "Give it a name. There's no breakfast type, so choose Other."
+
+**[0:10 — SCREEN: **Date and time** the coming Saturday at 7:30 AM,
+**Location (optional)** "Station 2 apparatus bay", **Campaign (optional)**
+"Rescue Tools Fund".]**
+
+> "Set the date and time, the location, and the campaign it raises money for."
+
+**[0:16 — SCREEN: **Revenue goal (optional)** 3000; **Add event**; the toast
+"Event added"; the event's card: Other · the date, **Planning**, the location,
+"Campaign: Rescue Tools Fund", **Goal** $3,000.00, **Raised** $0.00,
+**Net** $0.00.]**
+
+> "Add a revenue goal of $3,000 and tap the Add event button. It starts in
+> Planning."
+
+**[0:26 — SCREEN: **Edit** on the card opens **Edit fundraising event**; its
+**Results** section: **Status** set to **Completed**, **Attendance** 214,
+**Money raised** 4150, **Expenses** 620.]**
+
+> "Afterwards, tap Edit. Under Results, set the status to Completed, then
+> enter attendance, money raised and expenses."
+
+**[0:36 — SCREEN: **Save event**; the toast "Event saved"; the card reads
+**Completed**, **Raised** $4,150.00, **Expenses** $620.00, **Net**
+$3,530.00, **Attendance** 214.]**
+
+> "Tap Save event. The card now shows what it raised, and the net after
+> expenses."
+
+**[0:42 — SCREEN: Hold on the card.]**
+
+> "That money stays on the event. It isn't added to the campaign's total,
+> which counts donations."
+
+**Production:** new footage, on a phone. The page is
+`FundraisingEventsPage.tsx` and the dialog `FundraisingEventDialog.tsx`;
+**Add Event** and **Edit** are shown only to a holder of
+**fundraising.manage**, which `POST` and `PUT /grants/fundraising-events`
+require (the list needs **fundraising.view**). Name, Type and Date and time are
+required; Type defaults to Dinner and offers Dinner, Gala, Auction, Raffle,
+Golf outing, Walkathon and Other. A new event is stored as Planning with
+nothing raised (the model's server defaults); the **Results** section (Status,
+Attendance, Money raised, Expenses) is on the edit dialog only, and the card
+computes Net as money raised less expenses. `FundraisingService` sets a
+campaign's raised total from its completed donations alone, and the dashboard
+and Fundraising report count donations, so an event's money raised appears
+only on the event. A Zeffy campaign linked to the event adds ticket sales to
+its money raised and attendance by itself.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8id-fundraising-event`). The
+list starts empty; the campaign list holds Station Roof Repair and Rescue
+Tools Fund. The edit follows the add straight away; "Afterwards" stands for
+the time between. The campaign's unchanged total is said, not shown.
+Asserted: the seven type options and the Dinner default, the five status
+options; one `POST /grants/fundraising-events` body, exactly `{name:
+"Pancake Breakfast", eventType: "other", eventDate: <the coming Saturday,
+7:30 AM Central, as UTC>, location: "Station 2 apparatus bay", campaignId:
+<Rescue Tools Fund>, revenueGoal: "3000"}`; one `PUT
+/grants/fundraising-events/{id}` body, exactly every field the form owns
+(name, type, date, location and campaign as saved, ticketPrice,
+maxAttendees, registrationUrl, description and notes null, revenueGoal
+"3000.00", status "completed") plus `actualRevenue: "4150"`, `expenses:
+"620"` and `currentAttendees: 214`, each sent because it was changed; no
+other write; both toasts and the card's figures before and after; no GET is
+left unmocked. The stand-in server applies the create and update schemas'
+limits, the campaign check, the server defaults and `apply_updates`. Names,
+place and figures are invented. Narration scored 1.00 on every line; the
+short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8IE: Creating a Fundraising Campaign
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Campaign", Grants &
+Fundraising)
+**Audience:** Fundraising managers, officers who run fund drives
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Campaigns**
+("Track each campaign's progress toward its goal"), one campaign listed. Tap
+**New Campaign**.]**
+
+> "Raising money for one goal? Open Campaigns and tap New Campaign."
+
+**[0:04 — SCREEN: The inline **New Campaign** form. **Name** "Rescue Tools
+Fund"; **Campaign Type** changed from **General** to **Equipment**.]**
+
+> "Give it a name, and set the campaign type to Equipment."
+
+**[0:09 — SCREEN: **Goal Amount** 24000, **Start Date** today, **End Date**
+the last day of the sixth month after this one.]**
+
+> "Enter a goal of $24,000, a start date, and an end date if it has one."
+
+**[0:16 — SCREEN: **Status** changed from **Draft** to **Active**; **Create
+Campaign**; the toast "Campaign created".]**
+
+> "A new campaign starts as a Draft. Set the status to Active, then tap Create
+> Campaign."
+
+**[0:22 — SCREEN: The new card at the top of the list: **Equipment** ·
+**Active**, "$0 — of $24,000 (0%)", its dates.]**
+
+> "Its card shows nothing raised yet: $0 of $24,000, at zero percent."
+
+**[0:29 — SCREEN: More → Grants & Fundraising → **Donations**, **Record
+Donation**: **Amount** 1200, **Payment method** Check and **Payment status**
+Completed left as they are, **Campaign (optional)** Rescue Tools Fund,
+**Donor (optional)** a directory donor; **Record donation**, the toast
+"Donation recorded".]**
+
+> "When a gift comes in, open Donations and tap Record Donation. Enter the
+> amount, leave it Completed, and choose this campaign and the donor."
+
+**[0:42 — SCREEN: More → **Campaigns**; the card reads "$1,200 — of $24,000
+(5%)" and the bar has begun to fill.]**
+
+> "Back on Campaigns, $1,200 has moved the bar to five percent. Only completed
+> donations count toward it."
+
+**Production:** new footage, on a phone. The page is `CampaignsPage.tsx` (an
+inline form, not a dialog) and the gift form `DonationFormPage.tsx`; **New
+Campaign** and **Record Donation** are shown only to a holder of
+**fundraising.manage**, which `POST /grants/campaigns` and `POST
+/grants/donations` require (the lists need **fundraising.view**). Name, Goal
+Amount (more than zero) and Start Date are required; Campaign Type defaults to
+General and Status to Draft; End Date is optional and may not be before the
+start. A new campaign is stored with nothing raised (the model's server
+default). `FundraisingService._update_campaign_total` sets a campaign's raised
+total to the sum of its completed donations, so a pending gift, a pledge not
+yet paid and a fundraising event's money raised do not move the bar.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ie-create-campaign`). The list
+starts with Station Roof Repair; the new campaign lands above it, newest
+first. Description and the restricted-fund box are left alone. The gift is
+recorded straight after the campaign is made; "When a gift comes in" stands
+for the time between. Asserted: the seven type options and the General
+default, the five status options and the Draft default; one `POST
+/grants/campaigns` body, exactly `{name: "Rescue Tools Fund", description:
+null, campaignType: "equipment", goalAmount: 24000, startDate: <today>,
+endDate: <the end date>, status: "active"}`; one `POST /grants/donations`
+body, exactly `{amount: "1200.00", donationDate: <midnight today, Central, as
+UTC>, paymentMethod: "check", paymentStatus: "completed", donorId: <the
+donor>, campaignId: <Rescue Tools Fund>, isAnonymous: false, taxDeductible:
+true}`; no other write; the card's $0 of $24,000 (0%) and $1,200 of $24,000
+(5%); no GET is left unmocked. The stand-in server applies `CampaignCreate`
+and `DonationCreate`'s limits, the campaign and donor checks, the server
+defaults and the completed-donations total. The handbook's "Creating a
+Campaign" omitted End Date, the two defaults and what moves the bar, and
+listed Description out of its place on the form; it was corrected with this
+short. Names and figures are invented. Narration scored 1.00 on six lines and
+0.96 on the fifth; the short runs 54 seconds with the end card.]**
+
+---
+
+## SHORT 8IF: Generating Member Dues
+
+**Length:** 39 seconds
+**Extracted From:** Standalone (the handbook's "Generating Member Dues",
+Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**: the cards all $0.00, and "No
+dues records found — No dues have been generated yet. Select a schedule and
+use Generate dues."]**
+
+> "The dues schedule is ready, but nobody has been billed yet. Here's how the
+> Treasurer bills the members."
+
+**[0:06 — SCREEN: Under **Dues Schedule**, tap **Annual Membership Dues
+(Annual)**: "$150.00 per member, due" the date, with **Generate dues** and
+**Edit schedule**.]**
+
+> "Open Finance, then Dues, and tap the schedule. It shows the amount per
+> member and the due date."
+
+**[0:12 — SCREEN: **Generate dues** opens the **Generate dues** confirmation:
+"Bill every active member $150.00 under "Annual Membership Dues", due …
+Members who already have dues for this schedule are skipped, so running it
+again only adds members who joined since." Buttons **Not now** and
+**Generate dues**.]**
+
+> "Tap the Generate dues button. Every active member the schedule covers gets
+> a bill, probationary members too. Members on leave don't."
+
+**[0:20 — SCREEN: **Generate dues**; the toast "Dues generated for 5
+members"; down the list, each member **Pending**, **Amount Due** $150.00,
+**Amount Paid** $0.00, the schedule's due date.]**
+
+> "Confirm it. The message says how many were billed, and each member now owes
+> a Pending charge for the full amount, due on the schedule's date."
+
+**[0:28 — SCREEN: **Generate dues** again, confirmed; the toast "Every active
+member already has dues for this schedule"; the list unchanged.]**
+
+> "Run it again, and nobody is billed twice. Only members who joined since get
+> new dues."
+
+**Production:** new footage, on a phone. The page is `DuesManagementPage.tsx`;
+**Generate dues** shows to a holder of **finance.manage** once a schedule is
+selected, and is disabled on an inactive schedule. It asks first through
+`useConfirm()` (**Not now** / **Generate dues**) and sends
+`POST /finance/dues-schedules/{id}/generate` with no body; the endpoint
+requires **finance.manage**. `FinanceService.generate_member_dues` bills each
+member whose account is active (`User.is_active`: Active or Probationary, not
+deleted) and whom `dues_terms.bills_member` allows — everyone, unless the
+schedule's terms are in effect and name membership types — and skips anyone
+already billed on the schedule, under a row lock so two runs at once cannot
+both bill. A record is stored Pending for the schedule's amount and due date,
+or Overdue when the due date has passed. It refuses a fiscal year that is
+locked or closing. The toast reads "Dues generated for N members" ("for 1
+member"), or "Every active member already has dues for this schedule" when
+the run bills nobody.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8if-generate-dues`). One
+schedule, Annual Membership Dues, $150 due forty days ahead, no membership
+types; the roster is seven members, five billed (Alex Tester the Treasurer,
+Casey Morgan, Riya Patel, Sam Okafor on probation, Taylor Brooks) and two not
+(Jordan Lee on leave, Pat Quinn inactive). The members left out are said, not
+shown, as the page lists only dues. "Only members who joined since" is said,
+not shown: the second run bills nobody. Asserted: the empty state before and
+after selecting the schedule; the confirmation's text and buttons, with
+nothing sent before it is confirmed; two `POST …/generate` requests, each
+with no body, answered 5 and then 0; no other write; both toasts; five rows
+each Pending, $150.00 due, $0.00 paid, on the schedule's due date, with
+neither Jordan Lee nor Pat Quinn listed; Expected and Outstanding $750.00
+after the first run and unchanged after the second; no GET is left unmocked.
+The stand-in server applies `User.is_active`, `bills_member`, the
+already-billed skip and the Pending/Overdue choice. The handbook said every
+new record is Pending and did not say who counts as active; it was corrected
+with this short. Names and figures are invented. Narration scored 1.00 on
+four lines and 0.94 on the first; the short runs 39 seconds with the end
+card.]**
+
+---
+
+## SHORT 8IG: Creating a Budget Line
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Budget", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets** on this year's active budget
+(**FY 2026 (Active)**), its totals. Tap **Add budget line**.]**
+
+> "Next year's budget needs a fire prevention line. In Finance, under Budgets,
+> tap Add budget line."
+
+**[0:07 — SCREEN: The **Add budget line** dialog. **Fiscal year** starts on
+**FY 2026 (Active)**; it offers only that and **FY 2027 (Draft)**. Choose
+**FY 2027 (Draft)**.]**
+
+> "This year is already in force, so a new line there starts at zero. Pick
+> next year's draft instead."
+
+**[0:13 — SCREEN: **Category** set to **Fire Prevention**; **Station** left on
+**Department-wide**; **Owner position** on **Use the category's owner**, with
+the hint "Uses the category's owner: Fire Marshal".]**
+
+> "Choose the category. With no owner picked, the line takes the category's
+> owner, the Fire Marshal."
+
+**[0:20 — SCREEN: **Amount budgeted** 9500; **Owner position** changed to
+**Public Education Officer**, the hint now "This line's own owner, in place of
+the category's."]**
+
+> "Enter $9,500 as the amount budgeted, then give the line its own owner, the
+> Public Education Officer."
+
+**[0:27 — SCREEN: **Add budget line**; the toast "Budget line added"; the
+list switches to **FY 2027**.]**
+
+> "Tap Add budget line. The list switches to next year."
+
+**[0:33 — SCREEN: The Fire Prevention card: **Department-wide**, **Owner**
+Public Education Officer, **Budgeted** $9,500, **Spent** $0, **Encumbered**
+$0, **Remaining** $9,500.]**
+
+> "Fire Prevention shows $9,500 budgeted and $9,500 remaining, since nothing is
+> spent yet."
+
+**Production:** new footage, on a phone. The page is `BudgetsPage.tsx` and the
+form `BudgetFormDialog.tsx`; **Add budget line** shows only to a holder of
+**finance.manage**, which `POST /finance/budgets` requires, and the station
+and owner pickers read `/finance/station-options` and
+`/finance/position-options` (also **finance.manage**). Fiscal year, Category
+and Amount budgeted (zero or more) are required; Station, Owner position and
+Notes are optional. The year picker starts on the year the list shows and
+offers draft and active years only; the category picker offers active
+categories only. `FinanceService.create_budget` refuses a closed year (a
+closing year is closed) with "This fiscal year is closed. Budget lines can
+only be added to a draft or active fiscal year.", and, where amounts move only
+by amendment (`_amount_by_amendment`: active, or a draft at board review or
+adopted), any amount but zero. There is no one-line-per-category rule. After
+saving, `handleSaved` switches the list to the new line's year and re-fetches
+it.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ig-create-budget`). Three years
+exist: FY 2025 closed (not offered, asserted), FY 2026 active with Fuel and
+Turnout Gear, and FY 2027 a draft still taking requests with a Fuel line. The
+active-year zero rule is said, not shown: the year is switched before any
+amount is typed, so no refusal is sent. The narration says nothing of the
+station, which stays Department-wide on screen, and leaves Notes empty. The
+year names follow the render date. Asserted: the year picker's options and
+starting value, the category picker's active-only options (a retired Dress
+Uniforms is left out), the inherited-owner hint and its replacement; one
+`POST /finance/budgets` body, exactly `{fiscalYearId: <FY 2027>, categoryId:
+<Fire Prevention>, amountBudgeted: "9500.00", ownerPositionId: <Public
+Education Officer>}` (blank station and notes omitted); no other write; the
+toast; the page's year switched to FY 2027; the card's Department-wide,
+owner, $9,500 budgeted, $0 spent and encumbered, $9,500 remaining, with
+Turnout Gear no longer listed; no GET is left unmocked. The stand-in server
+applies `BudgetCreate` and `create_budget`'s checks. The handbook listed a
+closing year among those that take a new line at zero (it is refused as
+closed), and did not say the picker starts on the listed year, that only
+active categories are offered, that a draft before board review takes any
+amount, or what happens after saving; it was corrected with this short. Names
+and figures are invented. Narration scored 1.00 on all six lines; the short
+runs 45 seconds with the end card.]**
+
+---
+
+## SHORT 8IH: Creating a Budget Category
+
+**Length:** 40 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Category", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, the **Budget Categories**
+card: **Apparatus** with **Fuel** indented beneath it, **Training**, **Turnout
+Gear**, each with its owner. Tap **New Category**.]**
+
+> "Hose repairs need a budget category of their own. In Finance Settings,
+> under Budget Categories, tap New Category."
+
+**[0:06 — SCREEN: **Create Budget Category**. Type **Name** "Hose and
+Nozzles"; under **Parent category**, choose **Apparatus**.]**
+
+> "Name it Hose and Nozzles. To nest it, choose Apparatus as the parent
+> category."
+
+**[0:12 — SCREEN: **Owner position** now reads **Fleet Officer**, the owner
+of Apparatus. Choose **Engine Captain**.]**
+
+> "The owner position fills in from Apparatus, the Fleet Officer. Change it to
+> the Engine Captain, who runs hose testing."
+
+**[0:19 — SCREEN: **Expense classification**, showing "Not set (use the
+parent category's)", set to **Program services**. Scroll past **Who can
+charge these lines** and **QuickBooks account**, left as they are; tap
+**Create**.]**
+
+> "Set the expense classification to Program services. If you leave it unset,
+> it follows the parent category. Then tap Create."
+
+**[0:28 — SCREEN: The toast "Category created"; the list now shows **Hose and
+Nozzles** indented under **Apparatus**, after **Fuel**, with "Owner: Engine
+Captain".]**
+
+> "Category created, and the list now shows Hose and Nozzles under Apparatus,
+> with the Engine Captain as its owner."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `FiscalYearSettingsPage` (`/finance/settings`);
+**New Category** opens its `CategoryModal`, titled **Create Budget Category**,
+whose owner picker reads `GET /finance/position-options` (`finance.manage`).
+Choosing a parent while no owner is picked copies the parent's owner into
+**Owner position** (create only). The modal sends
+`POST /finance/budget-categories` with the trimmed name and only the fields
+filled in; the endpoint requires **finance.manage**, and
+`FinanceService.create_budget_category` refuses a parent or owner position
+that is not the department's own ("Invalid Parent category" / "Invalid Owner
+position") and a name over 200 characters. Names are not checked for
+duplicates, and a new category cannot close a cycle, so the cycle check runs
+only on an edit. The list draws the tree with `orderCategoryTree`: parents
+before children, siblings by sort order then name.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ih-budget-category`). The
+button is **Create**, not "Create Category" as the handbook said (that is the
+empty list's button); the handbook was corrected with this short, and now
+also says a parent's owner is filled in and that the classification may be
+left to the parent. The department has four categories, Apparatus (Fleet
+Officer) with Fuel beneath it, Training (Training Officer) and Turnout Gear
+(Quartermaster), and four positions. Asserted: the parent picker's options in
+tree order; the owner filled in as Fleet Officer once Apparatus is chosen;
+exactly one write, `POST /finance/budget-categories` with the body
+`{name: "Hose and Nozzles", parentCategoryId, ownerPositionId,
+functionalClass: "program"}` and nothing else; the toast; the refetched list
+in tree order with each indent and owner; no GET is left unmocked. The
+stand-in server applies the schema's name length and the service's parent
+and owner checks, and returns the row with its owner's name, path and
+inherited (open) charge rule. Names are invented. Narration scored 1.00 on
+every line after rewording two (the voice said "parent's" as "parrots" and
+dropped the H of "Hose" at the start of a line); the short runs 40 seconds
+with the end card.]**
+
+## SHORT 8II: Issuing a Check
+
+**Length:** 48 seconds
+**Extracted From:** Standalone (the handbook's "Issuing a Check", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the **Hose and Nozzles** budget line: **Budgeted**
+$4,000, **Spent** $1,250, **Committed** $0, **Remaining** $2,750.]**
+
+> "The Hose and Nozzles budget line has $1,250 spent so far. A check request
+> charged to it has just been approved."
+
+**[0:08 — SCREEN: The check request: **Example Hose Testing Co.**, badge
+**Approved**, CK-2026-0031, **Amount** $640.00, **Purpose** "Annual service
+test of the hose on Engines 1 and 2".]**
+
+> "Open the request. It is $640 to Example Hose Testing, for the annual hose
+> test."
+
+**[0:15 — SCREEN: **Receipt or invoice** shows the attached **Receipt**;
+back at the top, tap **Issue Check**.]**
+
+> "Only a finance manager can issue a check, never the member who asked for
+> it, and the receipt must be on file. Tap Issue Check."
+
+**[0:25 — SCREEN: The **Issue check** dialog: "Enter the number of the check
+paying $640.00 to Example Hose Testing Co. CK-2026-0031 will be marked as
+issued." Type **Check number** "2117"; tap **Issue check**.]**
+
+> "Enter the check number from your check stock, up to 50 characters, and tap
+> Issue check."
+
+**[0:30 — SCREEN: The toast "Check issued"; the badge reads **Issued**, with
+**Check Number** 2117 and **Check Date**; **Void Request** replaces **Issue
+Check**.]**
+
+> "The request now reads Issued, with the check number and the check date."
+
+**[0:35 — SCREEN: Back on **Hose and Nozzles**: **Spent** $1,890,
+**Remaining** $2,110; **Transaction History** lists **Check request
+CK-2026-0031**, Spent, $640.00, above the earlier check.]**
+
+> "Back on the budget line, the $640 is now spent, $1,890 in all, and the
+> check is in its transaction history."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `CheckRequestDetailPage`
+(`/finance/check-requests/:id`): **Issue Check** shows to a `finance.manage`
+holder on an **Approved** request and stays disabled until a receipt or
+invoice is attached (not needed for a cash advance or a reimbursement
+check). It opens a `PromptDialog` titled **Issue check**, label **Check
+number**, button **Issue check**, which sends
+`POST /finance/check-requests/{id}/issue?check_number=…` with no body. The
+endpoint requires `finance.manage` and a number of 1 to 50 characters that is
+not blank; `FinanceService.issue_check` refuses the requester
+(`assert_different_person`: "You cannot issue your own check request…"), the
+officer who raised a cash advance, anything not Approved, a locked year, a
+missing receipt, and a line without room ("Insufficient available budget"),
+then records the number and today's date and adds the amount to the line's
+spent. Approving a check request holds nothing on the line, so Committed does
+not move. Check numbers are not checked for duplicates.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ii-issue-check`). As planned;
+the opening budget line shows the "before" figure so the rise is seen. The
+line, Hose and Nozzles ($4,000, owner Engine Captain from its category),
+holds one earlier $1,250 check; the request, raised by Dana Whitlock and
+approved at a Chief review step, carries its invoice. The handbook section
+was corrected with this short: it now says the receipt must be attached
+first and that the requester cannot issue their own check. Asserted: the
+budget figures before and after; the dialog's text; exactly one write,
+`POST /finance/check-requests/{id}/issue` with the query
+`{check_number: "2117"}` and no body, by the Treasurer; the toast "Check
+issued"; Issued, Check Number 2117 and Check Date on the refetched page; the
+new transaction at the top of the history with "Requested by Dana Whitlock ·
+Issued"; no GET is left unmocked. The stand-in server applies the endpoint's
+length rule and `issue_check`'s requester, status and budget checks. Names
+and amounts are invented. Narration scored 1.00 on every line; the short
+runs 48 seconds with the end card.]**
+
+---
+
+## SHORT 8IJ: Adding a Grant Opportunity
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Adding an Opportunity", Grants &
+Fundraising)
+**Audience:** Fundraising managers, officers who chase grants
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Grant Opportunities**
+("Browse grant programs and start an application"), the four programs every
+department starts with. Tap **Add Opportunity**.]**
+
+> "A state grant missing from your library? On Grant Opportunities, tap Add
+> Opportunity."
+
+**[0:05 — SCREEN: **Add Grant Opportunity**. **Program name** "Northvale Fire
+Equipment Grant", **Agency or funder** "Northvale State Fire Marshal";
+**Category** changed from **Other** to **Equipment**.]**
+
+> "Type the program name, the only required field, and the funder. Then set
+> the category to Equipment."
+
+**[0:11 — SCREEN: **Who is eligible**: "Volunteer departments serving under
+25,000 residents."]**
+
+> "Under Who is eligible, note which departments can apply."
+
+**[0:15 — SCREEN: **Smallest typical award** 5000, **Largest typical award**
+500; **Add opportunity**; the notice "Fix the fields marked below." and, under
+the largest, "The largest award cannot be below the smallest."]**
+
+> "Enter the award range, with the largest typed as $500 by mistake. Tap Add
+> opportunity, and the form refuses a largest award below the smallest."
+
+**[0:25 — SCREEN: The notice closed; the largest corrected to 50000.
+**Deadline** changed from **Not known** to **Fixed date**, **Deadline date**
+about seven weeks out, **Application link**
+`https://firegrants.example.org/apply`; **Add opportunity**.]**
+
+> "Correct it to $50,000, choose a fixed deadline, paste the application link,
+> and tap Add opportunity."
+
+**[0:37 — SCREEN: The toast "Opportunity added"; back on the library, the new
+program is the first card: **Equipment**, "$5,000 - $50,000" and its
+deadline date.]**
+
+> "Opportunity added. It's listed first, by deadline, with its award range and
+> due date."
+
+**[0:43 — SCREEN: Tap **Details** on the card: **Eligibility Criteria** and
+**Application Website**.]**
+
+> "Tap Details to see who is eligible and the link to apply."
+
+**Production:** new footage, on a phone, as an officer holding
+**fundraising.view** and **fundraising.manage**. The list is
+`GrantOpportunitiesPage.tsx`, whose **Add Opportunity** is shown only with
+**fundraising.manage**; the form is `GrantOpportunityFormPage.tsx` at
+`/grants/opportunities/new`, which needs the same permission, as does `POST
+/grants`. Program name is the only required field; Category starts on Other
+and Deadline on Not known. `validateOpportunity` refuses a largest award below
+the smallest, an amount below zero, a match outside 0–100 and a fixed deadline
+with no date, in the browser, before anything is sent; blank optional fields
+are left out of the body. `GrantOpportunityCreate` checks the lengths, the
+amount bounds, the category and deadline lists and that both links are
+absolute http or https addresses. `GrantService.list_opportunities` sorts by
+deadline date, earliest first with undated programs last, then by id, so a
+dated program goes above the four seeded ones (recurring, no date).
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ij-grant-opportunity`). The
+library opens on the four seeded programs (AFG, SAFER, FP&S, Firehouse Subs),
+each "Varies" and "Recurring deadline". The error notice stays until it is
+closed (error toasts have no time limit), so it is closed with its × before
+the fix; the fix retypes the largest as 50000. Federal program code,
+description, eligible uses, the local match, the program-information link and
+notes are left alone; the planned note was dropped to keep the short under a
+minute. The deadline is 52 days after the capture day, so the card shows the
+date itself rather than a days-left count. Asserted: the nine category
+options and the Other default, the four deadline options and the Not known
+default, the required marks on Program name and (once Fixed date is chosen)
+Deadline date; the refusal text and no write after the refused tap; exactly
+one write, `POST /grants` with the body `{name: "Northvale Fire Equipment
+Grant", agency: "Northvale State Fire Marshal", category: "equipment",
+eligibilityCriteria: "Volunteer departments serving under 25,000 residents.",
+typicalAwardMin: "5000", typicalAwardMax: "50000", matchRequired: false,
+deadlineType: "fixed", deadlineDate: <the date>, applicationUrl:
+"https://firegrants.example.org/apply"}`; the new card first, with its
+agency, Equipment, $5,000 - $50,000 and the date; Details' eligibility text
+and the link's address; no GET is left unmocked. The stand-in server applies
+`GrantOpportunityCreate`'s limits and link check, the model's defaults, the
+list's order and its active, category and search filters. The award-range
+and fixed-date checks are the form's alone: `POST /grants` accepts a largest
+award below the smallest, and a fixed deadline with no date. The handbook's
+"Adding an Opportunity" did not give the form's title, the Other default, the
+award-range check or the list's order; it was corrected with this short. The
+program, funder and state are invented. Narration scored 1.00 on six lines
+and 0.92 on the last (the line check heard "Tap" as "Attack"; the full-render
+transcript heard it right); the short runs 52 seconds with the end card.]**
+
+---
+
+## SHORT 8IK: Voiding an Issued Check
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Voiding an Issued Check",
+Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the **Apparatus Repairs** budget line:
+**Budgeted** $6,000, **Spent** $2,310, **Committed** $0, **Remaining**
+$3,690; **Transaction History** lists **Check request CK-2026-0027**, Spent,
+$480.00, to Example Pump Service Co.]**
+
+> "The Apparatus Repairs budget line shows $2,310 spent. $480 of it is a check
+> the pump shop never received."
+
+**[0:10 — SCREEN: The check request: **Example Pump Service Co.**, badge
+**Issued**, CK-2026-0027, **Amount** $480.00, **Check Number** 2093.]**
+
+> "Open its check request. Check 2093 went out to Example Pump Service, and
+> the request reads Issued."
+
+**[0:17 — SCREEN: Tap **Void Request**.]**
+
+> "Only a finance manager can void a check, and only once it has been issued.
+> Tap Void Request."
+
+**[0:23 — SCREEN: The **Void this check?** dialog: "CK-2026-0027, $480.00 to
+Example Pump Service Co., will be marked as voided and its amount taken off
+the budget line's spending. This cannot be undone." Tap **Void check**.]**
+
+> "A warning says the amount comes off the line's spending, and that this
+> cannot be undone. Tap Void check."
+
+**[0:29 — SCREEN: The toast "Check request voided"; the badge reads
+**Voided**, and a **Voided** date and time appears below **Check
+Date**.]**
+
+> "The request now reads Voided, with the time it was voided. It stays on
+> record for the audit trail."
+
+**[0:36 — SCREEN: Back on **Apparatus Repairs**: **Spent** $1,830,
+**Remaining** $4,170; the check is still in **Transaction History**, marked
+**Reversed**, its $480.00 struck through, status Voided.]**
+
+> "Back on the budget line, spent is down to $1,830, and the check is listed
+> as Reversed. To pay again, create a new check request."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `CheckRequestDetailPage`
+(`/finance/check-requests/:id`): **Void Request** shows to a `finance.manage`
+holder on an **Issued** request only. It opens a confirmation titled **Void
+this check?** with **Keep it** and **Void check**, and asks for no reason;
+**Void check** sends `POST /finance/check-requests/{id}/void` with no body.
+The endpoint requires `finance.manage` and writes a `finance.check_voided`
+audit entry; `FinanceService.void_check` refuses a locked fiscal year,
+anything not Issued ("Only issued checks can be voided") and a cash advance
+with expense reports or returns against it, then sets Voided and the void
+time and takes the amount off the line's spent, never below zero. A voided
+check stays in the line's transaction history with effect "none", shown as
+**Reversed**. Not filmed: a reimbursement check's dialog names its expense
+report, which goes back to Approved with its purchase request reopened; a
+check already sent to QuickBooks shows **Void sent to QuickBooks** once the
+next export carries the reversing entry.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ik-void-check`). The plan had
+the treasurer type a reason such as "lost in the mail"; the app asks for
+none, so the short has no reason step and the lost check is the story's
+premise only. The line, Apparatus Repairs ($6,000, owner Apparatus Officer
+from its category), holds an earlier $1,830 check beside this one; the
+request, raised by Riley Okafor and approved at a Chief review step, was
+issued twelve days before as check 2093. It paid no expense report and was
+never exported, so nothing else moves. Asserted: the budget figures before
+and after; the dialog's text, with no text box; exactly one write,
+`POST /finance/check-requests/{id}/void` with no query and no body, by the
+Treasurer; the toast "Check request voided"; Voided and the Voided date on
+the refetched page, Void Request gone; the check's history row Reversed,
+struck through and "Voided"; no GET is left unmocked. The stand-in server
+applies `void_check`'s year, status and zero-floor rules. Names and amounts
+are invented. Narration scored 1.00 on every line after rewording one (the
+voice dropped "The" from "The dialog warns"); the short runs 49 seconds with
+the end card.]**
+
+---
+
+## SHORT 8IL: Creating a Dues Schedule
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Dues Schedule",
+Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**: Expected and Collected
+$480.00; under **Dues Schedule**, this year's **Annual Dues (Annual)** and
+last year's **(Annual, inactive)**. Tap **New schedule**; the **New dues
+schedule** form opens: "What each member owes and when. Saving bills nobody
+yet: use Generate dues to create a dues record for every member it applies
+to."]**
+
+> "Before anyone is billed, the Treasurer sets up a dues schedule. In Finance,
+> under Dues, tap New schedule."
+
+**[0:06 — SCREEN: **Name** "2027 Annual Dues"; **Amount per member** 125;
+**Frequency** stays on **Annual**.]**
+
+> "Name it, and enter the amount each member owes. Frequency is only a label.
+> Nothing bills again on its own."
+
+**[0:14 — SCREEN: **Due date** 01/31/2027; **Grace period (days)** already
+30, with its hint; **Late fee (optional)** 10.]**
+
+> "Set the due date. Once the thirty-day grace period ends, anything still
+> unpaid gets the late fee, here $10."
+
+**[0:22 — SCREEN: **Fiscal year (optional)** set to **FY 2027**, with "The
+due date must fall within it…"; under **Applies to** ("Choose none to bill
+every active member."), tick **Probationary**, **Active Member** and
+**Senior Member**; **Life Member** stays clear.]**
+
+> "Pick the fiscal year. The due date has to fall inside it. This department
+> doesn't bill life members, so tick the other three types."
+
+**[0:30 — SCREEN: Tap **Create schedule**: the toast "Dues schedule created —
+generate dues to bill members"; the form closes and **2027 Annual Dues** is
+selected; the cards read $0.00.]**
+
+> "Now tap the Create schedule button. The new schedule is selected, and
+> nobody has been billed yet."
+
+**[0:40 — SCREEN: The schedule list: **2027 Annual Dues (Annual)** first,
+then **2026 Annual Dues (Annual)** and **2025 Annual Dues (Annual,
+inactive)**; "$125.00 per member, due 1/31/2027", **Generate dues** and
+**Edit schedule**.]**
+
+> "It's listed as active, with the amount per member and the due date, so
+> Generate dues is ready when you are."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `DuesManagementPage.tsx`; **New schedule**
+shows to a `finance.manage` holder and opens `DuesScheduleDialog`. **Name**,
+**Amount per member**, **Frequency**, **Due date** and **Grace period
+(days)** are required (the grace period starts at 30); the form refuses a
+blank name, an amount of zero or less or above $9,999,999,999.99, a grace
+period that is not a whole number from 0 to 3650, and a negative late fee.
+The fiscal-year picker lists `GET /finance/fiscal-years/options`, the
+**Applies to** boxes `GET /finance/dues-schedules/membership-type-options`
+(the department's membership tiers). A new schedule has no **Active** box: it
+is created active. **Create schedule** sends `POST /finance/dues-schedules`
+with the due date as midnight in the department's zone, the amount and fee to
+two places, and blank optional fields left out; the endpoint requires
+`finance.manage`. `DuesScheduleCreate` refuses an amount not above zero, an
+unknown frequency and a negative grace period or fee;
+`FinanceService.create_dues_schedule` refuses another department's fiscal
+year and a due date outside the chosen year ("The due date (…) is outside FY
+… Choose a due date within the fiscal year, or a different fiscal year."),
+cleans the membership types, and puts the schedule's terms in effect from
+the save. Frequency is stored but never read: nothing generates dues on a
+timer. Not filmed: generating dues (SHORT 8IF), a refused due date, and
+**Edit schedule**'s **Active** box.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8il-dues-schedule`). The year in
+the schedule's name, its due date and the fiscal year follow the render
+date: next year's 31 January, next year's draft fiscal year (the picker also
+offers this year's active one). The page already holds this year's schedule
+($120, four members paid, so the cards read $480.00) and last year's,
+retired. The plan said the amount aloud; the voice's "$125" was heard as
+"$1,125", so the line names the amount and the caption shows it. Asserted:
+the form's description and no Active box; Frequency's four options with
+Annual chosen and the grace period at 30; the fiscal-year options None, next
+year, this year; exactly one write, `POST /finance/dues-schedules`, with the
+body `{name, amount: "125.00", frequency: "annual", dueDate: <local midnight
+of 31 January>, gracePeriodDays: 30, lateFeeAmount: "10.00", fiscalYearId,
+appliesToMembershipTypes: ["probationary", "active", "senior"]}`, and nothing
+sent before Create schedule; the toast; the new schedule selected, listed
+first and not marked inactive, "$125.00 per member, due" the date, Generate
+dues enabled with no "Reactivate" title; its dues list empty and Expected
+$0.00; no GET is left unmocked. The stand-in server applies
+`DuesScheduleCreate`'s bounds and `create_dues_schedule`'s fiscal-year and
+membership-type rules. The handbook called the grace period optional; it was
+corrected with this short. Names and amounts are invented. Narration scored
+1.00 on five lines and 0.96 on the fourth; the short runs 50 seconds with
+the end card.]**
+
+---
+
+## SHORT 8IM: Recording a Donation
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Donation Record",
+Grants & Fundraising)
+**Audience:** Fundraising officers, treasurers, auxiliary members who take in
+gifts
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Donations**: **Total
+received (3 completed gifts)** $1,500.00 above three gifts to Station Roof
+Repair. Tap **Record Donation**.]**
+
+> "A donor handed over a gift at Saturday's pancake breakfast. On Donations,
+> tap Record Donation."
+
+**[0:06 — SCREEN: **Record Donation**, the **Gift** card: **Amount** 250;
+**Date received** reads today, changed to Saturday.]**
+
+> "Enter the amount, $250. Date received starts at today, so change it to
+> Saturday."
+
+**[0:13 — SCREEN: **Payment method** changed from **Check** to **Cash**;
+**Payment status** left at **Completed**, its hint below: "Only a completed
+gift counts toward campaign and donor totals."]**
+
+> "Set the payment method to Cash. Leave the payment status at Completed.
+> Only a completed gift counts toward the totals."
+
+**[0:21 — SCREEN: **Campaign (optional)** set to Station Roof Repair; in the
+**Donor** card, **Donor (optional)** changed from "Not in the donor
+directory" to Dolores Pemberton.]**
+
+> "Choose the campaign the gift is for, then the donor from the donor
+> directory."
+
+**[0:25 — SCREEN: Tick **Anonymous — keep the donor's name out of public
+views**; further down, **Tax deductible** is already ticked.]**
+
+> "She asked not to be named, so tick Anonymous. Tax deductible is already
+> ticked."
+
+**[0:31 — SCREEN: Tap **Record donation**. The toast "Donation recorded"; the
+Donations list now reads **Total received (4 completed gifts)** $1,750.00,
+and the new gift is first: Anonymous, $250.00, Cash, Completed.]**
+
+> "Tap the Record donation button. The new gift is listed first, as
+> Anonymous, and the total received goes up."
+
+**[0:37 — SCREEN: More → Grants & Fundraising → **Campaigns**: the Station
+Roof Repair card reads $1,750 of $18,000 (10%).]**
+
+> "On Campaigns, the gift has moved Station Roof Repair to ten percent of its
+> goal."
+
+**Production:** new footage, on a phone, as an officer with
+`fundraising.view` and `fundraising.manage` (the Record Donation button and
+`POST /grants/donations` both need manage). The form is `DonationFormPage`
+(`/grants/donations/new`): Amount and Date received are required, the date
+starts at today, Payment method starts at Check and Payment status at
+Completed. **Record donation** sends `POST /grants/donations`;
+`DonationCreate` takes an amount above zero up to $1,000,000, and
+`FundraisingService.create_donation` refuses a campaign or donor outside the
+department and, for a completed gift, recomputes the campaign's raised total
+and the donor's giving history from their completed gifts. The form has no
+receipt or acknowledgment option, so the short shows none.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8im-record-donation`). The gift
+is a $250 cash gift from Dolores Pemberton, received on the last Saturday,
+to Station Roof Repair ($18,000 goal), marked Anonymous with Tax deductible
+left on. The list held three completed gifts to that campaign ($1,000 check
+from Lena Marchetti, $425 by credit card from Example Hardware Co., $75 cash
+from a walk-in, Ray Dunmore), so its raised total starts at $1,500. Dolores
+Pemberton has no open pledge, so **Pays toward a pledge** does not appear.
+The plan's spoken figures ($1,750 twice) were dropped from the last two lines:
+the line check heard "$1750" and scored them 0.90–0.92. The Donations list
+names an anonymous gift **Anonymous** to every viewer, officers included
+(`nameOf` in `DonationsPage.tsx`); the handbook said officers "still see the
+donor", which holds only on the gift's edit page, and was corrected with this
+short, along with the **Payment method** label and its Check default.
+Asserted: the list's totals before and after; the method options and both
+defaults; the campaign and donor pickers; no pledge picker and no donor-name
+box once a directory donor is chosen; the checkbox's full label; exactly one
+write, `POST /grants/donations` with `amount` "250.00", `donationDate` the
+Saturday's midnight in the department's zone, `paymentMethod` cash,
+`paymentStatus` completed, the donor and campaign ids, `isAnonymous` true and
+`taxDeductible` true; the new row and the campaign's $1,750 of $18,000 (10%);
+no GET is left unmocked. The stand-in server applies `DonationCreate`'s
+limits and lists, `create_donation`'s campaign and donor checks,
+`_update_campaign_total` and `list_donations`' newest-first order. Names and
+amounts are invented. Narration scored 1.00 on six lines and 0.97 on the
+last; the short runs 47 seconds with the end card.]**
+
+---
+
+## SHORT 8IN: Creating a Grant Application
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Creating an Application",
+Grants & Fundraising)
+**Audience:** Grant writers, Fundraising Chairs and officers who manage
+fundraising
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Opportunities**: the
+Northvale Fire Equipment Grant card listed first (Northvale State Fire
+Marshal, $5,000 - $50,000, its deadline). Tap **Start Application**.]**
+
+> "Found a grant worth applying for? On its card under Grant Opportunities,
+> tap Start Application."
+
+**[0:07 — SCREEN: **New Grant Application**, "Only the program name and agency
+are required. You can add the rest later." **Grant Opportunity** already
+reads Northvale Fire Equipment Grant (Northvale State Fire Marshal); **Grant
+Program Name** and **Grant Agency**, both marked required, are blank and are
+typed.]**
+
+> "The form opens already linked to that program. Type the program name and
+> the agency, the only required fields."
+
+**[0:15 — SCREEN: **Priority** changed from Medium to High; **Assigned To**
+changed from Unassigned to a member.]**
+
+> "Change Priority from Medium to High, and choose who will run it under
+> Assigned To."
+
+**[0:21 — SCREEN: **Funding Details → Amount Requested** 42000; **Dates →
+Application Deadline** set to the program's deadline.]**
+
+> "Enter the amount requested, $42,000. The deadline doesn't carry over, so
+> enter it under Dates."
+
+**[0:29 — SCREEN: **Project Description** typed; **Application Status** left
+on Researching; tap **Create Application**.]**
+
+> "Describe the project, leave the status at Researching, and tap Create
+> Application."
+
+**[0:38 — SCREEN: The toast "Application created."; the new application's
+page: its name, the **Researching** and **High** badges, the agency,
+**Amount Requested** $42,000; scroll to **Key Dates**, **Application
+Deadline** filled.]**
+
+> "Application created. It opens at Researching, the first stage, and Key
+> Dates shows the deadline."
+
+**Production:** new footage, on a phone, as an officer with
+`fundraising.view` and `fundraising.manage` (Start Application is offered
+to manage on an active program, and `POST /grants/applications` needs
+manage). Start Application opens
+`/grants/applications/new?opportunity_id=…`; `GrantApplicationFormPage`
+reads only that id into the **Grant Opportunity** picker. Grant Program Name
+and Grant Agency are required by the form; Application Status starts at
+Researching and Priority at Medium; Assigned To lists current members only.
+**Create Application** sends one `POST /grants/applications`;
+`GrantService.create_application` refuses an opportunity or assignee outside
+the department (and a former member as assignee) and writes the "Application
+created with status: researching" note. Stage moves are left to 8HS.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8in-grant-application`). The
+plan hoped the program and agency would carry over from the opportunity;
+they do not. Only the **Grant Opportunity** link is filled in, so the
+short types the program name ("Northvale Equipment Grant: Hose
+Replacement"), the agency and the deadline, and says so. The handbook's
+"Grant Program Name — or choose a program under Grant Opportunity" read as
+if choosing one replaced the name; it was corrected with this short, which
+also adds the Start Application route and Priority's Medium default. The
+plan's separate Project Description and Key Dates shots were folded into
+the create and landing shots to keep the short under 50 seconds. The roster
+holds Marcus Ellery (active), Victor Hale (retired), Joan Pryor
+(probationary, chosen) and the signed-in officer; the picker offers all but
+the retired member. Asserted: the opportunity card, the link's href, the
+picker preselected and the name and agency blank and required, the priority
+and assignee options and defaults, Researching as the starting status,
+exactly one write, `POST /grants/applications` with every field the form
+sends (`opportunityId`, `amountRequested` 42000, `applicationDeadline`, the
+assignee, `priority` high, the rest null), the Researching and High badges,
+$42,000 requested and the deadline under Key Dates; no GET is left
+unmocked. The stand-in server applies `GrantApplicationCreate`'s limits and
+lists and `create_application`'s opportunity and assignee checks. Names and
+amounts are invented. Narration scored 1.00 on all six lines; the short runs
+49 seconds with the end card.]**
+
+---
+
+## SHORT 8IO: Grant Budget Items
+
+**Length:** 40 seconds
+**Extracted From:** Standalone (the handbook's "Budget Items", Grants &
+Fundraising)
+**Audience:** Grant writers, Fundraising Chairs and Treasurers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, an **Awarded** grant's page (**Rescue Tools
+Grant**). Tap the **Budget** tab: **Total Budgeted** $22,000, **Reserved** $0,
+**Total Spent** $11,050, and two lines, Equipment and Supplies.]**
+
+> "This awarded grant still needs a line for its training money. On the Budget
+> tab, the totals add up every line."
+
+**[0:08 — SCREEN: **Add Budget Item**; the dialog saved blank, "Choose a
+category.", "Describe what this line pays for." and "Enter the amount
+budgeted." under the three boxes.]**
+
+> "With permission to manage fundraising, tap Add Budget Item. Saved blank,
+> each required box says what it needs."
+
+**[0:16 — SCREEN: **Category** set to **Training**, **Description** "Rescue
+tool operator class", **Amount** 6000.]**
+
+> "Choose the Training category, describe what the line pays for, and enter
+> the amount budgeted."
+
+**[0:22 — SCREEN: **Add Budget Item**; the toast "Budget item added"; the new
+Training line: **Budgeted** $6,000.00, **Spent** $0.00, **Remaining**
+$6,000.00, **Progress** 0%.]**
+
+> "Tap the Add Budget Item button. The new line has nothing spent yet, so all
+> of it remains."
+
+**[0:28 — SCREEN: The table's **Total** row ($28,000.00 budgeted, $16,950.00
+remaining), then the figures above it: **Total Budgeted** $28,000.00,
+**Remaining** $16,950.00.]**
+
+> "Total Budgeted and Remaining both went up by the new line. Spending is
+> counted from the expenditures charged to each line."
+
+**Production:** new footage, on a phone, as an officer with
+`fundraising.view` and `fundraising.manage` (the **Add Budget Item** button
+and `POST /grants/applications/{id}/budget-items` both need manage). The page
+is `GrantDetailPage.tsx`: the dialog has **Category** (the nine backend
+codes, shown as Personnel, Equipment, Supplies, Travel, Training,
+Contractual, Construction, Indirect Costs, Other), **Description** (up to 500
+characters) and **Amount** (zero to $100,000,000), all required.
+`GrantBudgetItemCreate` also takes a federal share, a local match, notes and a
+sort order, but the form has no boxes for them, so the short shows none.
+`GrantService.create_budget_item` sets remaining to budgeted less spent; the
+page's totals are its own sums of the lines, remaining being budgeted less
+spent less reserved.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8io-grant-budget-items`). The
+grant is Rescue Tools Grant from the Lakeshore Community Foundation, awarded
+$30,000, with an Equipment line ($18,000, $9,850 spent) and a Supplies line
+($4,000, $1,200 spent) from two expenditures entered outside Finance. The new
+line is Training, "Rescue tool operator class", $6,000. The plan's federal
+and match share fields were dropped: the form has none. Spoken figures were
+left out, after 8IM's check mis-heard them. Asserted: the four totals before
+($22,000 / $0 / $11,050 / $10,950) and after ($28,000 / $0 / $11,050 /
+$16,950), and the Total row's; the three required-field messages with
+nothing sent; the category options in order; exactly one write, `POST
+/grants/applications/{id}/budget-items` with exactly `{category: "training",
+description: "Rescue tool operator class", amountBudgeted: 6000}`; the toast;
+the new line's Training, $6,000.00 budgeted, $0.00 spent, $6,000.00
+remaining and 0%; no GET is left unmocked. The stand-in server applies
+`GrantBudgetItemCreate`'s category list and limits, `create_budget_item`'s
+sort order 0 and remaining, and the lines' `(sort_order, id)` order. The form
+sends no sort order, so every line has 0 and the order among them follows
+their random ids: a new line can land anywhere in the list, and the
+narration does not say where (the capture picks an id that sorts last). The
+handbook did not say the button needs **Manage fundraising**, what the blank
+form says, the amount's limits, or that the form has no federal or match
+share; it was corrected with this short. Names and amounts are invented.
+Narration scored 1.00 on all five lines; the short runs 40 seconds with the
+end card.]**
+
+---
+
+## SHORT 8IP: Tracking Fundraising Event Results
+
+**Length:** 42 seconds
+**Extracted From:** Standalone (the handbook's "Tracking Results", Grants &
+Fundraising)
+**Audience:** Fundraising managers, officers who run fundraisers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Events**. The
+**Pancake Breakfast** card from last Saturday: **Open**, "Campaign: Rescue
+Tools Fund", **Goal** $3,000.00, **Raised** $0.00, **Expenses** $620.00,
+**Net** -$620.00, **Attendance** 0 of 250. Tap **Edit**.]**
+
+> "The pancake breakfast is over, and it's time to record how it went. With
+> permission to manage fundraising, tap Edit on its card."
+
+**[0:08 — SCREEN: **Edit fundraising event**, scrolled to its **Results**
+section; **Status** changed from **Open** to **Completed**.]**
+
+> "Scroll down to Results, and set the status to Completed."
+
+**[0:12 — SCREEN: **Attendance** 214, **Money raised** 4150; **Expenses**
+left at 620.00.]**
+
+> "Enter the attendance and the money raised. The expenses went in when the
+> supplies were bought, so leave them."
+
+**[0:18 — SCREEN: **Save event**; the toast "Event saved"; the card reads
+**Completed**, **Raised** $4,150.00, **Expenses** $620.00, **Net**
+$3,530.00, **Attendance** 214 of 250.]**
+
+> "Tap Save event. The card now shows what it raised, the expenses, the net
+> after them, and the attendance."
+
+**[0:25 — SCREEN: Hold on the card.]**
+
+> "Money raised, expenses and attendance are sent only when you change them,
+> so nothing recorded meanwhile is overwritten."
+
+**[0:32 — SCREEN: Hold on the card.]**
+
+> "That money stays on the event. It isn't added to the campaign's total,
+> which counts donations."
+
+**Production:** new footage, on a phone. The page is
+`FundraisingEventsPage.tsx` and the dialog `FundraisingEventDialog.tsx`;
+**Edit** is shown only to a holder of **fundraising.manage**, which `PUT
+/grants/fundraising-events/{id}` requires. The **Results** section (Status,
+Attendance, Money raised, Expenses) is on the edit dialog only; Status offers
+Planning, Open, Sold out, Completed and Cancelled. Saving sends every field
+the form owns, but money raised, expenses and attendance only when they
+differ from what the dialog opened with, so a Zeffy sale applied meanwhile is
+not written over (2026-11-27). The card computes Net as money raised less
+expenses and shows attendance against capacity. `FundraisingService` sets a
+campaign's raised total from its completed donations alone, and the dashboard
+and Fundraising report count donations, so an event's money raised appears
+only on the event.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ip-event-results`). The event
+already exists: Other, last Saturday at 7:30 AM, Station 2 apparatus bay,
+Rescue Tools Fund, ticket price $8, capacity 250, revenue goal $3,000, Open,
+with $620 of expenses entered before the day. The plan had all four results
+typed in; as filmed, Expenses is left as it was, so the request shows a
+figure the form did not change being left out. The campaign's unchanged total
+is said, not shown. Asserted: the card's figures before (Net -$620.00,
+Attendance 0 of 250) and after; the five status options and the Open start;
+the form opening on 0, 0.00 and 620.00; exactly one write, `PUT
+/grants/fundraising-events/{id}` with exactly `{name, eventType: "other",
+eventDate, location, campaignId, ticketPrice: "8.00", maxAttendees: 250,
+revenueGoal: "3000.00", registrationUrl: null, description: null, notes:
+null, status: "completed", actualRevenue: "4150", currentAttendees: 214}`
+and no `expenses` key; the stored expenses still $620.00; the toast "Event
+saved"; no GET is left unmocked. The stand-in server applies
+`FundraisingEventUpdate`'s fields and limits, the campaign check and
+`apply_updates`. The handbook's "Tracking Results" did not name the
+permission or say attendance is shown against capacity; it was corrected
+with this short. Names, place and figures are invented. Narration scored
+1.00 on all six lines; the short runs 42 seconds with the end card.]**
+
+---
+
+## SHORT 8IQ: Editing or Retiring a Grant Opportunity
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Editing or Retiring an
+Opportunity", Grants & Fundraising)
+**Audience:** Fundraising managers, officers who chase grants
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Grant Opportunities**.
+The **Northvale Fire Equipment Grant** card: its deadline date and a red "12d
+left". Tap the pencil (**Edit**) on the card.]**
+
+> "This grant's deadline was typed a month early. On Grant Opportunities, tap
+> the pencil on its card."
+
+**[0:06 — SCREEN: **Edit Grant Opportunity**, the program name, funder,
+category and award range already filled in. Scroll to **Deadline and links**;
+**Deadline** stays **Fixed date**, and **Deadline date** is moved 30 days
+later.]**
+
+> "Edit Grant Opportunity opens with the program filled in. Under Deadline and
+> links, correct the date."
+
+**[0:13 — SCREEN: **Save changes**; the toast "Opportunity saved"; back on the
+library, the card shows the new date and no days-left warning.]**
+
+> "Tap Save changes. Opportunity saved, and the card shows the right date."
+
+**[0:18 — SCREEN: The **Lakeshore County Volunteer Fire Assistance** card,
+its deadline passed. Tap the archive box (**Retire**): the dialog **Retire
+this opportunity?** with **Keep it** and **Retire**.]**
+
+> "When a program has closed, tap Retire, the box icon on its card."
+
+**[0:22 — SCREEN: The dialog's message: "“Lakeshore County Volunteer Fire
+Assistance” leaves the opportunity library, so nobody can start a new
+application from it. Applications already started from it are not affected,
+and it can be reinstated from Show retired." Tap **Retire**; the toast
+"Opportunity retired"; the card is gone from the list.]**
+
+> "It leaves the library, so nobody can start a new application from it.
+> Applications already started are not affected. Tap Retire."
+
+**[0:30 — SCREEN: Tick **Show retired**. The Lakeshore card is back, marked
+**Retired**, with no **Start Application**, its archive button now
+**Reinstate**.]**
+
+> "To see it again, tick Show retired. It's marked Retired, with no Start
+> Application, and its button now reinstates it."
+
+**Production:** new footage, on a phone, as an officer holding
+**fundraising.view** and **fundraising.manage**. The list is
+`GrantOpportunitiesPage.tsx`: the pencil (a link labelled "Edit …", titled
+Edit) and the archive button (labelled "Retire …" or "Reinstate …") are shown
+only with **fundraising.manage**, and **Start Application** only on an active
+program. The form is `GrantOpportunityFormPage.tsx` at
+`/grants/opportunities/:id/edit`, which needs the same permission, as does
+`PUT /grants/{id}`. On edit, `toOpportunityUpdatePayload` sends every field the
+form owns, a blank one as null, so a cleared field is stored empty; the
+required-documents list, tags, the recurring schedule and the active flag are
+left out and stay as they were. Retire asks first (`useConfirm`, warning
+variant) and sends `PUT /grants/{id}` with only `{isActive: false}`; Reinstate
+sends `{isActive: true}` without asking. `GrantService.update_opportunity`
+applies the fields sent (`exclude_unset`, `apply_updates`) and refuses a
+largest award below the smallest or a fixed deadline with no date. There is no
+delete.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8iq-retire-opportunity`). The
+library holds the four seeded programs and two invented ones: Northvale Fire
+Equipment Grant (Northvale State Fire Marshal, Equipment, $5,000–$50,000, a
+fixed deadline 12 days out) and Lakeshore County Volunteer Fire Assistance
+(Lakeshore County Emergency Management, Training, a fixed deadline nine days
+ago, which the card shows as its date, not "Expired"). On a phone the archive
+button wraps to its own row below **Start Application**, so the narration says
+"the box icon on its card" rather than "beside the pencil" (on the retired
+card, which has no Start Application, the two sit together). Asserted: the
+list order (by deadline, undated last), "12d left" before the fix and none
+after; the form loaded with the stored values; exactly two writes, `PUT
+/grants/{Northvale}` with all seventeen form fields (blank ones null,
+`typicalAwardMin` "5000.00", `typicalAwardMax` "50000.00", `deadlineDate` the
+corrected day) and `PUT /grants/{Lakeshore}` with exactly `{isActive: false}`;
+the dialog's title, message and **Keep it** / **Retire**; the toasts; the
+retired card's **Retired** mark, its **Reinstate** button and no **Start
+Application**, and the list re-read with `active_only=false`; no GET is left
+unmocked. The stand-in server applies `GrantOpportunityUpdate`'s limits and
+lists, `exclude_unset`, `apply_updates`' refusal of a null for a NOT NULL
+column and `_check_opportunity`. The handbook called Retire and Reinstate
+buttons by name; on screen they are icons, and it was corrected with this
+short. Programs, agencies and amounts are invented. Narration scored 1.00 on
+all six lines; the short runs 43 seconds with the end card.]**
+
+**[PRODUCTION NOTE — 2026-12-22: the Lakeshore card was filmed showing
+only its past date. The page now also marks a passed deadline "Expired"
+beside the date, so a re-film would show that badge; nothing said in the
+narration changes.]**
+
+---
+
+## SHORT 8IR: Creating a Fiscal Year
+
+**Length:** 35 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Fiscal Year",
+Finance)
+**Audience:** Treasurers and finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance Settings**. Under **Fiscal Years**, this
+year, **FY 2026**, **Active**, 1/1/2026 - 12/31/2026. Tap **New Fiscal
+Year**.]**
+
+> "Next year needs its own fiscal year before it can have a budget. In Finance
+> Settings, tap New Fiscal Year."
+
+**[0:07 — SCREEN: **Create Fiscal Year**: **Name** typed as FY 2027; **Start
+Date** set to 01/01/2027.]**
+
+> "Give it a name, and set the start date to the first of January."
+
+**[0:11 — SCREEN: **End Date** set to 12/31/2026; tap **Create**. Under the
+box: "The end date cannot be before the start date."]**
+
+> "Set an end date before the start, and Create stops you: the end date can't
+> be before the start date."
+
+**[0:18 — SCREEN: **End Date** corrected to 12/31/2027; tap **Create**. The
+toast "Fiscal year created"; **FY 2027**, **Draft**, 1/1/2027 - 12/31/2027,
+heads the list.]**
+
+> "Fix the end date, and tap Create. The new year is listed first, as a Draft."
+
+**[0:23 — SCREEN: The new row: **Taking requests**, "No request deadline",
+**Requests open**, **Review requests**, **Start leadership review**.]**
+
+> "It opens taking budget requests from line owners. Its lines can be spent
+> against once the board adopts it and you start the year."
+
+**Production:** new footage, on a phone. The page is
+`FiscalYearSettingsPage.tsx` and the dialog its `CreateFYModal`; **Finance
+Settings** and `POST /finance/fiscal-years` both need **finance.manage**. The
+dialog names a missing name or date, and an end date before the start, under
+its box before anything is sent; the server refuses a backwards year too
+(`_refuse_backwards_year`, "A fiscal year's end date cannot be before its
+start date."), but does not check for overlapping years.
+`FinanceService.create_fiscal_year` makes the year a draft in the requests
+stage, and `requests_open` reads a draft in that stage with no deadline as
+open. Starting the year needs the board's adoption recorded first
+(`activate_fiscal_year`), which is reached through leadership and board
+review, so it is not shown here.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8ir-create-fiscal-year`). The
+years are built from the capture day: this calendar year is the active one,
+and the new one is next calendar year (FY 2027 when filmed). The slip is
+typed as this year's December 31. Asserted: the active row before; the
+field error word for word with the focus on **End Date** and no request
+sent; exactly one write, `POST /finance/fiscal-years` with exactly `{name,
+startDate, endDate}` as `YYYY-MM-DD` dates; the toast "Fiscal year created";
+the new row first, badged Draft, with its dates, **Taking requests**, "No
+request deadline", **Requests open** and **Start leadership review**, and no
+**Start the year**; no GET is left unmocked. The stand-in server applies
+`FiscalYearCreate`'s fields and limits and the service's backwards-year
+refusal, and answers 201 with the row `fiscal_year_rows` builds. Adoption was
+left out: it is not one step from a new draft. The handbook's "Creating a
+Fiscal Year" did not say a new year opens taking requests or that overlaps
+are not checked, and its Edge Cases said deleting a year with requests is
+refused when no year can be deleted at all; both were corrected with this
+short. Narration scored 1.00 on all five lines; the short runs 35 seconds
+with the end card.]**
+
+---
+
+## SHORT 8IS: Creating an Approval Chain
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Creating an Approval Chain",
+"Chain Fields" and "Adding Steps to a Chain", Finance)
+**Audience:** Treasurers and approvals administrators
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**. The
+department's default purchase chain, **Everyday Purchase Approval**, is
+listed. Tap **New Chain**; the **New Approval Chain** form opens.]**
+
+> "Large purchases can go to the Chief. On the Approval Chains page in the
+> finance settings, the Treasurer taps New Chain."
+
+**[0:07 — SCREEN: **Name \*** typed as Large Purchase Approval;
+**Description** "Purchases of $2,500 or more go to the Chief."; **Applies To
+\*** stays **Purchase Requests**, **Budget Category (optional)** stays **Any
+category**.]**
+
+> "Give the chain a name and a description. It applies to purchase requests,
+> from any budget category."
+
+**[0:16 — SCREEN: **Min Amount ($)** 2500; **Max Amount ($)** left blank
+("No limit"); the note "Both ends are included. An amount that fits two
+chains goes to the one with the higher minimum." **Default chain** left
+unticked.]**
+
+> "Set a minimum of $2,500, and leave the maximum blank for no limit. Both
+> ends of the range are included."
+
+**[0:24 — SCREEN: Tap **Create Chain**. The toast "Approval chain created";
+the new card reads **Large Purchase Approval**, Purchase Requests | Min:
+$2,500, 0 steps.]**
+
+> "Tap Create Chain. The new chain is listed, with its minimum, and no steps
+> yet."
+
+**[0:30 — SCREEN: Tap the card: the description and "No steps yet. Requests
+routed to this chain get no approval steps." Tap **Add step**: **Step name**
+Chief approval, **Step type** Approval, **Approver type** Position,
+**Position** Fire Chief.]**
+
+> "Open it and tap Add step. Name the step, keep it an approval step, and
+> choose the Fire Chief position."
+
+**[0:39 — SCREEN: Tap **Add step**. The toast "Step added"; step 1, **Chief
+approval**, Approval, Position: Fire Chief; the card reads 1 step.]**
+
+> "Tap Add step. From the next one submitted, purchase requests of $2,500 or
+> more wait for the Chief."
+
+**Production:** new footage, on a phone. The page is
+`ApprovalChainsSettingsPage.tsx` and the step dialog `ApprovalStepDialog`;
+the route and every chain write need **finance.configure_approvals** (the
+Treasurer's by default), not **finance.manage**. The form refuses a blank
+name ("Chain name is required") and a bad range (`chainRangeError`) with a
+toast before anything is sent; the server applies `ApprovalChainCreate`
+(minimum not above maximum) and `_validate_step_approver` (a position step
+names an existing position). `pick_approval_chain` scores a chain with an
+amount range above the department's default chain with none, so a $2,500
+purchase goes to the new chain. Dual approval is off in this department, so
+the Chief's step is the whole route; a step added applies only to requests
+submitted after it, as the chain card says.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8is-approval-chain`). The
+department already has **Everyday Purchase Approval** (default, Lieutenant
+review then Treasurer review); the new chain's name sorts after it, so the
+list keeps its order when it is re-read by name after the step is added.
+Only one step is added, on the same screen. Asserted: exactly two writes —
+`POST /finance/approval-chains` with exactly `{name, description,
+applies_to: "purchase_request", min_amount: "2500", is_default: false}` (the
+blank maximum and category are left out) and `POST
+/finance/approval-chains/{id}/steps` with exactly `{step_order: 1, name,
+step_type: "approval", approver_type: "position", approver_value:
+"fire_chief", allow_self_approval: false}`; both toasts; the card's summary
+before and after; no coverage warning on the new step; no GET is left
+unmocked. The stand-in server applies the create schemas' fields and limits,
+the range and position checks, lists chains by name and reports approver
+coverage. The handbook's "Creating an Approval Chain" did not give the
+blank-name refusal, the "Approval chain created" message or that a new chain
+sits at the end of the list until it is re-read, and "Adding Steps to a
+Chain" did not say a new step applies only to requests submitted after it;
+both were corrected with this short. Narration scored 0.95 on the first line
+and 1.00 on the other five; the short runs 50 seconds with the end card.]**
+
+---
+
+## SHORT 8IT: Creating an Expense Report
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Creating an Expense Report",
+"Expense Types" and "Submitting an Expense Report", Finance)
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Expense Reports**, empty. Tap **New Expense
+Report**.]**
+
+> "Paid for something yourself on department business? In Expense Reports,
+> tap New Expense Report."
+
+**[0:06 — SCREEN: **New Expense Report**: **Title** typed as "Fire Officer I
+course"; **Fiscal Year** already reads FY 2026 (Active).]**
+
+> "Give it a title. The fiscal year is already set to the active one."
+
+**[0:10 — SCREEN: **Add Item**; **Description** "Mileage to the course";
+**Type** set to **Mileage**; **Add a trip**: **Date**, **Miles** 46.5,
+**From** Station 1, **To** County Training Center, **Purpose** Fire Officer I
+course. The line's **Amount** and **Date** boxes give way to the trip.]**
+
+> "Tap Add Item and pick Mileage. Add a trip with its date, the miles, where
+> you drove, and why."
+
+**[0:19 — SCREEN: Under the trip, "46.5 miles: $32.55"; above it, the rate
+of $0.70 a mile and "a line with trips needs no receipt".]**
+
+> "The amount is the miles at the department's rate, and a line with trips
+> needs no receipt."
+
+**[0:24 — SCREEN: **Add Item** again: "Lunch at the course", **Amount**
+14.85, the same **Date**, **Type** changed from General to **Meals**.]**
+
+> "Add lunch as a second item, with its amount, the date, and Meals as the
+> type."
+
+**[0:30 — SCREEN: Tap **Save draft**. The toast "Expense report created";
+the report's page: **Draft**, ER-2026-0012, **Submit for Approval** greyed
+out beside "Attach a receipt to the remaining line before submitting."]**
+
+> "Then tap the Save draft button. The report opens as a Draft, with its
+> number."
+
+**[0:35 — SCREEN: The mileage line's receipt reads "Trip log: 46.5 mi at
+$0.70/mi"; on the lunch line, tap **Attach receipt** and pick the photo. The
+toast "Receipt attached".]**
+
+> "The lunch still needs its receipt. Tap Attach receipt and pick the photo."
+
+**[0:40 — SCREEN: Tap **Submit for Approval**. The toast "Expense report
+submitted for approval"; the badge reads **Pending Approval**; under
+**Approval Timeline**, "Waiting on Treasurer position." and **Treasurer
+Approval**, **Pending**.]**
+
+> "Now tap the Submit for Approval button. The report waits on the
+> Treasurer."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (a baseline member grant). The pages are
+`ExpenseReportsPage.tsx`, `ExpenseReportFormPage.tsx` with its
+`MileageTripLog`, and `ExpenseReportDetailPage.tsx` with `ReceiptControl`.
+The department needs a mileage rate for the trip log
+(`finance.mileage_rate`; without one the form says so and a mileage line is
+claimed with an amount and a receipt). `FinanceService.create_expense_report`
+prices a logged line in `_price_trip_logs` (miles times the rate, half up,
+dated by its first trip, no trip after today; an unlogged line needs an amount
+and a date), and `submit_expense_report` refuses a report with a line that has
+neither a receipt nor a trip log, naming the lines. Submitting moves the
+report straight to **Pending Approval**; the chain is chosen by the total
+alone. The claim deadline is the department's (`substantiation_mode`): with
+it on, the form warns under a typed **Date** older than it, and the server
+grades the lines on the day the report is submitted.
+
+**[PRODUCTION NOTE — 2026-12-21, as filmed (`8it-expense-report`). The
+course day is six days before the capture day and the fiscal year is the
+capture day's calendar year. The department's rate is 0.700 a mile and its
+claim deadline is set to warn at 60 days, so neither line is late and no
+warning shows; its one expense-report chain, "Expense Reports", has a single
+step, Treasurer Approval, waiting on the Treasurer position. Neither line
+names a budget line or a merchant, both optional, to keep the short under 50
+seconds. The receipt is an 8x8 grey PNG made by the capture, chosen through
+the browser's file chooser and never shown. Asserted: the active year
+preselected; the trip's **Amount** and **Date** boxes gone once a trip is
+added; "46.5 miles: $32.55" and the rate text word for word; no late warning;
+the $47.40 total; exactly three writes, in order — `POST
+/finance/expense-reports` with exactly `{title, fiscalYearId, lineItems:
+[{description, expenseType: "mileage", mileageTrips: [{tripDate,
+fromLocation, toLocation, purpose, miles: "46.5"}]}, {description, amount:
+"14.85", dateIncurred, expenseType: "meals"}]}`, the lunch line's `POST
+.../items/{id}/receipt` as one multipart `file` field carrying the PNG, and
+`POST .../submit` with no body; the toasts, the Draft and Pending Approval
+badges, the disabled-then-enabled **Submit for Approval** and the receipt
+hint word for word; no GET is left unmocked. The stand-in server applies the
+create schemas' fields and limits, the trip-log pricing, the receipt rule and
+the deadline grading. The handbook's "Creating an Expense Report" listed a
+**Notes** box the form does not have and named the line fields **Date
+Incurred**, **Expense Type** and **Budget** where the form says **Date**,
+**Type** and **Budget line**; "Submitting an Expense Report" said a member
+can replace a receipt while a report is "only submitted" (submitting goes
+straight to Pending Approval) and that the lines' budget categories choose
+the chain (the total alone does). All were corrected with this short.
+Narration scored 1.00 on all eight lines; the short runs 49 seconds with the
+end card.]**
+
+---
+
+## SHORT 8IU: Creating a Check Request
+
+**Length:** 38 seconds
+**Extracted From:** Standalone (the handbook's "Creating a Check Request"
+and "Check Request Workflow", Finance)
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Check Requests**, empty. Tap **New Check
+Request**.]**
+
+> "Need the department to pay a vendor by check? In Check Requests, tap New
+> Check Request."
+
+**[0:05 — SCREEN: **New Check Request**: **Payee Name** typed as "Example
+Pump Service Co."; **Payee Address** "1200 Example Way, Oakville, IL
+60000".]**
+
+> "Enter the payee, who the check is made out to, and their mailing address."
+
+**[0:10 — SCREEN: **Amount** 385.00; **Fiscal Year** changed from "Select
+fiscal year" to FY 2026; **Budget** changed from "No budget linked" to
+**Apparatus Maintenance**.]**
+
+> "Enter the amount, choose the fiscal year, and then the budget line it
+> comes out of."
+
+**[0:15 — SCREEN: **Who will approve this**: "Check Requests", **Treasurer
+Approval** — waits on Treasurer position.]**
+
+> "The form shows who will approve it before you send it: here, the
+> Treasurer."
+
+**[0:20 — SCREEN: **Purpose** "Annual pump service test on Engine 2";
+**Memo** "Invoice 4471".]**
+
+> "Say what the check is for under Purpose, and add a memo for the check's
+> memo line."
+
+**[0:25 — SCREEN: Tap **Save draft**. The toast "Check request created"; the
+request's page: Example Pump Service Co., **Draft**, CK-2026-0007, $385.00,
+**Submit for Approval**.]**
+
+> "Then tap the Save draft button. The request opens as a Draft, with its
+> number."
+
+**[0:29 — SCREEN: Tap **Submit for Approval**. The toast "Check request
+submitted for approval"; the badge reads **Pending Approval**; under
+**Approval Timeline**, "Waiting on Treasurer position." and **Treasurer
+Approval**, **Pending**.]**
+
+> "Now tap the Submit for Approval button. The request waits on the
+> Treasurer."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (a baseline member grant). The pages are
+`CheckRequestsPage.tsx`, `CheckRequestFormPage.tsx` with
+`ApprovalRoutePreview`, and `CheckRequestDetailPage.tsx`. The form names no
+fiscal year until one is chosen, and its **Budget** list is that year's lines
+(`GET /finance/budgets/options`). `FinanceService.create_check_request`
+checks that the year and the line are the department's, that the line's
+category still takes charges and that the year is not locked, and numbers
+the request CK-(the year the fiscal year starts)-NNNN. `submit_check_request`
+takes only a draft and, through `_route_check_request`, leaves it **Pending
+Approval** with the chain's steps; the chain is chosen by the amount and the
+budget line.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iu-check-request`). The fiscal
+year is the capture day's calendar year. The department's one check-request
+chain, "Check Requests", has a single step, Treasurer Approval, waiting on
+the Treasurer position. No fund, grant line or cash advance is used, and no
+invoice is attached: submitting does not need one, only issuing the check
+does (see 8II). Asserted: no year preselected; the Budget list and the
+route panel word for word; exactly two writes, in order — `POST
+/finance/check-requests` with exactly `{payeeName, amount: "385.00",
+fiscalYearId, payeeAddress, memo, purpose, budgetId}`, and `POST
+.../submit` with no body; the route preview asked for a `check_request` at
+385.00 with the chosen line; the toasts, the Draft and Pending Approval
+badges, the request number and "Waiting on Treasurer position."; no GET is
+left unmocked. The stand-in server applies `CheckRequestCreate`'s fields and
+limits and the create and submit rules above. The handbook's "Creating a
+Check Request" listed a **Notes** box the form does not have and said to
+open the saved draft (the app opens it); its "Check Request Workflow" gave
+**Submitted** as a status a request waits in (submitting moves it straight
+on to Pending Approval). Both were corrected with this short. Narration
+scored 1.00 on all seven lines; the short runs 38 seconds with the end
+card.]**
+
+---
+
+## SHORT 8IV: Asking for a Cash Advance
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Asking for an Advance
+(members)" and "Accounting for an Advance (members)", Finance)
+**Audience:** Every member
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Check Requests**, empty. Tap **New Check
+Request**.]**
+
+> "Need money before a conference? In Check Requests, tap New Check
+> Request."
+
+**[0:05 — SCREEN: **New Check Request**. Tick **This is a cash advance to
+me**; **Payee Name** fills with the member's name, and the **Budget**,
+restricted fund and grant pickers leave the form.]**
+
+> "Tick This is a cash advance to me. Your name goes in as the payee, and the
+> budget box goes away."
+
+**[0:11 — SCREEN: The note under the box: "Money paid to you before an
+expense, such as for travel. Within 120 days of the check, submit an expense
+report against it and return anything not spent. Until you do, it may count
+as taxable pay and you cannot request another advance."]**
+
+> "The note says the deal: within 120 days of the check, submit an expense
+> report against it and return anything not spent."
+
+**[0:19 — SCREEN: **Amount** 650; **Fiscal Year** FY 2026; **Purpose**
+"Registration and two nights of lodging for the regional fire instructors
+conference". **Who will approve this**: Check Requests, Treasurer Approval —
+waits on Treasurer position.]**
+
+> "Enter the amount, pick the fiscal year, and say what the money is for."
+
+**[0:28 — SCREEN: Tap **Save draft**. The toast "Check request created"; the
+request's page: the member's name, **Draft**, **Cash advance**,
+CK-2026-0044, $650.00.]**
+
+> "Tap the Save draft button. It opens as a Draft, marked as an advance."
+
+**[0:33 — SCREEN: Tap **Submit for Approval**. The toast "Check request
+submitted for approval"; **Pending Approval**; under **Approval Timeline**,
+"Waiting on Treasurer position." and **Treasurer Approval**, **Pending**.]**
+
+> "Then tap Submit for Approval. It waits on the Treasurer, like any check."
+
+**[0:40 — SCREEN: Days later, the same page: **Issued**, **Check Number**
+2214, **Check Date**; below, **Accounting for this advance**: Advanced
+$650.00, Accounted for by reports $0.00, Returned $0.00, Outstanding $650.00,
+and "Due by 4/27/2027: submit expense reports against it, or return what was
+not spent."]**
+
+> "Once the check is issued, this page shows what you still owe on the
+> advance, and the date it is due by."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The pages are `CheckRequestsPage.tsx`,
+`CheckRequestFormPage.tsx` and `CheckRequestDetailPage.tsx` with
+`AdvancePanel`. The box reads **This is a cash advance to me** for a member
+and **This is a cash advance** (with **Advance for**) for the finance
+office. Ticking it fills the payee with the member's legal name (`full_name`)
+and drops the budget, fund and grant pickers: `create_check_request` refuses
+an advance that names any of them (`_refuse_advance_charges`), because the
+expense report that accounts for it is what charges the budget. The hint's
+wording follows the department's deadline method (`GET /finance/settings`,
+`advanceDeadlineHint`). Submitting refuses a member with an overdue advance
+(`assert_no_overdue`); the form warns beforehand, naming it. An advance needs
+no receipt to be issued (`check_request_needs_receipt`). The **Accounting for
+this advance** panel appears only once the check is issued; its deadline is
+`AdvanceBalance.due_at`, 120 days after the check on the fixed-date method.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iv-cash-advance`). The member
+is the invented Jordan Ellery; the department uses the fixed-date method and
+one check-request chain, "Check Requests", whose single step, Treasurer
+Approval, waits on the Treasurer position. The fiscal year is the capture
+day's calendar year. The removal of the budget box is told, not shown: on a
+phone the box sits a screen below the tick box. The last shot is six days
+on: off camera, after the submit shot's hold, the request is made approved
+and issued as check 2214 (by other officers), the browser's clock moves to
+that day and the page is reloaded, so the due date is the check date plus
+120 days (4/27/2027 on a 2026-12-22 capture; it moves with the capture day).
+Asserted: the payee filled with the legal name; the Budget, fund, grant and
+Advance for pickers absent; the hint word for word; no overdue warning; the
+approval route asked for by amount alone (no budget line); exactly two writes
+— `POST /finance/check-requests` with exactly `{payeeName: "Jordan Ellery",
+amount: "650.00", fiscalYearId, purpose, isAdvance: true}` and `POST
+.../submit` with no body; the toasts, the Draft, Cash advance, Pending
+Approval and Issued badges, no receipt asked for, the panel's four figures,
+the due line word for word and no **Record returned cash** for the member; no
+GET is left unmocked. The stand-in server applies `CheckRequestCreate`'s
+limits, the refusal of an advance for someone else without finance.manage,
+`_refuse_advance_charges`, the fiscal-year check and the submit rules. The
+handbook's "Accounting for an Advance" did not say the panel appears only
+once the check is issued; that was corrected with this short. Narration
+scored 1.00 on six lines and 0.95 on the tick-box line (the transcriber
+hears "this as a cash advance"); the short runs 51 seconds with the end
+card.]**
+
+---
+
+## SHORT 8IW: Accounting for a Cash Advance
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Accounting for an Advance
+(members)" and "Recording Returned Cash (Treasurer)", Finance)
+**Audience:** Every member; the Treasurer
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, **My Expense Reports**, empty. Tap **New Expense
+Report**.]**
+
+> "Got a cash advance to account for? In Expense Reports, tap New Expense
+> Report."
+
+**[0:05 — SCREEN: **New Expense Report**. **Title** "Regional fire
+instructors conference"; **Fiscal Year** already FY 2026 (Active). Under
+**Accounts for a cash advance**, pick "CK-2026-0044: $650.00 outstanding
+(Registration and two nights of lodging for the regional fire instructors
+conference)". The hint: "These expenses are taken off what you owe on the
+advance. Anything above it is reimbursed to you as usual; anything below,
+return to the Treasurer."]**
+
+> "Add a title, then under Accounts for a cash advance, pick your advance."
+
+**[0:10 — SCREEN: **Add Item** twice: "Conference registration", 395, its
+date, **Conference**; "Lodging, two nights", 198, its date, **Travel**.
+**Total:** $593.00.]**
+
+> "Add each expense: the registration and two nights of lodging, with the
+> amount, date and type."
+
+**[0:17 — SCREEN: Tap **Save draft**. The toast "Expense report created"; the
+report opens as a **Draft**, ER-2026-0019, with "Attach a receipt to 2 lines
+before submitting." Tap **Attach receipt** on each line; "Receipt attached"
+twice.]**
+
+> "Tap the Save draft button, and attach a receipt to each line."
+
+**[0:24 — SCREEN: Tap **Submit for Approval**. The toast "Expense report
+submitted for approval"; **Pending Approval**; under **Accounts for cash
+advance**: "The advance covers all of this report, so nothing is
+reimbursed".]**
+
+> "Then tap Submit for Approval. The advance covers the whole report."
+
+**[0:29 — SCREEN: Tap **View the advance**. The check request, **Issued**;
+**Accounting for this advance**: Advanced $650.00, Accounted for by reports
+$593.00, Returned $0.00, Outstanding $57.00; "Due by 3/28/2027: submit
+expense reports against it, or return what was not spent."; under **Expense
+reports**, ER-2026-0019, **Pending approval**, "$593.00 of $593.00".]**
+
+> "Tap View the advance. The report is taken off what you owe, leaving
+> fifty-seven dollars outstanding."
+
+**[0:37 — SCREEN: The Treasurer's phone, the same advance. Tap **Record
+returned cash**: "Jordan Ellery has $57.00 of advance CK-2026-0044 not yet
+accounted for. Record the cash they handed back." **Amount returned** 57.00,
+**Returned on** today.]**
+
+> "Hand that back to the Treasurer, who taps Record returned cash. The amount
+> is filled in."
+
+**[0:41 — SCREEN: **Method** Cash; tap **Record return**. The toast "Return
+recorded"; the panel reads **Accounted for**, Returned $57.00, Outstanding
+$0.00.]**
+
+> "Pick the method, then Record return. The advance now reads Accounted for."
+
+**Production:** new footage, on a phone: a member holding only
+**finance.request**, then a Treasurer holding **finance.manage**. The pages
+are `ExpenseReportFormPage.tsx`, `ExpenseReportDetailPage.tsx` and
+`CheckRequestDetailPage.tsx` with `AdvancePanel` and `AdvanceReturnDialog`.
+**Accounts for a cash advance** is offered only while the member holds an
+issued advance with something outstanding (`useMyOpenAdvances`, `GET
+/finance/advances?mine=true&outstanding_only=true`); creating the report
+checks it is the member's own issued advance (`assert_settleable`). How much
+the advance covers is fixed on submit (`_apply_advance`: the report's total,
+up to what is outstanding), and a report counts against the advance from
+then on, while it waits on an approver as well as once approved or paid
+(`ACCOUNTING_STATUSES` in `app/services/cash_advances.py`); a denied or
+cancelled one is owed again. Anything above the advance is reimbursed
+(`amount_owed`). **Record returned cash** appears only to the finance office
+and only while something is outstanding; the return is refused for more than
+is outstanding, for a date in the future or before the check, and for the
+member who owes it (`record_advance_return`).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iw-account-advance`). It
+continues 8IV: the member is the invented Jordan Ellery, holding advance
+CK-2026-0044, $650.00, check 2214, issued 24 days before the capture day on
+the fixed-date method with nothing accounted for; the Treasurer is the
+invented Morgan Halloway. The expenses are dated 12 and 10 days back, inside
+the department's 60-day warning. The receipts are an 8x8 grey PNG made by
+the capture, never shown; no merchant is entered on either line. The switch
+to the Treasurer happens off camera, after the balance
+shot's hold: the same page is reloaded as them, so the Treasurer's view of
+it, with **Void Request**, flashes past before the panel is in view.
+The return is dated today, so the dialog sends no date. The due date is the
+check date plus 120 days (3/28/2027 on a 2026-12-22 capture; it moves with
+the capture day). Asserted: the advance offered with its outstanding figure
+and purpose and the hint word for word; exactly five writes, in order —
+`POST /finance/expense-reports` with exactly `{title, fiscalYearId,
+lineItems: [{description: "Conference registration", amount: "395.00",
+dateIncurred, expenseType: "conference"}, {description: "Lodging, two
+nights", amount: "198.00", dateIncurred, expenseType: "travel"}], advanceId}`,
+a receipt for each line as one multipart file field carrying the PNG, `POST
+.../submit` with no body, and `POST /finance/advances/<id>/returns` with
+exactly `{amount: "57.00", paymentMethod: "cash"}`; the toasts, the Draft,
+Pending Approval and Issued badges, "How much the advance covers is fixed
+when the report is submitted" before the submit and the covered line after
+it, the panel's four figures before and after the return, the due line word
+for word, the report listed as Pending approval with "$593.00 of $593.00",
+no **Record returned cash** for the member, and no due line once nothing is
+outstanding; no GET is left unmocked. The stand-in server applies the create
+schemas' limits, `assert_settleable`, the receipt and substantiation rules
+on submit, `_apply_advance`, `advance_balances` and `record_advance_return`'s
+refusals. The browser's clock runs from 10:00 on the capture day rather than
+standing still, so the toasts clear as they would. Because the advance
+covers the whole report, the covered line reads "The advance covers all of
+this report, so nothing is reimbursed" (asserted word for word). Narration
+scored 1.00 on five lines, 0.97 on the balance line, 0.94 on the items line
+(the transcriber hears "At each expense") and 0.92 on the last line; the
+short runs 53 seconds with the end card.]**
+
+---
+
+## SHORT 8IX: Claiming a Course Is Done
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Claiming the Course Is Done
+(members)", "The Completion Deadline" and "Getting Paid (members and finance
+managers)", Finance)
+**Audience:** Every member; finance managers
+**Added:** 2026-12-21
+
+**[0:00 — SCREEN: A phone, the member's approved reimbursement request
+"Swift water rescue technician course", RR-2026-0007 · Rescue course,
+**Approved**, $900.00, "$450.00 is held on this line." under **Budget line**.
+Scroll to **Completion**: "Send the completion claim by Feb 12, 2027, or the
+approval lapses."]**
+
+> "Finished a course the department approved? Open your reimbursement
+> request. Under Completion, it says the date to send your claim by."
+
+**[0:08 — SCREEN: **Passed the course \*** set to **Yes**; **Certificate
+date \*** filled in, with "Attach proof for this under Files." beneath it.
+The **Before you can send the claim:** box now lists only "Attach proof for
+Certificate date."; **Send completion claim** is disabled.]**
+
+> "Answer each question. For Passed the course, choose Yes. Then enter the
+> date on your certificate."
+
+**[0:14 — SCREEN: **Files**: **What it is** set to **Certificate date**, tap
+**Attach a file**, pick the certificate photo. The toast "File attached";
+the file is listed as "Certificate date · sample-certificate.png" with a
+**Completion proof** badge.]**
+
+> "That date needs proof. Under Files, pick it under What it is, then attach
+> a photo of the certificate."
+
+**[0:20 — SCREEN: Tap **Send completion claim**. The toast "Completion
+claim sent"; the section reads "Claimed …; waiting for the finance office to
+verify it." with both answers. Under **Payouts**, **Certification** reads
+"Waits for the verified completion claim".]**
+
+> "Now tap the Send completion claim button. It waits for the finance office
+> to verify it."
+
+**[0:31 — SCREEN: The same request, as a finance manager: the proof file,
+then **Verify claim** and **Send back**. Tap **Verify claim**; the toast
+"Completion verified"; the section reads "Verified …".]**
+
+> "A finance manager checks your answers and the proof, then taps Verify
+> claim."
+
+**[0:42 — SCREEN: Back as the member, **Payouts**: **Enrollment**, $450.00,
+"Once approved, to the vendor", **Paid**; **Certification**, $450.00, "Once
+completion is verified, to the member", **Ready to pay**, with **Claim this
+payment**.]**
+
+> "Back on your request, the last payout is ready to pay. Tap Claim this
+> payment to be paid back."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**, with one shot as a finance manager. The page is
+`ReimbursementRequestDetailPage.tsx` with `ReimbursementCompletionPanel` and
+`ReimbursementPayoutsPanel`. The questions, the proof still missing
+(`missingProof`), whether the member may claim (`canClaim`) and whether the
+viewer may verify (`canVerify`) are the server's
+(`reimbursement_request_completion.py`, `_detail` in
+`endpoints/reimbursement_requests.py`). A file attached after approval is
+completion proof, labelled with the question it proves, and can be removed
+until the claim is sent. The deadline is the course end date plus the type's
+completion window, and is shown only until the first claim is sent. Neither
+the member nor whoever sent the claim may verify it. A stage paid **Once
+completion is verified** reads **Ready to pay** only after verification, and
+only the member it pays is offered **Claim this payment**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ix-course-completion`). The
+member is the E2E fixture's Alex Tester; the finance manager is the invented
+Casey Marlowe, and the course, the invented Lakeshore Rescue Academy's swift
+water rescue technician course, $820 tuition and $80 books. Its type, Rescue
+course, asks **Passed the course** (yes or no, required) and **Certificate
+date** (a date, required, needing proof), gives 60 days after the course end
+date to claim, and pays in two stages: **Enrollment**, 50%, once approved,
+to the vendor (already paid by check), and **Certification**, 50%, once
+completion is verified, to the member. The course ended eight days before
+the capture day, so the deadline moves with it (Feb 12, 2027 on a 2026-12-22
+capture). The certificate is an 8x8 grey PNG made by the capture, never
+shown. The plan's order holds: the answers are typed before the proof is
+attached and survive the upload. The finance manager's sign-in and the
+member's sign-in back are reloads made off camera, after each shot's hold;
+**Claim this payment** is shown, not pressed. Asserted: exactly three writes,
+in order — the upload as a multipart form with exactly the fields `file`
+(`sample-certificate.png`, image/png, the PNG's bytes) and `label`
+(`Certificate date`), `POST .../completion` with exactly `{answers: [{label:
+"Passed the course", value: "yes"}, {label: "Certificate date", value:
+<course end date>}]}` and `POST .../completion/verify` with exactly
+`{claimNumber: 1}`; the **Before you can send the claim:** list before and
+after the answers, the toasts, the deadline line gone once the claim is
+sent, the answers shown, the proof no longer removable once sent, no
+**Cancel Request** (a stage is paid), no button on the Certification stage
+for the finance manager, the paid check's number shown to the finance
+manager and not to the member; no GET is left unmocked. The stand-in server
+applies `read_answers`, `missing_proof`, `open_to_claim`, `is_past_due`,
+`_takes_files`, `_file_removable`, the claim-number and reviewer checks on
+verify, and `stage_state`. Narration scored 1.00 on five lines and 0.94 on
+the answer line (the transcriber hears "past the course"); the short runs 52
+seconds with the end card.]**
+
+---
+
+## SHORT 8IY: Setting Up a Reimbursement Type
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Setting Up Reimbursement
+Types (Treasurer)", Finance)
+**Audience:** Treasurers and finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Reimbursement Types** (Finance's quick link,
+under Administration › Finance › Settings), one card listed: **EMT school**,
+"Paid from: Training & Certification", "Approved by: Default chain", "3
+requests filed". Tap **Add type**.]**
+
+> "Members can ask the department to pay for a course. From Finance, open
+> Reimbursement Types, and tap Add type."
+
+**[0:07 — SCREEN: The **Add a reimbursement type** form: **Name** "Rescue
+course", **What it covers** typed, **Offered to members** left ticked,
+**Budget category** set to **Training & Certification**; **Approval chain**
+stays **Default**.]**
+
+> "Name the type, say what it covers, and choose the budget category it is
+> paid from."
+
+**[0:13 — SCREEN: **Cost lines**: **Add a cost line**, "Tuition", **Required**
+ticked; **Add a cost line** again, "Books", left unticked.]**
+
+> "Add cost lines for Tuition and Books. Tick Required on Tuition, so every
+> request prices it."
+
+**[0:20 — SCREEN: **Completion questions**: **Add a question**, "Passed the
+course" (**Yes or no**, **Required**); **Add a question**, "Certificate date",
+answer set to **Date**, **Proof** ticked.]**
+
+> "Then the completion questions: Passed the course, yes or no, and
+> Certificate date, a date that needs proof."
+
+**[0:28 — SCREEN: **Completion deadline (days)** 60, its hint beneath: "Days
+after the course end date to send the completion claim. The member is
+emailed 14 days before; …".]**
+
+> "Members get sixty days after the course ends to send the completion
+> claim."
+
+**[0:32 — SCREEN: **Payout plan**: **Add a stage** (it starts at 100%), named
+"Enrollment", 50%, **Once approved**, **The vendor**; **Add a stage**,
+"Certification", 50%, **Once completion is verified**, **The member**.]**
+
+> "In the payout plan, pay half to the vendor once approved, and half to the
+> member once completion is verified. The shares must add up to one hundred
+> percent."
+
+**[0:42 — SCREEN: Tap **Add type** at the foot of the form. The toast
+"Request type added"; the list now shows **Rescue course** under EMT school:
+"Paid from: Training & Certification", "Approved by: Default chain", "Costs:
+Tuition, Books", "0 requests filed", with a bin.]**
+
+> "Tap Add type. The new type is listed with its budget category and its
+> costs."
+
+**Production:** new footage, on a phone, as the Treasurer holding
+**finance.manage** (the page and the write) and **finance.view** (the budget
+category and approval chain pickers). The page is
+`ReimbursementTypesSettingsPage.tsx` with `ReimbursementTypeDialog.tsx`; the
+rules are `ReimbursementTypeCreate` in
+`backend/app/schemas/reimbursement_request.py` and `create_type` in
+`reimbursement_request_service.py`. The shares are checked to add up to 100%
+by the form and again by the server. Only an active chain whose **Applies To**
+is Reimbursement Requests is offered under **Approval chain**. This is the
+type 8IX's member claims against.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iy-reimbursement-type`). The
+page is opened at its address rather than through the Finance dashboard's
+quick link, which the opening line names. The form's fields run Name, What it
+covers, Offered to members, Budget category, Approval chain, Cost lines,
+Preferred vendors, Documents, Completion questions, Completion deadline
+(days), Payout plan and Eligibility; the short skips preferred vendors,
+documents and eligibility, which the handbook's table and its picture cover.
+The first stage added starts at 100%, so it is cut to 50 before the second is
+added; the second starts blank. The type, Rescue course, is the one 8IX's
+member claims against: two completion questions, a 60-day window and the
+Enrollment / Certification plan. Asserted: exactly one write,
+`POST /finance/reimbursement-types`, with exactly `{name: "Rescue course",
+description: <typed>, isActive: true, budgetCategoryId: <Training &
+Certification>, approvalChainId: null, costLines: [{label: "Tuition",
+required: true}, {label: "Books", required: false}], preferredVendors: [],
+documents: [], gates: {allowedStatuses: null, minMembershipMonths: null,
+maxPerRequest: null, maxPerMemberPerYear: null, maxRequestsPerYear: null},
+completionQuestions: [{label: "Passed the
+course", kind: "yes_no", required: true, proofRequired: false}, {label:
+"Certificate date", kind: "date", required: true, proofRequired: true}],
+payoutStages: [{label: "Enrollment", share: "50.00", after: "approval",
+payee: "vendor"}, {label: "Certification", share: "50.00", after:
+"completion", payee: "member"}], completionWindowDays: 60}`; the dialog's
+defaults (Offered to members ticked, Approval chain Default with only the
+reimbursement chain offered, a new question Yes or no and Required, a new
+stage 100% once completion is verified to Member or vendor); the toast; the
+new card; no GET is left unmocked. The stand-in server applies
+`ReimbursementTypeCreate` (unknown fields refused, labels unique ignoring
+case, shares adding up to exactly 100, a 1–730 day window),
+`_validate_type_refs` and `_name_taken`, and answers with the stored shapes
+`_type_values` writes. Narration scored 1.00 on five lines, 0.94 on the
+questions line (the transcriber hears "pass the course") and 0.93 on the
+payout line; the short runs 52 seconds with the end card. The handbook's
+field table was reordered to follow the form, and a line on saving added.]**
+
+---
+
+## SHORT 8IZ: Requesting Next Year's Budget
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Requesting Next Year's Budget
+(Line Owners)" and "Planning Next Year (Treasurer)", Finance)
+**Audience:** Members whose position owns a budget line
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a member holding only **finance.request**
+whose position owns a budget line. Tap **More**; the menu opens with
+**Finance** expanded: **My Budgets**, **Next year's budget**, **My Dues**,
+**My Purchase Requests**.]**
+
+> "The Treasurer has started next year's budget, and your position owns a
+> line in it. Open the menu."
+
+**[0:05 — SCREEN: Tap **Next year's budget**. The page of that name: "Propose
+what each budget line your position owns needs next year."]**
+
+> "Under Finance, tap Next year's budget. It appears once you own a line in
+> the draft year."
+
+**[0:12 — SCREEN: The banner "Requests close {date}" — "Requests for {next
+year} stay open through the end of the deadline day." Below, **Your budget
+lines in {next year}** and the card "Turnout Gear · Department-wide",
+"Owner: Quartermaster", **Budgeted {this year}** $24,000.00, **Spent {this
+year}** $17,385.40, **Requested** "No request yet".]**
+
+> "The banner says when requests close. Your line shows this year's budget,
+> and what has been spent, to compare."
+
+**[0:19 — SCREEN: Tap **Request an amount**. The dialog of that name: "What
+Turnout Gear · Department-wide needs in {next year}. It is saved as a draft;
+the Treasurer sees it once you submit it. …" Type 27500 in **Amount
+requested** and a reason in **Justification**.]**
+
+> "Tap Request an amount. Enter the amount you are asking for, and a
+> justification that says what it is for."
+
+**[0:26 — SCREEN: Tap **Save draft**. The toast "Draft request saved. Submit
+it when it is ready."; the card is badged **Draft**, **Requested**
+$27,500.00, with **Submit**, **Edit** and **Delete draft**.]**
+
+> "Tap Save draft. The card shows your draft and the amount requested.
+> Nothing goes to the Treasurer yet."
+
+**[0:34 — SCREEN: Tap **Submit**. The toast "Request submitted to the
+Treasurer"; the card is badged **Submitted**, with **Edit** and
+**Withdraw**.]**
+
+> "When it is ready, tap Submit. The Treasurer is emailed, and until the
+> deadline you can still edit or withdraw it."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (it opens the year list; every budget-request endpoint
+needs only a session). The page is `BudgetRequestsPage.tsx` with
+`BudgetRequestDialog.tsx`; the menu entry is offered on `plansNextYear` from
+`GET /finance/my-budgets/summary`. Whether requests are open is the server's
+`requests_open` (a draft, unlocked year in the requests stage, through the
+deadline day on the department's calendar); the create and submit rules are
+`create_request` and `submit_request` in
+`finance_budget_request_service.py`. A draft saves with either field blank;
+Submit needs both.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8iz-next-year-request`). The
+member is the E2E fixture's Alex Tester, holding the invented Quartermaster
+position, which owns the department-wide Turnout Gear line. The department
+runs a July–June fiscal year, so the capture day's year is active (FY
+2026-2027 on a December 2026 capture) and next year (FY 2027-2028) is a draft
+in the **Taking requests** stage, its deadline 21 days after the capture day
+(Jan 12, 2027 on a 2026-12-22 capture), and its one draft-year line copied
+at this year's $24,000.00. The justification reads "Six sets of turnout gear
+reach their ten-year retirement date next year, and two new recruits need
+gear of their own." The capture starts on **My Dues** and opens the menu
+from **More**; the plan's order holds. **Propose a new line** is on screen
+(the member holds a position) but not used. Asserted: exactly two writes —
+`POST /finance/budget-requests` with exactly `{fiscalYearId, budgetId,
+requestedAmount: "27500.00", justification}` and `POST
+/finance/budget-requests/{id}/submit` with no body; the banner, the card's
+figures, badge and buttons before and after each, both toasts, no **Fiscal
+year** picker (one draft year) and no **Budget requests** review entry in the
+menu; no GET is left unmocked. The stand-in server applies
+`BudgetRequestCreate`, `create_request` (draft year, the line in it, the
+deadline, one live request per line) and `submit_request` (draft only, while
+open, both fields present). Narration scored 1.00 on five lines and 0.94 on
+the Save draft line (the transcriber hears "Treasury"); the short runs 47
+seconds with the end card.]**
+
+---
+
+## SHORT 8JA: Approving a Reimbursement Request
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Deciding a Reimbursement
+Request (approvers)", Finance)
+**Audience:** Officers whose position an approval chain names; finance
+approvers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as an officer holding **finance.approve** whose
+position the chain's step names. **Finance › Approvals**, "Requests waiting
+on you.": one card, "Rope rescue technician course", **Type**
+Reimbursement request, **Requested by** the member, **Amount** $1,150.00,
+**Step** Training officer review, **Waiting on** Training Officer position,
+with **Approve** and **Deny**. Tap the title.]**
+
+> "A member wants the department to pay for a course, and the request is
+> waiting on you. Open Approvals, and tap it."
+
+**[0:06 — SCREEN: The request's page: **Pending approval**, RR-2026-0012 ·
+Rescue course, **Total** $1,150.00, **Budget year**, **Budget line**
+Training & Certification, **Vendor or school** Ridgeline Rescue Academy,
+**Starts** / **Ends**. Scroll to **Costs** (Tuition $1,050.00, Books
+$100.00) and **Why it is needed**.]**
+
+> "Read what they asked for: the school, the course dates, each cost, and
+> why it is needed."
+
+**[0:12 — SCREEN: **Files**: "Course syllabus · …syllabus.pdf" with a
+download button. Below, "{member}'s other requests in FY 2026-2027": EMT
+refresher course · RR-2026-0004 · EMT school, $400.00, **Paid**.]**
+
+> "Below are the files attached, and the member's other requests in this
+> budget year."
+
+**[0:17 — SCREEN: **Approval Timeline**: "Waiting on Training Officer
+position. You can approve or deny this step." Tap **Approve**; the dialog
+**Approve request**: "Approve Rope rescue technician course (RR-2026-0012) at
+the Training officer review step. If more steps follow, the request moves to
+the next one." Type a note under **Notes (optional)** and tap **Approve**.
+The toast "Approved".]**
+
+> "The timeline says the step is waiting on you. Tap Approve, add a note,
+> then tap Approve again."
+
+**[0:25 — SCREEN: The timeline step reads **Approved** with the time and
+the note. Scroll up: the request is **Approved**, "$1,150.00 is held on this
+line." under **Budget line**.]**
+
+> "The request is approved, and its total is now held on the budget line."
+
+**[0:34 — SCREEN: The same request, as the member: **Payouts** —
+**Enrollment**, $575.00, "Once approved, to the vendor", **Ready to pay**;
+**Certification**, $575.00, "Once completion is verified, to the member",
+"Waits for the verified completion claim". Scroll up to **Completion**:
+"Send the completion claim by Mar 17, 2027, or the approval lapses."]**
+
+> "The member is emailed. Their request now lists the payouts, and the date
+> to send the completion claim by."
+
+**Production:** new footage, on a phone, as an invented officer holding only
+**finance.approve**, with the last shot as the member. The pages are
+`ApprovalsPage.tsx` and `ReimbursementRequestDetailPage.tsx`, the decision
+`ApprovalStepActions` with `ApprovalDecisionDialog`. Who may act is the
+server's `canAct` (`step_actor_flags`, the step's named approver); the
+approval is `approve_step` and `_finalize_approval` in `finance_service.py`,
+which for a reimbursement request holds the total on its line
+(`hold_on_approval`), sets out the payout stages from the type's plan
+(`set_out_payouts`) and fixes the completion deadline (`set_due_on`); the
+member is emailed by `_notify_decided`. An approver can approve or deny, not
+change the amount.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ja-decide-reimbursement`). The
+approver is the invented Robin Hale, holding the Training Officer position,
+which the one step ("Training officer review") of the department's chain
+for reimbursement requests names; the member is the E2E fixture's Alex
+Tester. The request is under the Rescue course type 8IY sets up (no
+eligibility limits, so no warnings; a 60-day completion window; Enrollment
+50% once approved to the vendor, Certification 50% once completion is
+verified to the member), for the invented Ridgeline Rescue Academy's course,
+$1,050 tuition and $100 books, starting 22 and ending 25 days after the
+capture day, so the deadline moves with it (Mar 17, 2027 on a 2026-12-22
+capture). The budget year is July–June. The note reads "Approved. Book the
+first class that has room." The member's sign-in is a reload made off
+camera, after the result shot's hold; nothing is pressed as the member. The
+plan's order holds. Asserted: exactly one write, `POST
+/finance/approvals/{step}/approve` with exactly `{notes: "Approved. Book the
+first class that has room."}`; the Approvals card, the page before (Pending
+approval, no hold, no Cancel Request for the approver, the syllabus not
+removable, the other request), the dialog's wording, the toast, the step
+Approved with the note, the hold line, and the member's payouts (no button:
+the vendor stage is a finance manager's), deadline, **Send completion
+claim** and **Cancel Request**; no GET is left unmocked. The stand-in server
+applies `_readable_request`, the named-approver, current-step, pending and
+separation-of-duties checks of `approve_step`, the second-approver threshold
+(the request is under it), the hold on a line with room, `set_out_payouts`,
+`set_due_on` and `stage_state`. Narration scored 1.00 on five lines and 0.93
+on the files line (the transcriber hears "members'"); the short runs 45
+seconds with the end card.]**
+
+---
+
+## SHORT 8JB: Adopting and Starting a Fiscal Year
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Adopting and Starting a Fiscal
+Year" and "Fiscal Year Statuses", Finance)
+**Audience:** Treasurers and finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as the Treasurer. **Finance Settings** ›
+**Fiscal Years**: next year is badged **Draft** with the stage **Board
+review**, "Requests closed"; this year is **Active**. Tap **Record
+adoption**; the dialog "Record adoption of {next year}" opens: "Record the
+board's vote. … Start the year on or after its start date to make it
+spendable; line owners are emailed their adopted amounts then."]**
+
+> "The board has voted on next year's budget. In Finance Settings, it's in
+> Board review. Tap Record adoption."
+
+**[0:07 — SCREEN: **Date the board adopted it** set to the meeting date
+(it opens on today and takes no later date), **Motion or minutes reference**
+and **Notes** typed.]**
+
+> "Enter the meeting date, the motion that adopted it, and any notes, like
+> the vote."
+
+**[0:14 — SCREEN: Tap **Record adoption**. The toast "{next year} adopted";
+the stage badge reads **Adopted** (the status is still **Draft**) and the row
+"Adopted by the board {date} · {reference}". The stage buttons are gone;
+**Start the year** is offered.]**
+
+> "Tap Record adoption. The year reads Adopted, with the board's date and
+> motion, and it can't be moved back."
+
+**[0:23 — SCREEN: The new year has begun; the banner "{this year} ended
+{date}. Begin its year-end close to start reconciling." Tap **Start the
+year**; the confirmation "Make {next year} the active fiscal year? …", **Start
+the year**. The toast "{this year} is still the active fiscal year. Begin its
+year-end close first."]**
+
+> "When the new year begins, tap Start the year. It's refused while last year
+> is still active."
+
+**[0:30 — SCREEN: On this year, **Begin year-end close**, confirmed with
+**Begin close**: it reads **Closing**.]**
+
+> "So on last year, tap Begin year-end close, and confirm. It now reads
+> Closing."
+
+**[0:36 — SCREEN: **Start the year** again, confirmed. The toast "{next
+year} started"; next year reads **Active**, keeping its adoption line, and
+offers **Begin year-end close**.]**
+
+> "Now tap Start the year again. It's Active, and line owners are emailed
+> their adopted amounts."
+
+**[0:45 — SCREEN: **Finance › Budgets** opens on "{next year} (Active)":
+**Total Budgeted** and **Remaining** $71,500, and the first line, Fuel,
+$19,500 with nothing spent.]**
+
+> "Budgets now opens on the new year, with its lines ready to spend against."
+
+**Production:** new footage, on a phone, as a finance manager
+(**finance.manage**; every step needs it, and no second officer is involved).
+The controls are `PlanningStageControls` and `YearCloseControls` in
+`FiscalYearSettingsPage.tsx` and `BudgetAdoptionDialog.tsx`; the rules are
+`adopt_fiscal_year` (a draft in board review; a reference; a date not after
+the department's today), `activate_fiscal_year` (adopted, on or after its
+start date, no other year active; nothing is closed for you) and
+`begin_year_end_close` in `finance_service.py`. Starting emails each line
+owner through `notify_budget_adopted` (under the _Next year's budget
+requests_ email kind).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jb-adopt-fiscal-year`). The
+department runs calendar fiscal years: on a December 2026 capture FY 2026 is
+Active and FY 2027 is a Draft in **Board review**, its request deadline Nov
+17, 2026. The board met eight days before the capture day (Dec 14, 2026); the
+reference is "Motion 2026-41" and the notes "Passed 5-0". Off camera, after
+the adoption's hold, the clock moves to January 2, 2027 and the page reloads,
+so FY 2026's close-due banner shows. The refused start is filmed with its
+confirmation; the narration does not mention it. The refusal toast is
+dismissed off camera. The narration does not repeat the dialog's "the
+budget can no longer change": from board review on, a line's amount still
+changes through an amendment another officer confirms, so it says only that
+the adopted year cannot be moved back. The three lines are invented: Fuel $19,500, Station
+Supplies $7,000, Turnout Gear $45,000, owned through their categories by the
+Fleet Officer, Station Captain and Quartermaster. Asserted: exactly four
+writes — `POST /finance/fiscal-years/{next}/adopt` with exactly
+`{adoptedOn, adoptionReference, adoptionNotes}`, `POST
+/finance/fiscal-years/{next}/activate` with no body (refused, 400), `POST
+/finance/fiscal-years/{this}/begin-close` with no body, and `POST
+/finance/fiscal-years/{next}/activate` with no body; the dialog's wording, the
+date box's default and maximum, the start confirmation, every toast, the
+badges and the adoption line word for word; no GET is left unmocked. The
+stand-in server applies `FiscalYearAdoption`, `adopt_fiscal_year`,
+`activate_fiscal_year` and `begin_year_end_close`, and builds rows as
+`fiscal_year_rows` does. Narration scored 1.00 on six lines and 0.94 on the
+refused line (the transcriber hears "taps"); the short runs 54 seconds with
+the end card.]**
+
+---
+
+## SHORT 8JC: Confirming a Budget Amendment
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Confirming an Amendment",
+Finance guide)
+**Audience:** Budget reviewers (the President, for example), treasurers and
+finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as the Treasurer. **Finance > Budget amendments**,
+"Budget amendments awaiting confirmation": one row, **Hose & Nozzles**, FY
+2026, +$1,200.00, "Approved 12/16/2026 by Board vote 12/16", the reason, and
+"Entered by Alex Tester on Monday, December 21, 2026 at 4:10 PM".]**
+
+> "Budget amendments wait for a second officer before they move any money.
+> They're listed under Finance, Budget amendments."
+
+**[0:07 — SCREEN: The row offers **Withdraw** and no **Confirm** or
+**Reject**.]**
+
+> "The Treasurer entered this one, so it offers only Withdraw, for taking back
+> their own mistake."
+
+**[0:15 — SCREEN: Signed in as the President, the same queue: the row offers
+**Confirm** and **Reject**.]**
+
+> "A budget reviewer who didn't enter it, like the President, gets Confirm and
+> Reject."
+
+**[0:21 — SCREEN: Tap **Hose & Nozzles**; the line opens: "1 amendment is
+awaiting confirmation by a second officer and is not yet in these figures.",
+**Budgeted** $18,000; under **Amendments**, +$1,200.00 marked **Pending
+confirmation**.]**
+
+> "Open the line. The amendment is marked Pending confirmation, and the budget
+> hasn't moved yet."
+
+**[0:26 — SCREEN: The amendment's approval, reason and who entered it; tap
+**Confirm**.]**
+
+> "Check the amount and the approval against the minutes, then tap Confirm."
+
+**[0:33 — SCREEN: **Confirm amendment**: "This raises the line's budget by
+$1,200.00. Confirm only if it matches what Board vote 12/16 approved.", with
+**Not yet** and **Confirm amendment**. Tap **Confirm amendment**; the toast
+"Amendment confirmed".]**
+
+> "The note says how much it raises the line's budget. If that matches, tap
+> Confirm amendment."
+
+**[0:38 — SCREEN: **Original budget** $18,000.00, **Current budget**
+$19,200.00, **Amendments** +$1,200.00 (1); the amendment reads "Confirmed
+12/22/2026 by Jordan Avery", with no buttons left on it.]**
+
+> "The budget goes up at once, and the amendment reads Confirmed, with the date
+> and the President's name."
+
+**Production:** new footage, on a phone. The Treasurer holds `finance.view`
+and `finance.manage`; the President `finance.view` and `finance.budget_review`.
+The pages are `PendingAmendmentsPage` (`/finance/budget-amendments`, the
+**Budget amendments** item, shown to `finance.manage` and
+`finance.budget_review`) and `BudgetDetailPage` (`/finance/budgets/{id}`); the
+note is the `useConfirm` dialog both pages open. `GET
+/finance/budget-amendments/pending` (`list_pending_amendments`) lists pending
+rows oldest first with their line and fiscal year; `POST
+/finance/budgets/{id}/amendments/{amendment_id}/confirm` (`finance.budget_review`
+or `finance.manage`, no body) applies it through `confirm_budget_amendment`:
+pending only (409 once decided), `assert_different_person` refuses whoever
+entered it, refused in a locked year, then `amount_budgeted` rises by the
+amount. Both pages hide **Confirm** on the viewer's own entry and label
+Reject **Withdraw** there.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jc-confirm-amendment`). The
+amendment was entered off camera the day before; the short opens on the
+queue rather than on the line, so the Treasurer's **Withdraw** and the
+President's **Confirm** are seen on the same row, and the officer switch is a
+cut after the Treasurer's queue has held. The President opens the line from
+the row's link and confirms there, as the handbook's steps do; the queue
+offers the same **Confirm**. The handbook section gained one sentence: the
+queue offers only **Withdraw** on your own entry, and each row names its line,
+year, amount, approval and reason, so a budget reviewer without
+**finance.view** — who cannot open the line — confirms from the queue.
+Asserted: both views of the queue row's buttons by their accessible names;
+the pending notice, the **Budgeted** figure and the badge before; the
+note, the toast and the figures after, word for word; exactly one write, the
+confirm POST with no body, made by the President; no GET is left unmocked.
+The stand-in server applies the rules above. Names and amounts are invented.
+Narration scored 1.00 on six lines and 0.92 on the opening line ("They're"
+heard as "They are"); the short runs 49 seconds with the end card.]**
+
+---
+
+## SHORT 8JD: Verifying a Completion Claim
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "Verifying a Completion Claim
+(finance managers)" and "Getting Paid", Finance guide)
+**Audience:** Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a finance manager who is not the member. An
+approved reimbursement request, "Hazardous materials technician course",
+badged **Approved**, **Requested by** Riley Quinlan, the school Brightwater
+Regional Fire School.]**
+
+> "A member has sent a completion claim for an approved course. As a finance
+> manager, open their reimbursement request."
+
+**[0:07 — SCREEN: **Completion**: "Claimed {date}; waiting for the finance
+office to verify it.", the answers **Passed the course** Yes, **Final exam
+score** 88, **Certificate date**, and the **Verify claim** and **Send back**
+buttons.]**
+
+> "Under Completion, check the answers they sent. They passed, with an exam
+> score and the date on the certificate."
+
+**[0:14 — SCREEN: **Files**: "Certificate date · {file}" marked
+**Completion proof**, with its download button and no remove button.]**
+
+> "Under Files, the certificate is marked Completion proof. Download it and
+> check that it matches."
+
+**[0:20 — SCREEN: Tap **Send back**: "Send this claim back?", "The member is
+emailed the reason and can fix their answers or proof, then claim again.",
+the **What needs fixing** box, **Keep it** and **Send back**. Tap **Keep
+it**.]**
+
+> "If something is wrong, Send back asks what needs fixing, and the member is
+> emailed. This one is fine, so keep it."
+
+**[0:27 — SCREEN: Tap **Verify claim**; the toast "Completion verified" and
+"Verified {date and time}." in place of the buttons.]**
+
+> "Tap the Verify claim button. It's offered only to a finance manager who
+> isn't the member and didn't send the claim."
+
+**[0:34 — SCREEN: **Payouts**: **Deposit**, once approved, to the vendor,
+**Paid** with its check number; **Balance**, once completion is verified, to
+the vendor, now **Ready to pay** with **Pay the vendor by check**. Back at the
+top, the request is still **Approved**.]**
+
+> "Completion now reads Verified. Under Payouts, the balance is ready to pay
+> the school by check. The request stays Approved until every stage is paid."
+
+**Production:** new footage, on a phone, as a finance manager
+(**finance.manage**; the member is someone else). The page is
+`ReimbursementRequestDetailPage` with `ReimbursementCompletionPanel` and
+`ReimbursementPayoutsPanel`. `POST
+/finance/reimbursement-requests/{id}/completion/verify` takes `{claimNumber}`
+and runs `verify_completion` through `_claimed` in
+`reimbursement_request_service.py`: a claim waiting, the claim number the page
+read (else _"This claim was sent again after you opened it. Reload the request
+and review the new claim"_), and a reviewer who is neither the member nor
+whoever sent the claim (`may_review_claim`; else _"Someone else must review a
+completion claim you made"_). `close_if_settled` makes the request **Paid**
+only once every stage is paid as well.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jd-verify-completion`). The
+type pays the school in two stages: Deposit, 25% ($300), once approved,
+already paid by check, and Balance, 75% ($900), once completion is verified,
+so the stage that becomes payable is the finance manager's **Pay the vendor
+by check** rather than the member's **Claim this payment** (8IX shows that
+side); it is not pressed. The claim was sent by the member the evening
+before, with the certificate attached under **Certificate date**. **Send
+back** is opened and kept with **Keep it**, so nothing is sent back. The
+handbook section and `wiki/Module-Finance.md` match the code and were not
+changed. Asserted: exactly one write, `POST .../completion/verify` with
+exactly `{"claimNumber": 1}`; the claim line, the three answers, the proof's
+badge and missing remove button, the send-back dialog's title, message, field
+and buttons, the toast, the **Verified** line, both stages' wording and
+buttons and the **Approved** badge after; no GET is left unmocked. The
+stand-in server applies `_claimed`, `verify_completion`, `return_completion`,
+`stage_state`, `_payout_views` and `close_if_settled`. Names, the school and
+amounts are invented. Narration scored 1.00 on all six lines; the short runs
+47 seconds with the end card.]**
+
+---
+
+## SHORT 8JE: After a Purchase Request Is Approved
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Progressing a Purchase Request
+After Approval", Finance guide)
+**Audience:** Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as the Treasurer. The Small Tools budget line:
+**Budgeted** $4,000, **Spent** $1,250, **Committed** $500, **Remaining**
+$2,250; its **Transaction History** lists the approved purchase request,
+**Committed** $500.00.]**
+
+> "This budget line has $500 committed for an approved purchase request. None
+> of it is spent yet."
+
+**[0:07 — SCREEN: The request, "Two rechargeable scene lights", badged
+**Approved**, **Estimated Amount** $500.00, **Vendor** Example Lighting
+Supply, with **Mark Ordered** and **Cancel Request**.]**
+
+> "Open the request. Two scene lights from Example Lighting Supply, approved
+> for $500."
+
+**[0:13 — SCREEN: Tap **Mark Ordered**; no confirmation, the toast "Marked as
+ordered", the badge **Ordered** and an **Ordered** date and time.]**
+
+> "When the order goes in, tap Mark Ordered. The request reads Ordered, with the
+> time recorded."
+
+**[0:19 — SCREEN: Tap **Mark Received**; "Marked as received", the badge
+**Received**, and **Mark Paid** enabled, the invoice under **Receipt**.]**
+
+> "When the lights arrive, tap Mark Received. Mark Paid is offered once it is
+> received, with the receipt on file."
+
+**[0:26 — SCREEN: Tap **Mark Paid**. The **Mark paid** dialog: "PR-{year}-0047
+was approved for $500.00. Enter what the invoice or receipt actually came
+to…", **Amount paid** starting at 500.00. Enter 470 and tap **Mark
+paid**.]**
+
+> "Tap Mark Paid. Enter what the invoice came to, $470, and tap the Mark paid
+> button."
+
+**[0:34 — SCREEN: The toast "PR-{year}-0047 marked paid"; the badge **Paid**,
+**Amount Paid** $470.00 and **Difference from Approved** "$30.00 under".]**
+
+> "The request reads Paid. It shows the amount paid, and that it came in $30
+> under what was approved."
+
+**[0:40 — SCREEN: Back on the budget line: **Spent** $1,720, **Committed** $0,
+**Remaining** $2,280; the request is listed as **Spent** $470.00.]**
+
+> "On the budget line, the $500 commitment is released and only $470 is spent,
+> so $30 goes back to Remaining."
+
+**Production:** new footage, on a phone, as the Treasurer (**finance.view**,
+**finance.manage**; the request was raised by someone else). The pages are
+`PurchaseRequestDetailPage` with `MarkPaidDialog`, and `BudgetDetailPage` with
+`BudgetTransactionList`. `POST /finance/purchase-requests/{id}/mark-ordered`
+and `/mark-received` take no body and run `mark_pr_ordered` (only Approved) and
+`mark_pr_received` (only Ordered). `/mark-paid` takes `actual_amount` as a
+query parameter (more than zero, two decimals) and runs `mark_pr_paid`: not the
+requester (`assert_different_person`), Approved, Ordered or Received, an
+uploaded receipt (`ReceiptRequiredError`), then one `_mutate_budget` that
+releases the whole estimate and spends what was paid, refused with
+_"Insufficient available budget"_ past the amount budgeted.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8je-purchase-fulfilment`). The
+plan had **Mark as Received** as optional; it is not on the screen. The
+buttons read **Mark Ordered**, **Mark Received** and **Mark Paid**, none asks
+for confirmation, and `PurchaseRequestDetailPage` offers **Mark Paid** only
+while the request is **Received** (`canMarkPaid`), although `mark_pr_paid`
+accepts Approved and Ordered as well. So the short takes every step, and the
+amount paid is asked every time rather than optionally. The handbook section
+said otherwise on all three counts and was corrected, with its edge-case row
+and the worked example's labels; `wiki/Module-Finance.md` matches the code.
+The invoice was uploaded before the short opens, so **Mark Paid** is enabled;
+the disabled state is not shown. Asserted: exactly three writes, in order —
+`mark-ordered` and `mark-received` with no body and no query, and `mark-paid`
+with the query `{"actual_amount": "470.00"}` and no body — all by the
+Treasurer; the three toasts, the badges, the dialog's text and starting
+amount, **Amount Paid** and **Difference from Approved**, the line's figures
+before and after and its top transaction row; no GET is left unmocked. The
+stand-in server applies the three service methods, the query rule and the
+schema's `paid_difference`. Names, the vendor and amounts are invented.
+Re-filmed 2026-12-22 after the **Expense classification** select was widened
+(commit 2276e7e992): it spans the row and reads **Category: Program
+services**, and the capture asserts that text and that it fits the select
+(the canvas measurement of `finance-functional-class-select.spec.ts`).
+Narration scored 1.00 on six lines and 0.97 on the Paid line (its opening
+"The" dropped); the short runs 53 seconds with the end card.]**
+
+---
+
+## SHORT 8JF: Paying an Expense Report by Check
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (the handbook's "Paying a Report by Check",
+Finance guide)
+**Audience:** Finance managers, Treasurers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a finance manager who is not the member. An
+approved expense report, "Pump operator course", ER-2026-0027, badged
+**Approved**, with **Pay by Check**, **Mark Paid** and **Cancel Report**.]**
+
+> "To pay a member back by check, open their approved expense report. You
+> need to be a finance manager."
+
+**[0:06 — SCREEN: **Total Amount** $840.00; under **Accounts for cash
+advance**: "$300.00 of this report is covered by the advance; the rest is
+reimbursed"; then the **Line Items**.]**
+
+> "Here, a cash advance already covered part of the report. The rest is still
+> owed to the member."
+
+**[0:12 — SCREEN: Tap **Pay by Check**. The **Pay by check** dialog: "This
+raises a check request for $540.00, payable to the member who filed
+ER-2026-0027, and sends it through the check approval chain. Once it is
+approved, issuing the check marks this report paid."]**
+
+> "Tap Pay by Check. The check is for what the report still owes: the total,
+> less the advance."
+
+**[0:18 — SCREEN: **Mailing address** (optional) typed on two lines; **Memo**
+(optional), whose placeholder reads "Reimbursement ER-2026-0027", typed. Tap
+**Request check**; the toast "Check request CK-2026-0052 sent for
+approval".]**
+
+> "Add a mailing address and a memo if you want them, then tap Request check."
+
+**[0:23 — SCREEN: The new check request: **Alexandra Lindqvist**, **Pending
+Approval**, CK-2026-0052; **Amount** $540.00, **Payee** Alexandra Lindqvist,
+**Reimburses** ER-2026-0027; **Payee Address** on its two lines, **Purpose** "Reimbursement
+for expense report ER-2026-0027: Pump operator course", **Memo**; the
+**Approval Timeline** "Waiting on Fire Chief position."]**
+
+> "The new check request is made out to the member, by their legal name. It
+> goes through your check approval chain."
+
+**[0:33 — SCREEN: Tap **Reimburses** ER-2026-0027. The report, still
+**Approved**, now shows **Reimbursement check** CK-2026-0052 (awaiting
+approval), and no **Pay by Check**, **Mark Paid** or **Cancel Report**.]**
+
+> "Back on the report, Pay by Check and Mark Paid are gone while the check is
+> open. Issuing it marks the report paid."
+
+**Production:** new footage, on a phone, as a finance manager
+(**finance.manage**; the member is someone else). The pages are
+`ExpenseReportDetailPage.tsx` with `PayByCheckDialog.tsx`, and
+`CheckRequestDetailPage.tsx`. `POST
+/finance/expense-reports/{id}/reimbursement-check` takes
+`ReimbursementCheckCreate` (`payeeAddress` up to 1,000 characters, `memo` up
+to 500, both optional) and runs `request_reimbursement_check`: only an
+approved report; no second live check (`live_check_for_report`, else _"Check
+request … is already paying this report."_); something owed (`amount_owed`:
+the total less `advance_applied`, else _"The cash advance covers this whole
+report, so there is nothing to pay by check. Mark it paid instead."_); the
+payee the member's first and last name (`format_legal_name`); the memo
+defaulting to "Reimbursement {report number}"; then `_route_check_request`
+into the check-request chain. Issuing the check settles the report
+(`issue_check` → `_settle_report`, paid by "check" on the check's date).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jf-pay-report-by-check`). The
+member is the invented Alexandra Lindqvist; her report has three lines
+(tuition $450.00, lodging $327.00, meals $63.00, all on the Training line,
+each with its receipt) and accounts for a cash advance that covered $300.00,
+so the check is for $540.00. The address is 100 Example Street, Oakville, IL
+60000, and the memo "Pump operator course, tuition and lodging". The button
+is **Mark Paid**, not the handbook's "Mark as Paid", and **Cancel Report**
+disappears with it while the check is open; the handbook section was
+corrected to say both, and that issuing the check marks the report paid by
+check on the check's date (it had said "with the check's number", which the
+report does not carry). The check-request page printed a two-line address
+on one line when this was first filmed; that was fixed (c8af87b82f,
+`whitespace-pre-line`) and the short re-rendered, so the address now shows
+on its two lines. The check approval chain here is one **Chief Approval**
+step, waiting on the Fire Chief position. Asserted: exactly one write,
+`POST .../reimbursement-check` with exactly `{payeeAddress: "100 Example
+Street\nOakville, IL 60000", memo: "Pump operator course, tuition and
+lodging"}`; the three header buttons before and none after; the dialog's
+text and the memo's placeholder; the toast; the check request's badge,
+number, amount, payee, link, address (its rendered text keeping the line
+break, under `white-space: pre-line`), purpose and memo, no receipt warning,
+and the waiting step; the report's **Reimbursement check** line after; no
+GET is left unmocked. The stand-in server applies
+`ReimbursementCheckCreate`'s limits, the endpoint's **finance.manage** and
+`request_reimbursement_check`'s refusals and defaults. Names, the address and
+amounts are invented. Narration scored 1.00 on all six lines; the short runs
+44 seconds with the end card.]**
+
+---
+
+## SHORT 8JG: Editing a Budget Line
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Editing a Budget", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets** on this year's active budget
+(**FY 2026 (Active)**). The **Fiscal year** picker changed to **FY 2027**,
+next year's draft, still taking requests; tap its **Hose and Nozzles** line.
+The line's page: **Department-wide**, **Owner** "Quartermaster (from
+category)", **Budgeted** $12,000, **Spent** $0, **Committed** $4,800,
+**Remaining** $7,200.]**
+
+> "Next year's hose budget needs a change. In Finance, under Budgets, pick
+> next year, then open Hose and Nozzles."
+
+**[0:08 — SCREEN: Tap **Edit**. The **Edit budget line** dialog: "FY 2027 ·
+Hose and Nozzles", "Set when the line was added."; **Station**
+Department-wide, **Amount budgeted** 12000, **Owner position** "Use the
+category's owner", hinted "Uses the category's owner: Quartermaster".]**
+
+> "Tap Edit. Next year's budget is still taking requests, so the amount can be
+> changed right here."
+
+**[0:14 — SCREEN: **Amount budgeted** retyped as 13500; **Station** set to
+**Station 2**; **Owner position** set to **Battalion Chief**, the hint now
+"This line's own owner, in place of the category's."]**
+
+> "Raise it to $13,500, move the line to Station 2, and make the Battalion
+> Chief its owner."
+
+**[0:21 — SCREEN: Tap **Save budget line**; the toast "Budget line saved". The
+line now reads **Station 2**, **Owner** Battalion Chief, **Budgeted**
+$13,500, **Committed** $4,800, **Remaining** $8,700.]**
+
+> "Then select Save budget line. The line now shows its new amount, station
+> and owner."
+
+**[0:27 — SCREEN: **Edit** again; **Amount budgeted** retyped as 4000; tap
+**Save budget line**. The notice "Insufficient available budget"; the dialog
+stays open, still showing 4000.]**
+
+> "But $4,800 is already committed. Lower the amount to $4,000, and the save
+> is refused. The dialog stays open."
+
+**[0:40 — SCREEN: This year's **Hose and Nozzles** line (**FY 2026**,
+Budgeted $11,000, Spent $6,200, Committed $900). Tap **Edit**: **Amount
+budgeted** 11000, read-only, with the hint "This budget has gone before the
+board. Change the amount with an amendment, which another officer
+confirms."]**
+
+> "In this year's active budget, the amount is read-only. It changes only
+> through an amendment, which another officer confirms."
+
+**Production:** new footage, on a phone. The pages are `BudgetsPage.tsx` and
+`BudgetDetailPage.tsx`, the form `BudgetFormDialog.tsx` in its edit mode;
+**Edit** shows only to a holder of **finance.manage**, which `PUT
+/finance/budgets/{id}` requires. On edit the fiscal year and category are
+shown, not offered. The form sends every field it owns, blanks as null
+(`blankToNull`), and leaves the amount out when it is fixed: in a locked year
+(hint "This fiscal year is locked.") or where the line's `amountEditable` is
+false — from board review on, and in an active or closing year
+(`_amount_by_amendment`). `FinanceService.update_budget` refuses a changed
+amount in those years, and any amount below spent plus encumbered with
+`BudgetLimitExceededError` ("Insufficient available budget", answered 409);
+the form shows the API's words as an error notice and stays open. Station and
+owner position must be the department's. A draft year's line can carry a
+commitment: approving a purchase request encumbers its line whatever the
+year's status.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jg-edit-budget-line`). Three
+years exist: FY 2025 closed, FY 2026 active and FY 2027 a draft still taking
+requests; the year names follow the render date. Next year's Hose and Nozzles
+line carries $4,800 committed by an approved purchase request (PR-2026-0118,
+"Six lengths of attack hose, delivered in January", Example Hose Supply Co.,
+requested by the invented Morgan Ellery), so the refusal is real rather than
+contrived. The category's owner is the Quartermaster. The refusal shows as an
+error notice over the top of the dialog, not inside it; the handbook said "the
+dialog stays open with that message" and was corrected to say it is a notice,
+nothing is saved, and the amount stays as typed. Off camera the notice is
+closed, **Cancel** and **Discard changes** throw the typed 4000 away, and
+**Back to Budgets** (which opens on the active year again) leads to this
+year's line. The narration does not mention Notes, which stay empty and are
+sent as null. Asserted: the dialog's fixed year and category (no picker for
+either), the starting values and the owner hints; exactly two writes, both
+`PUT /finance/budgets/<FY 2027 line>`, with bodies exactly `{amountBudgeted:
+"13500.00", notes: null, stationId: <Station 2>, ownerPositionId: <Battalion
+Chief>}` and `{amountBudgeted: "4000.00", notes: null, stationId: <Station
+2>, ownerPositionId: <Battalion Chief>}`; the toast and the line's station,
+owner, $13,500 budgeted and $8,700 remaining after the first; the error
+notice, the dialog still open on 4000 and the line still at $13,500 after the
+second; in FY 2026 the amount 11000 read-only with the amendment hint, and no
+write there; no GET is left unmocked. The stand-in server applies
+`BudgetUpdate`'s bounds and `update_budget`'s rules. Names and amounts are
+invented. Narration scored 1.00 on five lines and 0.95 on the refusal line
+("dialog" heard as "dialogue"); the short runs 52 seconds with the end
+card.]**
+
+---
+
+## SHORT 8JH: Editing and Retiring a Dues Schedule
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Dues Schedules" and "Creating
+a Dues Schedule", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**. Under **Dues Schedule**, tap
+this year's **Annual Dues (Annual)**: "$120.00 per member, due 1/31/…",
+**Generate dues** and **Edit schedule**. Tap **Edit schedule**; **Edit dues
+schedule** opens: "A new amount or due date applies to dues generated from now
+on. A new grace period or late fee also applies to unpaid dues not yet charged
+one."]**
+
+> "A dues schedule can change after it's set up. In Finance, under Dues,
+> select the schedule and tap Edit schedule."
+
+**[0:07 — SCREEN: **Amount per member** 120.00 becomes 125; **Notes
+(optional)** gets "Raised at the June business meeting."]**
+
+> "Raise the amount, and note why. Dues already generated keep the amount and
+> due date they were made with."
+
+**[0:14 — SCREEN: Tap **Save schedule**: the toast "Dues schedule saved"; the
+line reads "$125.00 per member"; below, the four members' dues still read
+**Amount Due** $120.00.]**
+
+> "Now tap the Save schedule button. The new amount shows here, but the four
+> members who already paid still show the old one."
+
+**[0:22 — SCREEN: **Edit schedule** again; at the foot of the form, the box
+"Active — an inactive schedule stays listed, marked inactive, and cannot
+generate dues; dues already generated from it still count."; clear it;
+**Save schedule**.]**
+
+> "When the year is over, retire it. Edit the schedule again, clear the Active
+> box, and save."
+
+**[0:31 — SCREEN: The schedule is still listed and selected, now **(Annual,
+inactive)**, its dues records below; **Generate dues** is greyed out.]**
+
+> "It's still in the list, now shown as inactive, with its dues records, and
+> Generate dues is switched off."
+
+**[0:37 — SCREEN: **Edit schedule**, tick **Active**, **Save schedule**: the
+schedule reads **(Annual)** again and **Generate dues** is enabled.]**
+
+> "Retired it too soon? Tick Active again and save, and you can generate dues
+> from it again."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `DuesManagementPage.tsx`; **Edit schedule**
+shows to a `finance.manage` holder once a schedule is selected and opens
+`DuesScheduleDialog` in edit mode, which alone offers the **Active** box.
+**Save schedule** sends `PUT /finance/dues-schedules/{id}` with every field
+the form owns (blank optional fields as `null`); the endpoint requires
+`finance.manage`, and `FinanceService.update_dues_schedule` applies the
+changes with `apply_updates`, refuses a due date outside the chosen fiscal
+year, and never touches the member dues already generated:
+`generate_member_dues` copies the schedule's amount and due date only when it
+creates a record. The list shows every schedule, active ones first, an
+inactive one marked ", inactive"; **Generate dues** is disabled on it (its
+title: "Reactivate the schedule to generate dues from it"), and
+`generate_member_dues` refuses one ("This dues schedule is inactive. Make it
+active before generating dues."). Not filmed: generating dues (SHORT 8IF),
+creating a schedule (SHORT 8IL), and changing the grace period or late fee,
+which does reach dues already generated that still owe (`apply_late_fees`
+reads the schedule's current terms).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jh-retire-dues-schedule`).
+The year in the schedule's name and its due date (31 January) follow the
+render date; the schedule is in this year's fiscal year, bills the
+Probationary, Active Member and Senior Member tiers, has a 30-day grace period
+and a $10 late fee, and its four members (invented names) have paid $120.
+Last year's schedule is listed, retired. The last three lines were reworded
+until the voice was heard right: "billed" came out "built", "marked inactive"
+"marked and active", and "Generate dues is back" ran together.
+When first filmed, the Active box read "Active — inactive schedules are hidden
+from the schedule list; their dues records stay.", which the page
+contradicted, and the edit form's description, "Changes apply to dues
+generated from now on", overstated: a new grace period or late fee reaches
+unpaid dues already generated. Both labels were corrected in the app
+(32a275940a) and the short re-rendered with the new wording. Still open, for
+the owner: late fees and dues emails keep running on dues generated under a
+retired schedule. The handbook's "changes affect dues generated afterwards
+only" was corrected with this short, and now says that retiring stops new
+billing only. Asserted: the edit form's description and the Active box's
+label, word for word, and the amount read back as 120.00; exactly three
+writes, each `PUT /finance/dues-schedules/{id}` with the body `{name, amount:
+"125.00", frequency: "annual", dueDate: <local midnight of 31 January>,
+gracePeriodDays: 30, lateFeeAmount: "10.00", fiscalYearId,
+appliesToMembershipTypes: ["probationary", "active", "senior"], isActive,
+notes: "Raised at the June business meeting.", qbIncomeAccount: null,
+qbDepositAccount: null}`, with `isActive` true, false, then true, and nothing
+sent before the first **Save schedule**; the toast each time; the terms line
+at $125.00 while the four dues records read $120.00; the schedule listed as
+"(Annual, inactive)", still selected, with its four records and **Generate
+dues** disabled with its title, then "(Annual)" with **Generate dues**
+enabled and no title; no GET is left unmocked. The stand-in server applies
+`DuesScheduleUpdate`'s bounds and `update_dues_schedule`'s rules. Narration
+scored 1.00 on all six lines; the short runs 49 seconds with the end
+card.]**
+
+---
+
+## SHORT 8JI: Fixing a Draft Expense Report
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Correcting or Withdrawing a
+Draft Report", Finance)
+**Audience:** Every member
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's own expense report, "Hazmat awareness
+class", ER-2026-0031, badged **Draft**: **Submit for Approval**, **Withdraw
+Report**, **Total Amount** $144.40; under **Line Items**, Class registration
+$85.00, Parking at the academy $21.00 and Lunch with the crew $38.40, each
+with its receipt, a pencil and a bin.]**
+
+> "Spotted a mistake on your expense report? While it is still a draft, you
+> can fix it yourself."
+
+**[0:06 — SCREEN: Tap the pencil beside Parking at the academy. **Edit
+line** opens: **Description**, **Amount** 21.00, **Date**, **Type**
+Travel, **Merchant** Oak Avenue Garage.]**
+
+> "The parking was $12, not $21, and at a different garage. Tap the pencil
+> beside that line."
+
+**[0:12 — SCREEN: **Amount** becomes 12.00 and **Merchant** Elm Street
+Garage; tap **Save line**. The toast "Line updated"; the line reads $12.00,
+the total $135.40.]**
+
+> "Correct the amount and the merchant, then tap Save line."
+
+**[0:19 — SCREEN: Tap the bin beside Lunch with the crew. "Remove this
+line?" names Lunch with the crew and $38.40, says it is taken off the report
+and its receipt stays on file, and offers **Keep it** and **Remove line**.
+Tap **Remove line**; the toast "Line removed".]**
+
+> "The department already paid for lunch. Tap the bin, then Remove line. Its
+> receipt stays on file."
+
+**[0:25 — SCREEN: The line list's **Total** reads $97.00, then the header's
+**Total Amount** $97.00.]**
+
+> "The total is worked out again from the lines that are left: $97."
+
+**[0:31 — SCREEN: **Back to Expense Reports**; the list; tap ER-2026-0032,
+"Hazmat class registration", a second **Draft** of $85.00. Tap **Withdraw
+Report**.]**
+
+> "Did you start a second report by mistake? Open that report, and tap the
+> Withdraw Report button."
+
+**[0:37 — SCREEN: "Withdraw this report?": "ER-2026-0032 is closed and
+nobody is asked to approve it. It cannot be reopened; start a new report to
+claim these expenses later.", **Keep it** and **Withdraw report**. Tap
+**Withdraw report**; the toast "Report withdrawn"; the badge reads
+**Cancelled**, with no **Withdraw Report**, pencil or bin left.]**
+
+> "Confirm with Withdraw report. It is closed for good, and nobody is asked
+> to approve it."
+
+**[0:43 — SCREEN: **Back to Expense Reports**: ER-2026-0032 **Cancelled**,
+ER-2026-0031 still **Draft** at $97.00.]**
+
+> "Once you submit a report, you can no longer change or withdraw it
+> yourself."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request** (a baseline member grant). The pages are
+`ExpenseReportDetailPage.tsx` with `ExpenseLineDialog` and the shared
+confirmation dialog, and `ExpenseReportsPage.tsx`. The pencil, the bin,
+**Add line** and **Withdraw Report** show only on a **Draft** the member may
+act for (`canEditLines`, `canCancel`). `FinanceService._draft_line` refuses a
+line change once the report is not a draft ("Lines can only be changed while
+the report is a draft"); `update_expense_line_item` writes only the fields
+sent, an explicit null clearing an optional one; `delete_expense_line_item`
+keeps the receipt document; `_recalculate_report_total` re-sums the lines
+left. `cancel_expense_report` lets a member withdraw only their own draft
+("You can withdraw your own report only while it is a draft; ask the finance
+office to cancel a submitted report"), and a withdrawn report frees a
+purchase it claimed back for another claim.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ji-fix-draft-report`). The
+class was four days before the capture day and both reports were started the
+evening after it; every line charges the Training budget line and has its
+receipt, so **Submit for Approval** is enabled throughout. The department has
+no restricted funds, grant lines or mileage rate, so **Edit line** shows no
+fund, grant or trip-log fields. The merchant is not shown on the report's
+page, only in **Edit line**. The plan's "Started a second report by mistake?"
+was heard as "Start at a second report" and reworded. Asserted: the dialog's
+fields read back as stored; exactly three writes, in order — `PUT
+/finance/expense-reports/{id}/items/{parking}` with exactly `{description:
+"Parking at the academy", expenseType: "travel", merchant: "Elm Street
+Garage", fundCampaignId: null, budgetId: "bud-training", grantBudgetItemId:
+null, mileageTrips: null, amount: "12.00"}` (no date, as it was not
+changed), `DELETE .../items/{lunch}` and `POST /finance/expense-reports/{second
+id}/cancel`, both with no body — and nothing sent before **Save line**; both
+confirmations' titles, text and buttons word for word; the toasts; the totals
+$144.40, $135.40 and $97.00; **Draft**, then **Cancelled** with no
+**Withdraw Report**, **Submit for Approval**, pencil or bin; the list's
+statuses and amount; no GET is left unmocked. The stand-in server applies
+`ExpenseLineItemUpdate`'s fields and limits, `_draft_line`,
+`apply_updates`, the re-summed total and `cancel_expense_report`'s rules. The
+handbook's "Correcting or Withdrawing a Draft Report" said **Add line** takes
+a receipt (the dialog does not; it is attached on the line afterwards) and
+listed the pencil's fields as "description, amount, date, type, merchant and
+fund" (it also edits the budget line and grant line); both were corrected
+with this short, which also names **Save line**, **Remove line** and
+**Withdraw report**. Narration scored 1.00 on seven lines and 0.94 on the
+second; the short runs 52 seconds with the end card.]**
+
+---
+
+## SHORT 8JJ: Reconciling the Check Register with the Bank
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Reconciling the register with
+the bank" and "Board Reports", Finance)
+**Audience:** Treasurers and finance viewers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance reports**, open on the **Budget vs
+actual** tab. Tap the **Payments register** tab.]**
+
+> "November's bank statement is in. To check it, open Finance, then Reports,
+> and tap Payments register."
+
+**[0:07 — SCREEN: **From** and **To** read the 1st of this month and today
+("Every payment made in a period, oldest first." becomes "Dec 1, 2026 to Dec
+22, 2026", with this month's one check). Set **From** to Nov 1 and **To** to
+Nov 30: the subtitle reads "Nov 1, 2026 to Nov 30, 2026".]**
+
+> "It opens on this month so far. Set From and To to the statement period,
+> here, all of November."
+
+**[0:15 — SCREEN: The rows as cards, oldest first: Nov 3, **Purchase**,
+PR-…-0041, Example Hose Supply, "Two attack hose lengths", Hose & Nozzles,
+$640.00; Nov 14, **Reimbursement**, ER-…-0019 "Check 2103", Jordan Pike, "Fire
+officer course mileage", Training, $86.40.]**
+
+> "Every payment in the period is listed, oldest first, with its date, type,
+> number, who was paid, its budget line and the amount."
+
+**[0:23 — SCREEN: Nov 6, **Check**, CK-…-0052 "Check 2101", Example Pump
+Service Co., $480.00; then Nov 20, **Check voided**, the same number and
+check, "Check voided", -$480.00.]**
+
+> "Check 2101 was voided in November, so it shows twice: once on the day it
+> was written, and again as a negative on the day it was voided."
+
+**[0:33 — SCREEN: Nov 21, **Check**, CK-…-0057 "Check 2104", "Replaces voided
+check 2101", $480.00; then **Total** $1,206.40.]**
+
+> "They cancel out, since the bank never paid it. The total, $1,206.40,
+> matches the statement."
+
+**[0:41 — SCREEN: **From** moved back a year: "Choose a period of at most 366
+days.", **Download CSV** and **Print** greyed out.]**
+
+> "A period can be up to 366 days. A longer one is refused, so run it in two
+> parts."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`).
+The page is `FinanceReportsPage.tsx` at `/finance/reports`, reached from the
+**Reports** card on the Finance dashboard; its tabs come from `REPORTS` and
+the register is `PaymentsRegister`, whose `usePeriod` starts on the 1st of
+this month through today and refuses a period of 366 days apart or more
+("Choose a period of at most 366 days.") without asking the server. It reads
+`GET /finance/reports/payments-register?start=&end=` (`finance.view`), built
+by `FinanceReportService.payments_register`: paid purchase requests by
+`paid_at`, issued and voided checks by `check_date`, a negative `check_void`
+row for each check voided in the period, a check that paid an expense report
+listed under the report's number, days on the department's calendar, sorted
+by day, number and kind, with the total their sum; more than 366 days
+inclusive is a 400. Columns, as `KIND_LABELS` and the table name them:
+**Date**, **Type** (Purchase, Check, Check voided, Reimbursement, Cash
+advance, Advance returned), **Number** (with "Check {n}" beneath), **Payee**,
+**Description**, **Budget line**, **Amount**, and **Total**. The bank
+statement is not in the app: its figure is said, not shown. Not filmed:
+**Download CSV** and **Print**; how the total compares with **Spent** on
+budget vs actual.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jj-reconcile-register`). The
+statement period is the month before the render date, so the narration and
+captions name November only for a render in December; re-word them for a
+render in another month. Every name, number and amount is invented: a paid
+purchase request (Nov 3), check 2101 for $480.00 to Example Pump Service Co.
+(written Nov 6, voided Nov 20), a reimbursement paid by check 2103 (Nov 14),
+replacement check 2104 (Nov 21), and this month's diesel check 2107 so that
+the opening period is not empty. The script's "Set From and To" became one
+date at a time, From first, which asks for Nov 1 to today on the way, as the
+page does. The handbook said "a check voided in the period appears twice";
+that holds only for one also written in the period (one written earlier
+appears only as the negative), and the section was corrected with this short.
+Asserted: the opening query `{start: <1st of this month>, end: <today>}` and
+its one row, the queries in order (the period change asks for Nov 1 to today,
+then Nov 1 to Nov 30), every cell of all five November rows by its
+`data-label`, the subtitle and the **Total** $1,206.40, that the 395-day
+period shows the message, disables **Download CSV** and sends no request; no
+write of any kind; no GET is left unmocked. The stand-in server applies
+`payments_register`'s rules (422 without dates, the end-before-start and
+366-day refusals, the calendar-day window, the rows, the sort and the total).
+Narration scored 1.00 on all six lines; the short runs 52 seconds with the
+end card.]**
+
+---
+
+## SHORT 8JK: Who Can Charge a Category's Lines
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Who Can Charge a Category's
+Lines", Finance)
+**Audience:** Treasurers and budget owners setting up categories; members
+wondering why a line is missing from the Budget list
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, the **Budget Categories**
+card: Quartermaster with Uniform shirts and Officer brass beneath it, then
+Station Supplies and Training, each reading "Anyone can charge". Tap the
+pencil beside **Officer brass**.]**
+
+> "Only the quartermaster and the captains should charge the Officer brass
+> line. In Finance Settings, tap the edit button beside Officer brass."
+
+**[0:08 — SCREEN: **Edit Budget Category**, scrolled to **Who can charge these
+lines**: "Same as the parent category", with the hint "Quartermaster is open
+to anyone who submits requests, so these lines are too." Choose **Only the
+owner and the positions chosen below**.]**
+
+> "Who can charge these lines follows the parent category, Quartermaster,
+> which is open to anyone. Choose Only the owner and the positions chosen
+> below."
+
+**[0:17 — SCREEN: **Also allow these positions** appears with a checkbox per
+position, none ticked. Tick **Captain**, then tap **Save**.]**
+
+> "The quartermaster owns this category, so they can always charge it. Under
+> Also allow these positions, tick Captain, then tap Save."
+
+**[0:26 — SCREEN: The toast "Category saved"; Officer brass now reads
+"Restricted to the owner and chosen positions", Uniform shirts still "Anyone
+can charge".]**
+
+> "Category saved. Officer brass is now restricted to the owner and chosen
+> positions. The Uniform shirts line stays open."
+
+**[0:36 — SCREEN: A firefighter's phone, **New Purchase Request**, the
+**Budget** list opened in place: No budget linked, Quartermaster › Uniform
+shirts, Station Supplies, Training.]**
+
+> "Now a firefighter starts a new purchase request. The Budget list offers
+> Uniform shirts, but not Officer brass."
+
+**[0:44 — SCREEN: Hold on the list.]**
+
+> "A request that names a restricted line anyway is refused. The treasurer can
+> still charge any line."
+
+**Production:** new footage, on a phone. The Treasurer (`finance.manage`)
+edits the category in `FiscalYearSettingsPage.tsx`'s `CategoryModal` (the
+pencil's label is "Edit Officer brass"), whose `ChargeAccessFields` offers
+"Same as the parent category" (on a top-level category, "Anyone who submits
+requests (default)"), **Anyone who submits requests** and **Only the owner and
+the positions chosen below**, the last revealing **Also allow these
+positions**. **Save** sends `PUT /finance/budget-categories/{id}` with every
+field the dialog owns plus `chargeAccess` and `chargePositionIds`
+(`update_budget_category`: the named positions must be the department's own);
+the list's summary is the response's `effectiveChargeAccess`. The member's
+picker is `GET /finance/budgets/options` (`list_budget_options`), which leaves
+out a restricted line unless the caller holds one of its named positions, the
+line's owner or the owner of its category or any above it
+(`finance_budget_access.CategoryTree.rule`, `ChargeRule.allows`), and lists
+every line for `finance.manage`; `assert_may_charge` refuses a request write
+that names such a line ("This budget line is restricted. Choose another line or
+ask the line's owner to give your position access."). Not filmed: the owner's
+own **Who can charge your lines** card on **My Budgets**; the refusal message.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jk-restrict-category-lines`).
+The open sub-line is **Uniform shirts**, not the handbook's **Boot
+reimbursement**: across six takes each the voice's "Boot" was heard as
+"both", "hooped" and worse. The firefighter is a reload signed in as another
+member (`finance.request`, the Firefighter position only), done off camera
+after the save's line, so the short has a three-second still there. The
+**Who can charge these lines** box shows its choice cut short ("Only the owner
+and the position…"), as the native select draws it on a phone. The refusal is
+said, not shown. Every name and amount is invented. Asserted: the four rows'
+charge summaries before the save and after it; the select's three choices, the
+inherit hint and the restricted hint word for word; no position ticked
+beforehand; exactly one write, `PUT /finance/budget-categories/<Officer
+brass>` with the body `{name, description, ownerPositionId, qbAccountName:
+null, functionalClass: null, parentCategoryId, chargeAccess: "restricted",
+chargePositionIds: [Captain]}`; the toast; the firefighter's options exactly;
+no draft saved; no GET left unmocked. The stand-in server applies
+`update_budget_category`'s checks with `exclude_unset` updates,
+`_category_row`'s effective rule, and `list_budget_options`' filter and path
+labels for whoever is signed in. The handbook named the owner's control
+**Edit** (it is a pencil) and said nothing of where the Treasurer's dialog is
+or that the inherit choice reads differently on a top-level category; the
+section is corrected. Narration scored 1.00 on the first three lines and the last, 0.95 on the fourth
+("uniformed shirts") and 0.94 on the fifth (the same); the short runs 54
+seconds with the end card.]**
+
+---
+
+## SHORT 8JL: Budget vs Actual for a Board Meeting
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Running budget vs actual for a
+meeting" and "Board Reports", Finance)
+**Audience:** Treasurers and finance viewers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance reports**, open on the **Budget vs
+actual** tab: **Fiscal year** reads FY 2026 (the active year), **Through**
+reads today.]**
+
+> "Board meeting coming up? Open Finance, then Reports. Budget vs actual opens
+> on the active fiscal year."
+
+**[0:07 — SCREEN: "FY 2026, through Dec 22, 2026"; the Apparatus Repairs card:
+Original $6,000.00, Amendments $500.00, Budget $6,500.00, Spent $4,300.00,
+**Committed** $350.00, Remaining $1,850.00, Used 71.5%.]**
+
+> "It starts through today, so it shows Committed: approved spending not yet
+> paid, which comes off what remains."
+
+**[0:15 — SCREEN: Set **Through** to the last day of last month; the subtitle
+reads "FY 2026, through Nov 30, 2026".]**
+
+> "For the meeting, set Through to the last day of last month."
+
+**[0:19 — SCREEN: The cards again, without Committed: Apparatus Repairs, Spent
+$4,180.00, Remaining $2,320.00, Used 64.3%; Fuel, Spent $3,615.00.]**
+
+> "Each line shows its original budget, amendments, the budget, what was
+> spent, what remains, and the percent used."
+
+**[0:28 — SCREEN: The Training card: Original $3,000.00, **Amendments
+$0.00**, Budget $3,000.00 — its $400.00 amendment was confirmed this
+morning.]**
+
+> "Spent counts payments dated through that day. An amendment counts from the
+> day it was confirmed, so this one, confirmed since, is left out."
+
+**[0:36 — SCREEN: **Total**, then the note beneath: "… Commitments are shown
+only on a report through today, because they are not recorded by date."]**
+
+> "So a report through a past date reads the same whenever it is run.
+> Committed is left out, because commitments are not recorded by date."
+
+**[0:44 — SCREEN: Tap **Download CSV**, beside **Print**.]**
+
+> "Download the CSV for the board packet, or print it."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`).
+The page is `FinanceReportsPage.tsx` at `/finance/reports`, whose first tab
+(`REPORTS`) is `BudgetVsActual`: the **Fiscal year** select starts on the
+active year (else the first), **Through** (`report-as-of`) on today in the
+department's time zone. It reads `GET
+/finance/reports/budget-vs-actual?fiscal_year_id=&as_of=` (`finance.view`),
+built by `FinanceReportService.budget_vs_actual`: **Original** is the line's
+amount less every confirmed amendment, **Amendments** those confirmed
+(`decided_at`, else `created_at`) by the end of the day, **Spent** the
+payments dated through it (a voided check counts until the day it was
+voided), and **Committed** (the line's encumbered amount) only when the date
+is today; **Remaining** is budget less spent less committed, **Used** spent
+plus committed over the budget. Columns, as the table names them: **Budget
+line**, **Original**, **Amendments**, **Budget**, **Spent**, **Committed**
+(today only), **Remaining**, **Used**, and a **Total** row. **Download CSV**
+asks the same endpoint with `format=csv` and saves
+`budget-vs-actual_<year>_<date>.csv`; **Print** is the browser's print. Not
+filmed: the print dialog; a line's "The line's running total reads …" hint.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jl-budget-vs-actual`). The
+narration names no month; the captions, the subtitle and the note on screen
+show the render's own dates (filmed with today Dec 22, through Nov 30). The
+plan's "Budgeted" column does not exist: the table has **Original**,
+**Amendments** and **Budget**, and the narration uses those. Every name and
+amount is invented: four lines (Apparatus Repairs, Fuel, Hose & Nozzles,
+Training); Apparatus Repairs' $500.00 amendment confirmed last month, and
+Training's $400.00 confirmed this morning; a $300.00 Fuel amendment still
+awaiting confirmation, counted on neither report; a $480.00 Apparatus Repairs
+check written last month and voided this morning, so it is in Spent through
+last month and not today; and this month's $600.00 and $215.00 payments.
+**Print** is shown, not pressed, so no print dialog opens. Asserted: the
+active year chosen; the opening query `{fiscal_year_id, as_of: <today>}`;
+every cell of the Apparatus Repairs and Training cards and the totals through
+today, with **Committed**; the query `{fiscal_year_id, as_of: <last day of
+last month>}`; every cell of all four cards and the totals through that day,
+with no **Committed** header; the note's text; the CSV request
+`{fiscal_year_id, format: csv, as_of: <last day of last month>}`, the file's
+name and its exact content; no write of any kind; no GET left unmocked. The
+stand-in server applies `budget_vs_actual`'s rules (422 without a fiscal year
+or with another format, 404 for another year, today when `as_of` is omitted,
+the department's calendar day, the amendment, payment, void and Committed
+rules above) and the endpoint's CSV header, rows, Total row and filename.
+The handbook said a report through March 31, run in April, "reads the same as
+one run on March 31 would have"; only **Spent** and **Amendments** do, since
+the one run on the day also takes **Committed** off **Remaining** and counts
+it in **Used**, and the section was corrected with this short. Narration
+scored 1.00 on all seven lines; the short runs 52 seconds with the
+end card.]**
+
+---
+
+## SHORT 8JM: Paying Yourself Back for a Purchase
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Paying Yourself Back for a
+Purchase", Finance guide)
+**Audience:** Members who buy approved items themselves
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, as a member with **finance.request** only. Their
+own purchase request "Spare battery for the thermal camera", badged
+**Approved**, **Estimated Amount** $189.00, **Vendor** Example Safety Supply,
+its receipt on file, and **Request Reimbursement**.]**
+
+> "Bought an approved item with your own money? Claim it back from your
+> purchase request."
+
+**[0:05 — SCREEN: Tap **Request Reimbursement**. The **Request
+reimbursement** dialog: "If you paid for PR-{year}-0052 yourself, this
+starts an expense report for it, charged to the same budget line…"; **What
+you paid** 189.00, **Paid on** today, **Where** Example Safety Supply.]**
+
+> "Tap Request Reimbursement. It fills in the amount and the vendor from the
+> request."
+
+**[0:09 — SCREEN: **What you paid** changed to 176.40, **Paid on** to two
+days ago, **Where** to Example Hardware Co.]**
+
+> "Enter what you actually paid, $176.40, the day you paid, and where you
+> bought it."
+
+**[0:17 — SCREEN: Tap **Start expense report**; the toast "Expense report
+ER-{year}-0040 started", and the draft report: **Draft**, **Total Amount**
+$176.40, "Reimbursement for purchase request PR-{year}-0052", one line, the
+request's title, "Budget line: Small Tools".]**
+
+> "Tap Start expense report. A draft report opens, charged to the same Small
+> Tools budget line."
+
+**[0:25 — SCREEN: The line's **Receipt**, copied from the request; tap
+**Submit for Approval**.]**
+
+> "The receipt on the request came with it. Check the line, then tap Submit
+> for Approval."
+
+**[0:30 — SCREEN: The toast "Expense report submitted for approval"; the
+badge **Pending Approval** and **Claims back purchase** PR-{year}-0052.]**
+
+> "The report is pending approval, and it links back to the purchase
+> request."
+
+**[0:35 — SCREEN: Tap the link. The request, still **Approved**, with
+**Reimbursement** ER-{year}-0040 (awaiting approval) and no **Request
+Reimbursement** button.]**
+
+> "The request links to the report. Once the report is paid, the request reads
+> Reimbursed."
+
+**Production:** new footage, on a phone, as the member who raised the
+request (**finance.request**). The pages are `PurchaseRequestDetailPage` with
+`ReimbursementClaimDialog`, and `ExpenseReportDetailPage`. **Request
+Reimbursement** shows only to the requester, while the request is Approved,
+Ordered or Received and no live report claims it (`canClaim`). `POST
+/finance/purchase-requests/{id}/reimbursement-report` takes
+`ReimbursementReportCreate` (`amount` above zero to the cent, `date_incurred`,
+`merchant` up to 300) and runs `create_reimbursement_report`: only the
+requester, an open year, a claimable status, no live report, then a draft
+report with one line copied from the request (its title, budget line, fund,
+grant line and receipt). `POST /finance/expense-reports/{id}/submit` takes no
+body and runs `submit_expense_report`, which checks the purchase is still
+claimable.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jm-claim-purchase-back`). As
+planned. The dialog does not start every field from the request: **Paid on**
+starts at today, while **What you paid** starts at the request's actual
+amount (else its estimate) and **Where** at its vendor. The handbook's step 3
+said each field started from the request and was corrected. The dialog sends
+the chosen day at noon in the department's timezone. The request's receipt
+was uploaded before the short opens, so **Submit for Approval** is enabled.
+Asserted: exactly two writes, in order, both by the member — the claim with
+the body `{"amount": "176.40", "dateIncurred": "<two days ago, 12:00 in the
+department's zone, as UTC>", "merchant": "Example Hardware Co."}` and the
+submit with no body; the dialog's text and starting values, both toasts, the
+copied line and its receipt, **Pending Approval**, **Claims back purchase**
+and **Reimbursement** ER-{year}-0040 (awaiting approval); no GET is left
+unmocked. The stand-in server applies the schema, the service's rules and
+defaults, `reimbursement_links` and the one-step expense-report chain. Names,
+places and amounts are invented. Narration scored 1.00 on all seven lines;
+the short runs 45 seconds with the end card.]**
+
+---
+
+## SHORT 8JN: Forecasting Screening Costs
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Screening Costs", Finance)
+**Audience:** Treasurers and finance viewers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance reports** open on **Budget vs actual**;
+tap the **Screening costs** tab at the end of the strip.]**
+
+> "What will physicals cost this year? Open Finance, then Reports, then
+> Screening costs."
+
+**[0:06 — SCREEN: **Fiscal year** reads FY 2026-27 (the active year); the
+subtitle reads "FY 2026-27: Dec 22, 2026 to Jun 30, 2027".]**
+
+> "It opens on the active fiscal year, and counts from today to the end of
+> that year."
+
+**[0:11 — SCREEN: **Expected** $1,520.00; **Booked / due** $720.00 /
+$800.00.]**
+
+> "Expected is the total. Booked is screenings already scheduled; due is each
+> member's next screening and renewals."
+
+**[0:19 — SCREEN: **Budget** "$2,400.00 in Medical Screenings".]**
+
+> "Under Budget is the year's budget for the category chosen in Finance
+> settings."
+
+**[0:24 — SCREEN: The by-month cards, **Billed in**, **Booked**, **Due**,
+**Total**, each amount with its count of visits: this month's $40.00 (a fit
+test due today), next month's, the month after's $665.00 (two physicals
+booked, billed monthly, and a fit test due), and on down the year.]**
+
+> "By month, each visit lands in the month the clinic bills it: per visit,
+> monthly, or after the quarter ends."
+
+**[0:31 — SCREEN: The last card, marked "After the year ends, not in this
+year's total" ($240.00, one physical due in the year's last month and billed
+the month after); then **Total for the year**: Booked $720.00, Due $800.00,
+Total $1,520.00.]**
+
+> "A bill that falls after the year ends is listed, but left out of this
+> year's total."
+
+**[0:36 — SCREEN: The by-requirement cards: Annual Physical, Monthly, 4
+visits, $1,250.00; Hearing Test, Quarterly, 2, $110.00; SCBA Fit Test, Per
+visit, 4, $160.00.]**
+
+> "By requirement, a visit is priced at the highest of the member's position
+> prices, or the cost per visit."
+
+**[0:43 — SCREEN: The note under the tables: "… No member's name or result
+reaches finance."]**
+
+> "No member's name or result reaches Finance: only how many visits, when, and
+> what they cost."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`).
+The page is `FinanceReportsPage.tsx` at `/finance/reports`, tab **Screening
+costs** (`?report=screening-costs`, component `ScreeningCosts`): the **Fiscal
+year** select starts on the active year (else the first). It reads `GET
+/finance/reports/screening-costs?fiscal_year_id=` (`finance.view`), built by
+`app/services/screening_cost_forecast.py`: the window is the year from today;
+the visits are `MedicalScreeningService.expected_visits` (booked records, and
+each current member's next due screening and renewals; applicants only when
+booked; visits of the last three months still to be billed, as booked); each
+is priced by `visit_cost` (the highest of the member's position prices the
+requirement lists, else its cost per visit) and placed by `billing_date` (per
+visit: that day; monthly: the first of the next month; quarterly: the first
+of the month after its calendar quarter). A bill before the year or before
+this month is dropped, an unpriced visit counted in the warning, and a bill
+after the year ends listed by month but left out of the totals and the
+requirement rows. **Budget** is the chosen category's lines in the year,
+summed, with "Expected costs exceed the budget" when the total is higher. The
+response carries totals by month and by requirement only. Not filmed:
+**Download CSV** (the months only), **Print**, the unpriced warning, the
+over-budget warning, and choosing the category on **Finance > Settings**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jn-screening-costs`). The
+narration names no month; the subtitle and the month cards show the render's
+own dates (filmed with today Dec 22, in a July-to-June year). The hook opens
+on Reports and taps the tab rather than narrating a tap ("tap" was heard as
+"tax"), and the budget line says "Under Budget", since on a phone the three
+figures stack rather than sit side by side. Every name, price and amount is
+invented: three requirements (Annual Physical $240.00 per visit, $385.00 for
+a Hazmat Technician, billed monthly; Hearing Test $55.00, quarterly; SCBA Fit
+Test $40.00, per visit), six members behind eleven visits, and a $2,400.00
+Medical Screenings budget, so no over-budget warning shows. Asserted: the
+active year chosen and the single report query `{fiscal_year_id}`; the
+subtitle; Expected, Booked / due and Budget; the after-year-end line; every
+month card against the server's rows; Total for the year; every requirement
+card; the note's text; that the response the page read contains none of the
+six members' names and no key outside the endpoint's schema; no write of any
+kind; no GET left unmocked. The stand-in server applies the endpoint's 422
+and 404 and the forecast's window, pricing, billing-month, after-year-end and
+budget rules above. The handbook said booked is "screenings already
+scheduled" and that **Download CSV** "downloads it"; booked also takes in
+visits already held whose bill is still to come, and the CSV holds the months
+only, so the section was corrected with this short. Re-rendered 2026-12-22
+after the app's own note was corrected (commit 187db26e6e): the film shows,
+and the capture asserts word for word, the corrected note, "Booked is
+screenings already scheduled, or held and not yet billed; due is every current
+member's next screening and renewal, …". Narration scored 1.00 on all eight
+lines; the short runs 54 seconds with the end card.]**
+
+---
+
+## SHORT 8JO: Checking Your Own Dues
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "My Dues — for every member",
+Finance)
+**Audience:** Every member
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, an ordinary member's **My Purchase Requests**. Tap
+**More**; the menu opens and **Finance** shows **My Dues** above the member's
+own request lists.]**
+
+> "Want to see what you owe the department? Open the menu, then Finance. Every
+> member has My Dues, with no finance access needed."
+
+**[0:08 — SCREEN: **My Dues**: "Total still owed: $160.00" over three cards,
+newest due date first.]**
+
+> "It lists each schedule you are charged for, and the total you still owe."
+
+**[0:13 — SCREEN: **Quarterly Dues**, **Overdue**: Due five days ago, Amount
+$45.00, Paid $0.00, Still owed $45.00, and the warning "A late fee of $5.00 is
+added if the balance is still unpaid after …" (the due date plus the
+schedule's fourteen-day grace period).]**
+
+> "Each card has the due date, the amount, what you have paid and what is
+> still owed. This one is overdue. A five dollar late fee is added if it is
+> still unpaid after the date shown."
+
+**[0:24 — SCREEN: This year's **Annual Dues**, **Partly paid**: Amount
+$165.00, Paid $50.00, Still owed $115.00, "Includes a late fee of $15.00.",
+and under **Payments** "$50.00 · Cash" with when it was received.]**
+
+> "Here a fifteen dollar late fee was already added, and the amount includes
+> it. It is partly paid, and your payment is listed underneath."
+
+**[0:32 — SCREEN: Last year's **Annual Dues**, **Paid**: Amount $140.00,
+Still owed $0.00, and two payments of $70.00 by check.]**
+
+> "Last year's record says Paid, and both payments are listed."
+
+**[0:36 — SCREEN: Back to the top: "What you owe the department, what you have
+paid, and when each is due. Payments are recorded by the Treasurer, so one you
+have just made may take a little while to appear."]**
+
+> "The Treasurer records payments, so one you have just made may take a little
+> while to appear."
+
+**Production:** new footage. Needs only a session: the member holds
+`finance.request`, which every member has, and no `finance.view` or
+`finance.manage`, so the menu offers **My Dues** and the member's own request
+lists but not the Treasurer's **Dues** screen. The page reads `GET
+/finance/my-dues` (`list_my_dues` in `backend/app/services/my_dues.py`) and
+writes nothing.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jo-my-dues`). As planned. The
+stand-in server applies `list_my_dues`: newest due date first; the status by
+`effective_dues_status` (unpaid Pending past its due date reads **Overdue**,
+Partial stays **Partly paid**); the balance only while owing; a coming fee
+only while owing, with no fee charged yet, on a schedule whose terms apply,
+at `last_day_before_late_fee` (due date plus grace period); a charged fee added to
+the amount and named in `late_fee_applied`, as the daily `dues_late_fees`
+task stores it. Asserted: the menu has no **Dues** entry; the total, each
+card's badge, Due, Amount, Paid and Still owed, the late-fee sentences word
+for word, each payment line; no write of any kind and no GET left unmocked.
+"Billed" was heard as "built", so the second line says "charged for"; "Last
+year's dues" was heard as "news", so the fifth says "record". Every name and
+amount is invented. Narration scored 1.00, 1.00, 0.99, 0.98, 1.00 and
+1.00.]**
+
+---
+
+## SHORT 8JP: The Deadline for Claiming Expenses
+
+**Length:** 47 seconds
+**Extracted From:** Standalone (the handbook's "The Deadline for Claiming
+Expenses", Finance)
+**Audience:** Settings administrators, Treasurers and finance approvers,
+members who claim expenses
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance > Settings > Approval Chains**; the card
+**Deadline for claiming expenses** reads "Off: expenses are accepted however
+old they are."]**
+
+> "How long can members wait to claim an expense? A settings administrator
+> decides, in Finance, Settings, Approval Chains."
+
+**[0:08 — SCREEN: Under **When an expense is late**, tap **Warn**; the hint
+reads "Warn: a report with a late expense goes through, and an approver must
+confirm the late lines before approving it." **Days allowed** stays 60.]**
+
+> "Pick the Warn option. 60 days is the most allowed, the time the IRS treats
+> as reasonable."
+
+**[0:14 — SCREEN: **Save**; the toast "Expense deadline saved"; the card
+reads "Warn: expenses must be claimed within 60 days."]**
+
+> "Then save it. Choosing Block instead would stop a report with a late line
+> from being submitted."
+
+**[0:22 — SCREEN: The member's draft "Pump operator course": Course
+registration $150.00, and a pump operator manual, $46.50, bought three months
+ago. **Submit for Approval**; the toast; the manual's line now carries
+**Submitted late**.]**
+
+> "A member submits a report with a line from three months ago. It goes
+> through, marked Submitted late."
+
+**[0:31 — SCREEN: The Treasurer's **Approvals**: the report's row carries
+**1 late line**. **Approve**, then **Approve** in "Approve request"; a second
+dialog, "Approve late expenses?", opens.]**
+
+> "The Treasurer sees one late line on Approvals. Approving it asks a second
+> question."
+
+**[0:38 — SCREEN: **I've reviewed it, approve**; the toast "Approved", and
+"Nothing is waiting on you."]**
+
+> "Tap I've reviewed it, approve, and that confirmation is recorded with the
+> approval."
+
+**Production:** new footage, on a phone, as three people. The card is
+`SubstantiationSettingsCard.tsx` on `ApprovalChainsSettingsPage.tsx`
+(`/finance/settings/approval-chains`, which needs
+`finance.configure_approvals` to open); its form shows only to
+`settings.manage` or `organization.update_settings` and writes `PATCH
+/organization/settings` with `{finance: {substantiation_mode,
+substantiation_days}}` (`FinanceSettingsUpdate`: off, warn or block; 1 to 60
+days), then re-reads `GET /finance/settings`. `submit_expense_report` grades
+each line once, against the department's calendar day: a line incurred more
+than the allowed days before is late; **Block** refuses the submission naming
+up to three late lines, **Warn** stores `substantiated_late` on the line. The
+detail page shows **Submitted late** on the line and "1 line was submitted
+after the department's deadline for claiming expenses."; **Approvals** shows
+**1 late line**. `ApprovalDecisionDialog` then asks `lateLinesConfirmation`'s
+"Approve late expenses?" (**I've reviewed it, approve** / **Go back**) and
+sends `acknowledgeLateSubstantiation: true`; `approve_step` refuses the
+approval without it and records the first confirmation on the report. Not
+filmed: the line form's warning while entering an old date, **Block**'s
+refusal, the emailed-link checkbox, the hold under **Waiting for a decision on
+their own page**, and **Finance > Reports > Outside the accountable plan**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jp-expense-deadline`). All three
+scenes fit. The settings administrator also holds `finance.view` and
+`finance.configure_approvals`, since the page itself needs the latter; the
+member holds `finance.request` alone; the Treasurer `finance.view` and
+`finance.approve`, named by the chain's one step. The switches of person are
+off camera, after each shot's hold. The line's description carries the date it
+was bought ("Pump operator manual, bought Sep 23" when filmed on Dec 22),
+because the line table shows no date; the narration names none. The approver's
+confirmation is shown in the dialog at the end of the fifth shot and tapped in
+the sixth. "Warn" alone was heard as "war", so the line says "the Warn
+option", and Block is narrated rather than shown. Asserted: exactly three
+writes, in order — the settings `PATCH` with
+`{"finance":{"substantiation_mode":"warn","substantiation_days":60}}` by the
+administrator, the submit `POST` with no body by the member, and the approve
+`POST` with `{"acknowledgeLateSubstantiation":true}` by the Treasurer (none
+before **I've reviewed it, approve**); the card's text before and after; the
+toasts; **Submitted late** on the old line only; the dialog's whole message;
+no GET left unmocked. Every name and amount is invented. The handbook's
+"Setting it up" said only that a settings administrator opens the page; it
+now adds that the page itself needs "Manage approval chains and routing
+configuration" as well. Narration scored 1.00, 0.94, 1.00, 1.00, 1.00 and
+0.92.]**
+
+---
+
+## SHORT 8JQ: Withdrawing or Cancelling a Check Request
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Withdrawing or Cancelling a
+Check Request", Finance)
+**Audience:** Members who raise check requests, Treasurers and Finance
+managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's own check request: **Example Tire &
+Wheel Co.**, badge **Draft**, CK-2026-0012, **Amount** $212.40, with
+**Submit for Approval** and **Withdraw Request**.]**
+
+> "No longer need a check request you started? While it is still a draft, you
+> can withdraw it yourself."
+
+**[0:06 — SCREEN: Tap **Withdraw Request**. The confirmation **Withdraw this
+request?**: "CK-2026-0012 is closed and nobody is asked to approve it. It
+cannot be reopened.", with **Keep it** and **Withdraw request**.]**
+
+> "Now tap Withdraw Request. Nobody will be asked to approve it, and it cannot
+> be reopened."
+
+**[0:12 — SCREEN: Tap **Withdraw request**; the toast "Request withdrawn";
+the badge reads **Cancelled** and both buttons are gone.]**
+
+> "Confirm it, and the request now reads Cancelled."
+
+**[0:19 — SCREEN: The Treasurer's phone: **Example Radio Repair LLC**, badge
+**Pending Approval**, CK-2026-0015, $640.00, with **Cancel Request**; the
+**Approval Timeline** reads "Waiting on Fire Chief position." and **Chief
+Review**, Pending.]**
+
+> "Once a request is submitted, only the finance office can cancel it, at any
+> point before the check is issued."
+
+**[0:27 — SCREEN: Tap **Cancel Request**. The confirmation **Cancel this check
+request?**: "CK-2026-0015 is closed for good: any approval still outstanding
+is withdrawn and emailed approval links stop working. No check has been
+issued, so nothing is reversed.", with **Keep it** and **Cancel
+request**.]**
+
+> "Tap Cancel Request. Any approval still waiting is withdrawn, and emailed
+> approval links stop working."
+
+**[0:34 — SCREEN: Tap **Cancel request**; the toast "Check request
+cancelled"; the badge reads **Cancelled**, and in the **Approval Timeline**
+**Chief Review** reads **Skipped**.]**
+
+> "Tap Cancel request. No check went out, so nothing is reversed, and the
+> waiting step reads Skipped."
+
+**[0:40 — SCREEN: Back at the top of the cancelled request, no buttons left.
+Caption: "Issued? Void Request instead".]**
+
+> "Once a check is issued, it cannot be cancelled. The finance office voids it
+> instead, with Void Request."
+
+**Production:** new footage, on a phone, as two people: a member holding
+`finance.request` alone, then the Treasurer (`finance.view`,
+`finance.manage`). The page is `CheckRequestDetailPage`
+(`/finance/check-requests/:id`). A member sees **Withdraw Request** on their
+own **Draft** only; a `finance.manage` holder sees the same button, labelled
+**Cancel Request** past Draft, on any request from Draft to **Approved**. Both
+send `POST /finance/check-requests/{id}/cancel` with no body. The endpoint
+admits `finance.request` or `finance.manage` and writes a
+`finance.check_request_cancelled` audit entry; without `finance.manage` it
+acts only on the caller's own requests (another member's answers 404).
+`FinanceService.cancel_check_request` refuses a locked fiscal year, an issued
+check ("An issued check is voided, not cancelled"), a denied, voided or
+cancelled one ("This check request is already closed") and a requester's
+request past Draft ("You can withdraw your own request only while it is a
+draft; ask the finance office to cancel a submitted request"); it then sets
+Cancelled, releases an approved request's grant hold and marks every pending
+approval step Skipped with its email token revoked. Voiding is SHORT 8IK. Not
+filmed: a reimbursement check's dialog, which adds that the expense report
+stays approved, to be paid another way.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jq-cancel-check-request`). As
+planned. The member (Morgan Hale) withdraws a $212.40 draft to Example Tire &
+Wheel Co.; off camera, after the third shot's hold, the Treasurer (Avery
+Quinn) is signed in and opens a $640.00 request to Example Radio Repair LLC
+that another member submitted three days earlier, waiting at a Chief Review
+step on the Fire Chief position (not the Treasurer, so no Approve or Deny
+shows). The last shot points to voiding over the cancelled request rather
+than filming it. "Tap Withdraw request to confirm" was heard as "with draw",
+so the third line says "Confirm it". Asserted: exactly two writes, in order —
+`POST /finance/check-requests/{draft}/cancel` by the member and `POST
+/finance/check-requests/{submitted}/cancel` by the Treasurer, each with no
+query and no body (none before its dialog's confirm button); both dialogs'
+whole message and **Keep it**; the toasts; **Cancelled** and the buttons gone
+on each refetched page; **Skipped** on the Chief Review step; no **Void
+Request** on either; no GET left unmocked. The stand-in server applies the
+endpoint's requester scope and `cancel_check_request`'s rules. Names and
+amounts are invented. The handbook section now names both confirmations, the
+member's limit and the Skipped step. Narration scored 1.00, 1.00, 1.00, 1.00,
+1.00, 1.00 and 0.97; the short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8JR: Raising a Cash Advance for a Member
+
+**Length:** 44 seconds
+**Extracted From:** Standalone (the handbook's "Raising an Advance for a
+Member (Treasurer)", Finance)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the Treasurer's **Check Requests** queue. Tap
+**New Check Request**.]**
+
+> "Raising an advance for a member who is away? In Check Requests, tap New
+> Check Request."
+
+**[0:05 — SCREEN: **New Check Request**. Tick **This is a cash advance**;
+**Payee Name** fills with the Treasurer's own name and **Advance for**
+appears, reading **Me**. Choose the member, Sam Okafor; the payee changes to
+the legal name, Samuel Okafor.]**
+
+> "Tick This is a cash advance, then pick the member under Advance for. The
+> check is made out to their legal name."
+
+**[0:12 — SCREEN: **Amount** 480; **Fiscal Year** FY 2026; **Purpose** "Hotel
+and meals for the state hazardous materials technician course". **Who will
+approve this**: Check Requests, Treasurer Approval — waits on Treasurer
+position.]**
+
+> "Enter the amount, the fiscal year, and what the money is for."
+
+**[0:19 — SCREEN: Tap **Save draft**. The toast "Check request created"; the
+request's page: Samuel Okafor, **Draft**, **Cash advance**, CK-2026-0051, and
+"Raised by Avery Quinn for Sam Okafor, who holds the advance."]**
+
+> "Tap Save draft. The page says you raised it for the member, who holds the
+> advance."
+
+**[0:25 — SCREEN: Tap **Submit for Approval**. The toast "Check request
+submitted for approval"; **Pending Approval**; under **Approval Timeline**,
+"Waiting on Treasurer position. You raised this cash advance for the member,
+so you cannot approve it. Separation of duties requires someone else to. You
+can still deny it." and a **Deny** button, with no **Approve**.]**
+
+> "Now tap Submit for Approval. Since you raised it, you get no Approve
+> button, only Deny, and the page says why."
+
+**[0:34 — SCREEN: The next morning, the same page: **Approved**, still
+"Raised by Avery Quinn for Sam Okafor", **Cancel Request** but no **Issue
+Check**; the timeline's **Treasurer Approval** reads **Approved**.]**
+
+> "Once someone else approves it, you cannot issue its check either. Another
+> officer has to."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`), who holds the Treasurer position. The pages are
+`CheckRequestsPage.tsx`, `CheckRequestFormPage.tsx` and
+`CheckRequestDetailPage.tsx` with `AdvanceRaisedByNote` and
+`ApprovalStepActions`. For a `finance.manage` holder the box reads **This is a
+cash advance** and **Advance for** lists `GET /finance/advances/holders`
+(every current member, active or probationary, by display name) less the
+officer, who is **Me**; the payee follows the choice with the member's legal
+name (`legal_name`, `full_name`). `POST /finance/check-requests` with
+`advanceHolderId` makes the member the requester and holder and the officer
+`raised_by` (`finance.manage` required, an advance only, a current member,
+audited as `finance.advance_raised_on_behalf`). The detail response carries
+`raisedByName` and `advanceHolderName` (display names), `approveRefusal`
+(`FinanceService.approve_refusal`, which runs the same check `approve_step`
+does) on the request and on the step the viewer matches
+(`step_actor_flags`), and `canIssue` (`finance.manage`, Approved, and
+`assert_may_issue`, which refuses the requester and the officer who raised
+it). The page names who raised it for whom until the check is issued, and
+the advance panel after. Deny stays open to the officer who raised it.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jr-advance-for-member`). As
+planned. The Treasurer is the invented Avery Quinn; the member is Samuel
+"Sam" Okafor, whose preferred name is what the picker and the raised-by line
+show and whose legal name goes on the check. The department uses the
+fixed-date method and one check-request chain, "Check Requests", whose single
+step, Treasurer Approval, waits on the Treasurer position. Off camera, after
+the submit shot's hold, the Fire Chief (Dana Whitcomb) approves it the next
+morning as approvals administrator, the browser's clock moves to that day and
+the page is reloaded; the approval itself is not filmed. Asserted: the payee
+filled with the Treasurer's own name on the tick and with the member's legal
+name on the choice; the holders offered, word for word, with **Me** first
+and the Treasurer left out; both hints word for word; exactly two writes —
+`POST /finance/check-requests` with exactly `{payeeName: "Samuel Okafor",
+amount: "480.00", fiscalYearId, purpose, isAdvance: true, advanceHolderId}`
+and `POST .../submit` with no body; the toasts, the Draft, Cash advance,
+Pending Approval and Approved badges; the raised-by line at Draft, Pending
+Approval and Approved; the refusal word for word with **Deny** and no
+**Approve**; no **Issue Check** at any point; no GET left unmocked. The
+stand-in server applies `CheckRequestCreate`'s limits, the endpoint's
+on-behalf rule, `create_check_request`'s holder and advance checks,
+`submit_check_request`, and builds `approveRefusal`, the step flags and
+`canIssue` by the backend's rules. "The payee becomes their legal name" was
+heard as "the pay", so the second line says the check is made out to it.
+The handbook section now says the page offers only **Deny**, with the
+reason, and no **Issue Check**. Narration scored 0.94, 0.91, 1.00, 1.00,
+1.00 and 0.93; the short runs 44 seconds with the end card.]**
+
+---
+
+## SHORT 8JS: Fixing or Withdrawing a Purchase Request
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Editing and Cancelling",
+under Purchase Requests, Finance guide)
+**Audience:** Members who raise purchase requests, Treasurers and Finance
+managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's own purchase request: "Two hydrant
+flow gauges", badge **Draft**, PR-2026-0052, **Estimated Amount** $340.00,
+**Vendor** Example Hydrant Supply, with **Edit**, **Submit for Approval** and
+**Cancel Request**.]**
+
+> "Need to fix a purchase request? While it's a draft, you can edit it, or
+> withdraw it with Cancel Request."
+
+**[0:07 — SCREEN: Tap **Edit**. **Edit Purchase Request**, "Changes to this
+draft are saved as you type. Submit it for approval from the request page.";
+**Fiscal Year** reads FY 2026 (Active) and **Budget** Small Tools, as
+saved.]**
+
+> "Tap Edit. The form opens on the fiscal year and budget line the draft was
+> saved with."
+
+**[0:13 — SCREEN: **Estimated Amount** changed from 340 to 385; under the
+form, "Draft saved at 10:00 AM", beside **Close** and **Save Changes**.]**
+
+> "Change the amount to $385. A draft saves as you type."
+
+**[0:18 — SCREEN: Tap **Save Changes**; the toast "Purchase request updated";
+the request, still **Draft**, now reads $385.00.]**
+
+> "Tap Save Changes. Once it is submitted, you cannot edit it or withdraw it
+> yourself."
+
+**[0:26 — SCREEN: The Treasurer's phone. The Hose & Appliances budget line:
+**Budgeted** $6,000, **Spent** $2,150, **Committed** $1,200, **Remaining**
+$2,650; **Transaction History** lists PR-2026-0044, **Committed**
+$1,200.00.]**
+
+> "After that, the finance office cancels it. This line has $1,200 committed
+> for an approved request."
+
+**[0:33 — SCREEN: The request, "Annual hose testing service", badge
+**Approved**, with **Mark Ordered** and **Cancel Request**. Tap **Cancel
+Request**: **Cancel this purchase request?** "The request is closed for
+good: any approval still outstanding is withdrawn, emailed approval links
+stop working, and any budget held for it is released. It cannot be
+reopened.", with **Keep it** and **Cancel request**.]**
+
+> "Open it and tap Cancel Request. Any outstanding approval is withdrawn, and
+> the budget held is released."
+
+**[0:40 — SCREEN: Tap **Cancel request**; the toast "Purchase request
+cancelled"; the badge reads **Cancelled** and the buttons are gone.]**
+
+> "Confirm it. The request reads Cancelled for good."
+
+**[0:44 — SCREEN: Back on the line: **Committed** $0, **Remaining** $3,850;
+the request is gone from **Transaction History**.]**
+
+> "On the line, Committed drops to zero. Paid or Reimbursed requests cannot be
+> cancelled."
+
+**Production:** new footage, on a phone, as two people: a member holding
+`finance.request` alone, then the Treasurer (`finance.view`,
+`finance.manage`). The pages are `PurchaseRequestDetailPage`,
+`PurchaseRequestFormPage` (`/finance/purchase-requests/:id/edit`) and
+`BudgetDetailPage`. **Edit** and **Submit for Approval** show only to the
+requester on a **Draft** (`canEdit`, `canSubmit`); **Cancel Request** shows
+to the requester on a Draft and to `finance.manage` on anything but Paid,
+Reimbursed, Cancelled or a request held by a submitted reimbursement claim
+(`canCancel`). The edit form autosaves a draft (`useDraftAutosave`, 1.5 s
+after the last change) with `PUT /finance/purchase-requests/{id}` and
+`updatePurchaseRequestPayload` (every field the form owns, blanks as null);
+**Save Changes** flushes it and opens the request. `update_purchase_request`
+accepts Draft or Submitted, but `_route_purchase_request` moves a request
+straight on to Pending Approval in the same call, so Submitted is never
+stored. `POST /finance/purchase-requests/{id}/cancel` takes no body and runs
+`cancel_purchase_request`: Paid and Reimbursed refused, a requester past
+Draft refused ("You can withdraw your own request only while it is a draft;
+ask the finance office to cancel a submitted request"), a claimed purchase
+refused, then an Approved, Ordered or Received request's estimate released
+from the line (`_release_encumbrance`), status Cancelled and pending steps
+closed. `list_budget_transactions` lists a request only while it holds
+money.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8js-edit-cancel-purchase`). The
+brief was for a member editing a **Submitted** request; no request stays
+Submitted (see Production), and the page offers **Edit** only on a Draft, so
+the short edits a Draft and says a submitted request can no longer be
+edited. The member's own withdrawal is narrated over the Draft's **Cancel
+Request** rather than filmed. The member is Casey Brandt (finance.request
+only), whose $340.00 request on Small Tools becomes $385.00; off camera,
+after the fourth shot's hold, the Treasurer (Avery Quinn) is signed in on
+the Hose & Appliances line, where Jordan Pike's approved $1,200.00 request
+is committed. Asserted: exactly two writes, in order — the member's `PUT
+/finance/purchase-requests/{draft}` with exactly `{title: "Two hydrant flow
+gauges", estimatedAmount: "385.00", priority: "medium", fiscalYearId:
+"fy-2026", description: "Pitot gauges for this spring’s hydrant flow
+testing.", vendor: "Example Hydrant Supply", budgetId: <Small Tools>,
+fundCampaignId: null, grantBudgetItemId: null, coverBudgetId: null}` (Save
+Changes sent nothing more), and the Treasurer's `POST .../{approved}/cancel`
+with no query and no body; the form's loaded year and line; the dialog's
+whole message and **Keep it**; both toasts, badges and buttons; the line's
+figures before and after and its transaction rows; the route preview asked
+for the draft's own line; no GET left unmocked. The stand-in server applies
+the requester scope, `PurchaseRequestUpdate`'s limits (and drops
+`fiscalYearId`, which the schema does not declare), and the update and
+cancel rules above. Names, vendors and amounts are invented. The handbook's
+workflow, status table, step 4 of Creating, this section and its edge-case
+row were corrected. Narration scored 1.00 on all eight lines; the short runs
+54 seconds with the end card.]**
+
+## SHORT 8JT: Exporting to QuickBooks
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Running an Export", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title
+**QuickBooks Export** with **Add mapping**, and the **QuickBooks Online
+connection** card below it.]**
+
+> "Bringing last month's payments into QuickBooks? Open Finance, then
+> QuickBooks Export."
+
+**[0:06 — SCREEN: Scroll to **Run an export**: **First day** and **Last day**
+already hold the first and last day of last month; **Download QuickBooks
+file**; **Include payments already sent to QuickBooks** unticked.]**
+
+> "Under Run an export, First day and Last day already hold last month."
+
+**[0:11 — SCREEN: Tap **Download QuickBooks file**. Under the button: "Set
+QuickBooks accounts before exporting: 'Turnout Gear' has no account". No
+file; **Export history** unchanged.]**
+
+> "Tap Download QuickBooks file. If a category has no account, the reason
+> shows under the button, and no file is made."
+
+**[0:18 — SCREEN: Up in **Budget categories**, Turnout Gear reads **No
+account**, "Add a mapping, or name an account on the category." Tap **Add
+mapping** on its row: **Add QuickBooks mapping** opens on Turnout Gear;
+**QuickBooks account** Equipment:Turnout Gear, **Paid from account**
+Operating Checking; tap **Add mapping**. The toast "Mapping added"; the row
+reads **Ready**.]**
+
+> "Fix it right here. Add its mapping, with a QuickBooks account and a paid
+> from account."
+
+**[0:29 — SCREEN: Back at **Run an export**, tap **Download QuickBooks
+file** again. The toast "QuickBooks file downloaded"; the reason is gone.]**
+
+> "Tap it again, and the file downloads, named for the period."
+
+**[0:34 — SCREEN: **Export history**, newest first: today's run, **Period**
+last month, **Transactions** 3, **Complete**, **By** Avery Quinn, **Mark as
+imported**.]**
+
+> "The run is listed under Export history, with three transactions,
+> Complete."
+
+**[0:39 — SCREEN: The row below: the earlier export of the first half of the
+month, **Transactions** 2, **Complete**, **Imported**.]**
+
+> "Each payment is sent once. The two the earlier export carried are left out
+> of this one."
+
+**[0:45 — SCREEN: One of the payments, a paid purchase request ("Two 1¾-inch
+nozzles", Example Nozzle Works): **Sent to QuickBooks** with today's date and
+time.]**
+
+> "And each payment's page reads Sent to QuickBooks, with the date."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`, `finance.manage`), with `RunExportSection`
+and `ExportHistorySection`; the payment page is `PurchaseRequestDetailPage`.
+**First day** and **Last day** start on `previousMonth` of the department's
+today, and **Download QuickBooks file** sends `POST
+/finance/export/transactions` with `exportRange()` — local midnight on the
+first day to a millisecond before local midnight after the last, in the
+department's zone — and `includeExported: false`. `generate_export` takes
+payments made in the period that no complete export has carried
+(`qb_exported_at` unset), refuses the whole file in `_resolve_export_accounts`
+when one of them has no usable account ("Set QuickBooks accounts before
+exporting: …", before any export log is written), names the file
+`quickbooks-journal_<first day>_<last day>.csv`, and stamps each payment as
+exported and the log **Complete** only once the whole file is written. A
+failed run shows its reason under the button (`role="alert"`); a successful
+one remounts the history. **Sent to QuickBooks** is `qbExportedAt`, shown
+with `formatDateTime` (date and time) on the purchase request, expense report
+and check request pages.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jt-quickbooks-export`). The
+optional block is filmed, and fixed on camera: Turnout Gear has no mapping, so
+the first run is refused; its mapping (Equipment:Turnout Gear, paid from
+Operating Checking) is added from its row, and the second run downloads.
+Mocked: three categories (Hose & Appliances and Station Supplies mapped to
+Operating Checking), six paid purchase requests — two from the first half of
+last month already carried by an earlier export (Complete, marked imported),
+three later in the month, one paid this month — and no QuickBooks Online
+connection. Asserted: exactly three writes, in order — the refused run, the
+mapping and the second run — each with exactly its body (both runs
+`{dateRangeStart: <local midnight on the 1st>, dateRangeEnd: <a millisecond
+before local midnight after the last day>, includeExported: false}`; the
+mapping `{internalCategory: "Turnout Gear", qbAccountName:
+"Equipment:Turnout Gear", qbOffsetAccountName: "Operating Checking",
+mappingType: "expense"}`, the account number left out); the refusal's text;
+no export log for the refused run; the downloaded file named
+`quickbooks-journal_<first>_<last>.csv` with exactly the journal-entry CSV the
+stand-in server built (header plus a debit and a credit row for each of the
+three payments); only those three stamped; the history rows; **Sent to
+QuickBooks** showing the export's date and time; no GET left unmocked. The
+stand-in server applies `ExportRequest`'s checks, `generate_export`'s
+selection, the reimport refusal, `_resolve_category_accounts` and the refusal
+message, and `ExportMappingCreate` with the Accounts Payable / Receivable and
+leading-character refusals. Names, vendors, accounts and amounts are
+invented. The download is caught by the browser, never opened. Narration
+scored 1.00 on seven lines and 0.92 on "Under Run an export" (heard "Run and
+export"); the short runs 53 seconds with the end card.]**
+
+## SHORT 8JU: When No Approval Chain Applies
+
+**Length:** 42 seconds
+**Extracted From:** Standalone (the handbook's "When No Approval Chain
+Applies", Finance guide)
+**Audience:** Treasurers and other finance approvers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Approvals**, the section _Waiting for a decision
+on their own page_: "Two smooth-bore nozzles for Engine 4", Purchase request,
+Riley Okafor, $640.00, Needs "An approver (no chain applies)".]**
+
+> "When no approval chain matches a request, it still needs a decision. On the
+> Approvals screen, it waits for a decision on its own page."
+
+**[0:08 — SCREEN: Tap it. The request reads **Pending Approval**,
+PR-2026-0061; the panel "No approval chain applies to this request. Approve or
+deny it here.", with **Approve** and **Deny**; the Approval Timeline reads
+"This request has no approval steps."]**
+
+> "Open it. It reads Pending Approval, with no approval steps. The panel says
+> to approve or deny it here."
+
+**[0:15 — SCREEN: Tap **Deny**: **Deny request**, "The request will be marked
+denied.", **Reason** (required), "The requester sees this reason."]**
+
+> "Deny needs a reason, and the requester sees that reason."
+
+**[0:19 — SCREEN: Tap **Cancel**, then **Approve**: **Approve request**, "The
+request will be marked approved.", **Note** (optional), "Saved in the audit
+log."; type "Within this year’s nozzle replacement plan."]**
+
+> "The Treasurer approves it instead. The note is optional, and is saved in
+> the audit log."
+
+**[0:26 — SCREEN: Tap **Approve**; the toast "Approval recorded"; the request
+reads **Approved**, with the time it was approved.]**
+
+> "Tap Approve. The request now reads Approved."
+
+**[0:31 — SCREEN: The Hose & Appliances budget line: **Budgeted** $6,000,
+**Spent** $2,150, **Committed** $640, **Remaining** $3,210; **Transaction
+History** lists PR-2026-0061, **Committed** $640.00, Approved.]**
+
+> "On its budget line, the $640 is now committed, just as when a chain
+> approves a request."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.approve`, `finance.manage`). A request submitted when no chain
+matches (or the matching chain has no steps) is left in Pending Approval with
+no step records. `GET /finance/approvals/unrouted`
+(`get_unrouted_approvals`, `finance.approve`) lists it on `ApprovalsPage`,
+and its detail page shows `ManualApprovalPanel` to a `finance.approve` holder.
+**Approve** opens a `PromptDialog` with an optional **Note** and sends `POST
+/finance/approvals/manual/purchase_request/{id}/approve` with `{notes}`;
+`FinanceService.manual_approve` locks the request (`_lock_unrouted_entity`),
+refuses on separation of duties (`_assert_may_approve`), and completes it
+through `_finalize_approval`, the chain's own path, which encumbers the
+estimate on its line (`_encumber_budget`, refused with "Insufficient
+available budget" past the amount budgeted). The note goes only to the audit
+log (`finance.manual_approval_approved`). **Deny** requires a **Reason**,
+stored as the request's denial reason (`manual_deny`). Since 2026-12-22
+(3c87c94a9f) the panel withholds **Approve** from anyone the detail
+response's `approveRefusal` names — the requester, and the officer who raised
+a cash advance for a member — showing the backend's own refusal followed by
+"You can still deny it." On the budget page the encumbrance reads
+**Committed**.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ju-no-chain-approval`). Filmed
+as planned. The Treasurer is Alex Tester, not the requester, so the stand-in
+server's `approveRefusal` — built by `FinanceService.approve_refusal`'s rules
+(`assert_different_person` for the requester, `assert_not_raiser` for a check
+request's raiser) — is null and **Approve** is offered; the capture also
+checks it gives the requester "You cannot approve your own purchase request.
+Separation of duties requires a second person, so this must go to another
+authorized approver.". The department's only chain routes check requests, and
+the $640.00 request is under its $1,000 second-approver line, so one approval
+completes it. The **Deny** dialog is opened and cancelled; nothing is denied.
+Asserted: exactly one write, the Treasurer's `POST
+/finance/approvals/manual/purchase_request/{id}/approve` with exactly
+`{"notes": "Within this year’s nozzle replacement plan."}`; the dialogs'
+messages, labels and hints; the toast, badges and buttons; the line's
+**Committed** $0 before and $640 after and its transaction rows; no GET left
+unmocked. Names, vendors and amounts are invented. The handbook's requester
+bullet quoted the panel's wording from before 3c87c94a9f and was corrected.
+Narration scored 0.96 (the first line) and 1.00 on the other five; the short
+runs 42 seconds with the end card.]**
+
+## SHORT 8JV: Spending a Restricted Fund
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Restricted Funds", Finance
+guide)
+**Audience:** Treasurers, fundraising managers, members who raise purchase
+requests
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, Grants & Fundraising → **Fundraising Campaigns**:
+**Thermal Camera Fund** ($6,200 of $9,000) with **Mark as restricted fund**,
+and below it **Turnout Gear Fund**, already marked **Restricted fund**. Tap
+**Mark as restricted fund**: "Make Thermal Camera Fund a restricted fund",
+"Donations to it can then be spent only on what the donors gave for. Finance
+requests can be charged to it, and its balance shows on the Restricted funds
+report."]**
+
+> "Donors gave for a stated purpose? On the campaign's card, tap Mark as
+> restricted fund."
+
+**[0:06 — SCREEN: Type "A thermal imaging camera for Engine 2" in **What the
+donors gave for**; tap **Mark as restricted**. The toast "Campaign is now a
+restricted fund"; the card reads **Restricted fund**, "For: A thermal imaging
+camera for Engine 2" and **Make unrestricted**.]**
+
+> "Say what they gave for, and tap Mark as restricted."
+
+**[0:13 — SCREEN: A member's phone, **New Purchase Request**, "Thermal
+imaging camera for Engine 2" from Example Fire Equipment Co. The **Restricted
+fund** picker offers **Thermal Camera Fund — $6,200.00 left** and **Turnout
+Gear Fund — $4,550.00 left**; Thermal Camera Fund is chosen, and "Donors gave
+this for: A thermal imaging camera for Engine 2" appears under it.]**
+
+> "A member's purchase request can now charge it. The Restricted fund picker
+> shows what each fund has left."
+
+**[0:19 — SCREEN: **Estimated Amount** 6850; under the picker, "This is
+$650.00 more than the fund has left. It can still be approved, and the
+approvers will see the shortfall."; "Draft saved at 10:00 AM".]**
+
+> "Ask for more than that, and the form warns you at once. It can still be
+> approved, and the approvers see the shortfall."
+
+**[0:26 — SCREEN: **Save draft**; the request page, PR-2026-0061, **Draft**,
+**Restricted fund** Thermal Camera Fund, and "This is $650.00 more than its
+restricted fund has left."; tap **Submit for Approval**: the toast "Purchase
+request submitted for approval", **Pending Approval**, the notice still
+there.]**
+
+> "Save the draft and submit it. The request names its fund, and how far over
+> it goes."
+
+**[0:35 — SCREEN: The Treasurer's phone, **Finance reports** → **Restricted
+funds**: Thermal Camera Fund, Received $6,200.00, Spent $0.00, Committed
+$0.00, Available $6,200.00, Awaiting approval $6,850.00.]**
+
+> "On Finance reports, open Restricted funds. Received is completed donations.
+> Spent is payments made."
+
+**[0:42 — SCREEN: Turnout Gear Fund: Received $18,400.00, Spent $9,600.00,
+Committed $4,250.00, Available $4,550.00, Awaiting approval $1,180.00, and the
+Total row.]**
+
+> "Committed is approved but not yet paid. Available is what is left after
+> both. Awaiting approval is shown, but not taken off."
+
+**Production:** new footage, on a phone. The Treasurer holds
+`fundraising.manage` (the campaign's **Mark as restricted fund**, `PUT
+/grants/campaigns/{id}`, `FundraisingService.update_campaign`, which refuses a
+restricted fund without its purpose) and `finance.view` (the report, `GET
+/finance/reports/fund-balances`); the member holds only `finance.request`
+(`GET /finance/funds` for the picker, the active restricted funds by name with
+what each has left). The figures are `fund_balances` in
+`backend/app/services/restricted_funds.py`: received is completed donations
+only; spent is purchases paid (at the amount paid), checks issued and expense
+lines on paid reports; committed is purchases approved, ordered or received,
+checks approved and lines on approved reports; awaiting approval is submitted
+or pending and is not subtracted. The form's warning follows the department's
+fund rule (Warn, the default, here); the request page reports the shortfall
+until the request is decided. Every name and amount is invented.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jv-restricted-fund`). The
+officer who marks the campaign and the Treasurer who reads the report are one
+person; the member's form and the report are reached off camera, as a
+sign-in on another phone. The member's title, description and vendor are
+typed off camera; the fund is chosen before the amount, so the warning
+appears as the amount is typed. A new request is saved as the member types:
+the draft autosave sends the create 1.5 seconds after the amount, and **Save
+draft** then sends nothing new. Asserted: exactly three writes, in order —
+the Treasurer's `PUT /grants/campaigns/{id}` with exactly `{"isRestricted":
+true, "restrictionPurpose": "A thermal imaging camera for Engine 2"}`, the
+member's `POST /finance/purchase-requests` with exactly `{"title", "description",
+"vendor", "estimatedAmount": "6850.00", "priority": "medium", "fiscalYearId",
+"fundCampaignId"}` and no blank field, and `POST
+/finance/purchase-requests/{id}/submit` with no body and no query; the
+dialog's and the form's text, the picker's options, the request page, and
+every figure on the report, totals included; no GET left unmocked. The
+stand-in server computes the figures from invented donations (a pending and a
+refunded one, not counted) and payments (a voided check, not counted) by
+`fund_balances`' rules, so the request counts under Awaiting approval only
+once it is submitted; a draft is not counted. On a phone the picker's chosen
+option is cut off ("Thermal Camera Fund — $6,200.0…"): the select is narrower
+than its label. The handbook section was checked against the code and needed
+no change. Narration scored 1.00 on six lines and 0.96 on the warning line
+(heard "then approvers"); the short runs 53 seconds with the end card.]**
+
+## SHORT 8JW: Classifying Expenses for the Annual Return
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Classifying Expenses",
+Finance guide)
+**Audience:** Treasurers and the finance office
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, **Budget Categories**: Gear
+(top-level) with Gloves and Helmets indented beneath it; tap the pencil
+beside Gear.]**
+
+> "Your annual return reports spending by purpose. In Finance Settings, tap
+> the edit button beside Gear."
+
+**[0:07 — SCREEN: **Edit Budget Category**, **Expense classification** set
+from "Not set (use the parent category's)" to **Program services**; **Save**,
+the toast "Category saved", the list with Gloves and Helmets under Gear.]**
+
+> "Set Expense classification to Program services, and tap Save. Gloves and
+> Helmets, under Gear, are left Not set, so they take the same class."
+
+**[0:17 — SCREEN: Purchase request PR-2026-0058, "Leather work gloves for
+raffle prizes", **Paid**, paid from the Gloves line; **Expense
+classification** reads "Category: Program services".]**
+
+> "One payment is different: these gloves were raffle prizes. On the purchase
+> request, its class comes from the category."
+
+**[0:25 — SCREEN: Choose **Fundraising**; the toast "Classification saved";
+the first option now reads "Use the category's class".]**
+
+> "Change it to Fundraising, for this payment alone. Use the category's class
+> would put it back."
+
+**[0:32 — SCREEN: **Finance reports**, the **Functional expenses** tab, this
+month: Program services (Apparatus, Gloves, Helmets, Subtotal), Management &
+general (Insurance & Accounting, Subtotal), Fundraising (Gloves, Raffle
+Supplies, Subtotal).]**
+
+> "In Finance Reports, open Functional expenses. Payments are listed under each
+> class, then by budget category, each with a subtotal."
+
+**[0:41 — SCREEN: **Unclassified** (Office Supplies, Subtotal), the Total;
+the reminder above the table, "… is not classified yet. Give its budget
+categories an expense classification in Finance settings, or classify the
+payments themselves."; tap **Download CSV**.]**
+
+> "Anything without a class is listed as Unclassified, with a reminder.
+> Download the CSV for your accountant."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The category's **Expense classification** is
+`CategoryModal`'s select on **Finance Settings** (`PUT
+/finance/budget-categories/{id}` with the dialog's whole edit payload);
+_Not set (use the parent category's)_ sends null, and
+`FunctionalClassifier.category_class` then takes the nearest ancestor's class.
+One payment's class is `FunctionalClassControl` on the purchase request,
+check request and expense-report line pages (`finance.manage` edits it,
+`finance.view` reads it): `PUT /finance/purchase-requests/{id}/functional-class`
+with `{functionalClass}`, null clearing the override. **Functional expenses**
+(`GET /finance/reports/functional-expenses?start&end`, `finance.view`) runs
+`FinanceReportService.functional_expenses`: paid purchase requests, issued
+checks less those voided in the period, and paid expense reports line by line,
+each classified as its override, else its grant line's class, else its
+category's (or the nearest ancestor's), else Unclassified; cash advances are
+left out. The three classes are always listed; Unclassified only when it has
+something.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jw-functional-expenses`).
+Filmed as planned; the subcategories' line shares a shot with the Save to
+keep the short under 55 seconds, and no dollar figure is spoken. The report's
+tab strip is scrolled off camera so the **Functional expenses** tab shows; the
+period is
+the page's default, the first of this month to today. Asserted: exactly two
+writes — `PUT /finance/budget-categories/cat-gear` with exactly `{name:
+"Gear", description: "Turnout gear, gloves and helmets", ownerPositionId:
+"pos-quartermaster", qbAccountName: null, functionalClass: "program",
+parentCategoryId: null, chargeAccess: null, chargePositionIds: []}`, and `PUT
+/finance/purchase-requests/{id}/functional-class` with exactly
+`{functionalClass: "fundraising"}`; the dialog's and the control's options
+before and after; both toasts; every row of the report, its reminder, its CSV
+and the CSV's filename; no GET left unmocked. The stand-in server resolves
+each payment's class by `FunctionalClassifier`'s rules, so the request's
+**Category: Program services** and the report both follow the category edit
+made a moment before. The handbook said the report "counts the same payments
+as the payments register, so the totals agree"; the service leaves cash
+advances out (an advance is owed back until a report accounts for it), so the
+two differ by advances not yet accounted for. Corrected; the report page's
+own footnote, which the film shows in its old wording, and the endpoint's
+docstring made the same claim and were corrected after filming. Names, vendors and amounts are invented. Narration
+scored 1.00 on all six lines; the short runs 52 seconds with the end
+card.]**
+
+---
+
+## SHORT 8JX: Who Owns a Budget Line
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Budget Owners", Finance
+guide)
+**Audience:** Treasurers and Finance managers deciding who answers for each
+budget line
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings**, **Budget Categories**:
+Apparatus (Owner: Fleet Officer), Public Education (Owner: No owner), Training
+(Owner: No owner), Turnout Gear (Owner: Quartermaster). Tap the pencil beside
+Training.]**
+
+> "A budget line belongs to a position, not a person. In Finance Settings,
+> Training has no owner. Tap the edit button beside it."
+
+**[0:08 — SCREEN: **Edit Budget Category**. **Owner position** reads **No
+owner**, hinted "Budget lines in this category without an owner of their own
+belong to this position."; choose **Training Officer**, then tap **Save**.]**
+
+> "Under Owner position, choose Training Officer. Lines in this category
+> without an owner of their own now belong to it. Then select Save."
+
+**[0:17 — SCREEN: The toast "Category saved"; Training now reads "Owner:
+Training Officer".]**
+
+> "Category saved. Whoever holds Training Officer owns these lines in every
+> fiscal year, and the next officer inherits them."
+
+**[0:28 — SCREEN: **Finance → Budgets**, this year's active budget, as cards:
+Public Education, Department-wide, Owner "—"; Training, Department-wide, and
+Training, Station 2, each Owner "Training Officer (from category)".]**
+
+> "In Budgets, Public Education has no owner, so it shows a dash. Both
+> Training lines read Training Officer, from category."
+
+**[0:36 — SCREEN: Tap the Station 2 Training line; its page reads Owner
+"Training Officer (from category)". Tap **Edit**: **Edit budget line**, the
+amount read-only (the year is active), **Owner position** "Use the category's
+owner", hinted "Uses the category's owner: Training Officer". Choose
+**Captain**; the hint now "This line's own owner, in place of the
+category's."]**
+
+> "The line for Station 2 should answer to its captain. Open it, tap Edit, and
+> choose Captain as its owner position."
+
+**[0:43 — SCREEN: Tap **Save budget line**; the toast "Budget line saved",
+Owner **Captain**. **Back to Budgets**: the Station 2 line reads Captain, the
+department-wide line still "Training Officer (from category)".]**
+
+> "Save budget line. Its own owner overrides the category's. Owning a line
+> never lets the owner set its amount."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The category's owner is `CategoryModal`'s **Owner
+position** on **Finance Settings**, saved with `PUT
+/finance/budget-categories/{id}` (the dialog's whole edit payload, blanks as
+null); the line's is `BudgetFormDialog`'s, saved with `PUT
+/finance/budgets/{id}` (notes, station and owner, and the amount only where
+the line's `amountEditable` is true). Both endpoints require
+**finance.manage**. The rule is `finance_budget_ownership.resolve_owner`: a
+line's own owner, else its category's (its own category only, not a parent's),
+reported as `effectiveOwnerPositionName` and `ownerInherited`, which
+`budgetOwnerLabel` words as "X (from category)", or "—" when there is none.
+Ownership is read from the line and category as stored, never from the
+current fiscal year, so it covers every year; `owned_budgets_query` resolves
+it to whoever holds the position. Ownership grants no write on amounts,
+owners or stations (8HZ shows what an owner sees).
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jx-budget-owners`). Filmed as
+planned, with one wording change: a line with neither owner shows a dash
+(—) in the Budgets list and on its page, not the words "No owner" (those are
+the category list's and the line form's hint); the narration says so and
+the handbook's Budget Owners section is corrected. Moving to Budgets happens
+off camera. The year is active, so the line's amount is read-only and the
+form leaves it out. Asserted: each category's owner line before and after;
+exactly two writes — `PUT /finance/budget-categories/cat-training` with
+exactly `{name: "Training", description: "Courses, instructors and
+certification fees", ownerPositionId: "pos-training-officer", qbAccountName:
+null, functionalClass: "program", parentCategoryId: null, chargeAccess: null,
+chargePositionIds: []}`, and `PUT /finance/budgets/<Station 2 line>` with
+exactly `{notes: null, stationId: "fac-station-2", ownerPositionId:
+"pos-captain"}`; both toasts; every line's category, station and owner on the
+Budgets list before and after, and the owner hints in the line's form; no GET
+left unmocked. The stand-in server applies `resolve_owner`, the category
+update's name, parent, owner and position checks, and `update_budget`'s
+station and owner checks and its refusal of a changed amount in an active
+year. Names and amounts are invented. Narration scored 1.00 on five lines and
+0.95 on the last ("category's" heard as "categories"); the short runs 54
+seconds with the end card.]**
+
+---
+
+## SHORT 8JY: A Member's Dues Payment History
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Payment History", Finance)
+**Audience:** Treasurers, finance officers, auditors
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**. Dana Whitfield's annual dues:
+**Amount Paid** $150.00, **Status** Paid, a **Paid Date**, and only the
+history icon on her row.]**
+
+> "Dana's dues read Paid. But her row shows only the total, and the date of
+> the last payment."
+
+**[0:06 — SCREEN: Tap the history icon ("Payment history for Dana
+Whitfield"); **Payment history** opens: "Dana Whitfield: $150.00 paid of
+$150.00."]**
+
+> "To see how she paid, tap the history icon on her row. Payment history
+> opens."
+
+**[0:11 — SCREEN: The three entries, oldest first: $50.00, **Check · Ref.
+2210**, "First of three installments, as agreed at the board meeting.";
+$50.00, **Cash · Ref. R-0117**, "Paid at the business meeting; receipt
+given."; each with the date and time it was received.]**
+
+> "Each payment is its own entry: the amount, the method, the check or
+> receipt number, any notes, and when it was received."
+
+**[0:18 — SCREEN: **Recorded by Jamie Brooks** under the first two,
+**Recorded by Alex Tester** under the third ($50.00, **Check · Ref.
+2238**).]**
+
+> "Each one also names the officer who recorded it. Here, three installments,
+> entered by two treasurers."
+
+**[0:25 — SCREEN: Hold on the list; the dialog offers only **Close**.]**
+
+> "So when the bank returns a check, its number tells you which payment it
+> was. Nothing here can be edited or removed."
+
+**[0:35 — SCREEN: Riya Patel, who can view Finance but not manage it, on her
+own phone: **Dues** lists only her own record, Partial, with no **Record
+payment** or **Waive**; her history icon opens her one card payment.]**
+
+> "Without the Finance manager permission, you see only your own dues, and
+> your own payment history."
+
+**Production:** new footage. The officer needs **finance.view** and
+**finance.manage**: `GET /finance/dues` and `GET
+/finance/dues/{id}/payments` confine anyone without **finance.manage** to
+their own dues, and the ledger answers 404 for another member's. Read-only;
+no dollar figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jy-dues-payment-history`).
+The planned "a former member" recorder is not filmed: it cannot occur.
+`dues_payments.recorded_by` is `ON DELETE SET NULL`, so when an officer's
+account is permanently deleted the payment keeps no recorder id, and
+`DuesLedgerDialog` shows its "Recorded by a former member" fallback only when
+an id survives without a name; such a payment shows no "Recorded by" line at
+all, like a Zeffy payment credited before 2026-11-21. An anonymized officer
+keeps a row and is named by the placeholder anonymization gives them. The
+handbook's claim was corrected; the dialog's dead fallback is reported, not
+changed. The bounced check is told, not shown: the ledger has no reversal
+entry and a payment cannot be edited or removed, so a returned check stays in
+the total, and the short says only that the reference identifies it (the
+handbook now says so too). The handbook's **Required Permission: finance
+viewer** is right only for a viewer's own dues; any member's history needs
+**finance.manage**, which the last shot shows and the handbook now states.
+Asserted: the row's figures and its single button, the dialog's summary line,
+every entry's amount, method, reference, notes and recorder in order, the
+viewer's one-row list with no management buttons, exactly the two ledgers
+read (Dana's, then Riya's own), no write of any kind, and no GET left
+unmocked. The stand-in server confines the list and the ledger as the
+endpoints do, orders the ledger by received time and derives the row's paid
+total, paid date and status from it as `_apply_payment_totals` does. Names,
+amounts and numbers are invented. Narration scored 1.00 on all six lines; the
+short runs 45 seconds with the end card.]**
+
+## SHORT 8JZ: Charging a Request to a Grant
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Charging a request to a
+grant" and "What happens on the grant", Finance)
+**Audience:** Members who raise purchase requests; grant managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **New Purchase Request** with its title,
+description and vendor typed and **Budget** on Equipment. Down to **Paid from
+grant**, reading **Not paid from a grant**, with **Budget** and **Restricted
+fund** below it.]**
+
+> "Is a grant paying for this purchase? Charge it on the request itself. On
+> New Purchase Request, find Paid from grant."
+
+**[0:07 — SCREEN: **Paid from grant** takes Lakeshore Equipment Grant; the
+list holds only the department's Awarded, Active and Reporting grants, by
+name. **Grant budget line** appears, on **Choose a line**.]**
+
+> "It lists only grants that are awarded, active or reporting, by name and
+> never with amounts. Choose the grant."
+
+**[0:14 — SCREEN: **Estimated Amount** is typed. **Save draft** with the line
+still on **Choose a line**: "Choose the grant's budget line, or choose Not
+paid from a grant" under the line box, which takes the focus. Nothing is
+saved.]**
+
+> "Enter the amount. Leave the line on Choose a line, and the save is refused
+> until you pick one."
+
+**[0:23 — SCREEN: **Grant budget line** takes Thermal imaging cameras
+(Equipment); the message goes, and **Budget** and **Restricted fund**
+disappear. "Draft saved at 10:00 AM".]**
+
+> "Pick the grant budget line. Budget and the restricted fund disappear,
+> because the grant line is the whole charge."
+
+**[0:30 — SCREEN: **Save draft**; the toast "Purchase request saved as a
+draft"; the request's page shows **Paid from grant**: "Lakeshore Equipment
+Grant — Thermal imaging cameras".]**
+
+> "Save the draft. The request shows the grant and the line it is paid from."
+
+**[0:37 — SCREEN: After approval, a grant manager's phone: the grant's
+**Budget** tab. The Thermal imaging cameras line shows the request's amount
+under **Reserved**, nothing under **Spent**, and **Remaining** lowered by
+it.]**
+
+> "Once it is fully approved, the amount shows as reserved on the grant line.
+> When it is paid, it is recorded as spending on the grant."
+
+**Production:** new footage, on a phone. The requester holds only
+**finance.request**; `GET /finance/grant-lines` (`chargeable_grant_lines`)
+sends open grants and their lines by name, with no amounts or funder. The
+picker is `GrantLineSelect`, and the refusal is `GRANT_LINE_REQUIRED`
+(`utils/grantLinePick.ts`); the autosave is held while a grant has no line.
+Choosing a line clears **Budget** and the restricted fund before hiding them,
+and the server refuses a grant line beside either ("Charge a grant line or a
+department budget line, not both"). Final approval reserves the amount on the
+line (`adjust_reserved`); payment turns it into a Finance expenditure on the
+grant. No dollar figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8jz-charge-to-grant`). Filmed
+as planned. The approval between the last two shots is not filmed: the
+stand-in server moves the request to approved and raises the line's reserved
+by its estimate, as `adjust_reserved` does, before the grant manager (who
+holds only **fundraising.view**) opens the grant. Choosing the line also sends
+the cover picker's figure-free shortfall check, answered "not short", so no
+cover box appears. While the grant has no line the form's save status still
+reads "Saving soon…", although no save is coming (the autosave is held); this
+is visible in the refusal shot. Fixed after filming: the form now reads
+"Choose the grant's budget line to start saving a draft." Asserted: the grant
+list's options exactly (three open grants of five, sorted by name, no amount),
+the line list's options, the refusal and its focus with nothing sent, the
+**Budget** and **Restricted fund** boxes gone once the line is chosen, exactly
+two writes in order — the shortfall check with `{"amount": "8400.00"}` and the
+autosave's create with exactly `{title, estimatedAmount: "8400.00", priority:
+"medium", fiscalYearId, description, vendor, grantBudgetItemId}` and no budget
+line — **Save draft** sending nothing more, the request page's **Paid from
+grant** text, the grant line's Reserved, Spent and Remaining, and no GET left
+unmocked. The stand-in server applies `chargeable_grant_lines`,
+`available_for`, the create schema's one-charge-target and cover rules and
+`assert_grant_line_chargeable`. Names, amounts and grants are invented.
+Narration scored 0.95 on the first line and 1.00 on the other five; the short
+runs 50 seconds with the end card.]**
+
+## SHORT 8KA: Covering a Grant Overrun
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Covering a Grant Overrun" and
+"Cover approvals (budget-line owners)", Finance)
+**Audience:** Members who raise purchase requests, budget-line owners
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **New Purchase Request** with its title, description
+and vendor typed. **Paid from grant** takes the Regional Communications Grant,
+then **Grant budget line** takes Portable radios (Equipment); the **Budget**
+and restricted-fund boxes give way.]**
+
+> "These radios are paid from a grant. Under Paid from grant, choose the
+> grant, then its budget line."
+
+**[0:07 — SCREEN: **Estimated Amount** is typed, more than the line can still
+pay. The form shows "This request is more than this grant line has left. Add a
+second account to cover the difference." and a **Cover the difference from**
+box. No figure appears; the draft saves itself.]**
+
+> "Enter more than that line has left, and the form says so, with no figures.
+> It asks for a second account."
+
+**[0:14 — SCREEN: **Cover the difference from** offers Apparatus,
+Communications and Training (not Public Education, which has no owner, nor the
+Lieutenant's own Station Supplies, nor the restricted Turnout Gear).
+Communications is chosen.]**
+
+> "Under Cover the difference from, choose a department budget line. Only
+> lines with an owner other than you are listed."
+
+**[0:21 — SCREEN: **Save draft**, then **Submit for Approval** on the request's
+page. It reads **Pending Approval**, **Covered by** Communications, "Waiting
+on the line's owner".]**
+
+> "Save the draft, and submit it. The line's owner is emailed, and decides
+> first."
+
+**[0:30 — SCREEN: The Communications Officer's phone, **Finance → Approvals**.
+Under **Cover approvals** and its text, one card: the request's title, "Purchase
+request · PR-…", "Requested by Sam Delgado", and the full amount, with
+**Approve** and **Deny**.]**
+
+> "As that line's owner, open Approvals in Finance. Under Cover approvals, the
+> request waits, with its full amount."
+
+**[0:39 — SCREEN: **Approve**; "Covered. The request goes on to approval." The
+section reads "Nothing is waiting on you."]**
+
+> "Approve, and the request goes on to its normal approval. Deny it, and the
+> whole request is denied."
+
+**Production:** new footage. The requester holds only **finance.request**, so
+the form learns "short or not" from `POST
+/finance/grant-lines/{line}/shortfall-check` and never a figure, and the
+cover list comes from `GET /finance/cover-lines`. The owner also holds only
+**finance.request**: **Approvals** appears for them because their position
+owns a budget line, and the page is the cover section alone. No dollar figure
+is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ka-cover-grant-overrun`).
+Filmed as planned. The form's check is `POST
+/finance/grant-lines/{line}/shortfall-check`, not the `covers-amount` the
+design note of 2026-12-20 names. The draft autosaves twice — once when the
+amount makes it savable, with the grant line and no cover, and again when the
+cover is chosen — so the request writes are a create and an update, not one
+save; **Save draft** then sends nothing. After submit the requester's page
+also shows the figure-free "This request is more than its grant line has
+left." and, under **Approval Timeline**, "This request has no approval steps."
+while the cover waits: the chain's steps are made only when the owner
+approves. The deny path is told, not shown. The handbook said the cover list
+names lines "as _Line (Category)_"; the picker names them as the **Budget** box
+does, and the handbook now says so. Asserted: exactly five writes in order,
+each body exactly — the shortfall check once after the typing stopped
+(`{"amount": "2400.00"}`), the autosave's create (no cover) and update (every
+field the form owns, `coverBudgetId` set), the submit with no body, and the
+owner's approve with `{}` — plus the picker's three options, the request
+page's **Covered by** and its status line, the card's title link, number,
+requester and amount, the toast, the empty section afterwards, and no GET left
+unmocked. The stand-in server applies `list_cover_lines`,
+`_assert_cover_line_allowed`, the create, update and submit rules (one charge
+target, a cover only beside a grant line, `_hold_for_cover`),
+`pending_cover_approvals` with `cover_approval_subjects`, `approve_cover`'s
+actor checks and the figure redaction. Names, amounts and the grant are
+invented. Narration scored 0.91, 1.00, 0.92, 1.00, 1.00 and 1.00; the short
+runs 50 seconds with the end card.]**
+
+## SHORT 8KB: Getting Paid on a Reimbursement Request
+
+**Length:** 54 seconds
+**Extracted From:** Standalone (the handbook's "Getting Paid (members and
+finance managers)", Finance)
+**Audience:** Every member; finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's approved reimbursement request
+"Paramedic program, spring cohort", RR-… · Paramedic program, **Approved**,
+"$4,320.00 is held on this line." under **Budget line**. Scroll to
+**Payouts**: "Each stage is paid through an expense report to the member or a
+check request to the vendor."]**
+
+> "Approved for a course? Your request's Payouts section lists each stage:
+> its amount, when it is paid, and who it pays."
+
+**[0:08 — SCREEN: Four stages. **Deposit**, "Once approved, to the vendor",
+**Paid** with the date; **Books**, "Once approved, to the member", **Being
+paid** · ER-… (the member's own report, a link); **Tuition**, "Once approved,
+to the vendor", **Ready to pay**, no button for the member; **Certification**,
+"Once completion is verified, to the member", **Waits for the verified
+completion claim**.]**
+
+> "Deposit is Paid, with the date. Books is Being paid. Tuition is Ready to
+> pay. Certification waits for the verified completion claim."
+
+**[0:17 — SCREEN: Another of the member's requests, approved against next
+year's budget: "Planned for FY …: held on this line when that year starts."
+Its one stage, **Payment**, "Once completion is verified, to member or
+vendor", **Waits for its fiscal year to start**.]**
+
+> "A request planned against next year's budget waits for its fiscal year to
+> start."
+
+**[0:23 — SCREEN: A **Lapsed** request: "This approval lapsed." with its
+explanation; under **Payouts**, **Enrollment** **Paid** with the date, and
+**Certification** **Not payable**.]**
+
+> "If the approval lapses, the rest is Not payable. A stage already paid stays
+> Paid."
+
+**[0:31 — SCREEN: The first request as a finance manager: Deposit's check
+number now shown. Tap **Pay the vendor by check** on **Tuition**. The toast
+"Check request CK-… started: attach the invoice and submit it"; the draft
+check request to the academy opens, **Draft**, the stage's amount, **Receipt or
+invoice**, the purpose and memo naming the request and the stage.]**
+
+> "As a finance manager, tap Pay the vendor by check on a ready stage. A draft
+> check request opens. Attach the invoice and submit it."
+
+**[0:40 — SCREEN: Back on the request, **Tuition** reads **Being paid** · CK-…,
+with no button.]**
+
+> "Back on the request, Tuition is Being paid, with the check request's
+> number."
+
+**[0:46 — SCREEN: After the check is issued, **Tuition** reads **Paid** with
+the date · CK-….]**
+
+> "Once the check is issued, the stage reads Paid, with the date."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**, then as a finance manager. The page is
+`ReimbursementRequestDetailPage.tsx` with `ReimbursementPayoutsPanel`. Each
+stage's state and who may pay it are the server's (`stage_state` in
+`reimbursement_request_payouts.py`, `_payout_views` and `_may_open` in
+`endpoints/reimbursement_requests.py`): only the member is offered **Claim this
+payment**, only a finance manager **Pay the vendor by check**, and only on a
+ready stage paid to the vendor of a request naming one. **Pay the vendor by
+check** is `POST .../payouts/{position}/check-request` with no body
+(`pay_stage_to_vendor`); it raises a draft check request and the app opens it.
+No dollar figure is spoken. 8IX already shows a member's **Claim this
+payment**; this short does not press it.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kb-reimbursement-payouts`). The
+member is the E2E fixture's Alex Tester; the finance manager is the invented
+Dana Whitfield. The three requests are invented: a $4,800 paramedic program at
+the invented Lakeshore Paramedic Academy whose type pays Deposit 10% and Books
+10% once approved, to the vendor and to the member, Tuition 60% once approved,
+to the vendor, and Certification 20% once completion is verified, to the
+member; a $1,150 Fire Officer I course approved against next year's draft
+fiscal year, whose type sets no plan, so its one default stage is **Payment**,
+once completion is verified, to member or vendor; and a $1,600 hazmat
+technician course that lapsed after its Enrollment stage was paid. No single
+request can show all six states — **Waits for its fiscal year to start**
+applies to every unpaid stage of a request in a draft year, and **Not payable**
+only to a request no longer approved — so the plan's one request became three.
+A paid date reads as the app's numeric date (11/18/2026), not spelled out.
+Moving between the member's requests, and back from the check request, is the
+app's own navigation done off camera; the finance manager's sign-in is a
+reload off camera, after the lapsed shot's hold. Paid is not reached on
+camera: the check still has to be submitted, approved and issued by a finance
+manager other than whoever raised it, so off camera the stand-in server marks
+the check issued and the stage paid (as `issue_check` does), and the page is
+opened again. Asserted: exactly one write — `POST
+.../payouts/3/check-request` by the finance manager, with no query and no
+body — and nothing else; the toast; the check request's payee, **Draft**,
+amount, purpose ("Payout 'Tuition' of reimbursement request RR-…") and memo
+("RR-… Tuition"); each stage's amount, timing, payee and state for each
+viewer; no button on a stage for the wrong person; the report's number shown
+to the member and the checks' only to the finance manager; the line's hold
+($4,320.00, then $1,440.00 once Tuition is paid); no **Cancel Request** (a
+stage is paid); no GET left unmocked. The stand-in server applies
+`stage_amounts`, `stage_state`, `_payout_views`, `_may_open`,
+`outstanding_hold`, `any_paid_or_paying`, and `_stage` with `assert_payable`,
+`live_payment_for` and `pay_stage_to_vendor`'s refusals. The handbook said a
+cancelled request's stages read **Not payable** (a cancelled request shows no
+**Payouts** at all) and that a stage being paid stops a cancel (a draft report
+or check does not); both are corrected. Narration scored 1.00 on every line;
+the short runs 54 seconds with the end card.]**
+
+## SHORT 8KC: Checking Account Names Against QuickBooks
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Checking Account Names Against
+QuickBooks", under QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then **Budget categories** under "Every budget category has both accounts.
+Exports can post all of them." Station Supplies posts to Supplies:station and
+reads **Ready**.]**
+
+> "A misspelled account only fails once QuickBooks imports the file. Catch it
+> first, on Finance, QuickBooks Export."
+
+**[0:08 — SCREEN: **QuickBooks chart of accounts**: "In QuickBooks Online,
+open Reports › Account List and export it to Excel or CSV, then upload the
+file here…", and "No chart of accounts uploaded. Account names are not checked
+against QuickBooks."]**
+
+> "In QuickBooks Online, open Reports, then Account List, and export it to
+> Excel or CSV."
+
+**[0:15 — SCREEN: Tap **Upload chart of accounts** and choose the exported
+file. The toast "Chart of accounts uploaded: 8 accounts"; the section reads "8
+accounts, uploaded <today, 10:00 AM> by Avery Quinn.", with **Upload a new
+chart** and **Remove chart**.]**
+
+> "Under QuickBooks chart of accounts, tap Upload chart of accounts and choose
+> that file."
+
+**[0:20 — SCREEN: Up in **Budget categories**, Station Supplies now reads
+**Not in chart of accounts**: "Not in the uploaded chart of accounts:
+Supplies:station. Check the spelling against QuickBooks, or upload the chart
+again if the account was added there since." The other two stay **Ready**.]**
+
+> "Every category is checked against it. One whose account isn't on the list
+> reads Not in chart of accounts, naming the account."
+
+**[0:28 — SCREEN: **Show the accounts** opens the uploaded list; it holds
+Supplies:Station · Expenses.]**
+
+> "Names must match exactly, capitals included. The chart spells Station with
+> a capital."
+
+**[0:33 — SCREEN: **Run an export**, **Download QuickBooks file**. Under the
+button: "Set QuickBooks accounts before exporting: 'Station Supplies' posts to
+'Supplies:station', not in the uploaded chart of accounts". No file.]**
+
+> "An export that would post to it is refused until the name is fixed."
+
+**[0:39 — SCREEN: **Remove chart**; the dialog "Remove the chart of
+accounts?" ("Exports stop checking account names against QuickBooks…"), **Keep
+it** / **Remove chart**; **Remove chart**. The toast "Chart of accounts
+removed", the section back to "No chart of accounts uploaded…", and Station
+Supplies **Ready** again.]**
+
+> "Upload the chart again whenever you add or rename an account. Remove chart
+> turns the check off."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). QuickBooks itself is not opened: the narration says where
+the list comes from. The section is `ChartOfAccountsSection` on
+`QuickBooksExportSettingsPage` (`/finance/settings/quickbooks`); **Upload chart
+of accounts** sends `POST /finance/export/chart-of-accounts` (multipart field
+`file`, .xlsx or .csv, at most 5 MB), which `parse_chart_of_accounts` reads —
+the header row found by its **Full name** or **Account** column below the
+report's title block, a row with no **Type** skipped — and
+`replace_chart_of_accounts` stores in place of any earlier chart. The readiness
+report then runs `_resolve_category_accounts` with the chart, and `_Chart.missing`
+matches names exactly, case included, so a category reads `not_in_chart`; the
+export's `_resolve_export_accounts` refuses on the same rule before any export
+log is written. **Remove chart** asks first, then sends `DELETE
+/finance/export/chart-of-accounts`. 8JT covers mapping a category and a
+successful export; neither is repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kc-chart-of-accounts`). Filmed
+as planned; the misspelling is not fixed on camera (the narration says the
+export is refused until it is). The uploaded file is
+`video-production/shorts/8kc-chart-of-accounts/account-list.csv`, an invented
+Account List report for an invented "Example Volunteer Fire Company": a title
+block, then **Full name**, **Type**, **Detail type**, **Description**, **Total
+balance**, and eight accounts. Mocked: three categories mapped to
+Equipment:Hose & Appliances, Supplies:station and Equipment:Turnout Gear, all
+paid from Operating Checking; cash advances on Member Advances and Operating
+Checking; dues not set up; three payments last month, one on each category;
+no QuickBooks Online connection and no export history. The stand-in server
+reads the upload with the backend's own `parse_chart_of_accounts` (loaded by
+path, standard library only for a CSV) and applies `get_chart_of_accounts`'s
+ordering, `_resolve_category_accounts` with `_account_issue`, the advance
+check, and `_resolve_export_accounts`' refusal text. Asserted: exactly three
+writes, in order — the upload, the refused run and the removal; the upload's
+single multipart part exactly (field `file`, file name `account-list.csv`,
+type `text/csv`, the file's bytes); the run's body exactly
+(`{dateRangeStart: <local midnight on the 1st of last month>, dateRangeEnd:
+<a millisecond before local midnight after its last day>, includeExported:
+false}`); the toasts, the summary line with the upload's date and time, the
+row's status and hint, the eight listed accounts, the refusal's text, no
+export log, the confirmation's text, Ready again after removal, and no GET
+left unmocked. The file is handed to the browser as bytes, not by path:
+Chromium's request interception leaves a file chosen by path out of the
+multipart body it reports, so the upload's content could not otherwise be
+checked. Names, accounts and amounts are invented. Narration scored 1.00 on
+all seven lines; the short runs 49 seconds with the end card.]**
+
+## SHORT 8KD: Starting Next Year's Budget
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Planning Next Year
+(Treasurer)", steps 1 and 2, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance Settings › Fiscal Years**: next year's
+row, FY 2027-2028, reads **Draft** and **Taking requests**, "No request
+deadline" and **Requests open**. This year is **Active**; last year
+**Closed**.]**
+
+> "Next year's budget starts as a draft fiscal year. In Finance Settings, find
+> the draft that is taking requests."
+
+**[0:07 — SCREEN: Under the draft, **Start from last year** shows FY
+2026-2027, the active year, with its hint: "Copies each line's category,
+station, owner and notes, starting at its current budget. Retired categories
+are left out."]**
+
+> "Under Start from last year, pick the year to copy. It starts on the active
+> year. Each copy keeps the line's category, station, owner and notes."
+
+**[0:17 — SCREEN: Tap **Copy lines**. The dialog "Start from last year": "Copy
+every budget line from FY 2026-2027 into FY 2027-2028? Each copy starts at
+that line's current budget, with nothing spent, and you can change it
+afterwards. Lines FY 2027-2028 already has are left as they are, and lines in
+retired categories are not copied." **Not now** / **Copy lines**; tap **Copy
+lines**.]**
+
+> "Tap Copy lines, then Copy lines again to confirm. Each copy starts at the
+> line's current budget, with nothing spent."
+
+**[0:25 — SCREEN: The toast "5 lines copied, 1 already there, 1 in retired
+categories left out".]**
+
+> "The message counts the lines copied, the ones the draft already had, and any
+> in retired categories, which are left out."
+
+**[0:32 — SCREEN: **Request deadline**, with "Line owners can make and change
+budget requests through the end of this day." A date three weeks out is
+chosen; tap **Save deadline**; the toast "Request deadline saved".]**
+
+> "The amounts are only a starting point. Now choose a request deadline, the
+> last day line owners can ask, and tap Save deadline."
+
+**[0:41 — SCREEN: The row now reads "Requests close <date>" beside **Taking
+requests**, and **Requests open**; **Clear deadline** sits beside **Save
+deadline**.]**
+
+> "The year now says when requests close, and reads Requests open. Line owners
+> are emailed, and can ask through the end of that day."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The controls are `NextYearPlanning` on
+`FiscalYearSettingsPage` (`/finance/settings`), shown under a draft, unlocked
+year in the `requests` stage only. **Copy lines** confirms first, then sends
+`POST /finance/fiscal-years/{draft}/start-from/{source}` with no body;
+`FinanceBudgetRequestService.start_from` copies each source line's category,
+station, own owner position and notes at its current `amount_budgeted`
+(amendments included) with nothing spent or committed, skips a category and
+station the draft already has, and counts a line whose category or any
+category above it is inactive as `retired`. **Save deadline** sends `PUT
+/finance/fiscal-years/{id}` with `{requestDeadline}`; `update_fiscal_year`
+allows a changed deadline only on a draft, and the endpoint emails the year's
+line owners (`notify_requests_open`, subject to their email preferences) when
+requests are open after it. `requests_open` is inclusive of the deadline day on
+the department's calendar. 8IZ covers an owner's request and 8JB adoption;
+deciding requests and the review stages are not shown.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kd-plan-next-year`). Filmed as
+planned, on a July–June fiscal calendar so the draft is months from starting
+whenever it is rendered; the screen opens on Finance Settings directly rather
+than through the menu. Mocked: last year locked, this year active with seven
+lines, and next year a draft taking requests with no deadline and one line the
+Treasurer added by hand (Training). Radio Repairs is a retired category, so
+the copy reports five copied, one already there and one left out. The stand-in
+server applies `start_from`'s rules (both years the department's, the draft a
+draft and unlocked, a different source, retired then already-there checks in
+the source's creation order) and `update_fiscal_year`'s, and builds rows as
+`fiscal_year_rows` does. Asserted: exactly two writes — the start-from POST
+with no body and the PUT with `{requestDeadline: <three weeks out>}` exactly;
+the picker's default and options, both hints, the confirmation's wording, both
+toasts, the draft's stored lines after the copy (amounts equal to the source's
+current budgets, nothing spent or committed, the Quartermaster's own owner kept
+on Turnout Gear), the row before and after, and no GET left unmocked. Writing
+the entry found the handbook wrong: it said a sub-line under a retired parent
+is still copied, but `start_from` asks `CategoryTree.is_effectively_active`,
+which retires a category's sub-categories with it (owner decision 2026-10-23);
+the handbook is corrected. Names and amounts are invented; no dollar figure or
+month is spoken. Narration scored 1.00 on five lines and 0.96 on one; the short
+runs 53 seconds with the end card.]**
+
+## SHORT 8KE: Marking a QuickBooks File as Imported
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Export History", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then down past **Run an export** to **Export history**.]**
+
+> "After importing a file into QuickBooks, record it here, on Finance,
+> QuickBooks Export."
+
+**[0:06 — SCREEN: **Export history**, newest first. Today's export of last
+month as a card: **Exported** today 9:42 AM, **Period** last month,
+**Transactions** 3, **Complete**, **By** Avery Quinn, **In QuickBooks**
+**Mark as imported**.]**
+
+> "Export history lists each run: when, the period, the transactions, its
+> status, and who ran it."
+
+**[0:13 — SCREEN: The card below: the attempt two minutes earlier,
+**Interrupted**, "Export stream interrupted before completion", **In
+QuickBooks** —; under it last month's export of the month before,
+**Complete**.]**
+
+> "Complete means the whole file arrived. Only import a Complete one.
+> Interrupted, Failed or Not finished: run the period again."
+
+**[0:21 — SCREEN: On today's Complete card, tap **Mark as imported**. The
+toast "Marked as imported into QuickBooks"; the cell reads **Imported**, today
+10:00 AM by Avery Quinn, with **Undo**.]**
+
+> "Once it's in QuickBooks, tap Mark as imported. The row shows when, and by
+> whom. Undo reverses a mistake."
+
+**[0:28 — SCREEN: Up at **Run an export**, still last month: tick **Include
+payments already sent to QuickBooks**, tap **Download QuickBooks file**. "Send
+payments again?" — **Include them**. Then "Already imported into QuickBooks":
+"3 payments in this period went out in a file already confirmed as imported
+into QuickBooks. Importing them again posts them twice unless you delete those
+entries in QuickBooks first. Have those entries been deleted in
+QuickBooks?"]**
+
+> "Later, if you tick Include payments already sent to QuickBooks for that
+> period, the export stops, and says how many were already imported."
+
+**[0:36 — SCREEN: The same dialog, its two buttons: **Leave them out** and
+**They were deleted, include them**.]**
+
+> "Choose They were deleted, include them, only if you deleted those entries
+> in QuickBooks first."
+
+**[0:42 — SCREEN: Tap **Leave them out**: the dialog closes, no file, no
+message. Untick **Include payments already sent to QuickBooks**.]**
+
+> "Leave them out downloads nothing. To export without them, untick the box
+> instead."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`), with `ExportHistorySection` and
+`RunExportSection`. The history is `GET /finance/export/logs`, newest first by
+`exported_at`, 25 to a page; its status words are `STATUS_LABELS`
+(`successful` Complete, `partial` Interrupted, `failed` Failed, `pending` Not
+finished), and **Mark as imported** shows only on a Complete row. It sends
+`POST /finance/export/logs/{id}/imported` with no body;
+`confirm_export_imported` refuses anything but a complete transactions export
+and keeps a first confirmation; **Undo** sends the `DELETE`. With **Include
+payments already sent to QuickBooks** ticked the section first asks "Send
+payments again?" in the browser, then sends `POST /finance/export/transactions`
+with `includeExported: true`; `generate_export` counts the period's payments a
+confirmed-imported export carried (`_count_confirmed_imported`) and refuses
+with 409 `LB-FIN-001` and `ReimportConfirmationRequired`'s message before any
+export log is written. **They were deleted, include them** repeats the request
+with `confirmReimport: true`; **Leave them out** returns without a request, a
+file or a message — it cancels the whole export (FIN2-37; owner decision
+2026-12-16 to relabel it Cancel, not yet built), so it is not filmed as if it
+left anything out. 8JT covers running an export and the download; neither is
+repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ke-export-history`). Filmed as
+planned; **Undo** is shown, not tapped, and **They were deleted, include
+them** is shown, not chosen. Mocked: three history rows — today's complete
+export of last month (three payments, 9:42 AM), the interrupted attempt at
+9:40 AM (three transactions delivered, stamping nothing, with the backend's
+`error_message`), and last month's complete export of the month before (four
+payments, marked imported) — two mapped categories, no chart, no QuickBooks
+Online connection. The stand-in server applies `confirm_export_imported`, and
+`ExportRequest` with `generate_export`'s reimport count and refusal text.
+Asserted: exactly two writes, in order — the mark, with no body, and the run,
+with exactly `{dateRangeStart: <local midnight on the 1st of last month>,
+dateRangeEnd: <a millisecond before local midnight after its last day>,
+includeExported: true}`; no request before **Include them**; the marked cell's
+date, time and name and its **Undo**; both dialogs' text; after **Leave them
+out** no second run, no download, no message and no new export log; no GET
+left unmocked. The Interrupted card shows the backend's "Export stream
+interrupted before completion", not the section's own hint, because the
+backend always sets `error_message` on an interrupted or failed run; fixed
+after filming (2026-12-22), the card now shows the section's hint. Names
+and amounts are invented. Narration scored 1.00 on six lines and 0.98 on
+"Complete means…"; the short runs 51 seconds with the end card.]**
+
+## SHORT 8KF: Posting Cash Advances to QuickBooks
+
+**Length:** 52 seconds
+**Extracted From:** Standalone (the handbook's "Cash Advances", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then down to **Cash advances**, badge **No advances account**, both fields
+empty.]**
+
+> "Paying out cash advances? Before they go to QuickBooks, open Finance, then
+> QuickBooks Export."
+
+**[0:06 — SCREEN: **Run an export**, last month: tap **Download QuickBooks
+file**. Under the button: "Set QuickBooks accounts before exporting: cash
+advances have no advances account". No file.]**
+
+> "Until both accounts are set under Cash advances, the export is refused
+> whenever the period holds an advance."
+
+**[0:13 — SCREEN: Back at **Cash advances**: type Employee Advances into
+**Advances account** and Operating Checking into **Paid from and returned
+to**.]**
+
+> "Set the Advances account: an Other Current Asset you create in QuickBooks
+> first. Then Paid from and returned to, your bank."
+
+**[0:21 — SCREEN: Tap **Save**: the toast "Cash advance accounts saved"; the
+badge reads **Ready**.]**
+
+> "Save, and it reads Ready."
+
+**[0:23 — SCREEN: The section's own explanation: "A cash advance is owed to
+the department on an asset account until the member accounts for it. Its
+check is posted to that account from the bank; the expense reports that
+account for it, and any cash returned, are posted back against it."]**
+
+> "The check for an advance moves money from the bank to the advances
+> account."
+
+> "The expense report that accounts for it draws on the advances account up
+> to the advance, and on the bank beyond that."
+
+> "Returned cash moves from the advances account back to the bank."
+
+**[0:39 — SCREEN: Tap **Download QuickBooks file** again: the toast
+"QuickBooks file downloaded".]**
+
+> "Now the file downloads, with the advance in it."
+
+**[0:42 — SCREEN: **Finance › Reports › Cash advances**: the advances still
+outstanding as cards, CK-2026-0039 Sam Whitlock $87.60 and CK-2026-0047
+Riley Okafor $450.00, then **Outstanding** $537.60.]**
+
+> "In QuickBooks, that account's balance is what members still owe. It should
+> match Finance, Reports, Cash advances."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`), with `AdvanceExportSection` and
+`RunExportSection`; the report is the **Cash advances** tab of
+`FinanceReportsPage` (`/finance/reports?report=advances`). The section's
+badge is `readiness.advances.status` from `_advance_accounts`
+(`no_advances_account` No advances account, `no_cash_account` No bank
+account, `ready` Ready, plus the payable/receivable, leading-character and
+chart refusals). **Save** sends `PUT /finance/export/advance-accounts` with
+both keys (`AdvanceAccountsUpdate`; blank or null clears one);
+`set_advance_accounts` refuses Accounts Payable/Receivable and a name
+starting with =, +, - or @, and the toast is "Cash advance accounts saved".
+`generate_export` refuses, before any export log, a period holding a cash
+advance's check not yet exported, a report settling an advance or an advance
+return while the accounts are not Ready, adding "cash advances have no
+advances account" (or "… no bank account", …) to `_resolve_export_accounts`'
+"Set QuickBooks accounts before exporting: " message. In the file the
+advance's check debits the advances account and credits the bank
+(`check_entries`); a report's line is credited to the advances account until
+the advance runs out and to the bank after it (`line_entry`); a return,
+Journal No `ADVR-` and memo "Advance returned: CK-…", debits the bank and
+credits the advances account. The report (`GET /finance/reports/advances`)
+lists issued advances still outstanding, oldest first: amount less the
+submitted, pending, approved or paid reports' `advance_applied` and the
+returns. 8IV, 8IW and 8JR cover asking for, accounting for and raising an
+advance, and 8KC the chart of accounts; none is repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kf-advance-accounts`). The
+three postings are narrated over the section's own explanation rather than
+shown in the file, which is downloaded but never opened on camera; the
+refusal stays under the button until the second run clears it, so it is
+still on screen as **Download QuickBooks file** is tapped again. Mocked: two
+Ready budget categories, dues off, no chart, no QuickBooks Online
+connection; last month holds Riley Okafor's new advance CK-2026-0047
+($450.00, check 2231) and $57.00 cash Jordan Ellery returned against
+CK-2026-0044; Sam Whitlock's CK-2026-0039 ($300.00, $212.40 accounted for)
+went out in an earlier export. Asserted: exactly three writes, in order —
+the refused run, the accounts and the second run — each with exactly its
+body (both runs `{dateRangeStart: <local midnight on the 1st of last
+month>, dateRangeEnd: <a millisecond before local midnight after its last
+day>, includeExported: false}`; the accounts `{advancesAccount: "Employee
+Advances", cashAccount: "Operating Checking"}`); the refusal's exact text
+and no export log for it; the badge going from No advances account to
+Ready; the downloaded file's name and exact bytes (the header, the check's
+debit to Employee Advances and credit to Operating Checking, the return's
+`ADVR-` pair the other way round); only that check and that return stamped;
+the report's two cards and its $537.60 total (CK-2026-0044, settled, is not
+listed); no GET left unmocked. The stand-in server applies
+`AdvanceAccountsUpdate` and `set_advance_accounts`' refusals,
+`_advance_accounts`, `ExportRequest`'s checks, `generate_export`'s selection,
+refusal and journal lines, and the report's balances. Names, accounts and
+amounts are invented. The handbook's "should match" now says when: the
+report counts an expense report from submission, the export only once it is
+paid. Narration scored 1.00 on five lines, 0.94 on "In QuickBooks, that
+account's balance…", 0.93 on "Set the Advances account…" (heard "Another
+current asset") and "The check for an advance…", and 0.91 on "Returned
+cash…" (heard "cache"); the short runs 52 seconds with the end card.]**
+
+## SHORT 8KG: Reading the Dues Summary
+
+**Length:** 49 seconds
+**Extracted From:** Standalone (the handbook's "Dues Summary", Finance)
+**Audience:** Treasurers, Finance managers, board members
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues**, **All Schedules** selected:
+the **Expected**, **Collected**, **Outstanding** and **Collection Rate**
+cards.]**
+
+> "Four figures sit at the top of the Dues page. Here's what each one
+> counts."
+
+**[0:05 — SCREEN: Down the list to Casey Morgan's annual dues: **Amount
+Paid** $50.00 of $120.00, **Waived**, **Reverse waiver**; back up to the
+cards.]**
+
+> "Expected adds up every member's dues. Collected is everything paid,
+> including money paid before a waiver."
+
+**[0:12 — SCREEN: The cards: **Expected** $960.00, **Collected** $430.00,
+**Outstanding** $340.00; down to Riya Patel's waived dues, **Amount Paid**
+$0.00; back up.]**
+
+> "Outstanding is what members still owe. Waived dues are left out, so it's
+> less than expected minus collected."
+
+**[0:19 — SCREEN: Hold on **Collection Rate** 44.8%.]**
+
+> "Collection Rate divides collected by expected, waived dues included. So a
+> waiver lowers the rate, though nobody owes it."
+
+**[0:27 — SCREEN: Tap the **Overdue** tab: three rows, all **Overdue** —
+Sam Okafor's Apparatus Fund Assessment, then Sam Okafor's and Jordan Lee's
+annual dues.]**
+
+> "Tap Overdue to see who's behind. Sam is behind on two bills, so his name
+> appears twice."
+
+**[0:38 — SCREEN: **Finance reports → Dues delinquency** for a period
+holding every record: **Expected**, **Collected**, **Waived** $190.00,
+**Outstanding**; Sam Okafor's row with **Records** 2; the footer **Total (2
+members)**.]**
+
+> "In Finance reports, Dues delinquency shows the waived total, and counts
+> each overdue member once."
+
+**Production:** new footage, on a phone, as a Treasurer (**finance.view** and
+**finance.manage**). The cards are `DuesManagementPage`'s `SummaryCards`, fed
+by `GET /finance/dues/summary`; `FinanceService.get_dues_summary` sums
+`amount_due` and `amount_paid`, counts only `waived_portion` (what a waiver
+forgave) as waived, sets Outstanding to expected less collected less waived,
+and divides collected by expected for the rate. The Overdue tab is
+`list_member_dues` with `dues_overdue_clause`, one row per record. The report
+is `FinanceReportService.dues_delinquency`, which uses the same totals over
+the records due in its period and one row per member. Read-only; no dollar
+figure or percentage is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kg-dues-summary`). The summary
+returns eight figures, but the Dues page shows only four: **Total Waived**,
+**Members Paid**, **Members Overdue** and **Members Waived** appear on no
+screen. The short therefore shows the waived total and the once-per-member
+overdue count on the **Dues delinquency** report, which computes both with
+the same rules, and shows a member listed twice on the Dues page's Overdue tab.
+The planned "Members Paid / Waived" counts are not filmed: they count dues
+records, not members, and are not displayed. The handbook's "Dues Summary" is
+corrected: the cards are not "the first four" of its table, the card rounds
+the rate to one decimal place, Members Paid and Members Waived are described
+as record counts, and it now says where the waived figure and the overdue
+count can be seen. The move to the report and its period (from 90 days back)
+are made off camera. Asserted: each card against the stand-in's
+`get_dues_summary` ($960.00, $430.00, $340.00, 44.8% from 44.79), that the
+roster's expected less collected ($530.00) exceeds Outstanding by the $190.00
+waived, Casey's and Riya's rows, the Overdue tab's three rows with Sam twice,
+the report's four totals equal to the summary's, Sam's **Records** 2 and
+$160.00, Jordan's 1, "Total (2 members)" and $280.00, no write of any kind and
+no GET left unmocked. The stand-in server applies `effective_dues_status`,
+`waived_portion`, `dues_overdue_clause`, the list's ordering and the report's
+period, grouping and sorting. Names and amounts are invented. Narration scored
+1.00 on all six lines; the short runs 49 seconds with the end card.]**
+
+## SHORT 8KH: Setting a Grant Line's QuickBooks Accounts
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Grant Accounts", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**: the page title,
+then down to **Grant accounts**, its explanation and the notice "1 grant line
+is missing an account."]**
+
+> "Paying from a grant? Each grant line posts to its own QuickBooks
+> accounts."
+
+**[0:05 — SCREEN: The list as cards: Helmet lights, **Grant** Riverbend
+Foundation Gear Grant, **Posts to** Grant Expense:Equipment, **Paid from**
+Grant Checking, **Class** Program services.]**
+
+> "Scroll down to Grant accounts. Each grant line shows Posts to, Paid from,
+> and Class."
+
+**[0:11 — SCREEN: Turnout gear, Equipment, badge **Missing account**; Posts
+to None, Paid from None, Class Not classified.]**
+
+> "Turnout gear has neither account, so it's marked Missing account."
+
+**[0:16 — SCREEN: **Run an export**, last month: tap **Download QuickBooks
+file**. Under the button: "Set QuickBooks accounts before exporting: grant
+'Riverbend Foundation Gear Grant' line 'Turnout gear' has no account. Set
+grant line accounts under Grant accounts in Finance's QuickBooks settings".
+No file.]**
+
+> "Export a month that paid for turnout gear, and it's refused, naming the
+> grant and the line."
+
+**[0:22 — SCREEN: Back at Turnout gear, tap the pencil (**Edit accounts**):
+the dialog **Accounts for Turnout gear**; type Grant Expense:Equipment into
+**Posts to** and Grant Checking into **Paid from**.]**
+
+> "Tap the pencil. Posts to is the expense account. Paid from is the bank or
+> card account, spelled as in QuickBooks."
+
+**[0:29 — SCREEN: Tap **Save accounts**: the toast "Grant line accounts
+saved"; the badge and the notice are gone, the row shows both accounts.]**
+
+> "Save accounts, and the warning is gone."
+
+**[0:34 — SCREEN: The row's **Class**, Not classified: choose Program
+services; the toast "Classification saved".]**
+
+> "Class is the line's functional class, not a QuickBooks class. Without one,
+> its payments are unclassified in the Functional expenses report."
+
+**[0:43 — SCREEN: Down to **Download QuickBooks file**, tap it again: the
+refusal clears and the toast "QuickBooks file downloaded".]**
+
+> "Now the export goes through, with the gear posted to the grant line's own
+> accounts."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The page is `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`), with `GrantAccountsSection` and
+`RunExportSection`. The list is `GET /finance/grant-accounts`
+(`grant_charges.grant_accounts`): every Awarded, Active, Reporting or Closed
+grant by title, its lines in sort order, names and accounts only; a line
+lacking either account carries **Missing account** and counts toward the
+notice. The pencil opens `EditAccountsDialog`, whose **Save accounts** sends
+`PUT /finance/grant-lines/{id}/posting` with both accounts
+(`GrantBudgetItemPostingUpdate`: a blank as null, a name starting with =,
++, -, or @ refused; `update_grant_line_posting` refuses Accounts
+Payable/Receivable); the toast is "Grant line accounts saved". The **Class**
+select (`FunctionalClassControl`, empty option "Not classified") sends the
+class alone to the same endpoint; the toast is "Classification saved". The
+class is the functional class the **Functional expenses** report reads
+(`FunctionalClassifier`); the journal file has no class column.
+`_resolve_export_accounts` refuses, before any export log, a period with a
+payment charged to a line lacking an account ("grant '…' line '…' has no
+account", or "… no offset account"), and appends "Set grant line accounts
+under Grant accounts in Finance's QuickBooks settings". Once set, the
+payment's pair debits the line's account and credits its paid-from account.
+8JZ (charging to a grant), 8KC (chart of accounts) and 8KF (cash advance
+accounts) are not repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kh-grant-accounts`). As
+planned; the hook no longer names the page aloud (the caption does), to keep
+the short under 55 seconds, and **Record outside spending** is not shown.
+Mocked: two Ready budget categories, dues off, no chart, no QuickBooks
+Online connection; two grants — Riverbend Foundation Gear Grant (Turnout
+gear with no accounts or class, Helmet lights set) and State Training Grant
+(Instructor fees set); last month holds PR-…-0108, a $389.50 nozzle on Hose
+& Appliances, and PR-…-0112, $4,180.00 of turnout gear charged to the
+Turnout gear line; an earlier grant purchase went out in an earlier export.
+Asserted: exactly four writes, in order — the refused run, the accounts, the
+class and the second run — each with exactly its body (both runs
+`{dateRangeStart: <local midnight on the 1st of last month>, dateRangeEnd: <a
+millisecond before local midnight after its last day>, includeExported:
+false}`; the accounts `{qbAccountName: "Grant Expense:Equipment",
+qbOffsetAccountName: "Grant Checking"}`; the class `{functionalClass:
+"program"}`); the refusal's exact text and no export log for it; the badge
+and notice before and gone after; the downloaded file's name and exact bytes
+(the nozzle on its category's accounts, the gear debiting Grant
+Expense:Equipment and crediting Grant Checking); only last month's two
+purchases stamped; no GET left unmocked. The stand-in server applies
+`GrantBudgetItemPostingUpdate`, `update_grant_line_posting`,
+`line_posting`, `ExportRequest`'s checks, `generate_export`'s selection and
+`_resolve_export_accounts`' grant-line refusal. Names, grants, accounts and
+amounts are invented. The handbook's "Grant Accounts" now names the three
+classes and says Class is not a QuickBooks class. Narration scored 1.00 on
+all eight lines; the short runs 53 seconds with the end card.]**
+
+## SHORT 8KI: Reading a Budget Line's Transactions
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Viewing Budget Details",
+Finance)
+**Audience:** Treasurers, board members and anyone with finance view access;
+budget-line owners reading their own lines
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets**, this year's lines as cards.
+Tap **EMS Supplies**.]**
+
+> "Want to know what is behind a budget line's figures? In Finance, under
+> Budgets, tap the line to open it."
+
+**[0:06 — SCREEN: The line's page: **EMS Supplies** with its note, **Station**
+Department-wide, **Owner** EMS Coordinator (from category); **Budgeted**
+$9,000, **Spent** $2,918, **Committed** $1,426, **Remaining** $4,655; the bar,
+48.3% used.]**
+
+> "At the top are its category and amount, then what is spent, what is
+> committed, and what remains, with a bar for how much is used."
+
+**[0:13 — SCREEN: Down to **Transaction History**: **Purchase request
+PR-2026-0152**, **Committed** $1,240.00, AED pads, status Ordered; **Expense
+report ER-2026-0031**, **Committed** $186.40, trauma shears and tourniquets,
+status Approved.]**
+
+> "Below is the transaction history, newest first. An approved purchase
+> request is committed until it is paid, even once it is ordered. So are the
+> items of an approved expense report."
+
+**[0:25 — SCREEN: **Check request CK-2026-0034**, **Reversed**, $350.00
+struck through, status Voided.]**
+
+> "When a check is voided, it stays on the list, marked Reversed, with its
+> amount struck through. It counts toward neither total."
+
+**[0:32 — SCREEN: **Check request CK-2026-0029**, **Spent** $425.00, Issued;
+two rows of **Expense report ER-2026-0026**, **Spent** $118.75 and $64.20,
+Paid; **Purchase request PR-2026-0117**, **Spent** $2,310.50, Paid.]**
+
+> "An issued check is spent. So is each item of a paid expense report, and a
+> paid purchase request, at the amount actually paid."
+
+**[0:40 — SCREEN: Back up to the figures: **Spent** $2,918, **Committed**
+$1,426.]**
+
+> "Add up the spent rows and you get the spent figure. The committed rows add
+> up to the committed figure."
+
+**Production:** new footage, on a phone, as a member with **finance.view**
+(no **finance.manage**, so no Edit or Add amendment). The page is
+`BudgetDetailPage.tsx`; the list is `BudgetTransactionList.tsx`, reading
+`GET /finance/budgets/{id}/transactions` (`FinanceService.list_budget_transactions`):
+a purchase request approved, ordered or received is encumbered (shown
+**Committed**) at its estimate, a paid one spent at its actual amount; an
+issued check is spent and a voided one listed with effect `none` (shown
+**Reversed**, struck through); an expense report's line items charged to the
+line are committed once the report is approved and spent once it is paid.
+Drafts, submitted, pending, denied and cancelled records are not listed. No
+dollar figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ki-budget-detail`). Filmed as
+planned. The angle is the transaction list itself; 8HZ only passes over it as
+an owner, and 8IK and 8JE show it in passing. The viewer holds
+**finance.view**, so purchase and check request numbers are links and expense
+report numbers are not (`seesAllExpenseReports` is finance.manage only); the
+narration does not mention the links. The page's four figures are whole
+dollars; the rows carry cents. Records the line never counted are in the
+stand-in's data and asserted absent: a draft and a denied purchase request, a
+pending check request, a submitted expense report, and an item of ER-2026-0031
+charged to another line. Asserted: the line's figures ($9,000, $2,918, $1,426,
+$4,655, 48.3% used, from spent $2,918.45 and committed $1,426.40), the seven
+rows in order with their badges, amounts and statuses, the paid purchase
+request at its $2,310.50 actual amount rather than its $2,400.00 estimate, the
+links, that the Spent and Committed rows as shown add up to $2,918.45 and
+$1,426.40, no write of any kind (the page only reads) and no GET left
+unmocked. The stand-in server applies `list_budget_transactions`' selection,
+amounts, effects, dates and ordering, and derives the line's totals from the
+same records, as `_mutate_budget` accumulated them. Names and amounts are
+invented. Narration scored 1.00 on five lines and 0.97 on "Below is the
+transaction history…" (heard "and approved"); "A voided check…" was reworded
+to "When a check is voided…" after scoring 0.92 (heard "Avoided"). The short
+runs 50 seconds with the end card. The handbook's list of what the history
+holds left out ordered and received purchase requests, approved expense
+reports and approved reimbursement requests, all shown Committed; it is
+corrected.]**
+
+---
+
+## SHORT 8KJ: Adding Steps to an Approval Chain
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "Adding Steps to a Chain" and
+"Editing a Chain", Finance)
+**Audience:** Treasurers and approvals administrators
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**. Tap
+**Large Purchase Approval** (Purchase Requests | Min: $2,500, 1 step): its
+description and its one step, **1 Chief approval**, Approval, Position: Fire
+Chief.]**
+
+> "To add a step to an approval chain, open Approval Chains in the finance
+> settings and tap the chain. Its steps are listed in order."
+
+**[0:08 — SCREEN: Tap **Add step**; the **Add step** dialog. **Step name**
+typed as Board notice; **Step type** reads **Approval** ("The request waits
+here until someone approves or denies it."), with **Approver type** (None,
+Position, Permission, Specific member, Email) and **Auto-approve under
+($)**.]**
+
+> "Tap Add step and name it. An approval step asks who approves it, and can
+> approve small amounts on its own."
+
+**[0:15 — SCREEN: **Step type** changed to **Notification**. The approver
+fields go; the hint reads "Marked as sent on the request’s approval timeline
+when the request reaches it, and does not hold the request up. It does not
+send an email."]**
+
+> "Change the step type to Notification. It marks the request's timeline and
+> does not hold it up. It does not send an email."
+
+**[0:22 — SCREEN: Tap **Add step**. The toast "Step added"; the chain now
+reads 2 steps: 1 Chief approval, 2 Board notice (Notification).]**
+
+> "Tap Add step. The new step goes to the end of the chain."
+
+**[0:26 — SCREEN: Tap **Move up** on Board notice. The order is now 1 Board
+notice, 2 Chief approval.]**
+
+> "Use the arrows to move it up. Now the Board is told first, and then the
+> Chief decides."
+
+**[0:32 — SCREEN: Tap the chain's pencil; **Edit chain**: **Name**,
+**Description**, and **Active** (ticked) with "Only active chains are used
+for newly submitted requests. Turning a chain off does not change requests
+already going through it." The description is rewritten to "Purchases of
+$2,500 or more: the Board is told, then the Chief decides."]**
+
+> "The pencil opens Edit chain, with the name, the description, and Active.
+> Turning a chain off does not change requests already going through it."
+
+**[0:40 — SCREEN: Tap **Save chain**. The toast "Chain saved"; the card
+shows the new description, still Min: $2,500, with the two steps in their
+new order.]**
+
+> "Then save it with the Save chain button. What it applies to, its category,
+> its amounts and the default flag are set when it is created."
+
+**Production:** new footage, on a phone. The page is
+`ApprovalChainsSettingsPage.tsx`, the step dialog `ApprovalStepDialog` and
+the chain dialog `ApprovalChainEditDialog`; the route and every chain and
+step write need **finance.configure_approvals** (the Treasurer's by
+default). A new step is numbered one past the chain's highest
+(`handleSaveStep`); the arrows swap neighbours and renumber only the steps
+whose place changes (`renumberSteps`, one `PUT` per step). The backend marks
+a notification step SENT once the request reaches it and sends nothing
+(`_advance_reachable_steps`), and SENT counts as done for the steps after it
+(`_PRIOR_STEP_SATISFIED`), so the notice does not hold up the Chief.
+`_validate_step_approver` skips a notification step, and the dialog drops the
+approver fields when one is chosen (`resolveFields`). The edit dialog sends
+only Name, Description and Active; the API's `ApprovalChainUpdate` would take
+the routing fields, but the screen does not offer them. 8IS covers creating
+a chain and 8JU what happens when no chain applies.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kj-chain-steps`). The
+department has **Everyday Purchase Approval** (default) and **Large Purchase
+Approval** (from $2,500, one step, Chief approval for the Fire Chief
+position); only the second is expanded. The Approver type list is shown at
+None and nothing is picked before the switch to Notification. Asserted:
+exactly four writes — `POST /finance/approval-chains/{id}/steps` with
+exactly `{step_order: 2, name: "Board notice", step_type: "notification",
+allow_self_approval: false}`; then `PUT .../steps/{board notice}` with
+`{step_order: 1}` and `PUT .../steps/{chief approval}` with `{step_order:
+2}`; then `PUT /finance/approval-chains/{id}` with exactly `{name,
+description, is_active: true}`; the toasts "Step added" and "Chain saved";
+that the approver fields leave the dialog for a notification step; that the
+end arrows are disabled after the move; that the edit dialog has no other
+field; no GET is left unmocked. The stand-in server applies the step and
+chain schemas' fields and limits, the approver check (skipped for a
+notification step and for an update that touches no approver field), the
+range check against the stored ends, lists chains by name and reports
+approver coverage for approval steps only. The last line first read "Tap
+Save chain", which was heard as "Tax Save chain" and then "Attack the Save
+Chain button"; it now reads "Then save it with the Save chain button" and
+scored 0.96, the other six lines 1.00. The short runs 53 seconds with the
+end card. The handbook's two sections matched the app.]**
+
+---
+
+## SHORT 8KK: Meeting a Reimbursement Request's Completion Deadline
+
+**Length:** 53 seconds
+**Extracted From:** Standalone (the handbook's "The Completion Deadline",
+Finance)
+**Audience:** Members with an approved reimbursement request for a course
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, the member's approved request **Fire officer one
+course** (**Approved**, RR-2026-0021 · Certification course); down to
+**Completion**: "Send the completion claim by Dec 31, 2026, or the approval
+lapses."]**
+
+> "Approved for a course? Under Completion, your request names the day to
+> send the completion claim by, or the approval lapses."
+
+**[0:08 — SCREEN: Up to **Ends** Dec 10, 2026 and **Approved**, then back to
+the deadline line.]**
+
+> "That day is when the course ends, plus the days your request type allows,
+> set when it was approved. Two weeks before it, you're emailed a reminder."
+
+**[0:17 — SCREEN: **Files**: **Certificate date** · the certificate PDF,
+**Completion proof**. In **Completion**, **Passed the course** set to Yes,
+**Certificate date** filled in; tap **Send completion claim**. Toast
+"Completion claim sent"; the section reads "Claimed …; waiting for the
+finance office to verify it." with the two answers, and the deadline line is
+gone.]**
+
+> "Answer the questions, with any proof under Files, and tap the Send
+> completion claim button before that day."
+
+**[0:27 — SCREEN: Two days after the deadline, the same request: "Your last
+claim was sent back:" with the finance office's reason, the answers kept,
+no deadline line, and **Send completion claim** offered again.]**
+
+> "Sent in time, the claim meets the deadline. If it's sent back for a fix,
+> you can correct it and send it again, even after the date."
+
+**[0:37 — SCREEN: Another request, **Swiftwater rescue technician course**,
+badge **Lapsed**; its **Completion** note: "This approval lapsed. No
+completion claim was sent by …, so what was set aside for it on the budget
+was released. Anything already paid stays paid."]**
+
+> "Miss the day, and the next morning a request shows Lapsed. Its budget hold
+> is released, and anything paid stays paid."
+
+**[0:44 — SCREEN: No **Send completion claim**, no **Cancel Request**, no
+**Attach a file**; back up to the **Lapsed** badge.]**
+
+> "A lapsed request can't be claimed or paid. File a new request instead."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The page is `ReimbursementRequestDetailPage.tsx` with
+`ReimbursementCompletionPanel.tsx`; the rules are
+`reimbursement_request_expiry.py` (`due_on_for`, `held_to_deadline`,
+`is_past_due`, `lapse`, `reminder_due`), `claim_completion` in
+`reimbursement_request_service.py` and `_detail` in
+`endpoints/reimbursement_requests.py`. The type's **Completion deadline
+(days)** is 21. 8JD covers verifying a claim and 8KB a lapsed request's
+payouts; 8JP is the expense-claim deadline, a different rule. No dollar
+figure or month is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kk-completion-deadline`).
+Filmed as planned. The reminder email ("Completion claim due soon") is only
+narrated, over the deadline line: the member's page does not show it. The
+sent-back claim and the clock moving two days past the deadline happen off
+camera, followed by a reload. The capture asserts exactly one write, `POST
+/finance/reimbursement-requests/{id}/completion` with exactly
+`{answers: [{label: "Passed the course", value: "yes"}, {label: "Certificate
+date", value: <end date>}]}`, and no GET left unmocked; the toast, the
+deadline line (end date plus 21 days) before the claim and its absence after
+it and on the sent-back request past the date, the sent-back note and the kept
+answers, the lapsed note naming the lapsed request's own deadline, and the
+lapsed request's lack of **Send completion claim**, **Cancel Request** and
+**Attach a file**. The stand-in server applies `open_to_claim`, `is_past_due`
+(held only until the first claim is sent), `read_answers` and
+`missing_proof`, and refuses a claim past a deadline the request is still
+held to. Names, schools and amounts are invented. "That day is the course
+end date plus…" scored 0.96 after six takes (heard "course and date"), and a
+shorter "…plus your request type's days, fixed at approval" 0.82 (heard
+"fix that approval"); the line now reads "That day is when the course ends,
+plus the days your request type allows, set when it was approved" and scored
+1.00, as did the other five. The short runs 53 seconds with the end card. The
+handbook section matched the app. Not filmed: between the deadline and the
+morning the request lapses (or for as long as a payment under way or a locked
+year holds it open), a member's page showed no **Completion** section at all,
+so nothing said why the claim was gone, and completion proof could still be
+attached or removed. Fixed the same day: the server now reports
+`completionPastDue`, the section says the last day has passed and the
+approval will lapse unless the finance office extends it, and proof is
+refused in that window.]**
+
+## SHORT 8KL: What a Dues Status Means
+
+**Length:** 45 seconds
+**Extracted From:** Standalone (the handbook's "Member Dues Statuses", Finance)
+**Audience:** Treasurers, Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Dues** in the evening, **All
+Schedules** and the **All** status tab selected; down to the status tabs:
+**All**, **Pending**, **Paid**, **Partial**, **Overdue**, **Waived**,
+**Exempt**.]**
+
+> "Every dues record on the Dues page has a status. Here's what each one
+> tells you."
+
+**[0:05 — SCREEN: Jordan Lee's Apparatus Fund Assessment: **Amount Paid**
+$0.00, **Due Date** today, **Status** **Pending**, **Record payment**.]**
+
+> "Pending means payment is expected but hasn't come in. This bill is due
+> today, so it reads Pending right up to midnight."
+
+**[0:12 — SCREEN: Sam Okafor's Annual Membership Dues: **Amount Paid**
+$0.00, **Due Date** yesterday, **Status** **Overdue**.]**
+
+> "Once the department's midnight passes, unpaid dues turn Overdue. Sam's
+> bill was due yesterday, so it's Overdue now."
+
+**[0:20 — SCREEN: Morgan Diaz's annual dues: **Amount Paid** $60.00 of
+$120.00, due yesterday, **Status** **Partial**, **Record payment** still
+offered.]**
+
+> "Partial means some has been paid, and the rest is still tracked. A partial
+> bill stays Partial, even after its due date."
+
+**[0:28 — SCREEN: Riya Patel's annual dues: **Status** **Waived**; no
+**Record payment**, only **Reverse waiver** and the payment history
+button.]**
+
+> "Waived means an officer forgave what was left, so there's no payment to
+> record against it."
+
+**[0:33 — SCREEN: Back up; tap the **Overdue** tab: one row, Sam Okafor's,
+**Overdue**; Jordan Lee is not listed.]**
+
+> "Tap Overdue to see who's behind. Jordan's bill, due today, isn't on the
+> list yet."
+
+**Production:** new footage, on a phone, as a Treasurer (**finance.view** and
+**finance.manage**), in a Central-time department. The status badges are
+`DuesManagementPage`'s, from the status the list returns:
+`FinanceService.list_member_dues` reports each record through
+`effective_dues_status`, which turns a stored-Pending record with less paid
+than due into Overdue once its due date falls before `overdue_cutoff` —
+the start of today on the department's calendar (owner decision FIN2-6). The
+**Overdue** tab is the same list filtered by `dues_overdue_clause`. Record
+payment and Waive are offered only on Pending, Partial and Overdue records.
+Read-only; no dollar figure or month is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kl-dues-statuses`). The
+browser's clock is fixed at 9:30 PM in the department's zone, already the
+next day in UTC, so Jordan's record still reading Pending is the department's
+midnight at work, not UTC's; Sam's record is still stored Pending (the daily
+task that persists Overdue has not run) and reads Overdue all the same.
+**Exempt** is not filmed: the page has an **Exempt** tab and the backend
+has the status, but no code path ever sets a dues record to Exempt —
+generating dues bills only the members a schedule applies to and skips the
+rest — so the tab is always empty. The handbook's "Member Dues Statuses" is
+corrected: Overdue no longer waits for the daily check (the screen reads it
+at the department's midnight after the due date, and a record due today is
+still Pending), and Exempt is described as nothing setting it. Asserted: the
+stand-in's status for each record (Jordan Pending, Sam Overdue, Morgan
+Partial, Riya Waived, Dana Paid twice), that the rule's cut-off is the
+department's midnight today while the UTC date is tomorrow, each row's status
+badge, due date, amount paid and buttons on screen, the Overdue tab's single
+row with Jordan absent, that the list was read unfiltered and then with
+`status=overdue`, no write of any kind and no GET left unmocked. The stand-in
+server applies `overdue_cutoff`, `effective_dues_status`, the list's
+Overdue and Pending filters and its ordering. Names and amounts are invented.
+Narration scored 1.00 on five lines and 0.94 on the Waived line (heard
+"Waved"); the short runs 45 seconds with the end card.]**
+
+## SHORT 8KM: Sending Dues Payments to QuickBooks
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Dues Payments", under
+QuickBooks Export, Finance guide)
+**Audience:** Treasurers and Finance managers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › QuickBooks Export**, down to **Dues**:
+"Dues are not exported yet. They will be once you set an account here or on a
+schedule."; **Default income account** and **Default deposited to** empty; the
+table below reads **No income account** for both schedules.]**
+
+> "Collecting dues? Until you set them up, dues payments are left out of the
+> QuickBooks export."
+
+**[0:06 — SCREEN: **Finance › Dues**: tap **Fines (Monthly)**, then **Edit
+schedule**. In **Edit dues schedule**, down to **QuickBooks**: "Where this
+schedule's payments go when exported. Leave blank to use the department's
+defaults on Finance › QuickBooks Export." Type Fines Income into **Income
+account**.]**
+
+> "A schedule can post to its own accounts. On Finance, Dues, edit Fines, and
+> fill in its QuickBooks part."
+
+**[0:15 — SCREEN: **Deposited to** left blank; tap **Save schedule**: the
+toast "Dues schedule saved".]**
+
+> "Leave a box blank, and that account comes from the department's default."
+
+**[0:21 — SCREEN: Back on **QuickBooks Export**, the **Dues** table: 2027
+Annual Dues, **Income account** None, **No income account**; Fines, **Income
+account** Fines Income, "Set on the schedule", **Deposited to** None, **No
+deposit account**. The "not exported yet" notice is gone.]**
+
+> "Back on QuickBooks Export, the Dues table shows each schedule's accounts,
+> its own or the default."
+
+**[0:27 — SCREEN: **Run an export**, last month: tap **Download QuickBooks
+file**. Under the button: "Set QuickBooks accounts before exporting: dues
+'2027 Annual Dues' has no income account; dues 'Fines' has no deposit
+account". No file.]**
+
+> "An export with payments from a schedule that is not ready is refused, and
+> the message names it."
+
+**[0:33 — SCREEN: Back at **Dues**: type Dues Income into **Default income
+account** and Operating Checking into **Default deposited to**.]**
+
+> "So set the Default income account, and Default deposited to."
+
+**[0:38 — SCREEN: Tap **Save**: the toast "Dues accounts saved". Both rows
+read **Ready**; 2027 Annual Dues shows Dues Income and Operating Checking,
+each "Department default"; Fines keeps Fines Income, "Set on the schedule",
+with Operating Checking, "Department default".]**
+
+> "Save, and both schedules read Ready."
+
+**[0:41 — SCREEN: Tap **Download QuickBooks file** again: the toast
+"QuickBooks file downloaded"; the refusal is gone.]**
+
+> "Now the file downloads. In it, journal numbers for dues start with dues."
+
+**Production:** new footage, on a phone, as the Treasurer (`finance.view`,
+`finance.manage`). The pages are `QuickBooksExportSettingsPage`
+(`/finance/settings/quickbooks`) with `DuesExportSection` and
+`RunExportSection`, and `DuesManagementPage` (`/finance/dues`) with
+`DuesScheduleDialog`. The section shows `readiness.dues` from
+`_dues_accounts`: each schedule's own account or the department default
+("Set on the schedule" / "Department default"), and its status (`no_income`
+No income account, `no_deposit` No deposit account, `ready` Ready, plus the
+payable/receivable, leading-character and chart refusals); `enabled` is false
+until an account is named anywhere, a default or one on a schedule, and until
+then `generate_export` leaves dues payments out. **Save schedule** sends `PUT
+/finance/dues-schedules/{id}` with every field the form owns (a blank account
+as null; `update_dues_schedule` refuses Accounts Payable/Receivable and a name
+starting with =, +, - or @). **Save** under Dues sends `PUT
+/finance/export/dues-accounts` with both keys (`DuesDefaultAccountsUpdate`;
+blank or null clears one; `set_dues_default_accounts`), and the toast is "Dues
+accounts saved". `generate_export` refuses, before any export log, a period
+holding payments from a schedule that is not Ready, adding "dues '<name>' has
+no income account" (or "… no deposit account", …) for each to
+`_resolve_export_accounts`' "Set QuickBooks accounts before exporting: "
+message. In the file each dues payment is one entry, Journal No
+`DUES-<first eight characters of the payment's id>`, memo "Dues: <schedule>",
+debiting the deposit account and crediting the income account, described as
+the member and how they paid. 8JT covers running an export, 8KF the cash
+advance accounts, 8KH the grant line accounts, 8KE the export history, and
+8IL, 8JH and 8KG the dues schedule itself; none is repeated.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8km-dues-accounts`). Filmed in
+a different order from the handbook's: Fines names its own income account
+first, which is what sets dues up, so the export is refused for both
+schedules before the defaults are set, and then goes through. The file is
+downloaded but never opened on camera; the `DUES-` prefix is narrated over the
+download. Mocked: two Ready budget categories, no cash advances, no chart, no
+QuickBooks Online connection; two schedules, 2027 Annual Dues and Fines
+(Monthly); last month holds three annual-dues payments (check 1042, card, bank
+transfer) and one cash fine. Asserted: exactly four writes, in order — the
+schedule, the refused run, the defaults and the second run — each with exactly
+its body (the schedule's every field, `qbIncomeAccount: "Fines Income"`,
+`qbDepositAccount: null`; both runs `{dateRangeStart: <local midnight on the
+1st of last month>, dateRangeEnd: <a millisecond before local midnight after
+its last day>, includeExported: false}`; the defaults `{incomeAccount: "Dues
+Income", depositAccount: "Operating Checking"}`); the refusal's exact text and
+no export log for it; each schedule's accounts, sources and status before and
+after; the downloaded file's name and exact bytes (the header and a `DUES-`
+pair per payment, in received order, the fine credited to Fines Income and
+the annual dues to Dues Income, all deposited to Operating Checking); all four
+payments stamped; no GET left unmocked. The stand-in server applies
+`DuesScheduleUpdate`, `update_dues_schedule`'s account refusals,
+`DuesDefaultAccountsUpdate` and `set_dues_default_accounts`,
+`_dues_accounts`, `ExportRequest`'s checks and `generate_export`'s selection,
+refusal and journal lines. Names, accounts and amounts are invented. The
+handbook's first bullet now says that an account on a single schedule also
+sets dues up, after which every schedule with payments in the period needs
+both accounts. Narration scored 1.00 on all eight lines; the short runs 50
+seconds with the end card.]**
+
+---
+
+## SHORT 8KN: Setting the Mileage Rate
+
+**Length:** 41 seconds
+**Extracted From:** Standalone (the handbook's "Claiming mileage with a trip
+log" and its "Setting the rate" paragraph, Finance)
+**Audience:** Treasurers and settings administrators
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**. Scroll
+past the second-approver and expense-deadline cards to **Mileage rate**, with
+**Dollars a mile** (placeholder 0.700) and **Save rate**.]**
+
+> "To set the mileage rate, open the Approval Chains page in the finance
+> settings. You need the organization settings permission to change it."
+
+**[0:08 — SCREEN: The card reads "Not set: members claim mileage with an
+amount and an uploaded log." and "Members can record each trip on a mileage
+expense instead of uploading a log; the expense is the miles at this rate. A
+line already claimed keeps the rate it was priced at."]**
+
+> "Until there is a rate, members claim mileage with an amount and an uploaded
+> log."
+
+**[0:13 — SCREEN: **Dollars a mile** typed as 0.700; tap **Save rate**. The
+toast "Mileage rate saved"; the card reads "$0.70 a mile (0.700)." and
+**Clear rate** appears.]**
+
+> "Enter the dollars a mile, up to three decimal places, and tap the Save rate
+> button."
+
+**[0:18 — SCREEN: Hold on the card's explanation.]**
+
+> "Now a Mileage expense line can record each trip instead, and the server
+> works out the amount: the miles at this rate."
+
+**[0:25 — SCREEN: The rate retyped as 0.670; **Save rate**. "Mileage rate
+saved"; the card reads "$0.67 a mile (0.670)."]**
+
+> "When the rate changes, save the new one. A line already claimed keeps the
+> rate it was priced at."
+
+**[0:31 — SCREEN: Tap **Clear rate**. The toast "Mileage rate cleared"; the
+card reads "Not set" again and **Clear rate** is gone.]**
+
+> "Clear rate turns trip logs off again, and members go back to an amount and
+> a log."
+
+**Production:** new footage, on a phone. The card is
+`MileageRateSettingsCard.tsx` on `ApprovalChainsSettingsPage.tsx`; the route
+needs **finance.configure_approvals**, and the form and the write need
+**settings.manage** or **organization.update_settings**, which the default
+Treasurer position does not hold (it sees "Changing it needs the organization
+settings permission."). Save rate and Clear rate send `PATCH
+/organization/settings` with only `{finance: {mileage_rate}}`; the service
+deep-merges the section, so the other finance rules stay.
+`FinanceSettingsUpdate._check_mileage_rate` takes a blank or null as no rate
+and otherwise `parse_mileage_rate` (`app/utils/mileage_rate.py`): at most three
+places, 0.001 to 5, stored as a three-place string. The card checks the same
+before sending. `GET /finance/settings` reports `mileageRate`, which the card
+re-reads after each save. `expense_mileage.settle_mileage_fields` prices a
+trip log at the rate and stores the rate on the line, and refuses a log while
+no rate is set; `_settle_edited_trip_log` keeps a line's stored rate unless
+its trips are sent again. No dollar figure is said aloud. 8IT and 8KO cover
+the member's side.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kn-mileage-rate`). Filmed as a
+Treasurer the department has also given **settings.manage**, as the plan's
+"as a Treasurer" alone would show no form; the narration names the
+organization settings permission instead of the office. The rate is changed
+to 0.670 rather than a figure such as 0.725, whose cents the card would round.
+The page's other cards read their defaults and the one chain, Everyday
+Purchase Approval, sits below, unseen. Asserted: exactly three writes, each
+`PATCH /organization/settings` with exactly `{finance: {mileage_rate:
+"0.700"}}`, `{finance: {mileage_rate: "0.670"}}` and `{finance:
+{mileage_rate: null}}`; the toasts "Mileage rate saved" (twice) and "Mileage
+rate cleared"; the card's reading after each; the stored finance section's
+other keys untouched; no GET left unmocked. The stand-in server applies the
+permission check, the validator, `max_length` and the deep merge, and answers
+`GET /finance/settings` with the parsed rate. The first line first read "open
+Approval Chains in the finance settings. Changing it needs…", heard as
+"approval, change"; it was reworded and scored 1.00, as did the other five
+lines. The short runs 41 seconds with the end card. The handbook said the
+Treasurer could set the rate; it now says the organization settings
+permission is needed, which the default Treasurer position does not hold, and
+gives the card's bounds.]**
+
+---
+
+## SHORT 8KO: Claiming Mileage with a Trip Log
+
+**Length:** 43 seconds
+**Extracted From:** Standalone (the handbook's "Claiming mileage with a trip
+log", under Creating an Expense Report, Finance)
+**Audience:** Every member
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **New Expense Report**, its title "Pump operator
+class" typed and **Fiscal Year** on the active year. Tap **Add Item**;
+**Description** "Mileage to the class"; **Type** changed from General to
+**Mileage**.]**
+
+> "Drove your own car on department business? On a new expense report, tap
+> Add Item and choose Mileage as the type."
+
+**[0:07 — SCREEN: The **Trips** list under the line, with the department's
+rate and "a line with trips needs no receipt". Tap **Add a trip**: **Date**,
+**Miles** 23.4, **From** Station 1, **To** County Training Center,
+**Purpose** "Pump operator class, day 1". "23.4 miles: $15.68" under the
+list.]**
+
+> "A Trips list appears. Tap Add a trip, and enter its date, the miles, where
+> you started and ended, and why."
+
+**[0:14 — SCREEN: **Add a trip** again: the next day, 31.7 miles from
+Station 3 to County Training Center, "Pump operator class, day 2".]**
+
+> "Add a trip for each drive. The second day of the class goes on the same
+> line."
+
+**[0:20 — SCREEN: The line's top: **Description**, then **Type** Mileage —
+no **Amount** or **Date** box. Down to "55.1 miles: $36.92".]**
+
+> "The line has no amount or date of its own. Under the list are the total
+> miles, priced at the department's rate."
+
+**[0:25 — SCREEN: Tap **Save draft**. The toast "Expense report created";
+the report's page, **Draft**, lists both trips under the line and reads
+"Trip log: 55.1 mi at $0.67/mi" where the receipt would be.]**
+
+> "Then tap the Save draft button. The server works out the amount, and
+> dates the line by its earliest trip."
+
+**[0:33 — SCREEN: **Submit for Approval** is ready, with no receipt hint
+beside it. Tap it: the toast "Expense report submitted for approval",
+**Pending Approval**, and **Treasurer Approval**, **Pending**, under
+**Approval Timeline**.]**
+
+> "The trip log stands in for a receipt, so you can tap Submit for Approval
+> without an upload."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The pages are `ExpenseReportFormPage.tsx` with
+`MileageTripLog` (and `utils/mileage.ts`, which previews the server's
+figure) and `ExpenseReportDetailPage.tsx`. The department needs a mileage
+rate (`finance.mileage_rate`, set by whoever holds the organization settings
+permission: 8KN); without one the
+form says so and a mileage line is claimed with an amount and a receipt. The
+server prices a logged line in `settle_mileage_fields`
+(`app/services/expense_mileage.py`): the summed miles times the rate, to the
+cent, half up, dated at noon UTC on the earliest trip, no trip after today,
+at most 100 trips of 0.1 to 1,000 miles each; `submit_expense_report`
+accepts the trip log in place of a receipt. Do not say dollar figures aloud.
+8IT already logs a single trip as part of a whole report; this short is the
+trip log alone, with more than one trip.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ko-mileage-trips`). The title
+is typed and the active year checked off camera, so the short opens on Add
+Item. The trips are nine and eight days before the capture day, in that
+order; the department's rate is 0.670 a mile, so 55.1 miles is 36.917,
+rounded half up to $36.92, and its claim deadline warns at 60 days, so no
+late warning shows. The line names no budget line or merchant. The line's
+date is not shown anywhere on the form or the report's page, so "dates the
+line by its earliest trip" is asserted on the stand-in server's stored line
+rather than on screen. Asserted: the Amount box still present before the
+first trip and both Amount and Date gone after it; "23.4 miles" then "55.1
+miles: $36.92" and the Trips text word for word; no late warning; exactly
+two writes, in order — `POST /finance/expense-reports` with exactly
+`{title, fiscalYearId, lineItems: [{description, expenseType: "mileage",
+mileageTrips: [{tripDate, fromLocation, toLocation, purpose, miles: "23.4"},
+{…, miles: "31.7"}]}]}` (no amount or date on the line) and `POST .../submit`
+with no body; the stored line's amount 36.92, date the first trip at noon
+UTC and rate 0.670; both trips listed on the report and "Trip log: 55.1 mi at
+$0.67/mi"; **Submit for Approval** enabled with no receipt hint and no
+**Attach receipt**; the toasts and the Draft and Pending Approval badges; no
+GET left unmocked. The stand-in server applies the create schemas' fields
+and limits, the trip-log pricing and dating, and the receipt rule. The
+handbook's step 3 said the line "is dated by its first trip"; it now says the
+line has no Amount or Date of its own, that the server works the amount out
+rounded to the cent, and that it is dated by its earliest trip whatever the
+order. Narration scored 1.00 on all six lines (the Save line, first written
+"Tap the Save draft button", was once heard as "Attack the Save draft" and
+now begins "Then"); the short runs 43 seconds with the end card.]**
+
+---
+
+## SHORT 8KP: Which Approval Chain a Request Uses
+
+**Length:** 51 seconds
+**Extracted From:** Standalone (the handbook's "Chain Resolution
+(Specificity)", Finance guide)
+**Audience:** Treasurers and approvals administrators setting up more than
+one chain
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance › Settings › Approval Chains**, the chain
+list: **Everyday Purchases** (Purchase Requests, Default), **Expense Report
+Approval** (Expense Reports, Default), **Large Purchases** (Purchase Requests
+| Min: $2,500).]**
+
+> "When more than one approval chain could fit a request, the most specific
+> one wins. Here are this department's chains."
+
+**[0:07 — SCREEN: Large Purchases' Min: $2,500; tap **Training Purchases**
+open: "Purchases charged to the Training budget category, at any amount.",
+step 1 **Training officer review**, Position: Training Officer.]**
+
+> "Large Purchases starts at a minimum amount. Training Purchases is only for
+> the Training budget category."
+
+**[0:14 — SCREEN: The **Expense Report Approval** card, Expense Reports,
+Default.]**
+
+> "Only chains for the request's own type count, so the expense report chain
+> is never used for a purchase."
+
+**[0:23 — SCREEN: **New Purchase Request**: Title "Rescue rope kits",
+**Estimated Amount** 300, **Budget** "Supplies — $4,200.00 remaining". **Who
+will approve this**: _Everyday Purchases_, "Lieutenant review — waits on
+Lieutenant position".]**
+
+> "A small purchase on the Supplies line gets the default chain. It is under
+> the large chain's minimum, and outside the training chain's category."
+
+**[0:33 — SCREEN: Estimated Amount changed to 3200; the panel: _Large
+Purchases_, "Chief approval — waits on Fire Chief position".]**
+
+> "Make it a large request. Now the amount range fits, and an amount range
+> beats the default."
+
+**[0:38 — SCREEN: **Budget** changed to "Training — $6,500.00 remaining"; the
+panel: _Training Purchases_, "Training officer review — waits on Training
+Officer position"; below, "Draft saved at 10:00 AM" and **Save draft**.]**
+
+> "Charge it to Training instead. A category match beats an amount range, so
+> the training chain wins. Nothing is sent until you submit."
+
+**Production:** new footage, on a phone, as the Treasurer
+(`finance.view`, `finance.approve`, `finance.configure_approvals`,
+`finance.request`). The list is `ApprovalChainsSettingsPage.tsx`; its chain
+card shows the type, Min and Max, Default and Inactive, but not the budget
+category, so the Training chain's scope is read from its description. The
+panel is `ApprovalRoutePreview.tsx` on `PurchaseRequestFormPage`, the answer
+of `GET /finance/approval-chains/route-preview`
+(`FinanceService.preview_request_route`), which asks `_request_chain`, the
+same resolver submission uses: a purchase request takes its budget line's
+category, `resolve_approval_chain` keeps active chains of the request's type,
+and `pick_approval_chain` skips a chain whose range the amount is outside
+(both ends included) or whose category is another, then scores category +4,
+range +2, default +1, the higher minimum winning a tie. Dual approval is off,
+so the panel has no second-approver line. The form's autosave keeps a draft;
+nothing is submitted. 8IA shows the panel itself, 8IS creating a chain and
+8JU what happens when no chain applies.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kp-which-chain`). The planned
+closing shot on the draft's footer was cut to keep the short under 55
+seconds; its line ("Nothing is sent until you submit") was added to the last
+one, with the footer in view. The four chain cards are too tall to show
+together on a phone, so the list opens on three. Asserted: the cards' order
+and header text; the panel's text word for word at each stage; the preview
+asked with `purchase_request`, the amount (`300.00`, then `3200.00`) and the
+line on the form; exactly four writes, the draft's autosave — `POST
+/finance/purchase-requests` with exactly `{title, estimatedAmount: "300.00",
+priority: "medium", fiscalYearId}`, then `PUT
+/finance/purchase-requests/{id}` with every field the form owns after the
+Supplies line is chosen, after the amount changes and after the Training line
+is chosen; no submit; no GET left unmocked. The stand-in server applies the
+rules above, and the capture also checks it on the edges ($2,500.00 takes the
+range, $2,499.99 the default, no line skips the category chain, an expense
+report gets only its own chain, a check request with no chain is decided by
+hand). Names, lines and amounts are invented. The handbook's section did not
+say that points add up, that only active chains count, where a request's
+category comes from (and so that an expense report chain with a category
+never applies), the tie-break or that the list does not show a chain's
+category; added. Fixed the same day, after filming: a category is now refused
+on an expense report chain (the form no longer offers one), and each chain's
+card shows its category, so a re-render would show "Category: Training" on
+the Training Purchases card. Narration scored 1.00 on all six lines (the third line,
+first "never routes a purchase", was heard as "roads" and reworded); the
+short runs 51 seconds with the end card.]**
+
+---
+
+## SHORT 8KQ: Reading a Request's Approval Steps
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Approval Step Statuses",
+Finance guide)
+**Audience:** Every member who raises purchase requests, expense reports or
+check requests; approvers and treasurers
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, a member's own purchase request, _Thermal imaging
+camera for Engine 3_, **Pending Approval**, $3,800.00. Scroll down to the
+**Approval Timeline** card.]**
+
+> "A request's own page shows every approval step, and where each one stands.
+> Scroll down to the Approval Timeline."
+
+**[0:07 — SCREEN: Four steps in chain order. _Lieutenant review_ reads
+**Approved**, with the time it was decided and the approver's note, "Matches
+the station’s replacement list."]**
+
+> "The first step, the lieutenant review, is Approved. It shows when it was
+> decided, and the note the approver left."
+
+**[0:15 — SCREEN: _Captain approval_ reads **Auto-Approved**, with no time and
+no note: its **Auto-approve under ($)** is $5,000.]**
+
+> "The captain's step is Auto-Approved, because the amount was under the limit
+> that step approves by itself."
+
+**[0:21 — SCREEN: _Board notice_, a notification step, reads **Sent**, with the
+time the lieutenant approved.]**
+
+> "The board notice reads Sent. A notification step sends no email, and does
+> not hold the request up."
+
+**[0:27 — SCREEN: _Chief approval_ reads **Pending**; above the steps, the
+panel "Waiting on **Fire Chief position**." with no buttons, since the member
+is not the Chief.]**
+
+> "The Chief's step is Pending. The panel above the timeline says it is
+> waiting on the Fire Chief position."
+
+**[0:34 — SCREEN: The member's other request, _Hydraulic rescue tool for
+Rescue 1_, $6,400.00, **Denied**, its **Denial Reason** "Not in this year’s
+plan. Raise it again with next year’s budget."; in the timeline _Lieutenant
+review_ **Approved** and _Captain approval_ **Denied**, with the same
+reason.]**
+
+> "This request was denied at the captain's step, with a reason. A denial
+> stops the chain."
+
+**[0:42 — SCREEN: _Board notice_ and _Chief approval_ both read **Skipped**,
+with no time.]**
+
+> "The steps after it were never reached, so they read Skipped."
+
+**Production:** new footage, on a phone, read-only, as the member who raised
+both requests (`finance.request` only). The page is
+`PurchaseRequestDetailPage.tsx` (the expense report and check request pages
+draw the same timeline); each step shows its name, a badge from
+`APPROVAL_STEP_LABELS` (Pending, Approved, Denied, Skipped, Auto-Approved,
+Sent), its `acted_at` and its notes. The panel is `ApprovalStepActions`, fed
+by `step_actor_flags`' `assignee_label` (`describe_assignee`) on the first
+pending step. The statuses are the backend's:
+`FinanceService.create_approval_records` marks an approval step
+**Auto-Approved** when the amount is under its `auto_approve_under` and
+leaves every other step Pending; `_advance_reachable_steps` marks a
+notification step **Sent** once every earlier step is Approved,
+Auto-Approved or Sent (`_PRIOR_STEP_SATISFIED`), and sends nothing; only the
+first pending step can be approved or denied; `deny_step` marks the step
+**Denied**, denies the request with its notes as the reason, and
+`_terminate_pending_steps` marks every other pending step **Skipped**.
+Cancelling a request (`cancel_purchase_request`, and the expense report,
+check request and reimbursement request equivalents) skips its pending steps
+the same way. Nothing else writes Skipped. 8KJ covers adding a notification
+step, 8IA the route a request will take, 8BT and 8HX who a step waits on.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kq-step-statuses`). Filmed as
+planned, with one chain, _Equipment Purchase Approval_: 1 Lieutenant review
+(Lieutenant position), 2 Captain approval (Captain position, Auto-approve
+under $5,000), 3 Board notice (notification), 4 Chief approval (Fire Chief
+position). The $3,800 request ran it to the Chief; the $6,400 request, over
+the captain's limit, was denied by the captain. The stand-in server does not
+state the statuses: it runs both requests through the rules above (creation,
+reaching a step, approve, deny) and the capture checks the result before
+filming — Approved, Auto-Approved, Sent, Pending, and Approved, Denied,
+Skipped, Skipped — and that a member without the step's position cannot
+decide it. Asserted: each step's name, order and badge on both pages; the
+approved and denied steps' notes and times, the Sent step's time equal to the
+lieutenant's approval, and no time on the auto-approved and skipped steps;
+"Waiting on Fire Chief position." with no Approve or Deny for this member;
+the **Denied** badge and **Denial Reason**; no write of any kind; no GET left
+unmocked. Names, vendors and amounts are invented. The handbook's table said
+Skipped meant "not required or conditions not met" (the backend writes it
+only when a denial or a cancellation closes the chain), that Sent meant the
+notification had been sent (nothing is sent), and that every Pending step
+was awaiting its approver (only the first is); corrected. The first line
+about the lieutenant, written with two possessives, was heard as "The
+lieutenants' review ... the approvers note" (0.86) and was reworded.
+Narration scored 1.00 on all seven lines; the short runs 50 seconds with the
+end card.]**
+
+---
+
+## SHORT 8KR: Reading the Budgets Page
+
+**Length:** 50 seconds
+**Extracted From:** Standalone (the handbook's "Budget Summary" and "Category
+Hierarchy", Finance)
+**Audience:** Treasurers, board members and anyone with finance view access
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, **Finance → Budgets**. The **Fiscal year** picker
+reads FY 2026 (Active), though last year's closed FY 2025 is listed first;
+**All stations**.]**
+
+> "Want this year's budget at a glance? Open Finance, then Budgets. It opens
+> on the active fiscal year."
+
+**[0:07 — SCREEN: The four cards: **Total Budgeted** $40,200, **Total Spent**
+$23,897, **Encumbered** $2,490, **Remaining** $13,813.]**
+
+> "At the top are four totals: budgeted, spent, encumbered, and remaining."
+
+**[0:12 — SCREEN: **Remaining** held.]**
+
+> "Encumbered is approved spending not yet paid. Remaining is the budget, less
+> what is spent and what is encumbered."
+
+**[0:19 — SCREEN: The **Fuel** line as a card: Department-wide, Fleet Officer
+(from category), Budgeted $18,000, Spent $15,421, Encumbered $940, Remaining
+$1,639; the bar reads **91% used** and **Near limit**.]**
+
+> "Each line below shows the same figures. Its percent used counts encumbered
+> as well as spent, and past ninety percent, it says Near limit."
+
+**[0:28 — SCREEN: **Public Education**: Budgeted $0, Remaining $0, **0%
+used**.]**
+
+> "A line with nothing budgeted reads zero percent used."
+
+**[0:31 — SCREEN: **Quartermaster**, then its indented sub-lines **Station
+Boots** and **Officer Brass**, then the **Quartermaster total** row: $11,700,
+$4,605, $570, $6,525.]**
+
+> "Sub-category lines sit beneath their top-level category, with a total row
+> for the group."
+
+**[0:39 — SCREEN: The **Total** row at the foot, the same four figures as the
+cards; then **Station** set to Station 2: the cards read $3,000, $900, $0,
+$2,100 and one line is left, Course Fees under a **Training total**.]**
+
+> "The total at the foot matches the figures at the top. Pick a station, and
+> both count only its lines."
+
+**Production:** new footage, on a phone, as a member with **finance.view**
+(no **finance.manage**, so no **Add budget line**). The page is
+`BudgetsPage.tsx` at `/finance/budgets`: it picks the active fiscal year
+(else the first listed), reads `GET /finance/budgets?fiscal_year_id=&limit=1000`
+(`FinanceService.list_budget_details`) and sums the cards, the **Total** row
+and each group's total itself from the lines shown, so the **Station** filter
+(applied on the page, with no new request) narrows all of them. **Remaining**
+is budgeted less spent less encumbered; a line's bar is spent plus encumbered
+over budgeted, 0 when nothing is budgeted, **Near limit** past 90% and **Over
+budget** past 100%. `groupBudgetsByCategoryTree` orders lines by the category
+tree (sort order, then name), groups them under their top-level category,
+indents a sub-category's line, and adds a "_category_ total" row only to a
+group holding a sub-line. 8KI covers one line's transactions, 8HZ My Budgets,
+8IG and 8IH creating lines and categories, 8JL budget vs actual. No dollar
+figure is spoken.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8kr-budget-totals`). Filmed as
+planned. The plan's "Percent Used" summary figure is not on the page: the
+cards are **Total Budgeted**, **Total Spent**, **Encumbered** and
+**Remaining**, and the percent is each line's "% used" bar, so the narration
+says that. The page sums the lines itself rather than reading the budget
+summary endpoint; the stand-in serves that endpoint too, built as
+`get_budget_summary` builds it, and the capture checks it reports the same
+year totals the cards show ($40,200.00, $23,896.75, $2,490.00, $13,813.25;
+65.64%). Every name and amount is invented: eight lines, Fuel; Quartermaster
+with Station Boots and Officer Brass; Training's Course Fees at Station 1 and
+at Station 2, and Travel; and Public Education at $0. Asserted: the active
+year chosen over the closed one listed first; the cards and the **Total** row
+for the year and for Station 2; Fuel's figures, "91% used" and **Near
+limit** (spent alone would be 86%); Quartermaster's "46% used"; Public
+Education's "0% used"; the rows in tree order with the Quartermaster and
+Training totals and none for Fuel or Public Education; one read of the lines,
+`{fiscal_year_id, limit: 1000}`, the station chosen on the page; no write of
+any kind; no GET left unmocked. On a phone the table reflows into cards, so a
+sub-line's indent shows as its **Category** label set in. With a station
+chosen, a single sub-line still closes with its group's total row. The
+handbook's "Budget Summary" described the API's summary, labels and
+**Percent Used** included, as if it were a page; corrected to say what the
+Budgets page shows and where the API's figure is read. Narration scored 1.00
+on five lines and 0.94 on two: the hook (heard "Walk this year's budget")
+and "A line with nothing budgeted…" (heard "0% used"). The short runs 50
+seconds with the end card.]**
+
+---
+
+## SHORT 8KS: What a Fiscal Year's Status Lets You Do
+
+**Length:** 55 seconds
+**Extracted From:** Standalone (the handbook's "Fiscal Year Statuses",
+Finance guide)
+**Audience:** Every member who raises purchase requests, expense reports,
+check requests or reimbursement requests
+**Added:** 2026-12-22
+
+**[0:00 — SCREEN: A phone, a member holding only **finance.request**, on
+**New Purchase Request**. **Fiscal Year** reads "{this year} (Active)"; its
+list opens in place: "Select fiscal year", "{next year}", "{this year}
+(Active)", "{last year} (Closing)". The year before last is not there.]**
+
+> "Every request is filed in a fiscal year, and its status decides what you
+> can do. The form lists the years open to requests."
+
+**[0:09 — SCREEN: Pick "{next year}", listed by its name alone. **Budget**
+offers that year's lines; pick **Training**. Type the title "Pump operator
+course tuition" and an amount.]**
+
+> "Next year is a Draft, still being set up. You can already file for it,
+> such as a course next year."
+
+**[0:16 — SCREEN: Tap **Save draft**: the toast "Purchase request saved as a
+draft" and the request, **Draft**, numbered for next year. Tap **Submit for
+Approval**: the toast "Purchase request submitted for approval" and the badge
+**Pending Approval**.]**
+
+> "Save the draft, and submit it for approval. It goes to its approvers like
+> any other request."
+
+**[0:22 — SCREEN: A new request. Pick "{last year} (Closing)", then **Hose &
+Appliances**, the title "Late hose testing invoice" and an amount.]**
+
+> "Last year is Closing, in its year-end close. The form marks it Closing, and
+> it still takes late requests."
+
+**[0:30 — SCREEN: **Save draft**, then **Submit for Approval**; the request,
+numbered in last year's series, reads **Pending Approval**.]**
+
+> "Save and submit this one as well. It must be decided, and paid or
+> cancelled, before the year is locked."
+
+**[0:37 — SCREEN: **Back to Purchase Requests**. **My Purchase Requests**
+lists both new requests, an older paid one, and _Replacement SCBA facepiece
+lenses_, a **Draft** in the year before last. Open it.]**
+
+> "The year before that is Closed, locked for good, so the form no longer
+> offers it. This old draft was left in it."
+
+**[0:44 — SCREEN: Tap **Submit for Approval**. The red banner "{year before
+last} is locked; its records can no longer change."; the request stays a
+**Draft**.]**
+
+> "Try to submit it for approval, and it is refused. A locked year's records
+> can no longer change."
+
+**Production:** new footage, on a phone, as a member holding only
+**finance.request**. The pages are `PurchaseRequestFormPage.tsx`,
+`PurchaseRequestDetailPage.tsx` and `PurchaseRequestsPage.tsx`; the year list
+is `GET /finance/fiscal-years/options` (`list_fiscal_year_options`: unlocked
+draft, active and closing years), labelled by `fiscalYearOptionLabel`. What a
+request may do in each year is `require_year_accepts` in `finance_service.py`:
+only a locked year refuses, on create, edit, submit, cancel and payment. A
+closing year is stored as `closed` and not locked; **Closed** on the settings
+page means locked. The officer-side steps (creating, adopting, starting,
+closing and locking a year) are 8IR, 8JB and 8HR; next year's budget requests
+are 8IZ and 8KD.
+
+**[PRODUCTION NOTE — 2026-12-22, as filmed (`8ks-year-statuses`). The member
+is the invented Morgan Ellery. The department's fiscal year begins on the
+first of the month two months before the capture month (October on a December
+capture), so on a 2026-12-22 capture the years are FY 2027-2028 (draft, in the
+**Taking requests** stage), FY 2026-2027 (active), FY 2025-2026 (closing) and
+FY 2024-2025 (locked). The requests are PR-2027-0001 "Pump operator course
+tuition" (Training) and PR-2025-0048 "Late hose testing invoice" (Hose &
+Appliances, last year's numbering having reached 0047); the old draft is
+PR-2024-0063, created while its year was still open. No vendor is typed, to
+keep the short under 55 seconds; the plan's order holds. The year list is
+shown by opening the native picker in place, as 8JK does. Asserted: exactly
+five writes, in order — `POST /finance/purchase-requests` with exactly
+`{title, estimatedAmount: "650.00", priority: "medium", fiscalYearId,
+budgetId}` for next year, its `POST …/submit` with no body, the same create
+for last year ("1180.00"), its submit, and the refused submit of the old
+draft — and no PUT; the year list's four entries in order and the locked
+year's absence; each form's year and line; the toasts, badges and request
+numbers; the refusal's text, and the old draft still **Draft**; no GET left
+unmocked. The stand-in applies `PurchaseRequestCreate`,
+`_validate_finance_fks`, the open-category check, `require_year_accepts`,
+`_generate_request_number` (the start year of the request's fiscal year) and
+`submit_purchase_request` (the year check before the Draft check), routing
+into a one-step Captain review. A draft left in a year when it is locked can
+never be submitted, edited or withdrawn: locking does not count drafts as
+open items, and every write on the draft is then refused, so it stays on the
+member's list as **Draft** for good (reported, not changed). The handbook's
+**Closed** row called a locked year's data read-only, though a line's notes,
+station and owner can still be edited; corrected, with a dated note on how the
+request forms label each year. Narration scored 1.00 on all seven lines; the
+short runs 55 seconds with the end card.]**

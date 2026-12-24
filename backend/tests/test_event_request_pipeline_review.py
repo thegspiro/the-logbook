@@ -1332,6 +1332,13 @@ class TestTriggerDefaultsReachExistingDepartments:
 class TestNotificationReportsDelivery:
     """The scheduled reminder needs to tell a real send from a failed one."""
 
+    @staticmethod
+    def _db():
+        """A db in which the department attached no template to the trigger."""
+        db = AsyncMock()
+        db.scalar.return_value = None
+        return db
+
     @pytest.mark.asyncio
     async def test_a_disabled_trigger_counts_as_done(self):
         """Nothing to send is a completed decision, not a failure to retry."""
@@ -1357,7 +1364,7 @@ class TestNotificationReportsDelivery:
             MagicMock(return_value=exploding),
         ):
             delivered = await send_request_notification(
-                AsyncMock(),
+                self._db(),
                 _request_row(event_date=datetime.now(timezone.utc)),
                 "on_scheduled",
                 org,
@@ -1379,7 +1386,7 @@ class TestNotificationReportsDelivery:
             MagicMock(return_value=service),
         ):
             delivered = await send_request_notification(
-                AsyncMock(),
+                self._db(),
                 _request_row(event_date=datetime.now(timezone.utc)),
                 "on_scheduled",
                 org,

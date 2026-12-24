@@ -35,13 +35,13 @@
     },
     {
       "id": "counts",
-      "say": "It counts toward your requirement right away, and your officers can see you recorded it yourself.",
-      "caption": "Up to date — recorded by you"
+      "say": "It now waits on the doctor. You went before your last one ran out, so you stay up to date in the meantime.",
+      "caption": "Up to date, waiting on the doctor"
     },
     {
       "id": "clearance",
-      "say": "But it does not clear you for duty until an officer who manages screenings checks and saves the record.",
-      "caption": "Cleared for duty only once an officer saves it"
+      "say": "If your last one had already run out, you are not up to date until an officer who manages screenings records the result.",
+      "caption": "Already ran out? Not up to date until the result is in"
     }
   ]
 }

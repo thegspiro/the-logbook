@@ -15,6 +15,9 @@ operators and crew positions. It offers both a full module and a lightweight
 
 ### Full Apparatus Module
 
+<!-- video: 8hm-maintenance-due-vertical.mp4 -->
+<!-- /video -->
+
 - **Vehicle Management** — Complete CRUD for department apparatus (engines, ladders, rescues, ambulances, etc.), with configurable types and statuses. There are no per-department custom fields: the unused custom-field endpoints and stored values were removed on 2026-12-12 (#5182)
 - **Crew Positions** — Define crew positions per vehicle with minimum staffing requirements
 - **Maintenance Tracking** — Schedule and track vehicle maintenance, inspections, and repairs, with configurable maintenance types and service providers
@@ -129,6 +132,12 @@ POST   /api/v1/scheduling/apparatus/{id}/reactivate  # Bring a deactivated one b
 ---
 
 ## Editing and archiving a unit
+
+<!-- video: 8he-crew-seats-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8hj-fuel-log-vertical.mp4 -->
+<!-- /video -->
 
 - **Clearing a field on edit persists.** The update endpoint applies
   `exclude_unset`, so the form sends emptied text, dates and numbers as
@@ -272,6 +281,9 @@ switch is on, and it is off by default for each new vehicle.
 
 ## EVOC driver levels
 
+<!-- video: 8hc-evoc-on-a-vehicle-vertical.mp4 -->
+<!-- /video -->
+
 EVOC (Emergency Vehicle Operator Course) levels are organization-configurable
 rows in `evoc_levels` — a level number, name, code and description, cumulative
 by default (a higher level implies the lower ones) and optionally tied to a
@@ -321,6 +333,9 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
 ## Equipment checks
 
 <!-- video: 8ak-seal-not-full-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 8hb-rig-deficiency-vertical.mp4 -->
 <!-- /video -->
 
 Equipment checklists belong to the Inventory module (a checklist is a list of

@@ -1,0 +1,37 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8IF",
+  "title": "Generating Member Dues",
+  "callout": "Dues → Generate dues",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "The dues schedule is ready, but nobody has been billed yet. Here's how the Treasurer bills the members.",
+      "caption": "Generating member dues"
+    },
+    {
+      "id": "select",
+      "say": "Open Finance, then Dues, and tap the schedule. It shows the amount per member and the due date.",
+      "caption": "Select the schedule"
+    },
+    {
+      "id": "confirm",
+      "say": "Tap the Generate dues button. Every active member the schedule covers gets a bill, probationary members too. Members on leave don't.",
+      "caption": "Every active member"
+    },
+    {
+      "id": "generated",
+      "say": "Confirm it. The message says how many were billed, and each member now owes a Pending charge for the full amount, due on the schedule's date.",
+      "caption": "Pending, full amount"
+    },
+    {
+      "id": "again",
+      "say": "Run it again, and nobody is billed twice. Only members who joined since get new dues.",
+      "caption": "Nobody billed twice"
+    }
+  ]
+}

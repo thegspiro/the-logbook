@@ -370,6 +370,25 @@ describe('EventsSettingsTab', () => {
       });
     });
 
+    // Those two email members, and a request template only goes to the requester.
+    it('offers only the triggers that email the requester', async () => {
+      const user = userEvent.setup();
+      await openTemplateForm(user);
+
+      const options = within(screen.getByLabelText('Send automatically')).getAllByRole('option');
+      expect(options.map((option) => option.textContent)).toEqual([
+        'Manual send only',
+        'New request submitted',
+        'Request work started',
+        'Request scheduled',
+        'Request postponed',
+        'Event completed',
+        'Request declined',
+        'Request cancelled',
+        'Days before event reminder',
+      ]);
+    });
+
     const refusal = 'Enter how many days before the event to send it, as a whole number from 1 to 90.';
 
     it('refuses to save a days-before template with the days left blank', async () => {

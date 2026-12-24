@@ -800,6 +800,9 @@ reversing an approval un-applies that credit and voids the spawned record.
 
 ## Training Programs (Pipelines)
 
+<!-- video: 09-pipelines-officer-06-journey.mp4 -->
+<!-- /video -->
+
 Training programs run as **pipelines**: a program is broken into ordered
 **phases**, each phase holds **requirements** (hours, courses, shifts, calls,
 skills evaluation, certification, checklist, or knowledge test) and optional
@@ -1133,6 +1136,9 @@ the ones that come up most:
 
 ## Knowledge Tests
 
+<!-- video: 8hh-retake-unlock-vertical.mp4 -->
+<!-- /video -->
+
 <!-- video: 16-training-07-knowledge-tests.mp4 -->
 <!-- /video -->
 
@@ -1297,7 +1303,7 @@ offline queue covers an evaluation run with **no connectivity at all** (see
   the save state, a "Submitted on this device" screen for a queued submission
   (no provisional score), a named toast when the server refuses one, and the
   pending count in the nav pill.
-- **Sign-out** — Sign Out sends what it can, then warns before the local purge
+- **Sign-out** — **Logout** sends what it can, then warns before the local purge
   deletes unsent evaluations. The idle timeout, an expired session and
   another member signing in keep them on the device for that examiner alone,
   for seven days; only they see or send them when they sign back in.
@@ -1333,6 +1339,9 @@ offline queue covers an evaluation run with **no connectivity at all** (see
 ---
 
 ## Shift Evaluations: credit and the frozen requirement list
+
+<!-- video: 8gm-shift-evaluation-vertical.mp4 -->
+<!-- /video -->
 
 A submitted shift evaluation credits program requirements of type
 `evaluated_shifts` (one per evaluation), `transports`, `refusals` and, since
@@ -1871,6 +1880,9 @@ is now **No sessions yet**. The API adds `excused` to the matrix cell
 <!-- /video -->
 
 <!-- video: 8ex-copying-decisions-to-positions-vertical.mp4 -->
+<!-- /video -->
+
+<!-- video: 19-events-15-waivers.mp4 -->
 <!-- /video -->
 
 Officer guide: [Training & Certification](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md).

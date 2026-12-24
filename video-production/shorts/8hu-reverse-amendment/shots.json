@@ -1,0 +1,47 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8HU",
+  "title": "Correcting a Mistaken Amendment",
+  "callout": "Finance → Budgets → Amendments → Reverse",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "This turnout gear amendment is already confirmed, but it was typed with an extra zero.",
+      "caption": "+$2,500.00 entered for $250"
+    },
+    {
+      "id": "reverse",
+      "say": "An amendment can't be edited or deleted. To correct it, tap Reverse on it.",
+      "caption": "Reverse"
+    },
+    {
+      "id": "form",
+      "say": "Enter the amount to reverse, just the part entered by mistake, then the reason and who approved it.",
+      "caption": "Amount to reverse: $2,250.00"
+    },
+    {
+      "id": "record",
+      "say": "Tap the Record reversal button. Like any amendment, it waits for a second officer.",
+      "caption": "Record reversal"
+    },
+    {
+      "id": "pending",
+      "say": "The budget hasn't moved yet, and the original reads Reversal entered, awaiting confirmation.",
+      "caption": "Awaiting confirmation"
+    },
+    {
+      "id": "second",
+      "say": "Someone other than you, here the President, a budget reviewer, taps Confirm, then Confirm amendment.",
+      "caption": "A second officer confirms"
+    },
+    {
+      "id": "confirmed",
+      "say": "Both entries stay on the record, and the current budget drops by the mistake.",
+      "caption": "Current budget: $44,500 → $42,250"
+    }
+  ]
+}

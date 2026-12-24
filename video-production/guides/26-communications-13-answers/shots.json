@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/26-communications-guide.md — EPISODE 13",
+  "series": "The Communications Guide",
+  "chapter": "Episode 13",
+  "title": "Read the Answers",
+  "callout": "It can email you when an answer comes in.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "One at a time",
+      "say": "Sixteen people answered this one. One of them wanted to join, three weeks ago. A form is a promise that somebody's reading. Let's make it easy to keep."
+    },
+    {
+      "id": "read",
+      "say": "On the form's card, choose Submissions. The newest is on top. Open one, and there's everything they wrote."
+    },
+    {
+      "id": "notify",
+      "section": "Let it tell you",
+      "say": "Don't want to keep checking? Go back to the card, and choose Edit Fields. Tick Email someone about each response, type in who should hear about it, and save. The email says which form it was, but never what they wrote. So come back here to read it."
+    },
+    {
+      "id": "results",
+      "section": "All together",
+      "say": "For a survey, open Results. Every list question turns into a chart. That's why we used lists. Now you can tell the chief that nine people out of ten want the training on a weeknight, instead of saying 'some people mentioned it.'"
+    },
+    {
+      "id": "export",
+      "say": "Need it in a spreadsheet? Choose Export CSV. You get every answer, except the ones you marked sensitive. Those never leave The Logbook."
+    },
+    {
+      "id": "next",
+      "section": "Let it do the next step",
+      "say": "Some forms can do more than collect. The Membership Interest starter hands every answer to your membership pipeline,"
+    },
+    {
+      "id": "applicant",
+      "say": "so an applicant is waiting there without anybody typing it in."
+    },
+    {
+      "id": "retry",
+      "say": "If a response says Failed, open it, and it tells you what went wrong. Fix that, and choose Reprocess."
+    }
+  ]
+}

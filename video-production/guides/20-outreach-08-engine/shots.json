@@ -1,0 +1,76 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/20-community-outreach-manager-guide.md — EPISODE 8",
+  "series": "The Community Outreach Manager's Guide",
+  "chapter": "Episode 8",
+  "title": "Take the Engine Along",
+  "callout": "Hours category left blank? The event type decides.",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Make a template",
+      "say": "Let's be honest. They didn't come to see you. They came to see the truck. So let's make sure somebody's there to drive it."
+    },
+    {
+      "id": "new",
+      "say": "In Community Outreach, open Apparatus Events, and make a new template."
+    },
+    {
+      "id": "fill",
+      "say": "Say you send an engine to the park concerts every summer. Name it, choose the engine, and list the seats. A driver, and two more."
+    },
+    {
+      "id": "driver",
+      "say": "For the driver's seat, you can have The Logbook check that the person is cleared to drive that vehicle. Enforce stops them signing up if they aren't."
+    },
+    {
+      "id": "warn",
+      "say": "Warn only lets them, and tells you."
+    },
+    {
+      "id": "hours",
+      "say": "Then check the hours category. Leave it alone, and the crew's time goes wherever that type of event normally goes. Pick one here, and it's used for the crew instead."
+    },
+    {
+      "id": "neither",
+      "say": "If neither is set, nobody gets their hours, and they'll mention it."
+    },
+    {
+      "id": "nights",
+      "section": "Schedule the nights",
+      "say": "Now choose Schedule nights. Add one date, or a whole summer with Every week.",
+      "speak": "Now choose Sked-yool nights. Add one date, or a whole summer with Every week."
+    },
+    {
+      "id": "conflict",
+      "say": "If the engine's already promised somewhere, you'll see a warning. Then create them all at once."
+    },
+    {
+      "id": "email",
+      "say": "Email members asks everybody about the whole run in one message."
+    },
+    {
+      "id": "crew",
+      "say": "Closer to the day, Message crew reaches just the people going. One small thing: this isn't a shift, so it won't count as one."
+    },
+    {
+      "id": "visit",
+      "section": "Add a crew to a visit",
+      "say": "If a school asked for the engine too, you don't need a separate event. On the scheduled request, find Apparatus Crew, and add one there. Same visit, one place to look.",
+      "speak": "If a school asked for the engine too, you don't need a separate event. On the sked-yooled request, find Apparatus Crew, and add one there. Same visit, one place to look."
+    },
+    {
+      "id": "siren",
+      "say": "Don't let anyone promise the siren. That's between them and the teacher."
+    }
+  ]
+}

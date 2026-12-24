@@ -21,7 +21,7 @@ import {
   shiftNounTitle,
   toDateKey,
 } from '../../../modules/scheduling/utils/shiftBoard';
-import { positionLabel } from '../../../modules/scheduling/utils/positionLabels';
+import { shiftSeatLabel } from '../../../modules/scheduling/utils/positionLabels';
 import { formatCalendarDate, formatTime } from '../../../utils/dateFormatting';
 import ShiftSeatList from './ShiftSeatList';
 
@@ -109,7 +109,10 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
           <br />
           {[
             outreachTitle(confirmedShift) ?? confirmedShift.apparatus_unit_number ?? confirmedShift.apparatus_name,
-            mySeat?.outreachRoleLabel ?? mySeat?.position?.replace(/_/g, ' '),
+            mySeat?.outreachRoleLabel ??
+              (mySeat?.position
+                ? shiftSeatLabel({ position: mySeat.position, besideTrainee: mySeat.besideTrainee })
+                : null),
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -140,7 +143,7 @@ export const PhoneDaySheet: React.FC<PhoneDaySheetProps> = ({
                   </span>
                   {seat.position && (
                     <span className="text-theme-text-muted ml-auto shrink-0 text-[11px] font-bold tracking-[0.08em] uppercase">
-                      {positionLabel(seat.position)}
+                      {shiftSeatLabel({ position: seat.position, besideTrainee: seat.besideTrainee })}
                     </span>
                   )}
                 </li>

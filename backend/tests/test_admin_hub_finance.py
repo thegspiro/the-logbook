@@ -299,10 +299,15 @@ class TestQueue:
         member = await _officer(db_session, org_id, ["finance.request"])
         past = datetime.now(timezone.utc) - timedelta(days=10)
         future = datetime.now(timezone.utc) + timedelta(days=30)
-        # Two overdue bills for one member, and one not yet due, which is in
-        # neither the count nor the amount. Each is its own schedule's: a
-        # member has one bill a schedule.
-        for number, due in enumerate((past, past, future)):
+        # The due date itself may still be paid on, so it is not overdue yet.
+        # The department's zone is UTC.
+        due_today = datetime.now(timezone.utc).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+        # Two overdue bills for one member, one due today and one not yet due;
+        # the last two are in neither the count nor the amount. Each is its own
+        # schedule's: a member has one bill a schedule.
+        for number, due in enumerate((past, past, due_today, future)):
             schedule = DuesSchedule(
                 organization_id=org_id,
                 name=f"Annual dues {number}",

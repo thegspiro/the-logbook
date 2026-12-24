@@ -1,0 +1,52 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 4",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 4",
+  "title": "Stop Filling In the Same Form",
+  "callout": "Got one right? Save it as a template",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "Three ways out",
+      "say": "If you've typed the same meeting into the same form four months running, there are three ways out. Which one you want depends on what's repeating."
+    },
+    {
+      "id": "series",
+      "section": "A series",
+      "say": "If it happens on a schedule, like work night every Tuesday, make it a recurring event. You create it once, and it fills the calendar. The next video covers that."
+    },
+    {
+      "id": "save-template",
+      "section": "A template",
+      "say": "If it's the same kind of event on no particular schedule, save a template. Find one you got right, open More, and choose Save as Template."
+    },
+    {
+      "id": "use-template",
+      "say": "Next time, pick it under Start from a Template. The type, the settings and the reminders are filled in. You change the date, check the details, and you're done."
+    },
+    {
+      "id": "copy",
+      "section": "A copy",
+      "say": "And if you just need this one again, choose Duplicate Event. You get a copy with the same settings, and nobody's RSVPs."
+    },
+    {
+      "id": "copy-date",
+      "say": "It's a draft, on the same date as the original, so change the date, then untick Save as Draft and save it."
+    },
+    {
+      "id": "tidy",
+      "section": "Keep them tidy",
+      "say": "Your templates live under Event Templates. When one's out of date, switch it off instead of working around it. The events you made from it stay exactly as they are."
+    }
+  ]
+}

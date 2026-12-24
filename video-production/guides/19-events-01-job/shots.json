@@ -1,0 +1,55 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 1",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 1",
+  "title": "Your Job in Events",
+  "callout": "Needs attention first, everything else second",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "What the job is",
+      "say": "Somebody has to put the drill on the calendar, open the door, and make sure everyone who showed up gets credit for it. If that's you, you're the event manager, whatever your title says. Here's what the job looks like in The Logbook."
+    },
+    {
+      "id": "areas",
+      "section": "Where the work is",
+      "say": "Every member sees the Events page. You also have Events Administration. It has four areas. Events is where you create them. Community Outreach is for requests from the public, and it has its own series. Check-ins shows how people signed in. And Settings holds the rules."
+    },
+    {
+      "id": "attention",
+      "section": "What needs you",
+      "say": "Start with the list called Needs attention. It tells you when an event that asks for RSVPs is coming up in the next two weeks and nobody's going."
+    },
+    {
+      "id": "attention-rest",
+      "say": "It tells you when one finished and nobody was checked in. And it tells you when a member is waiting for an answer."
+    },
+    {
+      "id": "not-listed",
+      "say": "What it won't tell you is that a finished event still needs to be closed out. That part you have to remember."
+    },
+    {
+      "id": "setup",
+      "section": "The three parts",
+      "say": "Every event has three parts. Set it up, run the door, and close it out."
+    },
+    {
+      "id": "door",
+      "say": "The first two are hard to forget, because people are standing there."
+    },
+    {
+      "id": "close",
+      "say": "The third one is the one that gets skipped, and it's the one that gives your members their hours. We'll cover all three."
+    }
+  ]
+}

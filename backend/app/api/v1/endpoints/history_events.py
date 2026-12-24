@@ -437,7 +437,7 @@ async def list_event_types(
 ):
     """
     The department's managed list of event types. A department with none
-    starts with Fire or incident, Station, Apparatus, Organisation, Ceremony
+    starts with Fire or incident, Station, Apparatus, Organization, Ceremony
     or celebration, Line-of-duty death, Community and Other.
 
     **Authentication required**

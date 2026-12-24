@@ -9,6 +9,7 @@ const mockPurgeSkillsStores = vi.fn();
 
 vi.mock('./shiftReportDrafts', () => ({
   clearAllDrafts: () => mockClearAllDrafts() as number,
+  blockDraftSaves: () => undefined,
 }));
 vi.mock('./offlineQueue', () => ({
   clearAllQueuedChecks: () => mockClearAllQueuedChecks() as Promise<number>,

@@ -15,6 +15,9 @@ Training officers create and publish tests in **Training Administration → Eval
 <!-- video: 16-training-07-knowledge-tests.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-01-make-knowledge-test.mp4 -->
+<!-- /video -->
+
 ![The Tests list: each test with its status, how many questions and attempts it has, its passing score, the requirement it counts toward, and the Questions & results and Settings buttons](./images/02-257-knowledge-tests-list.png)
 
 1. In **Tests**, select **New test**. Enter a name; optionally add instructions, a description, a passing score and a time limit. Choose **All or nothing** or **Partial credit** and decide whether members should see the correct answers after grading.
@@ -32,6 +35,9 @@ Use **Question Banks & Topics** to create shared banks and topic labels. Add com
 ![Reusable question bank with a shared dispatch scenario](./images/02-156-knowledge-banks.png)
 
 ### Draw size, topic and type quotas
+
+<!-- video: 27-testing-01-make-knowledge-test.mp4 -->
+<!-- /video -->
 
 In **Draw and shuffle**, a unit is one standalone question or one whole scenario. With no draw size or quotas, the test includes all active units. With a size but no quotas, it draws that many units. For a blueprint, use **Draw quotas**: set **Units to draw** and filter by bank, topic, question type, or a combination. A unit must meet all filters on a row, and it can only fill one quota slot. For example, draw one EMS-topic matching unit and one Apparatus-topic image-based unit, then set a draw size of three to get a third unit from the remaining pool. If the size is blank, the quotas alone determine the draw; a size smaller than the sum of the quotas does not reduce the quota draw.
 
@@ -169,6 +175,9 @@ Ask for a photo of a completed training equipment checklist or a short video of 
 
 ## Requirements and training pipelines
 
+<!-- video: 27-testing-05-test-day.mp4 -->
+<!-- /video -->
+
 In test settings, use **Counts toward requirements** to select up to 25 knowledge-test requirements across training programs. The test detail's **Test usage** shows linked requirements and pipelines, including pipelines that refer to the test through a milestone. A passed test can satisfy a milestone item that names it even if no requirement is linked.
 
 ![Counts toward requirements in a test's settings, with a program's written exam requirement ticked](./images/02-260-knowledge-linked-requirement.png)
@@ -184,6 +193,9 @@ The test grade stands even when the score is not recorded on a linked requiremen
 ## Take a test
 
 <!-- video: 6-member-10-knowledge-tests.mp4 -->
+<!-- /video -->
+
+<!-- video: 27-testing-02-knowledge-test.mp4 -->
 <!-- /video -->
 
 1. Open **Training → Knowledge Tests** and choose **Start** (**Take again** for a retake). Choosing **Continue** resumes the same open paper instead of drawing another. When you cannot start yet, the card says why: **Officer unlock needed**, **Retake cooldown** with the **Next eligible** time, or **Retake unavailable**. Questions, keys and the passing score are fixed when the attempt starts.
@@ -204,6 +216,9 @@ On a phone the paper is one column, and **Submit answers** stays at the bottom o
 <!-- video: 8bx-awaiting-review-vertical.mp4 -->
 <!-- /video -->
 
+<!-- video: 27-testing-02-knowledge-test.mp4 -->
+<!-- /video -->
+
 Open **Training Administration → Evaluations → Knowledge Tests → Grading Queue**. It lists the attempts awaiting review, oldest first; pick a test under **Filter by test** to see every attempt on it instead. Select **Review attempt** on the member's row. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.
 
 ![The Grading Queue filtered to Engine 4 Training and EMS Review: a Pending review attempt with Review attempt, and a graded attempt with Review attempt and Unlock retake](./images/02-255-knowledge-grading-queue.png)
@@ -217,6 +232,9 @@ A finalized attempt can be regraded with **Save regrade** only while it has not 
 ![Officer review of a submitted simulated handoff with a rubric and grading controls](./images/02-159-knowledge-review.png)
 
 ## Retakes
+
+<!-- video: 8hh-retake-unlock-vertical.mp4 -->
+<!-- /video -->
 
 - **Draw a fresh paper on each retake** draws from the current test and banks, including fresh calculated values. With it off, a retake reuses the previous paper and its values, but not the member’s answers.
 - A **Cooldown in hours** delays the next start after submission. **Require an officer unlock for retakes** makes an unlock necessary after the first attempt. In the **Grading Queue**, select a test to see its history, then use **Unlock retake** on a graded attempt. The one-use unlock bypasses the cooldown and the unlock requirement when needed; it does not bypass pending review or a requirement’s attempt limit. Unlocks not used yet are listed under **Unlocked retakes not used yet** on the test’s **Questions & results** page, where **Withdraw** takes one back.

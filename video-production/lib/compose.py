@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 FPS = 30
 CALLOUT_MIN = 2.0  # seconds the closing callout stays up
@@ -31,6 +32,20 @@ TITLE_CARD = 3.0  # a guide opens on its chapter title over the first line
 BANNER = 3.5  # seconds a guide's section banner stays over the screen
 CHAPTER_MIN = 10  # YouTube shows no chapters at all if one is shorter, in seconds
 QUIET_HOLD = 0.8  # the longest a still screen is held with nobody speaking
+
+
+def banner_windows(
+    shots: list[dict[str, Any]], at: dict[str, float]
+) -> list[tuple[str, float, float]]:
+    """When each section's banner shows. A short opening section gives way to
+    the next one's banner, which would otherwise be drawn over it."""
+    named = [s["id"] for s in shots if s.get("section")]
+    starts = [max(at[i], TITLE_CARD) for i in named]
+    ends = [*starts[1:], float("inf")]
+    return [
+        (f"sec-{i}.png", a, min(a + BANNER, end))
+        for i, a, end in zip(named, starts, ends)
+    ]
 
 
 def ffmpeg(*args: str) -> None:
@@ -85,9 +100,31 @@ def trim_quiet(cap: dict, dur: dict, shots: list[str]) -> dict:
     }
 
 
+def without_half_drawn(frames: list[dict], sizes: list[int]) -> list[dict]:
+    """Leave out frames Chromium captured before it had painted the page.
+
+    A long scroll outruns the painter, and the capture keeps a frame or two of
+    bare background, which flashes white in the finished video. Such a frame is
+    much smaller than the ones on either side and gone within half a second.
+    The frame before it is held instead. The first and last frames always stay.
+    """
+    kept = []
+    for i, frame in enumerate(frames):
+        if 0 < i < len(frames) - 1:
+            near = sorted(sizes[max(0, i - 4) : i] + sizes[i + 1 : i + 5])
+            held = frames[i + 1]["t"] - frame["t"]
+            if held < 0.5 and sizes[i] < 0.7 * near[len(near) // 2]:
+                continue
+        kept.append(frame)
+    return kept
+
+
 def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
     spec = json.loads((short_dir / "shots.json").read_text(encoding="utf-8"))
     cap = json.loads((build / "frames.json").read_text(encoding="utf-8"))
+    cap["frames"] = without_half_drawn(
+        cap["frames"], [(build / f["file"]).stat().st_size for f in cap["frames"]]
+    )
     dur = json.loads((build / "audio" / "durations.json").read_text(encoding="utf-8"))
     layout = json.loads(
         (build / "overlays" / "layout.json").read_text(encoding="utf-8")
@@ -158,12 +195,8 @@ def main(short_dir: Path, build: Path, fmt: str, out: Path) -> None:
     if guide:
         B = layout["banner"]
         windows.append(("title.png", 0.0, TITLE_CARD, 0, 0, True))
-        for s in spec["shots"]:
-            if s.get("section"):
-                a = max(at[s["id"]], TITLE_CARD)
-                windows.append(
-                    (f"sec-{s['id']}.png", a, a + BANNER, B["x"], B["y"], True)
-                )
+        for name, a, b in banner_windows(spec["shots"], at):
+            windows.append((name, a, b, B["x"], B["y"], True))
         windows.append(("callout.png", callout_start, main_end, B["x"], B["y"], False))
     else:
         for i, s in enumerate(shots):

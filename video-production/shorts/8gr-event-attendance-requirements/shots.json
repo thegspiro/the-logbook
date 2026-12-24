@@ -1,0 +1,53 @@
+{
+  "script": "docs/youtube-scripts/08-quick-tips-and-shorts.md — SHORT 8GR",
+  "title": "Require Events, Then See Who Came",
+  "callout": "Profiles → Required Event Attendance",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "say": "Want every firefighter at three outreach events a year? Set it on their compliance profile.",
+      "caption": "3 outreach events a year"
+    },
+    {
+      "id": "edit",
+      "say": "On the Profiles tab, tap the gear to edit the profile. Then tap Add event attendance requirement.",
+      "caption": "Edit → Add event attendance requirement"
+    },
+    {
+      "id": "fill",
+      "say": "Name it Community outreach and set Events to three. Leave it per year, from January first.",
+      "caption": "3 events, per year, from January 1"
+    },
+    {
+      "id": "count",
+      "say": "Under Events that count, tick Public Education. A check-in counts. An RSVP alone does not.",
+      "speak": "Under Events that count, tick Public Education. A check-in counts. An R S V P alone does not.",
+      "caption": "Check-ins count, RSVPs don't"
+    },
+    {
+      "id": "save",
+      "say": "Tap Update Profile. The card lists Community outreach, three events a year.",
+      "caption": "Community outreach: 3 events / year"
+    },
+    {
+      "id": "report",
+      "say": "To see who meets it, open Reports from the menu.",
+      "caption": "More → Reports"
+    },
+    {
+      "id": "generate",
+      "say": "On Event Attendance Requirements, tap Generate Report.",
+      "caption": "Event Attendance Requirements → Generate Report"
+    },
+    {
+      "id": "rows",
+      "say": "Each row shows attended against target, and the status. Check-ins from earlier in the year count at once.",
+      "caption": "Earlier check-ins count at once"
+    }
+  ]
+}

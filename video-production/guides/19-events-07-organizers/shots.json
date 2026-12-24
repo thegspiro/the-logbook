@@ -1,0 +1,47 @@
+{
+  "kind": "guide",
+  "script": "docs/youtube-scripts/19-event-manager-guide.md — EPISODE 7",
+  "series": "Event Manager Guide",
+  "chapter": "Episode 7",
+  "title": "Let Somebody Else Run the Door",
+  "callout": "Organizers run the door, for their event only",
+  "endCard": {
+    "headline": "Try The Logbook",
+    "sub": "Free & Open Source",
+    "url": "TheLogbook.us/help"
+  },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
+  "shots": [
+    {
+      "id": "hook",
+      "section": "You can't be at everything",
+      "say": "There are three things on the calendar this Saturday, and there's one of you. The good news is, you don't have to give somebody your job to let them run one event."
+    },
+    {
+      "id": "transfer",
+      "section": "Name an organizer",
+      "say": "Open the event, and find Organized by. Choose Transfer event, and pick who's running it, and an alternate in case they get a call."
+    },
+    {
+      "id": "told",
+      "say": "They're told right away. If it's part of a series, choose whether they're taking this one, or this one and all the rest."
+    },
+    {
+      "id": "can-do",
+      "section": "What they can do",
+      "say": "Now they can put up the QR code, check people in, and fix the attendance list, for that event and no others. They don't need any extra permission."
+    },
+    {
+      "id": "not-self",
+      "say": "They can't mark themselves present, though. Somebody else vouches for them, the same as for anybody else. They can scan the code like any member."
+    },
+    {
+      "id": "stays",
+      "section": "What stays with you",
+      "say": "And they can't change the event, cancel it, or close it out. That last one matters. When their event ends, The Logbook asks them to look over the attendance. Once they say it's right, you're the one who finalizes it."
+    }
+  ]
+}
