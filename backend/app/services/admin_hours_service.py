@@ -36,6 +36,12 @@ from app.services.event_audience_service import hidden_event_ids
 from app.services.import_provenance import admin_hours_imported, label_for
 from app.services.separation_of_duties import assert_different_person
 from app.services.training_compliance import admin_hours_profile
+from app.services.training_waiver_service import (
+    SOURCE_LEAVE,
+    adjust_required,
+    fetch_user_waivers,
+    fully_excused,
+)
 from app.utils.admin_hours_settings import (
     load_admin_hours_review_settings,
     resync_growth_needs_review,
@@ -2847,10 +2853,21 @@ class AdminHoursService:
         year_start = local_day_start_utc(date(year, 1, 1), org_tz)
         year_end = local_day_start_utc(date(year + 1, 1, 1), org_tz)
 
+        # Leave lowers an admin hours target the way it lowers a training one
+        # (owner decision 2026-12-24), through the same month rule and the
+        # same proration. Only a leave of absence does: a training waiver is
+        # an officer's decision about training, and one naming requirements
+        # names training requirements.
+        leave_periods = [
+            period
+            for period in await fetch_user_waivers(self.db, organization_id, user_id)
+            if period.source == SOURCE_LEAVE and not period.requirement_ids
+        ]
+
         results = []
         for req in requirements:
             cat_id = req.get("category_id", "")
-            required_hours = req.get("required_hours", 0)
+            base_required_hours = req.get("required_hours", 0)
             frequency = req.get("frequency", "annual")
 
             # Get category info
@@ -2862,16 +2879,31 @@ class AdminHoursService:
             if frequency == "quarterly":
                 # Guaranteed `year == today.year` by the upfront check above.
                 q_start_month = ((today.month - 1) // 3) * 3 + 1
-                period_start = local_day_start_utc(date(year, q_start_month, 1), org_tz)
+                first_day = date(year, q_start_month, 1)
+                period_start = local_day_start_utc(first_day, org_tz)
                 if q_start_month + 3 > 12:
+                    next_first_day = date(year + 1, 1, 1)
                     period_end = year_end
                 else:
-                    period_end = local_day_start_utc(
-                        date(year, q_start_month + 3, 1), org_tz
-                    )
+                    next_first_day = date(year, q_start_month + 3, 1)
+                    period_end = local_day_start_utc(next_first_day, org_tz)
             else:
+                first_day = date(year, 1, 1)
+                next_first_day = date(year + 1, 1, 1)
                 period_start = year_start
                 period_end = year_end
+            last_day = next_first_day - timedelta(days=1)
+
+            required_hours, waived_months, _ = adjust_required(
+                base_required_hours, first_day, last_day, leave_periods
+            )
+            if not waived_months:
+                # Without leave the target is the profile's figure as
+                # entered, not that figure rounded to two decimals.
+                required_hours = base_required_hours
+            excused = bool(waived_months) and fully_excused(
+                first_day, last_day, leave_periods
+            )
 
             # Sum approved hours for this user + category + period
             hours_result = await self.db.execute(
@@ -2903,7 +2935,9 @@ class AdminHoursService:
             logged_hours = hours_from_minutes(total_minutes)
 
             status = "compliant"
-            if not meets_required_hours(raw_hours, required_hours):
+            # A period on leave from end to end owes nothing and counts as
+            # met, as a training requirement does (owner decision 2026-11-30).
+            if not excused and not meets_required_hours(raw_hours, required_hours):
                 # Of the figure shown, like the bar itself: 7 h 22 m against
                 # 10 reads 7.25 on the card and is graded as 72.5%, not 73.7%.
                 pct = (logged_hours / required_hours * 100) if required_hours else 0
@@ -2932,6 +2966,9 @@ class AdminHoursService:
                     "category_name": cat.name,
                     "category_color": cat.color,
                     "required_hours": required_hours,
+                    "base_required_hours": base_required_hours,
+                    "waived_months": waived_months,
+                    "excused": excused,
                     "logged_hours": logged_hours,
                     "frequency": frequency,
                     "status": status,

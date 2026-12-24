@@ -528,6 +528,17 @@ adjusted target = base target × active months / total months
   has already met.
 - Course-count targets are not prorated: two of four required courses is 50%
   however much of the period was excused.
+- **Admin hours requirements are prorated too** _(owner decision
+  2026-12-24)_. A profile's admin hours target for a year or a quarter is
+  lowered by the same formula and the same month rule, over the calendar
+  year or the current quarter: 10 hours a year with January to March on
+  leave owes 7.5. A period on leave from end to end owes nothing and reads
+  "Excused". Only a leave of absence lowers it. A training waiver does not,
+  and neither does a leave recorded as keeping the member's requirements or
+  one narrowed to named training requirements. The at-risk share is of the
+  lowered target, and without leave the target is the figure entered. Code:
+  `get_user_hours_compliance` in
+  [`admin_hours_service.py`](../backend/app/services/admin_hours_service.py).
 - **Year-crossing window.** The window prorated over is the configured cycle
   (`proration_window` in `training_compliance.py`), not the window stretched
   to keep late completions counting: 12 hours over November to January with

@@ -2425,7 +2425,12 @@ for officers who can manage everyone's hours. It has:
   the status says so; before, 7 hours 53 minutes of 8 was rounded up and read
   **Requirement met** beside a badge that said behind. **period ends** is the
   last day of the period (December 31 for a year), where it used to show the
-  day after.
+  day after. _(2026-12-24)_ **A leave of absence lowers the target**, the way
+  it lowers a training requirement: with three months of a year on leave, a
+  10-hour requirement asks for 7.5, and the line under the bar reads
+  **Reduced from 10 hrs for 3 months on leave**. A period spent entirely on
+  leave reads **Excused** and asks for nothing. The member's profile shows the
+  same under **Yearly Requirements**.
 - **A ranked list of categories** with bars showing each one's share, and one
   line naming the categories with nothing logged in the period.
 - **A message that says what to do** when nothing is logged yet.
