@@ -403,8 +403,10 @@ class Seeder:
             description="A fire safety story hour for families on a weekend morning.",
             audience_size=40,
         )
-        # This coming Saturday or the next: five seats, three filled, one essential open.
-        day = self.next_weekday(TODAY + timedelta(days=4), 5)
+        # Five seats, three filled, one essential open. The calendar in episode 1
+        # shows a day that needs people, a full day and a draft, so this Saturday,
+        # the coat drive's Monday and the draft's Wednesday can never be one day.
+        day = self.next_weekday(TODAY + timedelta(days=2), 5)
         event = self.schedule(library, at(day, 10), 1.5)
         self.open_sheet(
             f"/event-requests/{library}/staffing",
@@ -428,7 +430,7 @@ class Seeder:
             age_group="Elementary",
         )
         self.schedule(
-            fairview, at(self.next_weekday(TODAY + timedelta(days=24), 3), 10), 1.5
+            fairview, at(self.next_weekday(TODAY + timedelta(days=21), 3), 10), 1.5
         )
         rotary = self.request(
             30,
@@ -508,7 +510,7 @@ class Seeder:
     def upcoming(self) -> None:
         coats = self.event(
             "Winter coat drive",
-            at(TODAY + timedelta(days=2), 17),
+            at(self.next_weekday(TODAY + timedelta(days=2), 0), 17),
             3,
             "fundraiser",
             location="Apparatus Bay",
@@ -527,7 +529,7 @@ class Seeder:
         )
         self.event(
             "New Year home safety night",
-            at(TODAY + timedelta(days=9), 18),
+            at(self.next_weekday(TODAY + timedelta(days=2), 2), 18),
             2,
             location="Training Room",
             is_draft=True,
@@ -562,7 +564,7 @@ class Seeder:
                 ],
             },
         )
-        first = self.next_weekday(TODAY + timedelta(days=11), 4)
+        first = self.next_weekday(TODAY + timedelta(days=8), 4)
         nights = self.api.post(
             f"/apparatus-events/templates/{pick(template, 'id')}/schedule",
             {

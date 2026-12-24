@@ -46,7 +46,7 @@ outreachGuide(
       await ring(article.getByText('Open volunteer signups'));
     });
     await shot('sheet', () => top(staffing));
-    await shot('presets', () => ring(article.getByRole('combobox', { name: 'Role needed' }).first()));
+    await shot('presets', () => ring(article.getByRole('combobox', { name: 'Role 1', exact: true })));
     await shot(
       'open',
       async () => {
