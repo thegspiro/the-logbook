@@ -6,6 +6,8 @@ fact it states, so the wording can change but not drift back to the error.
 No DB: the template definitions are module-level data.
 """
 
+import re
+
 import pytest
 
 from app.models.email_template import EmailTemplateType
@@ -88,3 +90,33 @@ def test_cover_cleared_reads_well_when_the_approver_clears_their_own_cover():
     text = " ".join(_render(leave_templates.COVER_CLEARED_TEXT, context).split())
     assert "Captain Maria Lopez cleared your cover for Captain Maria Lopez" not in text
     assert "was cleared by Captain Maria Lopez." in text
+
+
+@pytest.mark.parametrize("template_type", sorted(_DEFS, key=lambda t: t.value))
+def test_no_default_hedges_a_plural(template_type):
+    """ "1 item(s)" is how a form talks. A count reads right for one and for
+    many when it stands beside its label instead."""
+    defn = _DEFS[template_type]
+    for part in ("subject", "html", "text"):
+        assert not re.search(r"\w\((?:s|es|ies)\)", defn[part]), part
+
+
+@pytest.mark.parametrize(
+    "template_type",
+    [
+        EmailTemplateType.MEMBER_DROPPED,
+        EmailTemplateType.PROPERTY_RETURN_REMINDER,
+    ],
+)
+def test_property_notices_give_the_number_of_items(template_type):
+    defn = _DEFS[template_type]
+    assert "Outstanding Items: {{item_count}}\n" in defn["text"]
+    assert ">{{item_count}}<" in defn["html"]
+
+
+def test_course_and_leave_notices_still_give_their_counts():
+    course = _DEFS[EmailTemplateType.EXTERNAL_COURSE_MATCH]
+    leave = _DEFS[EmailTemplateType.OPEN_ENDED_LEAVE_DIGEST]
+    for part in ("html", "text"):
+        assert "{{course_count}}." in course[part]
+        assert "{{leave_count}}." in leave[part]
