@@ -936,7 +936,7 @@ fails is left to the hourly `PendingFileDeletionSweep`, and the delete answers
 each email to a member's account as **required** (account and security,
 election ballots, department messages, leaving the department, store receipts,
 skills test results, overdue equipment, performance evaluations, training
-record changes, the weekly security report) or **optional** (event and training
+record changes, the weekly security report and critical security alerts) or **optional** (event and training
 reminders, shift notices, equipment and inventory updates, store announcements,
 your store balance, dues and finance requests, severe weather, action items,
 minutes for review, the monthly training summary, volunteer calls, election

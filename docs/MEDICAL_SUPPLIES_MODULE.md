@@ -378,7 +378,7 @@ event), and the maintenance form no longer offers it.
 A medical supply's ready stock is **shelf plus trucks**
 (`InventoryService.stock_breakdown`): in-date deployed lots, else the last count,
 else the position's target (tallied as uncounted). The low-stock list, the Low
-stock tile, the daily alert email and automatic reorder read that one figure;
+stock tile, the low-stock email and automatic reorder read that one figure;
 gear keeps judging the shelf alone. Auto-reorder is also checked after a daily
 check, a "report used" and a recount. The list's On hand shows "+N on trucks" and
 takes Low from the server (`is_low_stock`).
@@ -542,7 +542,7 @@ for someone to act on a report:
 Inside the swap it would take the item lock after the lot lock — the reverse of
 `add_lot` — and risk InnoDB aborting a crew's swap as a deadlock victim; and a
 rollback in the request's session would expire the endpoint's loaded objects. A
-failure there is logged and never fails the swap; the daily low-stock alert
+failure there is logged and never fails the swap; the next low-stock alert
 still covers the item.
 
 Recipients are grouped by the domains they may actually see:

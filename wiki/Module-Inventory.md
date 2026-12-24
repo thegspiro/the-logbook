@@ -138,15 +138,17 @@ every screen. Some screens still use older wording: the expanded row on
   a quartermaster reviews them before processing. While an item has an open
   (`requested`) notice, its row on My Issued Gear reads **Quartermaster
   notified** with the date instead of offering the button again — the same
-  one-open-notice-per-item rule `create_return_request` refuses a second
-  notice by _(W39-9, 2026-11-20)_. The page loads gear requests and return
+  one-open-notice-per-holding rule `create_return_request` refuses a second
+  notice by, so a member with two issues of one item can announce both
+  _(W39-9, 2026-11-20; per holding since 2026-12-23)_. The page loads gear requests and return
   notices independently (`Promise.allSettled`), so one failing no longer
   blanks the other
 - **Gear Kits** — named bundles (e.g. "New Recruit PPE Kit") issued in one
   operation with per-component tracking. A component can be flagged
   **optional** (`equipment_kit_items.optional`), and an optional component
-  that is out of stock does not block issuing the rest of the kit. Issuing a
-  kit asks for confirmation, naming the member. _(2026-12-10, INV2-38)_ A kit
+  that is out of stock does not block issuing the rest of the kit; it is named
+  afterwards. **Leave this item out** on the review skips an optional line the
+  member does not need _(2026-12-23)_. Issuing a kit asks for confirmation, naming the member. _(2026-12-10, INV2-38)_ A kit
   is issued whole or not at all: each line runs in a savepoint and the kit
   commits once, so a required line that fails rolls back the lines before it
   (before, they stayed issued, and a retry issued them again). An optional
@@ -182,7 +184,8 @@ every screen. Some screens still use older wording: the expanded row on
   assignment was already returned another way, resolving the line changes
   nothing else, even when the item has since been assigned again
   _(2026-12-18)_
-- **Property return reminders** — dropped members still holding property get
+- **Property return reminders** — dropped members still holding property
+  (assignments, loans and, since 2026-12-23, units issued from stock) get
   a 30-day and then a 90-day reminder (see
   [Scheduled tasks](#scheduled-tasks))
 - **Write-Off Approval** — supervisor-reviewed workflow for lost, stolen,
@@ -294,7 +297,9 @@ every screen. Some screens still use older wording: the expanded row on
   (see [Impact Planner](#impact-planner))
 - **Reorder Requests** — workflow (pending → approved → ordered → partially
   received → received, or cancelled) with vendor/PO tracking, stock receipts
-  (`reorder_receipts`) and audit logging
+  (`reorder_receipts`) and audit logging. **Close short** ends an order whose
+  remainder will never come; cancelling is only for one with nothing received
+  _(2026-12-23)_
 - **Vendor Tracking & Cleanup** — suppliers as rows with contacts, merge and
   attach tools (see [Vendors](Module-Inventory-Developer#vendors))
 - **NFPA 1851/1852 Compliance** — per-item compliance records, exposure
@@ -416,7 +421,9 @@ every screen. Some screens still use older wording: the expanded row on
   for an item with no variant attributes. `getDisplayName()` strips the
   ` — size [— color] [— style]` suffix for lists and cards.
 - **Stock matrix.** VariantGroupsPage shows each group's on-hand quantity by
-  size × colour (or style); a zero cell is highlighted red.
+  size × colour (or style); a zero cell is highlighted red, and a dash marks a
+  size not kept in that colour. Lot-stocked items count their ready lots, and
+  retired sizes are left out _(2026-12-23)_.
 - **Filters.** `GET /api/v1/inventory/items` accepts `size`, `color` and
   `style`, offered as dropdowns on the items list.
 
@@ -807,17 +814,17 @@ new issue end to end and acts on the result. Saved plans live in
 
 ### Capabilities
 
-| Capability                      | Description                                                                                                                                                                                                                                |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Stock-aware shortfall**       | Per-size demand netted against available on-hand stock (pool `quantity − quantity_issued` and available individual units). Sizes match by a normalized key (drops boot-width/parenthetical notes; canonicalizes aliases like `3XL`↔`XXXL`) |
-| **Cost estimation**             | Per-size and total purchase cost from the stock category's item prices (`replacement_cost`, then `purchase_price`; category-average fallback)                                                                                              |
-| **One-click reorder**           | One pending, pre-priced `ReorderRequest` per size with a shortfall                                                                                                                                                                         |
-| **Replacement-aware targeting** | Members whose only held items are worn (poor/damaged/out of service) or past NFPA retirement count as needing a replacement                                                                                                                |
-| **Bulk-issue**                  | Issues matching on-hand pool stock through `issue_from_pool`; skips are reported with reasons; respects allowances; publishes a WebSocket event                                                                                            |
-| **Allowance-aware warnings**    | Flags members at or over their per-category `issuance_allowances` cap (a role-specific allowance beats an org-wide one); bulk-issue skips them                                                                                             |
-| **Request sizes**               | In-app notification to members with no size on file, linking to self-service preferences                                                                                                                                                   |
-| **PDF / CSV**                   | Print-ready PDF summary (ReportLab; organization name, filter parameters, member names and contact strings are XML-escaped) and client-side CSV export. Every page is footed "Inventory Impact Plan · Page N of M" (2026-11-18, #4421)     |
-| **Saved plans**                 | Named filter sets for reuse (annual refresh, seasonal cycles)                                                                                                                                                                              |
+| Capability                      | Description                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Stock-aware shortfall**       | Per-size demand netted against stock that can be issued now (in-date lots or `quantity` for a pool item, one per available individual unit; nothing from inactive, damaged or out-of-service stock, _2026-12-23_). Sizes match by a normalized key (drops boot-width/parenthetical notes; canonicalizes aliases like `3XL`↔`XXXL`) |
+| **Cost estimation**             | Per-size and total purchase cost from the stock category's item prices (`replacement_cost`, then `purchase_price`; category-average fallback)                                                                                                                                                                                      |
+| **One-click reorder**           | One pending, pre-priced `ReorderRequest` per size with a shortfall                                                                                                                                                                                                                                                                 |
+| **Replacement-aware targeting** | Members whose only held items are worn (poor/damaged/out of service) or past NFPA retirement count as needing a replacement                                                                                                                                                                                                        |
+| **Bulk-issue**                  | Issues matching on-hand pool stock through `issue_from_pool`; skips are reported with reasons; respects allowances; publishes a WebSocket event                                                                                                                                                                                    |
+| **Allowance-aware warnings**    | Flags members at or over their per-category `issuance_allowances` cap (a role-specific allowance beats an org-wide one); bulk-issue skips them                                                                                                                                                                                     |
+| **Request sizes**               | Email and in-app notification to members with no size on file, linking to self-service preferences; a member asked in the last 7 days is not asked again _(2026-12-23)_                                                                                                                                                            |
+| **PDF / CSV**                   | Print-ready PDF summary (ReportLab; organization name, filter parameters, member names and contact strings are XML-escaped) and client-side CSV export. Every page is footed "Inventory Impact Plan · Page N of M" (2026-11-18, #4421)                                                                                             |
+| **Saved plans**                 | Named filter sets for reuse (annual refresh, seasonal cycles)                                                                                                                                                                                                                                                                      |
 
 Member contact details follow the org's `contact_info_visibility` settings
 (enabled + per-field), matching the member list.

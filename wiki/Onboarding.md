@@ -393,8 +393,10 @@ belong to (ONB2-27, ONB2-29).
 
 Finishing setup hands over to the **Department Setup** checklist at `/setup`. It
 works each item out from what is in the database, so an item ticks itself once
-the data exists. Two items, **Review Organization Settings** and **Review
-Enabled Modules**, are ticked by hand.
+the data exists. Three items, **Review Roles & Permissions**, **Review
+Organization Settings** and **Review Enabled Modules**, are ticked by hand.
+**Enable Multi-Factor Authentication** ticks once every administrator has MFA or
+a passkey.
 
 Before going live, also work through these, which the application cannot check
 for you:
@@ -420,22 +422,22 @@ kept the two copies in step, and nothing would have.
 
 The surface, so it is visible at a glance:
 
-| Purpose                          | Endpoint                                                           |
-| -------------------------------- | ------------------------------------------------------------------ |
-| Is onboarding needed             | `GET /api/v1/onboarding/status`                                    |
-| Begin a session                  | `POST /api/v1/onboarding/start`                                    |
-| Host and version details         | `GET /api/v1/onboarding/system-info`                               |
-| Security preconditions           | `GET /api/v1/onboarding/security-check`                            |
-| Database reachability            | `GET /api/v1/onboarding/database-check`                            |
-| Create the organization          | `POST /api/v1/onboarding/session/organization`                     |
-| Read back a resumable session    | `GET /api/v1/onboarding/session/data`                              |
-| Create the System Owner          | `POST /api/v1/onboarding/system-owner`                             |
-| Enable modules                   | `POST /api/v1/onboarding/session/modules`                          |
-| Email configuration              | `POST /api/v1/onboarding/session/email`                            |
-| Finish onboarding                | `POST /api/v1/onboarding/complete`                                 |
-| Reset — **destructive**          | `POST /api/v1/onboarding/reset`                                    |
-| Post-setup checklist             | `GET /api/v1/organization/setup-checklist`                         |
-| Acknowledge a checklist item     | `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge` |
+| Purpose                       | Endpoint                                                           |
+| ----------------------------- | ------------------------------------------------------------------ |
+| Is onboarding needed          | `GET /api/v1/onboarding/status`                                    |
+| Begin a session               | `POST /api/v1/onboarding/start`                                    |
+| Host and version details      | `GET /api/v1/onboarding/system-info`                               |
+| Security preconditions        | `GET /api/v1/onboarding/security-check`                            |
+| Database reachability         | `GET /api/v1/onboarding/database-check`                            |
+| Create the organization       | `POST /api/v1/onboarding/session/organization`                     |
+| Read back a resumable session | `GET /api/v1/onboarding/session/data`                              |
+| Create the System Owner       | `POST /api/v1/onboarding/system-owner`                             |
+| Enable modules                | `POST /api/v1/onboarding/session/modules`                          |
+| Email configuration           | `POST /api/v1/onboarding/session/email`                            |
+| Finish onboarding             | `POST /api/v1/onboarding/complete`                                 |
+| Reset — **destructive**       | `POST /api/v1/onboarding/reset`                                    |
+| Post-setup checklist          | `GET /api/v1/organization/setup-checklist`                         |
+| Acknowledge a checklist item  | `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge` |
 
 The last two rows about mail are not interchangeable. `/session/email` is what
 stores the encrypted SMTP settings, which `/complete` then persists into the

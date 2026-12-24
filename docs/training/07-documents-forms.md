@@ -890,7 +890,7 @@ who can manage events. See
 _(2026-12-22)_ On the form's **Form Builder** tab, tick **Email someone about
 each response**, enter up to 20 addresses separated by commas, and select **Save
 email setting**. Each new response then sends one email to those addresses,
-whether it came from the app or the form's link.
+whether it came from the app, the form's link or an applicant's follow-up form.
 
 - The email names the form, who sent the response and when, and links to
   **Forms**. It never includes the answers, which can hold private information.
@@ -958,7 +958,8 @@ card, select **Integrations**:
 
 Choose the target and type, match each form field to the field it fills, then
 select **Add Integration**. The window shows how many submissions
-**Succeeded** and **Failed**.
+**Succeeded** and **Failed**. A form can have one integration for each target
+module; delete it before adding a different one.
 
 **Matches you set are kept when you change the form** _(2026-12-01)_. Adding,
 renaming or deleting a field keeps every match for a field that still exists;
@@ -999,7 +1000,8 @@ under **Integration Results**:
 - An event that is cancelled, not published, over or past its RSVP deadline
   refuses the registration and says why. The submission itself is kept.
 - An event ahead of the member's training phase refuses with a warning. Someone
-  who can manage forms can select **Register anyway** on that submission.
+  who can manage forms can select **Register anyway** on that submission. That
+  repeats the event registration only, not the form's other integrations.
 
 ---
 

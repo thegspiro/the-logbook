@@ -621,7 +621,9 @@ list, and an unknown value is a `422` rather than an empty result.
 Preferences are stored per member and per widget, one entry for each of the
 six tiles (`today_staffing`, `future_coverage_gaps`, `open_slots`,
 `pending_staffing_changes`, `incomplete_closeouts`, `workload_balance`); an unknown widget key on save is a `422`, and a
-saved platoon that no longer exists is dropped on read.
+saved platoon that no longer exists is dropped on read. `incomplete_closeouts`
+reads `closeout_backlog_criteria`, so it ignores the window and is narrowed by
+`platoon` only _(2026-12-23)_.
 
 **The lists a tile opens** _(2026-12-22)_ take the tile's filters as
 `platoon` and `horizon_days` (1 to 93, from

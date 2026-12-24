@@ -1359,18 +1359,18 @@ switch turned off. The video saves the department default with the switch on.]**
 
 **[SCREEN: Click one; show the schedule opening already filtered]**
 
-**[PRODUCTION NOTE — 2026-12-18. Not filmed. The click-through does not do
-what this beat says: the tile opens the right Scheduling tab at today's date,
-but nothing on that page reads the tile's station, platoon, window or
-special-operations filter, so the schedule is not filtered. This is recorded in
-`docs/KNOWN_LIMITATIONS.md` under "Dashboard Staffing Tiles — The Schedule Does
-Not Open Filtered" for an owner decision. Film this beat once that is settled.]**
+**[PRODUCTION NOTE — 2026-12-24. Not filmed yet, and it now can be. The page a
+tile opens is filtered to the tile's platoon and days and shows a "Filtered to
+…" chip with **Clear** (#5562). The Station filter and the Special Operations
+tile are gone. Click any tile except **Incomplete Closeouts**: that one counts
+shifts already over, but opens Shift Reports from today onward, so the list
+does not match the number.]**
 
-> "Click any of them and the schedule opens already filtered to what that
+> "Click open slots and the schedule opens already filtered to what that
 > number counted. That's the part that matters — a number you then have to go
 > and find is a number you stop clicking. Each tile keeps its own horizon and
 > its own filters, so if you watch the whole department and your station
-> captain watches one station, you're not fighting over one setting."
+> captain watches one platoon, you're not fighting over one setting."
 
 ## CHAPTER 7: Reports & Decision-Making (22:15 – 25:15)
 

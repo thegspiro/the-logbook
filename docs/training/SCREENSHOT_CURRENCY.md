@@ -1,5 +1,51 @@
 # Screenshot currency
 
+## Queued by the December 23 – 24 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-23--24-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The Check images were not opened.
+
+**Replace (11 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 08 | `20-05-members-settings-ranks`, `08-80-members-settings-tiers` | The section row has no **Leaving Members** |
+| 01 | `01-100-suspension-settings` | The same |
+| 08 | `08-88-membership-id-fiscal-year` | The same, and no **Suspension** or **Hours Board** |
+| 01 | `01-51-rejoin-status-dialog` | No line on what happens when the old rank or roles had more access than the officer's |
+| 02 | `02-66-compliance-matrix` | Old filter chip "Non-compliant + at risk only", "biannual" and "1 shifts" |
+| 02 | `02-100-checklist-steps-editor` | Grip handles; the steps now have up and down arrows |
+| 02 | `02-101-expired-enrollment-reopen` | "Verified" on an unfinished item, "1 courses" |
+| 05 | `05-10-bulk-add-items` | Counted lines with no quantity, which are now refused; old hint text |
+| 18 | `18-01-member-storefront` | Cards say **Size**; they now say **Option** |
+
+`11-36-reimbursement-type-dialog` also needs replacing: it was taken before the
+**Training course** field was added (#5799).
+
+**Create**
+
+| Guide | Screen |
+| --- | --- |
+| 04 | Events calendar as an ordinary member, a day open on a **Private meeting** block |
+| 11 | A request marked **Closed: member left**, **Repayment** section with one repayment recorded |
+| 11 | **Screening Invoices**: an open invoice, visits ticked, a difference shown |
+| 02 | Training **Settings & Data → Categories**: an active list, a subcategory and a retired one |
+| 08 | **Settings → Authentication** with Google chosen, "The server is not set up for Google yet" |
+| 08 | **Operational Ranks** with one rank marked **Retired** |
+| 01 | Members settings, **Leaving Members** |
+| 05 | A partly received reorder with **Close short** |
+| 05 | **Bulk Issue** with one member refused |
+
+Optional: guide 06, the inspection dialog with **The corrective actions are
+done**; guide 05, a kit with **Leave this item out** (`05-95-kit-issue-confirm`
+is still right).
+
+**Check:** `02-177-possible-double-credit`, `02-63-print-program`,
+`02-40-member-training-history`, `02-62-print-member-history`,
+`02-124-my-training-upcoming`, and `05-49-variant-stock-matrix` (the cards behind
+the matrix have no variant counts).
+
 ## Captured 2026-12-24, later: screens changed by that morning's merges
 
 On `main` at `962571bf`, after #5781, #5782, #5788 and #5793.

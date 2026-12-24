@@ -266,7 +266,9 @@ _(2026-12-06)_ If the connection does not finish, you come back to the
 Integrations page with a message such as _"Salesforce sign-in was cancelled or
 refused. Connect again to retry."_ or _"Salesforce did not complete the
 connection. Connect again, and check the Connected App's settings if it fails
-again."_ Before, a refusal before you left for Salesforce (no Connected App set
+again."_ If someone changes the Salesforce settings while you are signing in,
+nothing is connected, and the message asks you to connect again. Before, a
+refusal before you left for Salesforce (no Connected App set
 up, for example) left you on a page of raw text.
 
 **Service account (best for unattended automatic syncs):**
@@ -1486,6 +1488,11 @@ events Slack, Discord and Teams are told about:
 it before anything real happens. To change the events later, choose
 **Settings** on the card _(2026-12-22)_; you no longer have to disconnect. A webhook connected before 2026-10-29 has no
 events ticked, so it is sent all of them.
+
+**A webhook set only to completed training receives nothing** _(2026-12-22)_,
+because that event is no longer sent. Its **Settings** say _"This webhook was
+set to an event that is no longer sent, so it receives nothing."_ Tick the
+events it should receive, or select **Send every event**, and save.
 
 ### When delivery fails
 

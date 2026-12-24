@@ -1173,7 +1173,7 @@ and approval; the second (2026-12-18) the budget hold; the third, in parts,
 the completion claim (2026-12-18), payouts (2026-12-19) and expiry
 (2026-12-19), and the service commitment, in parts: the terms and the
 member's agreement (2026-12-23), then repayment on leaving early
-(2026-12-24).
+(2026-12-24); the fifth (2026-12-24) the training record approval starts.
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1181,8 +1181,8 @@ member's agreement (2026-12-23), then repayment on leaving early
   `approval_chain_id`, `cost_lines`, `preferred_vendors`, `documents`,
   `gates`), `ReimbursementRequest` (numbered `RR-YYYY-NNNN` per fiscal year;
   statuses `draft`, `pending_approval`, `approved`, `denied`, `cancelled`,
-  and since the payout and expiry changes `paid` and `expired` (shown
-  **Lapsed**); `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
+  and since the payout, expiry and repayment changes `paid`, `expired` (shown
+  **Lapsed**) and `member_left` (**Closed: member left**); `gate_warnings` frozen at submit) and `ReimbursementRequestDocument` (a file
   in Documents, with the label of the type's document it answers).
 - **Editing a type** (`ReimbursementTypeDialog`, 2026-12-23) follows the
   single-save rule ("Forms — Save With an Error" in `KNOWN_LIMITATIONS.md`):
@@ -1196,7 +1196,8 @@ member's agreement (2026-12-23), then repayment on leaving early
   `MemberServiceHistoryService.service_since_for`), `max_per_request`,
   `max_per_member_per_year`, `max_requests_per_year`. Each is `block` or
   `warn`. The yearly gates count the member's other requests of the type in
-  the fiscal year that are `pending_approval` or `approved`, with a locking
+  the fiscal year that are `pending_approval`, `approved` or `paid`, and the
+  paid part of an `expired` or `member_left` one, with a locking
   read (CLAUDE.md pitfall #27).
 - **Submit** (`ReimbursementRequestService.submit_request`) re-checks the
   type is active, the year is not locked (`require_year_accepts`; a closing
@@ -1894,6 +1895,29 @@ formatted text, so a negative (a void, an overspent line) stays a number a
 spreadsheet will total. A text cell beginning `-` would have been escaped as a
 formula. Filenames come from `descriptive_filename` and name the year or
 period.
+
+## Screening invoices _(2026-12-22)_
+
+A clinic's bill and the screening visits it covers (owner decision 2026-12-18;
+`services/screening_invoice_service.py`, page `/finance/screening-invoices`).
+Every endpoint takes `finance.manage` **or** `medical_screening.manage`, and
+reads that name a member are audited. A visit carries member, date and cost,
+never the screening type or result.
+
+- `GET /finance/screening-visits?start&end`: visits an invoice could still
+  cover (paid by the department, on no invoice), newest first, at most 1,000.
+- `GET /finance/screening-invoices?paid_year`: open ones first, at most 500,
+  each with the billed amount, the marked visits' total and the difference.
+- `POST /finance/screening-invoices`, `GET`/`PATCH`/`DELETE …/{id}`: a clinic's
+  invoice number twice is 400; `PATCH {status: "paid", paidOn}` settles it and
+  `{status: "open"}` reopens it; a paid invoice cannot be deleted.
+- `PUT …/{id}/visits` with `chargeIds`: replaces the whole set; refused once
+  paid.
+
+While an invoice is paid, the screening side refuses to change its visits'
+date, cost or payer. Nothing is posted to a budget line. The page is not in
+`financeHubCards.ts`, so only Medical Screening's **Clinic invoices** button
+links to it.
 
 ## Context
 

@@ -16,7 +16,7 @@ calculations, and what members see on their end.
    start date, end date, and leave type.
 2. Unless `exempt_from_training_waiver` is set, the system **automatically
    creates a linked training waiver** with matching dates. Changes to the
-   leave's dates sync to the linked waiver, and deactivating the leave also
+   leave's dates, type and reason sync to the linked waiver, and deactivating the leave also
    deactivates the waiver.
 3. The system works out which **calendar months** the leave excuses, by the
    department's **Months on leave** setting.

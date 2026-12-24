@@ -76,7 +76,8 @@ Highest priority first:
    email, and phone track that member's profile.
 3. **Position auto-detection** — nobody has been assigned, so the holder is
    inferred from the members carrying the matching position slug (`president`,
-   `fire_chief`/`chief`, …). A department that never opens this screen still
+   `fire_chief`/`chief`, …). A member whose **rank** has that slug counts as
+   holding it _(2026-12-23)_, so a Chief set only in the Rank field is found. A department that never opens this screen still
    signs its notices correctly. When several members hold the position, the
    first by last name is used; assign someone explicitly to pin it.
 
@@ -85,7 +86,10 @@ it is clear which rule produced the name.
 
 Deleting a member does not delete the office: the row's `user_id` is set NULL
 (preserving any overrides) and the office falls back to auto-detection. The same
-fallback applies once the linked member has left the department.
+fallback applies once the linked member has left the department. The title,
+email and phone typed for that member are then no longer used, so they are not
+signed under the next holder's name _(2026-12-23)_. They stay stored until an
+officer selects **Clear** or assigns someone.
 
 ## Architecture
 

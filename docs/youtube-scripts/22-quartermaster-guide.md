@@ -588,8 +588,9 @@ only some units of a pool line come back, return those units from Pool Items fir
 (expand the item and press Return), then resolve the line as Waived with a note. The row
 reads "Former member" there, so match it by the quantity and the issue date; the Members
 page no longer lists somebody who was dropped. Pool units
-written off or waived stay recorded as issued to the member, but issued stock doesn't
-count toward the return reminders.]**
+written off or waived stay recorded as issued to the member. Corrected 2026-12-24: issued
+stock now counts toward the return reminders, and those written-off or waived units are
+still named in them until the member is archived.]**
 
 ---
 

@@ -147,7 +147,9 @@ When the change goes through, you get a security notice in the bell and by
 email so you would know if it was not you. The change is recorded in the audit
 log, and so is a refused attempt, with the reason (wrong current password,
 changed too recently, too weak, found in a breach, reused, or the same as the
-current one), never the password itself.
+current one), never the password itself. You get the same notice when you reset
+your password from an emailed link, or when an administrator sets it for you
+_(2026-12-23)_. If you did not ask for the change, contact an administrator.
 
 ![The change password form with its three fields and the strength requirements](./images/00-19-change-password.png)
 
@@ -158,7 +160,7 @@ Your new password needs:
 - at least 12 characters (your department may ask for more);
 - an uppercase letter, a lowercase letter, a number and a special character
   such as `!` or `#`;
-- no runs like `123` or `abc`; and
+- no runs like `123`, `abc` or `qwerty`; and
 - no character three times in a row, such as `aaa`.
 
 You also cannot reuse any of your last 12 passwords, and very common
@@ -596,7 +598,8 @@ second way: with a **passkey** on your phone or computer (see
 You can set up either or both; either one is enough. This keeps your account
 safe even if someone learns your password. When you set up your first one,
 you get a set of **recovery codes**. Each one works once, if you ever lose
-your phone. Save them somewhere safe and private.
+your phone. You can type one with or without its dashes _(2026-12-23)_. Save
+them somewhere safe and private.
 
 **Two-step sign-in is required if you hold an administrative role.** Whatever
 your department chose for everyone else, a member who can manage settings,
@@ -722,11 +725,11 @@ on your phone or computer.
 | What happened                                        | What it means, and what to do                                                                                                                                                                                                                                                                                                                                  |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | I typed the wrong password several times             | After 5 wrong tries in a row, your account is locked for 15 minutes. (Your department can change both numbers.) While it is locked, the message still says only _"Incorrect username or password"_, even when the password is right. Wait 15 minutes, use **Forgot Password?**, or ask your IT manager to reset your password, which also unlocks the account. |
-| I asked for a password reset twice                   | Only the first request sends an email. For the next 30 minutes, more requests show the same "check your email" message but send nothing. Use the link in the first email, or wait 30 minutes.                                                                                                                                                                  |
+| I asked for a password reset twice                   | Only the first request sends an email. The page says so: _"If you already asked in the last 30 minutes, use the link you were sent: a second one is not sent."_ Use the link in the first email, or wait 30 minutes. If the email could not be sent at all, you can ask again straight away.                                                                   |
 | A warning says my session will expire in 60 seconds  | You haven't used The Logbook for a while (15 minutes, unless your department set a different time). Move the mouse or press a key to stay signed in. If you don't, you are signed out and the sign-in page says _"You were signed out after a period of inactivity. Sign in again."_                                                                           |
 | I was sent to the sign-in page while working         | The Logbook renews your sign-in quietly in the background while you work. If that renewal fails, you are sent to the sign-in page. Sign in again. Anything you had not saved is lost.                                                                                                                                                                          |
 | "Sign-out could not be confirmed"                    | The Logbook tried to sign you out three times and could not confirm it. You may still be signed in on this browser. Close every window of the browser, especially on a shared computer. **Try signing out again** removes the notice once sign-out works.                                                                                                      |
-| I have The Logbook open in several tabs              | This is fine. You stay signed in on all of them.                                                                                                                                                                                                                                                                                                               |
+| I have The Logbook open in several tabs              | This is fine. Working in one tab keeps you signed in on all of them _(2026-12-23)_.                                                                                                                                                                                                                                                                            |
 | An officer changed my position while I was signed in | Your new permissions apply straight away. The menu and buttons may not change until you reload the page.                                                                                                                                                                                                                                                       |
 | "Too many requests"                                  | You did the same thing many times very quickly. Wait for the time shown in the message, then try again.                                                                                                                                                                                                                                                        |
 
@@ -740,7 +743,8 @@ on your phone or computer.
   The page shows **No Reset Link Was Sent** instead in two cases: your
   department signs in through Google or Microsoft (reset your password with
   them), or your department has turned off reset emails (ask an administrator
-  to reset it).
+  to reset it). If it says **Could Not Check This Link** when you open the link,
+  The Logbook did not answer. The link may still be good; select **Try again**.
 - **Locked out?** If your correct password keeps being refused, your account
   is probably locked. The message won't say so. See the first row of
   [Sign-In and Session Problems](#sign-in-and-session-problems).

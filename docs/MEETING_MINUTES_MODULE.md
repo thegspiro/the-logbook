@@ -703,7 +703,9 @@ executive-session items are never offered to another kind of meeting).
 `POST /{id}/carry-forward {"item_ids": [...]}` copies them into draft minutes
 and stamps the originals `carried_forward_at`, so an item is open in exactly one
 place — in the stats, the list counts and the due-date reminders. It is all or
-nothing, and the same item cannot be carried twice.
+nothing, and the same item cannot be carried twice. Items from a restricted
+event's minutes are offered only to the minutes of another restricted event
+_(2026-12-23)_.
 
 `GET /action-items/mine` lists the caller's own items from approved minutes
 (`?include_closed=true` for finished ones); it needs no permission beyond being
@@ -1251,11 +1253,33 @@ states the outcome rather than echoing the switches.
   private until it is added there. It carries the meeting facts, attendance as
   counts plus the officers present with their titles, printed sections, motions
   with who moved and seconded and the result, action items, closed sessions as
-  reason, authority and times, election turnout and counts, and the adoption
+  reason, authority and times, election eligible-voter and vote counts, and the adoption
   line and signatures. It leaves out the attendance roll, individual votes,
   discussion notes, closed-session participants and summaries, attachments and
   library links. Editing or reopening the minutes does not change what the
   public sees until the corrected version is published.
+- **Minutes of a private meeting** _(2026-12-24)_. Minutes linked to a
+  restricted event, directly or through their meeting record, publish only where
+  that event's **When final minutes are approved, publish to**
+  (`events.minutes_publish_target`) says:
+
+  | Choice                                  | Value     | Library copy opens to                    | Public copy |
+  | --------------------------------------- | --------- | ---------------------------------------- | ----------- |
+  | Nowhere: they stay with the audience    | `none`    | Publishing is refused (the default)      | No          |
+  | The members' document library           | `library` | Every member who can open the folder     | No          |
+  | The public minutes page                 | `public`  | Filed, but only the audience can open it | Yes         |
+  | The library and the public minutes page | `both`    | Every member who can open the folder     | Yes         |
+
+  The department switches above still apply on top. Only the published copy, and
+  the files it lists, open beyond the audience; the minutes, revisions, action
+  items and closed sessions do not. The choice is read on every read
+  (`minutes_open_in_library`, `minutes_open_on_public_page` in
+  `app/core/event_audience.py`), so going back to `none` closes both copies at
+  once. Minutes belonging to two restricted events open only where both allow.
+  `GET /{id}/publishing` returns `private_meeting_places` (null for any other
+  minutes), and the note on the minutes says which applies. Choosing the value is
+  described in `wiki/Module-Events.md`, "Where its minutes publish".
+
 - **Checked twice.** The settings are checked when posting and again on every
   read of the public page, so switching public posting off, or withdrawing a
   copy, takes effect at once. Responses are `no-store`.

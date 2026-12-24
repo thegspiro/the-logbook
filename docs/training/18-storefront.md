@@ -227,12 +227,12 @@ clear its details too and the button goes for everyone.
 
 The **Pricing and delivery** section holds:
 
-| Field                                 | Notes                                                        |
-| ------------------------------------- | ------------------------------------------------------------ |
-| **Sales tax (%)**                     | A percentage, to at most three decimal places, such as 8.875 |
-| **Flat shipping rate**                | Added to orders that are shipped                             |
-| **Allow pickup** / **Allow shipping** | Leave at least one on. With both off, every order is refused |
-| **Pickup location**                   | Where members collect, shown at checkout                     |
+| Field                                 | Notes                                                                   |
+| ------------------------------------- | ----------------------------------------------------------------------- |
+| **Sales tax (%)**                     | A percentage, to at most three decimal places, such as 8.875            |
+| **Flat shipping rate**                | Added to orders that are shipped                                        |
+| **Allow pickup** / **Allow shipping** | Leave at least one on. The page refuses to save both off _(2026-12-23)_ |
+| **Pickup location**                   | Where members collect, shown at checkout                                |
 
 Tax is worked out once, on the order's taxable items together, and rounded to
 the cent with a half cent rounding up, as sales tax does. The cart shows the
@@ -645,7 +645,8 @@ ordering**.
 Each window row has **Open ordering** and **Close ordering**, and the
 confirmation button repeats the same words.
 
-- Opening a window can **Email the membership**.
+- Opening a window can **Email the membership**. Nothing is sent while the store
+  itself is switched off, because members could not order _(2026-12-23)_.
 - Closing it can **Email everyone who ordered about what happens next**.
 - Either can carry an **Extra message for the email (optional)**.
 
@@ -708,7 +709,8 @@ Select **Department Store** in the sidebar.
 
 1. Browse the items in the open window.
 2. Pick a size or colour if the item has options.
-3. Type the name to embroider or engrave, if offered.
+3. Type the name to embroider or engrave, if offered. It is sent to the vendor
+   exactly as you type it, capitals included.
 4. Set the quantity and tap **Add to cart · $(line total)**.
 5. Tap **Review order** and check the cart: subtotal, tax, shipping and total.
    The cart is kept **in this browser**, per member and per order window, so a
@@ -929,8 +931,10 @@ stays whenever money has been paid.
 
 To move many orders at once, select them on the **Orders** tab. Then use
 **Mark selected paid** or **New status for selected orders**. "Everything's in,
-mark them all ready for pickup" is one action, not forty. **Export CSV**
-downloads the list.
+mark them all ready for pickup" is one action, not forty. Changing a filter
+unticks every order, so an action never reaches one you cannot see
+_(2026-12-23)_. **Export CSV** downloads the orders your filters show, one row
+for each item ordered.
 
 ### Two statuses, not one
 
@@ -1071,7 +1075,8 @@ Everything else goes to the console's **Payments** tab for you to decide:
 | Needs a decision      | The amount does not match, or the order is cancelled or already paid |
 | Dismissed             | You decided it was not a store payment                               |
 
-For each one you can **Apply to order** (entering the order if none was found)
+For each one you can **Apply to order** (typing the order number, such as
+`ORD-2026-0042`, if none was found)
 or **Dismiss** it. Dismiss is for a donation, dues, or a refund that is not
 store business.
 
@@ -1124,9 +1129,10 @@ how many were held, so you know who to chase.
 
 **Recording it again is safe** _(2026-11-21)_. Once recorded, the button reads
 **Update vendor order**, and the form says when it was recorded: "Already
-recorded … Saving again updates the details and resets the recorded date to
-today." Use it to correct the vendor or reference, or to send in the members
-who paid since. Only the orders it newly marks **Ordered from vendor** get an
+recorded … Saving again updates the details. The recorded date moves to today
+only if more orders are marked ordered." Use it to correct the vendor or
+reference, or to send in the members who paid since. A box you empty is cleared
+_(2026-12-23)_. Only the orders it newly marks **Ordered from vendor** get an
 email, so nobody is told twice.
 
 ---

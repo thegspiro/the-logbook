@@ -612,7 +612,9 @@ This is for recovery only:
   requirements.
 - Placing an applicant mid-pipeline does not mark the earlier stages complete,
   because nobody completed them. Their progress count reads low until those
-  stages are worked or skipped.
+  stages are worked or skipped. A required stage among them cannot be skipped: it
+  has to be finished before the applicant can be converted to a member
+  _(2026-12-22)_.
 
 ![The Not on a stage panel in an applicant's drawer — the stage picker and the Place button](./images/20-07-applicant-place-on-stage.png)
 

@@ -460,7 +460,8 @@ email required. Its wording is the **Off the Waitlist** template under
 **RSVP Activity (officers).** On the **Attendance** tab, under the attendance
 list, officers see a collapsible **RSVP Activity** feed listing every change, such as "John Smith changed from Maybe to Going at
 2:15 PM". An automatic promotion reads "… was moved from Waitlisted to Going
-(automatically, when a spot opened up)".
+(automatically, when a spot opened up)". _(2026-12-23)_ An answer an officer set
+for the member is listed too, and ends with "by" and the officer's name.
 
 **The attendance list (officers)** _(2026-11-26)_. It is on the
 **Attendance** tab:
@@ -504,7 +505,7 @@ list, officers see a collapsible **RSVP Activity** feed listing every change, su
   answered, and **More → Remind All Members** to the whole membership. Each
   member gets a notification, and an email unless they turned that kind of
   event email off, and the toast says how many, for
-  example "12 reminder(s) queued". _(2026-11-27)_ Before this date the button
+  example "12 reminders sent". _(2026-11-27)_ Before this date the button
   answered that reminders were sent and sent nothing. _(2026-12-05)_ Neither is
   offered on a draft, since members cannot see it yet; publish it first.
   Before, both showed there and answered "Cannot send reminders for an
@@ -1268,7 +1269,7 @@ leaked before the event.
 
 ![The Guest Check-In card on the page of an event three days away: the code hidden until check-in opens, the times guests can sign in, the note that the code appears when check-in opens, Show full size and Reset code](./images/04-94-event-qr-guest-code-hidden.png)
 
-![The Volunteer Interest Night's QR page while check-in is open: Check-in is Active and the member code with Print QR Code, then the Guest Check-In card with the guest code, its link, Reset code and Print Guest QR Code](./images/04-97-event-qr-page-guest-code.png)
+![The Volunteer Interest Night's QR page while check-in is open: Check-in is Active, the member code and instructions to leave the page open on a screen, then the Guest Check-In card with the guest code, its link, Reset code and Print Guest QR Code](./images/04-97-event-qr-page-guest-code.png)
 
 ### Signing in a walk-in yourself _(2026-10-25)_
 
@@ -1797,7 +1798,8 @@ manager can edit training events."_
 ### Restricted events: who can see an event _(2026-12-20)_
 
 An event can be **restricted** to an audience, such as a board or officers'
-meeting. Everyone else in the department cannot see it at all.
+meeting. Nobody else in the department can open it or see what it is. At most
+they see that its room is taken.
 
 **Limiting an event** _(on the form since 2026-12-22)_. Only officers who can
 manage events (**Manage all events**) can do this.
@@ -1871,11 +1873,18 @@ nothing.
 Adding a member who was removed lifts the removal, and removing one who was
 added takes the addition back. The latest choice wins.
 
-**What everyone else gets.** Nothing. The event is not in their **Events**
-list, the calendar, the **Needs You** band or any count. A link to it gives
+**What everyone else gets.** Nothing about the event. It is not in their
+**Events** list, the **Needs You** band or any count. A link to it gives
 the same answer as an event that does not exist. Its meeting record,
 minutes, motions, action items, attached files and attendance waiver requests
 are hidden from them the same way.
+
+_(2026-12-23)_ The one exception is the room. If the meeting holds one of the
+department's rooms, their Events calendar shows **Private meeting** on that day
+with its times and the room's name, and it does not open. A virtual, cancelled
+or draft meeting, or one with only a typed-in place, shows nothing. If the
+calendar cannot load these, it says _"Rooms held by private meetings could not
+be loaded, so a booked room may look free."_
 
 **It never leaves the department.** A restricted event is left off the public
 calendar feed, the public website's event list, room display tablets (and an
@@ -1898,10 +1907,22 @@ its room and its apparatus. Anyone who does not manage events sees it as
 booked during this time. Conflicting event(s): "Private meeting""_. The
 organizer sees that too. Hours from a restricted meeting still count; an
 officer outside its audience sees **Private meeting** in place of the title
-in the admin-hours list, its export, and on a cohort's class list. A member
-who leaves the audience keeps the attendance credit they earned. Attendance
-figures on the Secretary's dashboard and on **Meeting Attendance** count
-restricted meetings for every reader.
+in the admin-hours list, its export, and on a cohort's class list. The main
+training record lists and reports do the same for a meeting that gives training
+credit. A member who leaves the audience keeps the attendance credit they
+earned, and their own hours and training record still show the meeting's name
+_(2026-12-23)_.
+
+**Where it does not count** _(2026-12-23)_:
+
+- **Voting attendance.** A restricted meeting counts neither as held nor as
+  attended, for anyone. That covers the voter rules, **Minutes → Attendance**,
+  the **Meeting Attendance** page and the general meeting figure on an
+  evaluation. An evaluation can show the member's private meetings on their own
+  line instead, **Private meetings attended**.
+- **Missed mandatory events.** A restricted mandatory meeting is listed as
+  missed only for members in its audience. An events manager outside it is not
+  told they missed it.
 
 #### Where a private meeting's minutes publish
 
@@ -1916,10 +1937,18 @@ who can manage events can change it.
 | **The public minutes page**                 | Anyone, once public posting is on under Minutes, Publishing |
 | **The library and the public minutes page** | Both of the above                                           |
 
+- With **The public minutes page** alone, publishing still files a copy in
+  Documents, but only the audience can open it there.
+- **Minutes → Settings → Publishing** still applies on top. If public posting is
+  off, nothing goes on the public page whatever you choose here.
+- If the minutes belong to two private meetings, a copy opens only where both
+  meetings allow it.
 - Only the published copy is shared. The working minutes, their drafts and any
   closed session stay with the audience.
 - You can change the choice later. Going back to **Nowhere** takes the published
-  copies away from everyone outside the audience at once.
+  copies away from everyone outside the audience at once. Choosing a place again
+  brings them back.
+- The publishing note on the minutes says where the copies go.
 
 #### What a restricted event refuses
 
@@ -3950,7 +3979,10 @@ for confirmation.
   read, so turning posting off hides the page at once.
 - **Executive-session minutes** go only to a leadership-only folder, and
   publishing refuses if that folder's access was loosened.
-- The Minutes page shows a publishing status line for each set of minutes.
+- **A private meeting's minutes** _(2026-12-24)_ publish only where that meeting
+  allows. See
+  [Where a private meeting's minutes publish](#where-a-private-meetings-minutes-publish).
+- The page for a set of minutes has a publishing note that says where they stand.
 
 ![Minutes Settings, Publishing: the public-copy switch and the Executive-session minutes group with its two switches](./images/04-73-minutes-settings-publishing.png)
 
@@ -4230,7 +4262,8 @@ disagree. Those rules carry their own look-back; the **Period** you choose here
 changes only the attendance columns.
 
 A member with no meeting to count reads **Not applicable**, not a
-percentage.
+percentage. [Restricted](#restricted-events-who-can-see-an-event-2026-12-20)
+meetings are left out of every figure here _(2026-12-23)_.
 
 **How the percentage is worked out:**
 
@@ -5229,7 +5262,8 @@ at a resident's home, a home safety survey:
    (for example, **Alarms installed: 3**). Blank counts are left out.
 2. Tick the **Risks** and **Priority populations** it addressed; the type's
    defaults are ticked for you, leaving out any tag since retired. A retired
-   tag cannot be added to an activity _(2026-11-26)_.
+   tag cannot be added to an activity _(2026-11-26)_. A time still to come is
+   refused: _"An activity cannot be recorded before it has happened."_
 3. Enter the **ZIP code**. In a US department the city and state fill in from
    it; the form starts with your department's own city and state.
 4. Tick **Add resident details** only when you need to record the address,
@@ -5314,7 +5348,8 @@ parent or guardian, law enforcement and so on), the child's **first name and
 age** — never a surname or birth date — a parent or guardian's name, phone and
 email, where the child was **Referred on to**, and **Notes (optional)**, then
 **Open case**. Only **Referred on** and **Referred by** are required; the age
-must be 0 to 17, and the referral cannot be dated in the future. The child's
+must be 0 to 17, and the referral cannot be dated in the future or after a
+session already recorded. The child's
 name and age, the guardian's details and the notes are stored encrypted (the
 age since 2026-12-10).
 
@@ -6039,15 +6074,15 @@ Each request has its own private status page. It needs no sign-in.
 - If you allow it, it shows the pipeline tasks too.
 - _(2026-12-05)_ **A link opened many times in a minute is paused briefly.**
   One status link can be loaded 30 times a minute. Past that, the page shows
-  **Request Not Found** ("Check that you opened the full status link, then
-  try again.") for the rest of the minute, even though the request is still
-  there. Waiting a minute and reloading brings it back. A requester checking
+  **Could Not Load Your Request** ("Your request is still on file. Wait a
+  minute, then reload this page.") for the rest of the minute. **Request Not
+  Found** means the link itself is wrong. Waiting a minute and reloading brings it back. A requester checking
   now and then never reaches the limit; it is there to slow down anyone
   guessing at links.
 - A postponed request shows the new date, or that it is awaiting a new date.
 - The requester can **cancel** while the request is submitted, in progress,
-  scheduled or postponed, with an optional reason. **Keep Request** backs
-  out. A completed, declined or cancelled request cannot be changed.
+  scheduled or postponed, with an optional reason. The request's coordinator
+  is emailed _(2026-12-23)_. **Keep Request** backs out. A completed, declined or cancelled request cannot be changed.
   _(2026-12-01)_ A cancel that works shows "Your request was cancelled." If it
   fails, "We could not cancel your request. Try again." appears under the
   reason box and the page stays as it was. Before this date a failed cancel

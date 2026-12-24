@@ -155,7 +155,7 @@ RSVPs; it does not block the save, unlike the room.]**
 
 ### GIVE IT A PUSH (1:10 – 1:20)
 
-**[SCREEN: The event page → More → Remind Non-respondents. The toast "12 reminder(s) queued".]**
+**[SCREEN: The event page → More → Remind Non-respondents. The toast "12 reminders sent".]**
 
 > "If it's Wednesday and you're still short, open the event, then More, and choose Remind Non-respondents. It goes to the people who haven't answered, and leaves everybody else alone."
 
