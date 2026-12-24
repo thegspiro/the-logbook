@@ -904,6 +904,41 @@ describe('EventTemplateForm restricted meeting', () => {
     expect(submitted(onSubmit)).toEqual(expect.objectContaining({ is_restricted: false, audience_position_ids: [] }));
   });
 
+  it('saves where its final minutes publish, and opens on the place saved', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <EventTemplateForm
+        initialData={{ ...board, minutes_publish_target: 'public' }}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />
+    );
+    const publishTo = screen.getByLabelText('When final minutes are approved, publish to');
+    expect(publishTo).toHaveValue('public');
+    await user.selectOptions(publishTo, 'both');
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+    expect(submitted(onSubmit).minutes_publish_target).toBe('both');
+  });
+
+  it('keeps an opened-up template on the default place', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <EventTemplateForm
+        initialData={{ ...board, minutes_publish_target: 'both' }}
+        onSubmit={onSubmit}
+        onCancel={vi.fn()}
+      />
+    );
+    await user.click(screen.getByLabelText(/only invited members/i));
+
+    expect(screen.queryByLabelText('When final minutes are approved, publish to')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save Template' }));
+    expect(submitted(onSubmit).minutes_publish_target).toBe('none');
+  });
+
   it('clears the room when the meeting goes virtual', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();

@@ -306,6 +306,7 @@ export const EventEditPage: React.FC = () => {
     is_restricted: event.is_restricted ?? false,
     attendance_mode: event.attendance_mode ?? 'in_person',
     virtual_meeting_url: event.virtual_meeting_url ?? '',
+    minutes_publish_target: event.minutes_publish_target ?? 'none',
     audience_position_ids: event.audience_position_ids ?? [],
     audience_added_member_ids: event.audience_added_member_ids ?? [],
     audience_removed_member_ids: event.audience_removed_member_ids ?? [],

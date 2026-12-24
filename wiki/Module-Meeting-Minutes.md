@@ -308,6 +308,13 @@ default**:
 - The public copy can be taken down without touching the library copy.
 - The public page answers only on a deployment that hosts **exactly one**
   organization.
+- **Minutes of a private meeting** _(2026-12-24)_ (one linked to a restricted
+  event, directly or through its meeting record) publish where that meeting's
+  **When final minutes are approved, publish to** says: nowhere (publishing is
+  refused), the members' library, the public page or both. The switches above
+  still apply on top of it. Only the published copy opens to members outside
+  the audience; see
+  [Where its minutes publish](Module-Events#where-its-minutes-publish).
 
 ## Other record keeping
 
