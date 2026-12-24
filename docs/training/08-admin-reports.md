@@ -312,17 +312,22 @@ saving now would replace them with the defaults."_ with a **Try again**
 button, instead of their forms. While they load, they say _"Loading the
 department's settings..."_. Before, a failed load left the built-in defaults
 on screen (no email, local storage, password sign-in), and one **Save** of
-Sign-in could switch the department off its single sign-on provider and blank
-its client secret. If you see the notice, select **Try again**; do not work
+Sign-in could switch the department off its single sign-on provider. If you see the notice, select **Try again**; do not work
 around it.
 
 The box at the top of **Storage** that says where new files go has its own
 check. If that check fails, it says "Could not check where files are stored."
 with a **Try again** button _(2026-12-11)_. On a phone, the eye buttons that
-show or hide a password, secret or key in **Email**, **Storage** and
-**Authentication** are now full-size touch targets, and the field leaves room
+show or hide a password, secret or key in **Email** and **Storage** are now full-size touch targets, and the field leaves room
 so the text does not run under them. So are the edit (pencil) and remove
 (bin) icons on each label printer.
+
+**Authentication → Sign-in** chooses the sign-in provider and, for Google,
+Microsoft and Authentik, says whether this server is set up for it
+_(2026-12-24)_. If it is not, the page lists the settings the server
+administrator needs to add to the server's `.env` file. The credentials are
+never entered here: the Client ID and Client Secret boxes this page used to
+have were not used to sign anyone in, and have been removed.
 
 ![Settings → Authentication → MFA Policy: the Require two-factor authentication switch, off, and the Allow passkeys switch, on by default, each with its explanation](./images/08-118-mfa-policy-passkeys.png)
 

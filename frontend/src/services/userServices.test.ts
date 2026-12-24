@@ -579,6 +579,19 @@ describe('organizationService', () => {
     });
   });
 
+  // ── getAuthServerStatus ──────────────────────────────────────────────
+  describe('getAuthServerStatus', () => {
+    it('should GET /organization/settings/auth/server-status', async () => {
+      const status = { google: true, microsoft: false, authentik: false };
+      mockGet.mockResolvedValue({ data: status });
+
+      const result = await organizationService.getAuthServerStatus();
+
+      expect(mockGet).toHaveBeenCalledWith('/organization/settings/auth/server-status');
+      expect(result).toEqual(status);
+    });
+  });
+
   // ── updateAuthSettings ───────────────────────────────────────────────
   describe('updateAuthSettings', () => {
     it('should PATCH to /organization/settings/auth', async () => {

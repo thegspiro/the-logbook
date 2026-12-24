@@ -56,6 +56,33 @@ test.describe('Authentication', () => {
       await expect(forgotLink).toHaveText('Forgot your password?');
     });
 
+    // The divider's rule was one full-width line behind the label. On the page's
+    // gradient the label's background is see-through, so it read as struck out.
+    test('should not run the divider line through "Or continue with"', async ({ page }) => {
+      await page.route('**/api/v1/auth/oauth-config', (route) =>
+        route.fulfill({ json: { googleEnabled: true, microsoftEnabled: false, authentikEnabled: false } })
+      );
+      await page.reload();
+      const label = page.getByText('Or continue with');
+      await expect(label).toBeVisible();
+
+      const crossing = await label.evaluate((el) => {
+        const text = el.getBoundingClientRect();
+        return [...document.querySelectorAll('form[aria-label="Sign in form"] div')].filter((div) => {
+          const rule = div.getBoundingClientRect();
+          return (
+            rule.width > 0 &&
+            rule.height <= 2 &&
+            rule.top > text.top &&
+            rule.bottom < text.bottom &&
+            rule.left < text.right &&
+            rule.right > text.left
+          );
+        }).length;
+      });
+      expect(crossing).toBe(0);
+    });
+
     test('should show validation errors when submitting an empty form', async ({ page }) => {
       // Clear any browser-level required validation by removing the required attribute
       // so we can test the application's own validation logic

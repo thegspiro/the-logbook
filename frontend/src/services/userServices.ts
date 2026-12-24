@@ -8,6 +8,7 @@ import type { Permission, PermissionCategory, Role, UserRoleResponse, UserWithRo
 import type { PasskeyInfo } from '../types/auth';
 import type {
   AppearanceSettings,
+  AuthServerStatus,
   AuthSettings,
   ContactInfoSettings,
   ContactInfoUpdate,
@@ -688,6 +689,14 @@ export const organizationService = {
    */
   async deactivateRemoteStorage(): Promise<FileStorageStatus> {
     const response = await api.post<FileStorageStatus>('/organization/settings/file-storage/deactivate');
+    return response.data;
+  },
+
+  /**
+   * Which single sign-on providers the server is set up for
+   */
+  async getAuthServerStatus(): Promise<AuthServerStatus> {
+    const response = await api.get<AuthServerStatus>('/organization/settings/auth/server-status');
     return response.data;
   },
 

@@ -1279,6 +1279,14 @@ class AuthSettings(BaseModel):
         return copied
 
 
+class AuthServerStatus(BaseModel):
+    """Which single sign-on providers the server's environment is set up for."""
+
+    google: bool
+    microsoft: bool
+    authentik: bool
+
+
 class SetupProgressSettings(BaseModel):
     """Tracks which department-setup checklist steps the admin has acknowledged.
 
