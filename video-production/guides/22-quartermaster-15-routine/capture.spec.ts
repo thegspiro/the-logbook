@@ -63,7 +63,7 @@ quartermasterGuide(
     );
     await shot(
       'charges',
-      () => ring(page.getByRole('row', { name: /pending/ })),
+      () => ring(page.getByRole('row', { name: /pending/i })),
       () => hub('/inventory/admin/members', members)
     );
     await shot(

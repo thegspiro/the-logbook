@@ -36,13 +36,13 @@ quartermasterGuide(
     });
     const answer = (name: string) => dialog.getByRole('button', { name });
     await shot('answers', async () => {
-      await centre(page, answer('Deny'));
+      await centre(page, answer('Decline'));
       await beat(2);
       await ring(answer('Approve & fulfill now'));
       await beat(3);
       await ring(answer('Approve for later fulfillment'));
       await beat(3.5);
-      await ring(answer('Deny'));
+      await ring(answer('Decline'));
     });
     await shot('notes', async () => {
       await type(dialog.getByRole('textbox', { name: /Review Notes/ }), 'Come by the gear room tonight.');
