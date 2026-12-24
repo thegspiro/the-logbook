@@ -1178,6 +1178,310 @@ class TestWhatHangsOffARestrictedMeeting:
         assert set(sent_to) == expected
 
 
+async def _publish_to(db_session, department, target):
+    await db_session.execute(
+        text("UPDATE events SET minutes_publish_target = :t WHERE id = :id"),
+        {"t": target, "id": department.restricted_id},
+    )
+
+
+class TestThePublishTargetOpensOnlyThePublishedCopy:
+    """A private meeting chooses where its final minutes publish (owner
+    decision, 2026-12-19). The published copy opens there; the minutes
+    themselves stay with the audience."""
+
+    async def _library_copy(self, db_session, department, minutes):
+        from app.core.event_audience import MINUTES_SOURCE
+        from app.models.document import Document
+
+        db_session.add(
+            Document(
+                organization_id=department.org_id,
+                name=minutes.title,
+                source_type=MINUTES_SOURCE,
+                source_id=minutes.id,
+            )
+        )
+        await db_session.flush()
+
+    async def _seen_by_outsider(self, db_session, department, model, column):
+        caller = _caller(department.org_id, department.people["outsider"])
+        with as_viewer(caller):
+            return (
+                (
+                    await db_session.execute(
+                        select(column).where(model.organization_id == department.org_id)
+                    )
+                )
+                .scalars()
+                .all()
+            )
+
+    @pytest.mark.parametrize(
+        ("target", "opened"),
+        [("none", False), ("library", True), ("public", False), ("both", True)],
+    )
+    async def test_the_library_copy_opens_only_to_the_library(
+        self, db_session, department, target, opened
+    ):
+        from app.models.document import Document
+
+        linked = await _board_minutes(db_session, department)
+        await self._library_copy(db_session, department, linked.board)
+        await _publish_to(db_session, department, target)
+
+        names = await self._seen_by_outsider(
+            db_session, department, Document, Document.name
+        )
+
+        assert names == ([linked.board.title] if opened else [])
+
+    async def test_the_minutes_themselves_stay_with_the_audience(
+        self, db_session, department
+    ):
+        from app.models.minute import MeetingMinutes
+
+        linked = await _board_minutes(db_session, department)
+        await self._library_copy(db_session, department, linked.board)
+        await _publish_to(db_session, department, "both")
+
+        titles = await self._seen_by_outsider(
+            db_session, department, MeetingMinutes, MeetingMinutes.title
+        )
+
+        assert titles == [f"{OPEN_DRILL} notes"]
+
+    async def test_a_copy_whose_minutes_are_gone_stays_hidden(
+        self, db_session, department
+    ):
+        from app.core.event_audience import MINUTES_SOURCE
+        from app.models.document import Document
+
+        await _publish_to(db_session, department, "both")
+        db_session.add(
+            Document(
+                organization_id=department.org_id,
+                name="Orphaned copy",
+                source_type=MINUTES_SOURCE,
+                source_id=_uid(),
+            )
+        )
+        await db_session.flush()
+
+        names = await self._seen_by_outsider(
+            db_session, department, Document, Document.name
+        )
+
+        assert names == []
+
+    @pytest.mark.parametrize(
+        ("target", "served"),
+        [("none", False), ("library", False), ("public", True), ("both", True)],
+    )
+    async def test_the_public_page_serves_only_a_public_target(
+        self, db_session, department, target, served
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.minute import MinutesPublicCopy
+        from app.services.minutes_publishing_service import MinutesPublishingService
+        from app.utils.minutes_settings import MinutesPublishingSettings
+
+        linked = await _board_minutes(db_session, department)
+        for minutes in (linked.board, linked.drill):
+            db_session.add(
+                MinutesPublicCopy(
+                    organization_id=department.org_id,
+                    minutes_id=minutes.id,
+                    title=minutes.title,
+                    meeting_type="business",
+                    content={},
+                    posted_at=department.start,
+                )
+            )
+        await db_session.flush()
+        await _publish_to(db_session, department, target)
+
+        public_on = MinutesPublishingSettings(
+            public_posting=True, executive_library=False, executive_public=False
+        )
+        with patch(
+            "app.services.minutes_publishing_service.load_minutes_publishing_settings",
+            AsyncMock(return_value=public_on),
+        ):
+            copies, _ = await MinutesPublishingService(db_session).list_public(
+                department.org_id
+            )
+
+        expected = [linked.board.title] if served else []
+        assert sorted(c.title for c in copies) == sorted(
+            [*expected, f"{OPEN_DRILL} notes"]
+        )
+
+    @pytest.mark.parametrize(
+        ("target", "posted"),
+        [("library", False), ("public", True), ("both", True)],
+    )
+    async def test_publishing_posts_the_public_copy_only_where_chosen(
+        self, db_session, department, target, posted
+    ):
+        from unittest.mock import AsyncMock, patch
+
+        from app.models.user import User
+        from app.services.minutes_publishing_service import MinutesPublishingService
+        from app.utils.minutes_settings import MinutesPublishingSettings
+
+        linked = await _board_minutes(db_session, department)
+        await _publish_to(db_session, department, target)
+        manager = await db_session.get(User, department.people["manager"])
+        service = MinutesPublishingService(db_session)
+        post = AsyncMock(return_value=SimpleNamespace(id="copy"))
+        public_on = MinutesPublishingSettings(
+            public_posting=True, executive_library=False, executive_public=False
+        )
+        module = "app.services.minutes_publishing_service"
+        with (
+            patch(
+                f"{module}.load_minutes_publishing_settings",
+                AsyncMock(return_value=public_on),
+            ),
+            patch(
+                f"{module}.DocumentService.publish_minutes",
+                AsyncMock(return_value=SimpleNamespace(id="doc")),
+            ),
+            patch(
+                f"{module}.DocumentService._current_revision_version",
+                AsyncMock(return_value=1),
+            ),
+            patch.object(service, "_post_public", post),
+        ):
+            outcome = await service.publish(linked.board, department.org_id, manager)
+
+        assert outcome.public_allowed is posted
+        assert post.await_count == (1 if posted else 0)
+
+    async def test_two_meetings_publish_only_where_both_do(
+        self, db_session, department
+    ):
+        from app.core.event_audience import publish_places
+
+        library = SimpleNamespace(minutes_publish_target="library")
+        both = SimpleNamespace(minutes_publish_target="both")
+        public = SimpleNamespace(minutes_publish_target="public")
+
+        assert publish_places([library, both]) == {"library"}
+        assert publish_places([library, public]) == frozenset()
+
+    async def test_the_status_says_where_the_meeting_publishes(
+        self, db_session, department
+    ):
+        from app.services.minutes_publishing_service import MinutesPublishingService
+
+        linked = await _board_minutes(db_session, department)
+        service = MinutesPublishingService(db_session)
+
+        await _publish_to(db_session, department, "none")
+        kept = await service.status(linked.board, department.org_id)
+        await _publish_to(db_session, department, "both")
+        opened = await service.status(linked.board, department.org_id)
+        other = await service.status(linked.drill, department.org_id)
+
+        assert (kept["library_allowed"], kept["private_meeting_places"]) == (
+            False,
+            [],
+        )
+        assert opened["library_allowed"] is True
+        assert opened["private_meeting_places"] == ["library", "public"]
+        assert other["private_meeting_places"] is None
+
+    async def test_only_an_events_manager_changes_where_it_publishes(
+        self, db_session, department
+    ):
+        from app.services.event_service import AUDIENCE_CHANGE_REFUSAL
+
+        service = EventService(db_session)
+        service.may_change_audience = False
+
+        with pytest.raises(ValueError, match=AUDIENCE_CHANGE_REFUSAL):
+            await service.update_event(
+                department.restricted_id,
+                department.org_id,
+                EventUpdate(minutes_publish_target="public"),
+                department.people["manager"],
+                defer_commit=True,
+            )
+
+    async def test_an_events_manager_saves_where_it_publishes(
+        self, db_session, department
+    ):
+        saved = await EventService(db_session).update_event(
+            department.restricted_id,
+            department.org_id,
+            EventUpdate(minutes_publish_target="library"),
+            department.people["manager"],
+            defer_commit=True,
+        )
+
+        assert saved is not None
+        assert saved.minutes_publish_target == "library"
+
+    async def test_the_files_the_copy_lists_open_with_it(self, db_session, department):
+        from unittest.mock import AsyncMock, patch
+
+        from app.api.v1.endpoints import documents as documents_ep
+        from app.core.event_audience import MINUTES_SOURCE
+        from app.models.document import Document
+        from app.models.minute import MinutesAttachment
+        from app.models.user import User
+
+        linked = await _board_minutes(db_session, department)
+        copy = Document(
+            organization_id=department.org_id,
+            name=linked.board.title,
+            source_type=MINUTES_SOURCE,
+            source_id=linked.board.id,
+        )
+        db_session.add(copy)
+        await db_session.flush()
+        linked.board.published_document_id = copy.id
+        db_session.add(
+            MinutesAttachment(
+                organization_id=department.org_id,
+                minutes_id=linked.board.id,
+                title="Budget",
+                original_name="budget.pdf",
+                file_path="minutes/budget.pdf",
+                mime_type="application/pdf",
+                file_size=1,
+                sha256="0" * 64,
+                published_at=department.start,
+            )
+        )
+        await db_session.flush()
+        await _publish_to(db_session, department, "library")
+        outsider = await db_session.get(User, department.people["outsider"])
+
+        with (
+            patch.object(
+                documents_ep.DocumentsService,
+                "can_access_document",
+                AsyncMock(return_value=True),
+            ),
+            as_viewer(_caller(department.org_id, department.people["outsider"])),
+        ):
+            files = await documents_ep.list_published_minutes_attachments(
+                uuid.UUID(copy.id), db=db_session, current_user=outsider
+            )
+
+        assert [f.title for f in files] == ["Budget"]
+
+    async def test_an_unknown_target_is_refused(self):
+        from pydantic import ValidationError
+
+        with pytest.raises(ValidationError, match="minutes_publish_target"):
+            EventUpdate(minutes_publish_target="everyone")
+
+
 class TestTheEventFolderFollowsTheEvent:
     async def test_its_folder_and_files_are_hidden(self, db_session, department):
         from app.models.document import Document, DocumentFolder

@@ -1274,6 +1274,12 @@ guides describe each as it is. Each was read from the code, not run.
   posts or emails already sent (only calendar sync deletes). **Owner check:**
   confirm both are intended for now.
   ✅ **Owner decision 2026-12-22: both confirmed as intended for now.**
+  ✅ **Resolved 2026-12-24 for minutes:** a restricted meeting (and its
+  template) now chooses where its final minutes publish: nowhere (the
+  default, still refused), the members' library, the public page or both
+  (`minutes_publish_target`; see "Where its minutes publish" in
+  `wiki/Module-Events.md`). Only the published copy opens; the minutes stay
+  with the audience.
 - **Training records from a restricted meeting show "Private meeting" on the
   main screens only** (2026-12-23). The records list and an edit of a record,
   the Training Summary and Certification Expiration reports, the incomplete

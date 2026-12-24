@@ -49,6 +49,7 @@ def make_event(**overrides) -> Event:
         "guest_check_in_creates_prospect": False,
         "is_restricted": False,
         "attendance_mode": "in_person",
+        "minutes_publish_target": "none",
         "created_at": START - timedelta(days=7),
         "updated_at": START - timedelta(days=7),
     }

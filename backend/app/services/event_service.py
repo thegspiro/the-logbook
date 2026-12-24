@@ -2038,6 +2038,11 @@ class EventService:
         await EventAudienceService(self.db).validate(audience, organization_id)
         if "attendance_mode" in update_data and update_data["attendance_mode"] is None:
             raise ValueError("attendance_mode cannot be cleared")
+        if (
+            "minutes_publish_target" in update_data
+            and update_data["minutes_publish_target"] is None
+        ):
+            raise ValueError("minutes_publish_target cannot be cleared")
         restricting = (
             [
                 event
@@ -2074,6 +2079,13 @@ class EventService:
         so a list equal to the one stored is not a change."""
         if "is_restricted" in update_data and any(
             bool(update_data["is_restricted"]) != bool(e.is_restricted) for e in events
+        ):
+            raise ValueError(AUDIENCE_CHANGE_REFUSAL)
+        # Where the minutes publish decides who outside the audience reads
+        # them, so it is the audience's to change too.
+        if "minutes_publish_target" in update_data and any(
+            update_data["minutes_publish_target"] != e.minutes_publish_target
+            for e in events
         ):
             raise ValueError(AUDIENCE_CHANGE_REFUSAL)
         if not audience:
@@ -3945,6 +3957,7 @@ class EventService:
             is_restricted=source_event.is_restricted,
             attendance_mode=source_event.attendance_mode,
             virtual_meeting_url=source_event.virtual_meeting_url,
+            minutes_publish_target=source_event.minutes_publish_target,
             # Explicitly NOT copying: RSVPs, cancellation state, actual times, recurrence
         )
 
@@ -9069,6 +9082,8 @@ class EventService:
         """
         if "attendance_mode" in data and data["attendance_mode"] is None:
             raise ValueError("attendance_mode cannot be cleared")
+        if "minutes_publish_target" in data and data["minutes_publish_target"] is None:
+            raise ValueError("minutes_publish_target cannot be cleared")
 
         def resulting(field: str, default: Any = None) -> Any:
             if field in data:

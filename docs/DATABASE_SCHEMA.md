@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**478 tables · 7248 columns · 1583 foreign keys**
+**478 tables · 7250 columns · 1583 foreign keys**
 
 ---
 
@@ -286,8 +286,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_audience_entries`](#event_audience_entries) | `EventAudienceEntry` | 8 | One position, added member or removed member on a restricted event. |
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 25 | Event RSVP model for tracking attendance |
-| [`event_templates`](#event_templates) | `EventTemplate` | 42 | Event Template model for reusable event configurations |
-| [`events`](#events) | `Event` | 72 | Event model for managing department events |
+| [`event_templates`](#event_templates) | `EventTemplate` | 43 | Event Template model for reusable event configurations |
+| [`events`](#events) | `Event` | 73 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
 ### External_Shift_Hours
@@ -4278,6 +4278,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `audience_position_ids` | JSON | yes |  |  |  |
 | `attendance_mode` | VARCHAR(20) | no |  | `in_person` |  |
 | `virtual_meeting_url` | VARCHAR(500) | yes |  |  |  |
+| `minutes_publish_target` | VARCHAR(20) | no |  | `none` |  |
 | `custom_category` | VARCHAR(100) | yes |  |  |  |
 | `mandatory_membership_types` | JSON | yes |  |  |  |
 | `allowed_rsvp_statuses` | JSON | yes |  |  |  |
@@ -4331,6 +4332,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `is_restricted` | BOOL | no |  | `0` |  |
 | `attendance_mode` | VARCHAR(20) | no |  | `in_person` |  |
 | `virtual_meeting_url` | VARCHAR(500) | yes |  |  |  |
+| `minutes_publish_target` | VARCHAR(20) | no |  | `none` |  |
 | `is_mandatory` | BOOL | no |  | `0` |  |
 | `mandatory_membership_types` | JSON | yes |  |  |  |
 | `allow_guests` | BOOL | no |  | `0` |  |

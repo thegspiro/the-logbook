@@ -894,6 +894,10 @@ class PublishingStatusResponse(BaseModel):
     public_replaced_version: Optional[int] = None
     public_under_correction: bool
     public_copy_id: Optional[str] = None
+    # Minutes of a restricted meeting: where that meeting lets the published
+    # copy be read beyond its audience, from "library" and "public"; an empty
+    # list keeps it with the audience. None for any other minutes.
+    private_meeting_places: Optional[List[Literal["library", "public"]]] = None
 
 
 class SignatureResponse(BaseModel):

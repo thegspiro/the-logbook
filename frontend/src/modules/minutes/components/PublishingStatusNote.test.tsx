@@ -69,6 +69,26 @@ describe('PublishingStatusNote', () => {
     expect(onWithdraw).toHaveBeenCalled();
   });
 
+  describe("a private meeting's minutes", () => {
+    it('says the meeting keeps them with its audience, not that they are executive-session', () => {
+      show({ ...base, library_allowed: false, private_meeting_places: [] });
+      expect(screen.getByText(/the meeting keeps them with its audience/)).toBeInTheDocument();
+      expect(screen.queryByText(/executive-session/)).not.toBeInTheDocument();
+    });
+
+    it('says the Documents copy stays with the audience when the meeting publishes only to the public page', () => {
+      show({ ...base, public_allowed: true, private_meeting_places: ['public'] });
+      expect(screen.getByText(/only the private meeting's audience can open/)).toBeInTheDocument();
+      expect(screen.getByText('Publishing will also post a public copy.')).toBeInTheDocument();
+    });
+
+    it('says why there is no public copy when the meeting publishes only to the library', () => {
+      show({ ...base, private_meeting_places: ['library'] });
+      expect(screen.getByText(/does not publish its minutes to the public page/)).toBeInTheDocument();
+      expect(screen.queryByText(/only the private meeting's audience/)).not.toBeInTheDocument();
+    });
+  });
+
   it('says a withdrawn copy is down, without a take-down button', () => {
     show({ ...base, library_published: true, public_withdrawn: true });
     expect(screen.getByText(/The public copy was taken down/)).toBeInTheDocument();
