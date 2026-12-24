@@ -9,7 +9,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -107,6 +107,26 @@ describe('EquipmentCheckForm — a failed item needs a note', () => {
     expect(note).toHaveAttribute('aria-invalid', 'false');
     expect(submitButton()).toBeEnabled();
     expect(screen.queryByText(/needs a note/)).not.toBeInTheDocument();
+  });
+
+  it('does not look for the note field once the form is closed', async () => {
+    const { unmount } = renderWithRouter(
+      <EquipmentCheckForm shiftId="shift-1" template={template([item('ti-1', 'Flashlights work')]) as never} />
+    );
+    const fail = await screen.findByRole('button', { name: 'Fail' });
+    const lookup = vi.spyOn(document, 'getElementById');
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(fail);
+      unmount();
+      lookup.mockClear();
+      vi.advanceTimersByTime(1000);
+
+      expect(lookup).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      lookup.mockRestore();
+    }
   });
 
   it('does not accept a note of only spaces', async () => {
