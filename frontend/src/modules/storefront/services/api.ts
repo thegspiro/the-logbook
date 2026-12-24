@@ -25,6 +25,7 @@ import type {
   Storefront,
 } from '../types';
 import { asArray } from '../../../utils/asArray';
+import { withRetryKey } from '../../../utils/retryKey';
 
 const api = createApiClient();
 
@@ -67,8 +68,12 @@ export const storefrontService = {
     return response.data;
   },
 
+  /** Sent again after a lost answer, the same checkout gets the order already placed. */
   async placeOrder(payload: PlaceOrderInput): Promise<StoreOrder> {
-    const response = await api.post<StoreOrder>('/store/orders', payload);
+    const url = '/store/orders';
+    const response = await withRetryKey(url, payload, (clientRequestId) =>
+      api.post<StoreOrder>(url, { ...payload, clientRequestId })
+    );
     return response.data;
   },
 

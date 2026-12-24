@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**478 tables · 7242 columns · 1583 foreign keys**
+**478 tables · 7243 columns · 1583 foreign keys**
 
 ---
 
@@ -893,7 +893,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`store_order_events`](#store_order_events) | `StoreOrderEvent` | 11 | Timeline entry on an order — the member-visible "order updates" feed |
 | [`store_order_items`](#store_order_items) | `StoreOrderItem` | 18 | A line item on an order. |
 | [`store_order_windows`](#store_order_windows) | `StoreOrderWindow` | 28 | A time-boxed ordering period ("order window") |
-| [`store_orders`](#store_orders) | `StoreOrder` | 34 | A member order placed against an order window |
+| [`store_orders`](#store_orders) | `StoreOrder` | 35 | A member order placed against an order window |
 | [`store_payment_events`](#store_payment_events) | `StorePaymentEvent` | 19 | A payment a provider says it received, and what we did about it. |
 | [`store_product_images`](#store_product_images) | `StoreProductImage` | 9 | Uploaded product photo, stored out of line from the catalog row. |
 | [`store_product_variants`](#store_product_variants) | `StoreProductVariant` | 11 | A size/color option on a product (e.g. "L / Navy") |
@@ -12784,6 +12784,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `fulfilled_at` | DATETIME | yes |  |  |  |
 | `fulfilled_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `payment_reminder_sent_at` | DATETIME | yes |  |  |  |
+| `client_request_id` | VARCHAR(64) | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -12798,6 +12799,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
+- UNIQUE `uq_store_orders_member_client_request` (`user_id`, `client_request_id`)
 - UNIQUE `uq_store_orders_org_number` (`organization_id`, `order_number`)
 
 ### `store_payment_events`

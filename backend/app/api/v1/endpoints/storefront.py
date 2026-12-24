@@ -381,7 +381,11 @@ async def create_order(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("storefront.order")),
 ) -> Any:
-    """Place an order against the open window."""
+    """Place an order against the open window.
+
+    Sent again with the same ``clientRequestId``, it returns the order already
+    placed rather than placing another.
+    """
     service = StorefrontService(db)
     try:
         order = await service.create_order(
@@ -395,19 +399,20 @@ async def create_order(
         raise HTTPException(status_code=500, detail=safe_error_detail(exc))
 
     settings = await service.get_settings(str(current_user.organization_id))
-    await log_audit_event(
-        db=db,
-        event_type="store_order_created",
-        event_category="storefront",
-        severity="info",
-        event_data={
-            "order_id": str(order.id),
-            "order_number": order.order_number,
-            "total": str(order.total),
-        },
-        user_id=str(current_user.id),
-        username=current_user.username,
-    )
+    if not service.answered_repeat:
+        await log_audit_event(
+            db=db,
+            event_type="store_order_created",
+            event_category="storefront",
+            severity="info",
+            event_data={
+                "order_id": str(order.id),
+                "order_number": order.order_number,
+                "total": str(order.total),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
     return _order_payload(order, service, settings, include_internal=False)
 
 

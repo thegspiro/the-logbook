@@ -824,6 +824,13 @@ class StoreOrder(Base):
         DateTime(timezone=True), nullable=True
     )
 
+    # Chosen by the browser and repeated when it sends one checkout again
+    # because no answer came back, so the order is placed once. Unique per
+    # member. Cleared when the order is cancelled: the same checkout sent after
+    # that is a new order. NULL for orders made without one, which MySQL's
+    # unique index allows any number of.
+    client_request_id: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -859,6 +866,9 @@ class StoreOrder(Base):
         # retry-on-conflict allocator in StorefrontService.
         UniqueConstraint(
             "organization_id", "order_number", name="uq_store_orders_org_number"
+        ),
+        UniqueConstraint(
+            "user_id", "client_request_id", name="uq_store_orders_member_client_request"
         ),
         Index("ix_store_orders_org_status", "organization_id", "status"),
         Index("ix_store_orders_org_payment", "organization_id", "payment_status"),
