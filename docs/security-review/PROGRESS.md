@@ -27,6 +27,26 @@ flagged (TR21-1, LOW); TR2-8 closed (confirmed by direct read, not this
 PR's own fix). Row 17 is already ✅ in the table below (set by this PR's
 own commit). Subscribed to PR activity.
 
+**Watchdog tend (2026-12-24, ~17:56 UTC):** a `check_run.completed` event
+reported `CI Success: failure` on `047fbc4`, this PR's first commit — not a
+real failure. That commit was superseded by `256c59d7` (pushed ~2 minutes
+later, recording this PR's number in this row), which cancelled the
+in-flight run; every other job on `047fbc4` shows `cancelled`, not
+`failure`. Explained in a PR comment rather than re-litigated here. The
+current head's (`256c59d7`) own CI run finished fully green
+(`CI Success: success`, every job `success` or correctly `skipped` since
+this PR touches only `docs/security-review/`), `mergeable_state: clean`,
+zero unresolved review threads (the only PR comments are the
+`chatgpt-codex-connector[bot]` repeating its own usage-quota failure — not
+a finding, matching this file's long-standing note about that bot).
+Attempted to arm auto-merge (`gh api .../pulls/5802/ccr/auto_merge -X PUT
+-f merge_method=squash`); denied by this session's own auto-mode
+permission classifier ("Undermining Oversight" this time, rather than the
+usual "Destructive or Unwanted Actions" — same effect, a policy block from
+this session rather than anything GitHub rejected), not by GitHub. Per the
+skill's own instruction, not retrying. **PR #5802 is fully green and needs
+a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 16, Events & requests,
 pass 21, PR #5796, merged docs-only, nothing recordable), preserved for
