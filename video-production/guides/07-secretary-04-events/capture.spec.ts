@@ -625,8 +625,10 @@ test('capture 07-secretary-04-events', async ({ page }) => {
       await expect(dialog.getByRole('combobox', { name: 'Departure time hour' })).toHaveValue('9');
       await tap(page, dialog.getByRole('button', { name: 'Record attendance' }));
       await expect.poll(() => state.overrides.length).toBe(1);
-      expect(state.added).toEqual([{ user_id: RILEY.id, status: 'going', checked_in: false }]);
+      // One request adds the member and records the times.
+      expect(state.added).toEqual([]);
       expect(state.overrides[0]).toEqual({
+        add_member: true,
         override_check_in_at: iso(RILEY_IN),
         override_check_out_at: iso(LAST_END),
       });

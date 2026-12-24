@@ -813,7 +813,7 @@ function listItems() {
 
 /** The officer election's trail from last night, newest first, as get_election_forensics reads it. */
 const NIGHT_ENTRIES: [string, string, string][] = [
-  [at(19, 44), 'certified_results_downloaded', 'info'],
+  [at(19, 44), 'Certified results downloaded', 'info'],
   // Building the certified copy runs the integrity check, audited.
   [at(19, 44), 'vote_integrity_check', 'info'],
   [OFFICER_CLOSED, 'election_closed', 'info'],
@@ -1296,11 +1296,11 @@ test('capture 12-elections-08-auditing', async ({ page }) => {
     await shot('audit-log', async () => {
       await centre(page, main.getByRole('heading', { name: /^Audit Log/ }));
       await expect(main.getByRole('heading', { name: `Audit Log (${NIGHT_ENTRIES.length} entries)` })).toBeVisible();
-      await expect(log.getByRole('row').nth(1)).toContainText('certified_results_downloaded');
-      await expect(log.getByText('election_closed', { exact: true })).toBeVisible();
-      await expect(log.getByText('election_opened', { exact: true })).toHaveCount(1);
+      await expect(log.getByRole('row').nth(1)).toContainText('Certified results downloaded');
+      await expect(log.getByText('Election closed', { exact: true })).toBeVisible();
+      await expect(log.getByText('Election opened', { exact: true })).toHaveCount(1);
       await page.waitForTimeout(1200);
-      await centre(page, log.getByText('election_closed', { exact: true }));
+      await centre(page, log.getByText('Election closed', { exact: true }));
     });
 
     await shot('refresh', async () => {
@@ -1312,13 +1312,13 @@ test('capture 12-elections-08-auditing', async ({ page }) => {
       await expect(
         main.getByRole('heading', { name: `Audit Log (${NIGHT_ENTRIES.length + 2} entries)` })
       ).toBeVisible();
-      await expect(log.getByRole('row').nth(1)).toContainText('vote_integrity_check');
-      await expect(log.getByRole('row').nth(2)).toContainText('forensics_report_generated');
+      await expect(log.getByRole('row').nth(1)).toContainText('Vote integrity check');
+      await expect(log.getByRole('row').nth(2)).toContainText('Forensics report generated');
       await expect(main.getByRole('button', { name: /Download|Export/ })).toHaveCount(0);
       // The log scrolls inside its own box: back to its newest entries.
       await log.evaluate((table) => table.parentElement?.scrollTo({ top: 0, behavior: 'smooth' }));
       await centre(page, main.getByRole('heading', { name: /^Audit Log/ }));
-      await expect(log.getByText('forensics_report_generated', { exact: true })).toBeInViewport();
+      await expect(log.getByText('Forensics report generated', { exact: true })).toBeInViewport();
     });
 
     // ── What a failure looks like ──
@@ -1332,7 +1332,7 @@ test('capture 12-elections-08-auditing', async ({ page }) => {
       await expect(result).toContainText(`(${TOTAL_VOTES - 1}/${TOTAL_VOTES} valid signatures)`);
       await expect(result).toContainText('Tampered: 1');
       await expect(banner).toBeVisible();
-      await expect(main.getByText('1 tampered vote(s) detected.', { exact: false })).toBeVisible();
+      await expect(main.getByText('1 tampered vote detected.', { exact: false })).toBeVisible();
       await page.waitForTimeout(1200);
       await centre(page, banner);
     });

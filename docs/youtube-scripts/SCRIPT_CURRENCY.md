@@ -6,7 +6,9 @@ Covers the combined batches. All 229 shorts and the 14 treasurer
 episodes were replayed on the last batch, their frames compared with the
 published ones and their narration read against the documentation changes. The
 narration of the older guides (install, setup, IT manager, fire chief, training
-officer, secretary, pipelines and member) was read the same way.
+officer, secretary, pipelines and member) and of the elections, store, cohort,
+skills, compliance, reports and training guides was read the same way, and the
+filming of all 150 was replayed.
 
 **Re-recorded:**
 
@@ -17,7 +19,9 @@ officer, secretary, pipelines and member) was read the same way.
 - **`04-chief-21-guest-qr`**: the member check-in code changes every minute and
   is shown on a screen, not printed.
 
-**Not edited, needs new narration and re-recording:**
+**Re-recorded with new narration.** What the earlier take got wrong is listed
+with each. `01-install-02-manual-docker` and `07-secretary-08-email-templates`
+were already on YouTube, so their uploads need replacing:
 
 - **`01-install-01-quick-install`**: the production setup now reads the
   database settings the minimal profile writes.
@@ -29,6 +33,8 @@ officer, secretary, pipelines and member) was read the same way.
   position that mirrors a rank now changes what everyone with that rank can do.
 - **`03-admin-01-organization`**: Organization Settings has nine sections, with
   IT & Backup Contacts, and a logo can be up to 5 MB.
+- **`03-admin-02-members`**: a membership number is optional when numbers are
+  given out by hand, not required.
 - **`03-admin-04-security`**: ten failed sign-ins from one address no longer
   raise an alert by themselves.
 - **`03-admin-07-monitoring`**: the Error Monitor opens with the audit log
@@ -43,6 +49,14 @@ officer, secretary, pipelines and member) was read the same way.
   be switched off.
 - **`6-member-05-scheduling`**: the other member accepts an exchange before it
   goes to an officer.
+- **`15-skills-03-validate`**: a candidate whose unaccepted test is voided is
+  told so, without the reason. It no longer keeps reading Awaiting validation.
+
+**Checked, words still true, screen changed:** **`04-chief-19`** and
+**`04-chief-23`**, whose budget and approval pages now sit under the Finance
+Administration header and tabs. Other guides differ only in small labels
+(plurals, an added field, a reworded message); pick those up at their next
+re-record. Their captures are updated to run on the current app.
 
 ## 2026-12-23 pass
 

@@ -46,10 +46,9 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   in the Apps tab yet. Neither "pre-configures resource limits": the Unraid
  *   compose file sets none, and docs/deployment/unraid.md:433-445 tells you to
  *   add them yourself. Left out.
- * - The template's Allowed Origins starts as the server's own http address on
- *   7880 (unraid/the-logbook.xml:81), so "leave Public Site Address blank"
- *   gives emailed links that plain LAN address; the narration says to set
- *   both instead.
+ * - The template's Allowed Origins starts blank and is required
+ *   (unraid/the-logbook.xml), and emailed links fall back to it when Public
+ *   Site Address is blank; the narration says to set both.
  * - The August 14 insert: its TLS half is already in 01-install-02 (the
  *   SECURITY_REQUIRE_TLS line); here only the managed-service method's TLS
  *   settings are shown. Its upgrade half is followed as docs/UPGRADING.md:
@@ -375,8 +374,8 @@ const UNRAID_TEMPLATE: Card = {
 };
 
 // unraid/the-logbook.xml:82 (Public Site Address → FRONTEND_URL, "Leave blank
-// to use the first address in Allowed Origins"), :81 (Allowed Origins
-// defaults to http://[IP]:[PORT:7880]). Blank counts as unreachable and the
+// to use the first address in Allowed Origins"), :80 (Allowed Origins
+// starts blank and is required). Blank counts as unreachable and the
 // first public origin is used: backend/app/core/config.py:18-29 and
 // resolve_frontend_url, :1167-1205.
 const UNRAID_ADDRESS: Card = {
@@ -385,7 +384,7 @@ const UNRAID_ADDRESS: Card = {
   rows: [
     { label: 'Setting', text: '`FRONTEND_URL`: every link in an outgoing email is built from it' },
     { label: 'Left blank', text: 'The first address in Allowed Origins is used' },
-    { label: 'But', text: 'Allowed Origins starts as the server’s own `http://` address on port 7880' },
+    { label: 'But', text: 'Allowed Origins starts empty, and it is required' },
     { label: 'So', text: `Set both to your public HTTPS address, such as ${PUBLIC_URL}` },
   ],
 };

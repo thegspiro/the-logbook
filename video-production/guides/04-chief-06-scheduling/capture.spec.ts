@@ -1118,9 +1118,9 @@ test('capture 04-chief-06-scheduling', async ({ page }) => {
       await daily.waitFor({ timeout: 15_000 });
       await tap(page, main.getByRole('button', { name: 'Presets' }));
       await tap(page, page.getByRole('menuitem', { name: 'Last 30 days' }));
-      await expect(main.getByLabel('Start date')).toHaveValue(dayKey(zoneDay(-30)));
+      await expect(main.getByLabel('Start date')).toHaveValue(dayKey(zoneDay(-29)));
       await tap(page, main.getByRole('button', { name: 'Generate Report' }));
-      await expect(daily.getByRole('row')).toHaveCount(32, { timeout: 15_000 });
+      await expect(daily.getByRole('row')).toHaveCount(31, { timeout: 15_000 });
       await page.waitForTimeout(1200);
       await centre(page, daily);
     });

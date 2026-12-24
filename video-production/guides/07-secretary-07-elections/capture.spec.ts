@@ -906,7 +906,7 @@ test('capture 07-secretary-07-elections', async ({ page }) => {
     await shot('roster', async () => {
       const header = main.getByRole('button', { name: /^Voter Eligibility Roster/ });
       await expect(header).toContainText('9 eligible / 12 total');
-      await expect(main.getByText('3 member(s)', { exact: true })).toBeVisible();
+      await expect(main.getByText('3 members', { exact: true })).toBeVisible();
       await page.waitForTimeout(1200);
       const filters = main.getByRole('group', { name: 'Filter members by status' });
       await tap(page, filters.getByRole('button', { name: 'Ineligible', exact: true }));

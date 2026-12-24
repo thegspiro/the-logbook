@@ -55,7 +55,8 @@
     },
     {
       "id": "update-timing",
-      "say": "Mind the time of day. A restart runs again every daily job whose time has already passed today. Most remember what they sent, but the low stock email goes out a second time. Updating between midnight and half past twelve, before the first daily job, avoids that."
+      "say": "Mind what a restart does to daily jobs. The Logbook remembers which ones have already run that day, so a restart doesn't send their emails twice. A job that failed is tried again, and one that came due while the server was down runs when it's back.",
+      "speak": "Mind what a restart does to daily jobs. The [[lˈɒɡ bˌʊk]] remembers which ones have already run that day, so a restart doesn't send their emails twice. A job that failed is tried again, and one that came due while the server was down runs when it's back."
     },
     {
       "id": "backup-service",

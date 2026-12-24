@@ -37,7 +37,8 @@
     {
       "id": "cloud-vm",
       "section": "In the cloud",
-      "say": "In the cloud, the supported setup is the same Compose stack on a virtual machine, with a guide for each of four providers. Container services are not supported: The Logbook needs its storage volumes, the malware scanner and its startup migration lock, and none of that ships for them."
+      "say": "In the cloud, the supported setup is the same Compose stack on a virtual machine, with a guide for each of four providers. Container services are not supported: The Logbook needs its storage volumes, the malware scanner and its startup migration lock, and none of that ships for them.",
+      "speak": "In the cloud, the supported setup is the same Compose stack on a virtual machine, with a guide for each of four providers. Container services are not supported: The [[lˈɒɡ bˌʊk]] needs its storage volumes, the malware scanner and its startup migration lock, and none of that ships for them."
     },
     {
       "id": "cloud-methods",
@@ -55,7 +56,8 @@
     },
     {
       "id": "bundled-proxy",
-      "say": "Or use the proxy that ships with The Logbook, by adding the proxy file to the pinned Compose files. It starts the Nginx container and stops publishing port 3000, so nothing reaches the app around your certificate. Put the certificate in place first: Nginx will not start without it."
+      "say": "Or use the proxy that ships with The Logbook, by adding the proxy file to the pinned Compose files. It starts the Nginx container and stops publishing port 3000, so nothing reaches the app around your certificate. Put the certificate in place first: Nginx will not start without it.",
+      "speak": "Or use the proxy that ships with The [[lˈɒɡ bˌʊk, ]] by adding the proxy file to the pinned Compose files. It starts the Nginx container and stops publishing port 3000, so nothing reaches the app around your certificate. Put the certificate in place first: Nginx will not start without it."
     },
     {
       "id": "unraid-script",
@@ -70,8 +72,8 @@
     },
     {
       "id": "unraid-address",
-      "say": "One field in the template matters more than it looks: Public Site Address. Every emailed link is built from it. Left blank, the first address in Allowed Origins is used, and that starts as the server's own plain address. So set both to your public HTTPS address.",
-      "speak": "One field in the template matters more than it looks: Public Site Address. Every emailed link is built from it. Left blank, the first address in Allowed Origins is used, and that starts as the server's own plain address. So set both to your public H T T P S address."
+      "say": "One field in the template matters more than it looks: Public Site Address. Every emailed link is built from it. Left blank, the first address in Allowed Origins is used, and that field starts empty and is required. So set both to your public HTTPS address.",
+      "speak": "One field in the template matters more than it looks: Public Site Address. Every emailed link is built from it. Left blank, the first address in Allowed Origins is used, and that field starts empty and is required. So set both to your public H T T P S address."
     },
     {
       "id": "email-link",

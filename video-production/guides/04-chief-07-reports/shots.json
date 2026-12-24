@@ -64,7 +64,7 @@
     },
     {
       "id": "manage",
-      "say": "Saving or scheduling one takes the reports manage permission, which the Chief position does not include, so there is no New saved report button. An administrator can add it."
+      "say": "Select New saved report to set one up: choose the report, its period, and a schedule if you want it emailed. Your position as Chief includes that."
     },
     {
       "id": "run",

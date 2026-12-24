@@ -510,6 +510,33 @@ async function mock(page: Page) {
     });
   });
 
+  // MemberHoursHistory on a colleague's profile: nothing credited this year.
+  await page.route('**/api/v1/scheduling/members/*/hours-history**', (route) => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = (m: number) => ({
+      year,
+      month: m,
+      shifts: 0,
+      hours: 0,
+      calls: 0,
+      pending_shifts: 0,
+      pending_hours: 0,
+    });
+    const none = { shifts: 0, hours: 0, calls: 0, pending_shifts: 0, pending_hours: 0 };
+    return json(route, {
+      year,
+      earliest_year: year,
+      timezone: ZONE,
+      months: Array.from({ length: 12 }, (_, i) => month(i + 1)),
+      totals: none,
+      all_time: none,
+      current_month: month(now.getMonth() + 1),
+      previous_month: month(now.getMonth() || 12),
+      years: [],
+    });
+  });
+
   await page.route('**/api/v1/admin-hours/categories**', (route) => json(route, CATEGORIES));
   await page.route('**/api/v1/admin-hours/active**', (route) => json(route, null));
   await page.route('**/api/v1/admin-hours/active-sessions**', (route) => json(route, []));
@@ -731,7 +758,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
       await page.waitForURL(`**/members/admin/edit/${TAYLOR}`);
       await main.getByRole('heading', { name: 'Edit Member: Taylor Brooks' }).waitFor();
       await settle(page);
-      await expect(main.getByText(/Status: probationary/)).toBeVisible();
+      await expect(main.getByText(/Status: Probationary/)).toBeVisible();
       await centre(page, main.getByRole('heading', { name: 'Department Information' }));
       await expect(main.locator('#edit-member-class')).toHaveValue('operational');
       await expect(status).toHaveValue('probationary');
@@ -747,7 +774,7 @@ test('capture 07-secretary-05-roster', async ({ page }) => {
         expect(state.patches[0]).toEqual({ member_class: 'operational', member_status: 'regular' });
         const saved = main.getByText('Member information saved.');
         await saved.waitFor();
-        await expect(main.getByText(/Status: active/)).toBeVisible();
+        await expect(main.getByText(/Status: Active/)).toBeVisible();
         await expect(status).toHaveValue('regular');
         await centre(page, saved);
       },

@@ -73,7 +73,7 @@
     },
     {
       "id": "mirrors",
-      "say": "Positions marked Mirrors a rank, like Captain, copy a rank's built-in access, and aren't offered when positions are assigned. Editing one changes only members who hold that position itself. A rank grants its access on its own, from a list built into The Logbook."
+      "say": "Some positions are marked Mirrors a rank, like Captain. They hold that rank's access, and aren't offered when positions are assigned. Take care when you edit one: it changes what everyone with that rank can do, straight away."
     },
     {
       "id": "assign",

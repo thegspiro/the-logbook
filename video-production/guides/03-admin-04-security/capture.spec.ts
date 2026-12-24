@@ -30,8 +30,9 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   deploy-time BLOCKED_COUNTRIES are not listed.
  * - Lockout and throttle numbers are MAX_LOGIN_ATTEMPTS,
  *   ACCOUNT_LOCKOUT_DURATION_MINUTES and SUSPICIOUS_IP_* in core/config.py;
- *   the brute-force alert threshold is failed_logins_per_hour in
- *   services/security_monitoring.py.
+ *   the brute-force alert needs a pattern, here one address failing on five
+ *   or more members' accounts (accounts_failing_per_address in
+ *   services/security_monitoring.py).
  *
  * The step-up, the IP approval, the alert acknowledgement and resolution, and
  * the weekly-report schedule are asserted by body. Nothing toggles the MFA
@@ -188,10 +189,10 @@ const bruteForce = (): Alert => ({
   alert_type: 'brute_force',
   threat_level: 'high',
   timestamp: ago(2 * HOUR),
-  description: `Brute force attack detected from ${GUESSER_ADDRESS}`,
+  description: "One address is failing to sign in to several members' accounts",
   source_ip: GUESSER_ADDRESS,
   user_id: null,
-  details: { failed_attempts: 12, time_window: '1 hour', threshold: 10 },
+  details: { failed_attempts: 12, accounts_tried: 6, unknown_names_tried: 0, time_window: '1 hour' },
   acknowledged: false,
   acknowledged_by: null,
   acknowledged_at: null,
@@ -264,6 +265,7 @@ async function ipSecurityRoute(route: Route, request: Request) {
     if (path === 'exceptions') return json(route, { items: [state.exception], total: 1 });
     if (path === 'blocked-attempts') return json(route, { items: blockedAttempts(), total: 2 });
     if (path === 'blocked-countries') return json(route, []);
+    if (path === 'blocked-countries/management') return json(route, { enabled: false });
     state.unmocked.add(`GET /ip-security/${path}`);
     return route.fallback();
   }
@@ -1065,7 +1067,7 @@ test('capture 03-admin-04-security', async ({ page }) => {
       await page.waitForURL('**/admin/security-alerts');
       await main.getByRole('heading', { name: 'Security Alerts', level: 1 }).waitFor();
       await settle(page);
-      await expect(alertCard()).toContainText(`Brute force attack detected from ${GUESSER_ADDRESS}`);
+      await expect(alertCard()).toContainText("One address is failing to sign in to several members' accounts");
       await expect(alertCard()).toContainText('failed attempts: 12');
       await centre(page, alertCard());
     });

@@ -18,10 +18,10 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * - There is no "Settings" item in the sidebar. Organization Settings is a
  *   group under Administration, and its Organization row opens /settings
  *   (SideNavigation.tsx).
- * - The screen has eight sections (SettingsPage.tsx SECTIONS); General has
+ * - The screen has nine sections (SettingsPage.tsx SECTIONS); General has
  *   Profile, Contact and Addresses. General and Modules save on change, with
  *   the status pill, not a Save button (AUTOSAVED_SECTIONS).
- * - The logo: the screen refuses a file over 2 MB before sending it, and the
+ * - The logo: the screen refuses a file over 5 MB before sending it, and the
  *   server accepts PNG or JPEG only (image_validator.ALLOWED_MIME_TYPES), so
  *   the script's "five megabytes" is the server's limit, not the one a member
  *   meets.
@@ -408,7 +408,7 @@ test('capture 03-admin-01-organization', async ({ page }) => {
       await main.getByRole('heading', { name: 'Organization Settings', exact: true }).waitFor();
       await main.getByRole('heading', { name: 'Department Profile', exact: true }).waitFor();
       await settle(page);
-      await expect(sections.getByRole('button')).toHaveCount(8);
+      await expect(sections.getByRole('button')).toHaveCount(9);
       for (const name of [
         'General',
         'Modules',
@@ -449,7 +449,7 @@ test('capture 03-admin-01-organization', async ({ page }) => {
 
     await shot('logo', async () => {
       await expect(main.getByAltText(`${DEPARTMENT} logo`)).toBeVisible();
-      await expect(main.getByText('PNG or JPG. Max 2 MB.', { exact: true })).toBeVisible();
+      await expect(main.getByText('PNG or JPG. Max 5 MB.', { exact: true })).toBeVisible();
       await expect(main.getByRole('button', { name: 'Upload logo', exact: true })).toBeVisible();
       await expect(main.getByRole('button', { name: 'Remove logo', exact: true })).toBeVisible();
       await centre(page, main.getByText('Department Logo', { exact: true }));

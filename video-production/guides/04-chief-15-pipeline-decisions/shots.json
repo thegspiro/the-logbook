@@ -46,11 +46,11 @@
     {
       "id": "convert",
       "section": "Convert to Member",
-      "say": "Now Taylor can become a member. Convert waits until every required stage is done, and the officer converting chooses how the new member gets a password: emailed a temporary one, set now and handed over, or set later."
+      "say": "Now Taylor can become a member. Convert waits until every required stage is done, and the officer converting chooses how the new member gets a password: emailed a link to choose one, set now and handed over, or set later."
     },
     {
       "id": "converted",
-      "say": "Their application carries over to their new member record, and a welcome email goes out with a temporary password."
+      "say": "Their application carries over to their new member record, and a welcome email goes out with a link to choose their password. It works once, for seven days."
     }
   ]
 }

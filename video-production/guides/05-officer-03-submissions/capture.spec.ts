@@ -488,7 +488,7 @@ test('capture 05-officer-03-submissions', async ({ page }) => {
     });
     await shot('voided', async () => {
       const voided = row('Vehicle Extrication Workshop');
-      await expect(voided.getByText('voided', { exact: true })).toBeVisible();
+      await expect(voided.getByText('Voided', { exact: true })).toBeVisible();
       await expect(voided.getByText(`Reason: ${VOID_REASON}`)).toBeVisible();
       await expect(voided.getByRole('button', { name: /^(Edit|Void) / })).toHaveCount(0);
       await centre(page, voided);

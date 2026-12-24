@@ -177,7 +177,13 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
           {
             id: 'int-paypal',
             body: {
-              config: { environment: 'sandbox', auto_apply_payments: true, paypal_me_url: '', account_email: '' },
+              config: {
+                environment: 'sandbox',
+                auto_apply_payments: true,
+                paypal_me_url: '',
+                account_email: '',
+                webhook_id: '',
+              },
             },
           },
         ]);
@@ -207,7 +213,11 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
       expect(state.connects[1]).toEqual({
         id: 'int-ical',
         body: {
-          config: { included_event_types: ['business_meeting', 'training', 'public_education'], include_shifts: true },
+          config: {
+            included_event_types: ['business_meeting', 'training', 'public_education'],
+            include_shifts: true,
+            include_outreach_details: false,
+          },
         },
       });
       await expect(dialog).toHaveCount(0);
@@ -252,7 +262,7 @@ test('capture 03-admin-06-integrations', async ({ page }) => {
       await expect.poll(() => state.connects.length).toBe(3);
       expect(state.connects[2]).toEqual({
         id: 'int-generic-webhook',
-        body: { config: { url: STATION_WEBHOOK, secret: '', event_types: [] } },
+        body: { config: { url: STATION_WEBHOOK, secret: '' } },
       });
       await expect(page.getByText(/^URL resolves to a private\/internal IP address \(192\.0\.2\.10\)/)).toBeVisible();
     });

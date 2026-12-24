@@ -160,6 +160,8 @@ function onboarding(route: Route, request: Request) {
         steps_completed: { admin_user: { completed: true }, key_custody: { completed: true } },
         organization_name: DEPARTMENT,
       });
+    case 'GET session/data':
+      return json(route, { data: {} });
     case 'POST session/it-team':
       state.itTeam.push(written(request));
       return json(route, { success: true, message: 'IT team information saved successfully', step: 'it_team' });

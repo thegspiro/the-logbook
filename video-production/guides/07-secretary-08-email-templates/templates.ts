@@ -8,7 +8,7 @@ import { ZONE, dayKey, tap, zoneDay } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
- * Email Templates as the page reads them: all 101 shipped templates, the
+ * Email Templates as the page reads them: all 105 shipped templates, the
  * footers, the officers, a backup, previews rendered the way the preview
  * endpoint renders them, and every write recorded in `state`. Shared by
  * Secretary Chapter 6 and the store shorts cut from it (13m, 13n). Names,
@@ -184,7 +184,7 @@ export const TYPE_VARIABLES: Record<string, { name: string; description: string 
   ],
 };
 
-// [template_type, name, footer_key, header_accent, status_chip, layout] for all 101 defaults.
+// [template_type, name, footer_key, header_accent, status_chip, layout] for all 105 defaults.
 export const DEFS: [string, string, string, string, string, string][] = [
   ['welcome', 'Welcome Email', '', '#047857', 'Account ready', 'notice'],
   ['password_reset', 'Password Reset', '', '#334155', 'Security', 'notice'],
@@ -207,6 +207,7 @@ export const DEFS: [string, string, string, string, string, string][] = [
   ['election_deleted', 'Election Deleted Alert', 'official', '#4338ca', 'Deleted', 'notice'],
   ['member_archived', 'Member Archived Notification', '', '#b91c1c', 'Member archived', 'notice'],
   ['event_request_status', 'Event Request Status Update', 'public', '#1d4ed8', 'Request update', 'notice'],
+  ['event_request_status_link', 'Event Request Status Link', 'public', '#1d4ed8', 'Request update', 'notice'],
   ['it_password_notification', 'IT Password Reset Notice', '', '#334155', 'Security', 'notice'],
   ['duplicate_application', 'Duplicate Application Notice', 'public', '#b91c1c', 'Already on file', 'notice'],
   ['application_withdrawn', 'Application Withdrawn', 'public', '#334155', 'Withdrawn', 'notice'],
@@ -244,6 +245,7 @@ export const DEFS: [string, string, string, string, string, string][] = [
   ['shift_evaluation_preceptor_link', 'Shift Evaluation Preceptor Link', '', '#1d4ed8', 'Training', 'notice'],
   ['suggestion_submitted', 'Suggestion Submitted', '', '#1d4ed8', 'Suggestion box', 'notice'],
   ['equipment_request_update', 'Equipment Request Update', '', '#1d4ed8', 'Equipment request', 'notice'],
+  ['inventory_request_submitted', 'Inventory Request Submitted', '', '#1d4ed8', 'Inventory request', 'notice'],
   ['external_course_match', 'New Course Version to Map', '', '#1d4ed8', 'Training', 'notice'],
   ['training_record_voided', 'Training Record Voided', '', '#b45309', 'Training', 'notice'],
   ['training_record_changed', 'Training Record Updated', '', '#1d4ed8', 'Training', 'notice'],
@@ -305,6 +307,7 @@ export const DEFS: [string, string, string, string, string, string][] = [
   ['leave_cover_cleared', 'Leave Cover: Cleared', '', '#1d4ed8', 'Leave of absence', 'notice'],
   ['leave_cover_ended', 'Leave Cover: Ended', '', '#1d4ed8', 'Leave of absence', 'notice'],
   ['guest_headcount_reminder', 'Guest Headcount Reminder', '', '#1d4ed8', 'Community outreach', 'notice'],
+  ['outreach_unfilled_roles', 'Outreach Roles Still Open', '', '#1d4ed8', 'Community outreach', 'notice'],
   ['outreach_feedback_received', 'Requester Feedback Received', '', '#1d4ed8', 'Community outreach', 'notice'],
   ['outreach_feedback_reminder', 'Requester Feedback Reminder', 'public', '#1d4ed8', 'Request update', 'notice'],
   ['training_approval_reminder', 'Training Approval Reminder', '', '#b45309', 'Training sign-off', 'notice'],
@@ -320,6 +323,7 @@ export const DEFS: [string, string, string, string, string, string][] = [
   ],
   ['screening_appointment_day_of', 'Medical Screening Day-Of Reminder', '', '#1d4ed8', 'Medical screening', 'notice'],
   ['screening_expiry_reminder', 'Medical Screening Due Reminder', '', '#b45309', 'Medical screening', 'notice'],
+  ['medical_clearance_digest', 'Medical Clearance Digest', '', '#b45309', 'Medical screening', 'notice'],
   [
     'application_recruitment_paused',
     'Application Received While Recruitment Is Paused',
@@ -380,6 +384,7 @@ export const ALWAYS_SENT = new Set([
   'welcome',
   'ballot_notification',
   'application_status_link',
+  'event_request_status_link',
   'application_follow_up_form',
   'application_contact_changed',
 ]);
@@ -389,6 +394,7 @@ export const NEVER_COPIED = new Set([
   'screening_appointment_day_of',
   'screening_expiry_reminder',
   'screening_scheduled',
+  'medical_clearance_digest',
 ]);
 
 export const SENT: Record<string, number> = {

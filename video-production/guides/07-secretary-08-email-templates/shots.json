@@ -15,7 +15,7 @@
     {
       "id": "list",
       "section": "Finding a template",
-      "say": "Email Templates is under Administration, in Forms and Comms. It needs the organization settings permission, which the Secretary position doesn't carry, so the chief or an administrator adds it first. Every automatic email has its wording here, a hundred and one of them, grouped by the part of the app that sends them."
+      "say": "Email Templates is under Administration, in Forms and Comms. It needs the organization settings permission, which the Secretary position doesn't carry, so the chief or an administrator adds it first. Every automatic email has its wording here, a hundred and five of them, grouped by the part of the app that sends them."
     },
     {
       "id": "search",
@@ -32,7 +32,7 @@
     },
     {
       "id": "always",
-      "say": "Seven can't be switched off, because their recipient has no other way to get what they carry, Password Reset and Welcome among them. They read Always sent."
+      "say": "Eight can't be switched off, because their recipient has no other way to get what they carry, Password Reset and Welcome among them. They read Always sent."
     },
     {
       "id": "signature",

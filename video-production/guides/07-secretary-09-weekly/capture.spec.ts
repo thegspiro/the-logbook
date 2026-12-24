@@ -1143,7 +1143,7 @@ test('capture 07-secretary-09-weekly', async ({ page }) => {
         await choose(page, source, '');
         await row('Book the hall for the awards banquet.').waitFor();
         await expect(main.getByTestId('action-items-open')).toHaveText('4');
-        await expect(row('Book the hall for the awards banquet.')).toContainText('high');
+        await expect(row('Book the hall for the awards banquet.')).toContainText('High');
         await expect(row('Update the member phone tree.')).toContainText('No due date');
         await expect(
           main.getByRole('button', {
