@@ -21,6 +21,39 @@ feature. The rotation cannot outrun its own review queue.
 on a maintainer's direct merge (see note below — auto-merge could not be
 armed from this session).
 
+**Watchdog tend (2026-12-24, ~01:42 UTC):** scheduled "Security Session
+Running" routine check-in, not the dedicated `/loop 30m` session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) — `ListAgents` again found no reachable
+agents. Re-verified fresh: still only one open `claude/security-review-*` PR
+(#5745); the other two rotation branches (`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) are 0 commits ahead of `main` —
+already landed, nothing to do there.
+
+Found the **seventh** `convert_to_draft` (at 00:54:32Z, right after the
+~00:42 note's `ready_for_review`), and found the CI run on the current head
+(`a4cb758d`) cancelled — all jobs cancelled simultaneously at 00:54:35,
+within a second of that `convert_to_draft`. This tend took two actions and
+no others: `rerun-failed-jobs` on the cancelled run (restarts the cancelled
+jobs, including the required `CI Success` check; does not touch anything
+currently running), and `ready_for_review` again (`draft: false` confirmed).
+**Did not cancel anything, did not attempt auto-merge, and is not converting
+this back to draft.** The working theory from the ~00:42 note — that a
+watchdog pass itself is what keeps flipping this to draft, possibly more
+than one instance fighting the other — fits an operational pattern worth
+naming for whichever session reads this next: a 30-minute check-in is
+shorter than this repo's full CI run (Docker build + both E2E projects +
+integration shards easily exceeds that), so a watchdog that treats an
+in-progress run past the 30-minute mark as "stuck" and cancels it will
+re-trigger the same cancellation every cycle, forever, on a docs-only PR
+that was never slow for any reason CI itself reported. **The fix is not to
+cancel a running CI check from a watchdog pass at all** — only re-run one
+already finished (failed or cancelled), and only when nothing is currently
+in progress. Flagging to the user again, as the ~00:42 note already did:
+PR #5745 has been otherwise green and mergeable for most of a day and
+still needs a maintainer's direct merge; no watchdog session can arm
+auto-merge (denied on policy grounds, not a GitHub rejection) or merge
+directly.
+
 **Watchdog tend (2026-12-24, ~00:42 UTC):** this is the scheduled
 `/loop 30m` watchdog check-in on the dedicated session
 (`session_011T1ZyyLrD5HagusgK9uDw2`), run from a separate session because
@@ -40,15 +73,15 @@ timeline API, all actioned by `thegspiro` (this rotation's own automation
 identity), none with an accompanying PR comment or `PROGRESS.md` note
 explaining the `convert_to_draft` half of any cycle:
 
-| Time (UTC) | Event |
-| --- | --- |
-| 18:52:37 | `convert_to_draft` |
-| 20:47:32 | `ready_for_review` |
-| 21:18:12 | `convert_to_draft` |
-| 21:48:49 | `ready_for_review` |
-| 22:03:26 | `convert_to_draft` |
-| 22:48:05 | `ready_for_review` |
-| 23:51:53 | `convert_to_draft` |
+| Time (UTC)         | Event                      |
+| ------------------ | -------------------------- |
+| 18:52:37           | `convert_to_draft`         |
+| 20:47:32           | `ready_for_review`         |
+| 21:18:12           | `convert_to_draft`         |
+| 21:48:49           | `ready_for_review`         |
+| 22:03:26           | `convert_to_draft`         |
+| 22:48:05           | `ready_for_review`         |
+| 23:51:53           | `convert_to_draft`         |
 | ~00:42 (this tend) | `ready_for_review` (below) |
 
 Each `ready_for_review` is immediately followed, 15–100 minutes later, by a
