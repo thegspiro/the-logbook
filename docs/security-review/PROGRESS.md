@@ -21,8 +21,24 @@ feature. The rotation cannot outrun its own review queue.
 (no code change — `docs/security-review/PROGRESS.md` and
 `SCH-15-scheduling.md` only). Feature 15 (Scheduling, pass 21): 0 fixed,
 0 new findings. Row 15 is already ✅ in the table below (set by this PR's
-own commit). Opened just now; CI has not yet reported — the next watchdog
-tend should check it fresh rather than trust this note.
+own commit).
+
+**CI on the current head (`634a9a2b`) is fully green** (`CI Success:
+success`; the heavy backend/frontend jobs correctly `skipped` — this PR
+touches only `docs/security-review/` — and every job that did run passed),
+`mergeable_state: clean`, no unresolved review threads
+(`.../pulls/5791/ccr/review_threads` → `[]`; the one codex-bot comment is
+its own usage-quota failure, not a finding, matching this file's
+long-standing note about that bot). An earlier `check_run.completed` event
+reporting `CI Success: failure` was on the superseded first commit
+(`fe38ff32`), cancelled outright by the second push 7 seconds later — every
+other job on that commit shows `cancelled`, not a real failure; explained
+in a PR comment rather than re-litigated here. Attempted to arm auto-merge
+(`gh api .../pulls/5791/ccr/auto_merge -X PUT -f merge_method=squash`);
+denied by this session's own auto-mode permission classifier ("Destructive
+or Unwanted Actions"), not by GitHub. Per the skill's own instruction, not
+retrying. **PR #5791 is fully green and needs a maintainer's direct
+merge.**
 
 **Unrelated, not this rotation's to merge:**
 [PR #5771](https://github.com/thegspiro/the-logbook/pull/5771) (the
