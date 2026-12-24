@@ -7687,11 +7687,11 @@ export const SHOTS = [
     doc: "11-finance.md",
     line: 1628,
     anchor: "11-36-reimbursement-type-dialog.png",
-    alt: "Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted",
+    alt: "Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, a 24-month service commitment repaid as a share for the whole months left, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted",
     route: "/finance/settings/reimbursement-types",
     // The dialog is taller than a laptop screen; the panel is capped at the
     // viewport's height, so a tall viewport is what shows all of it.
-    viewport: { width: 1440, height: 2000 },
+    viewport: { width: 1440, height: 2500 },
     expect: "Only for other vendors",
     prepare: async (page) => {
       const dialog = page.getByRole("dialog");
@@ -7721,6 +7721,15 @@ export const SHOTS = [
       await dialog.getByRole("button", { name: "Add a document" }).click();
       await dialog.getByLabel("Document 2", { exact: true }).fill("Price quote");
       await dialog.getByLabel("Only for other vendors").nth(1).check();
+
+      await dialog.getByLabel("Ask for a service commitment").check();
+      await dialog.getByLabel("Months", { exact: true }).fill("24");
+      await dialog
+        .getByLabel("What the member agrees to")
+        .fill("I will stay an active member for 24 months after the last payment.");
+      await dialog
+        .getByLabel("If they leave during the months, they repay")
+        .selectOption({ label: "A share for the whole months left" });
 
       await dialog.getByLabel("Months of membership before a member may ask").check();
       await dialog.getByLabel("Number (months)").fill("12");
@@ -15801,7 +15810,7 @@ export const SHOTS = [
     doc: "00-getting-started.md",
     line: 85,
     anchor: "Login page showing the username/password fields",
-    alt: "Login page with Google and Microsoft single sign-on choices",
+    alt: "The sign-in page of a department that uses Google: the username and password fields, then Or continue with above a Google button",
     route: "/login",
     auth: "anonymous",
     beforeNavigate: async (page) => {
@@ -15812,8 +15821,11 @@ export const SHOTS = [
           status: 200,
           contentType: "application/json",
           body: JSON.stringify({
+            // A department signs in through one provider, so the page never
+            // shows two of these buttons.
             googleEnabled: true,
-            microsoftEnabled: true,
+            microsoftEnabled: false,
+            authentikEnabled: false,
           }),
         });
       });
@@ -19019,7 +19031,7 @@ export const SHOTS = [
     doc: "04-events-meetings.md",
     line: 1846,
     anchor: "`04-197-event-form-who-can-see-it`",
-    alt: "Create Event, Who Can See It: Only invited members ticked, two positions ticked under Limit to these positions, one member under Also invite and one under Leave out",
+    alt: "Create Event, Who Can See It: Only invited members ticked, two positions ticked under Limit to these positions, one member under Also invite and one under Leave out, and When final minutes are approved, publish to set to Nowhere",
     route: "/events/admin?tab=create",
     viewport: { width: 1280, height: 1000 },
     prepare: async (page) => {
@@ -19150,7 +19162,7 @@ export const SHOTS = [
     doc: "04-events-meetings.md",
     line: 2395,
     anchor: "`04-201-event-template-who-can-see-it`",
-    alt: "An event template's Who Can See It section: Only invited members ticked, two positions ticked, How members attend set to Both and a Meeting Link",
+    alt: "An event template's Who Can See It section: Only invited members ticked, two positions ticked, How members attend set to Both, a Meeting Link, and When final minutes are approved, publish to set to Nowhere",
     route: "/events/templates",
     viewport: { width: 1280, height: 1000 },
     prepare: async (page) => {
@@ -19164,6 +19176,14 @@ export const SHOTS = [
       await page
         .locator("#template-virtual-meeting-url")
         .fill("https://meet.example.org/board-meeting");
+      // The minutes choice follows the section rather than sitting in it, so
+      // it is moved into the box the picture is cropped to.
+      await page.locator("#template-minutes-publish-target").evaluate((select) => {
+        document
+          .querySelector("#template-restricted")
+          .closest("div.space-y-4")
+          .append(select.parentElement);
+      });
       await page.evaluate(() => document.activeElement?.blur());
       await page.waitForTimeout(500);
     },
@@ -21361,7 +21381,7 @@ export const SHOTS = [
     doc: "12-grants-fundraising.md",
     line: 708,
     anchor: "12-22-campaign-public-website.png",
-    alt: "Campaign website settings show the amount and progress bar without identifying donors",
+    alt: "Campaign website settings with the goal, the amount raised and a progress bar ticked, and Say nothing about donors chosen",
     route: "/grants/campaigns",
     viewport: { width: 1440, height: 1200 },
     expect: "Figures the public may see",
@@ -21370,6 +21390,8 @@ export const SHOTS = [
       await page.getByRole("button", { name: /Public website for .*Equipment Fund/ }).first().click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("checkbox", { name: "Show this campaign on the public website" }).check();
+      // The progress bar is offered only while the goal is shown.
+      await dialog.getByRole("checkbox", { name: "Show the goal" }).check();
       await dialog.getByRole("checkbox", { name: "Show the amount raised" }).check();
       await dialog.getByRole("checkbox", { name: "Show a progress bar" }).check();
       await dialog.getByRole("radio", { name: "Say nothing about donors" }).check();
@@ -32119,7 +32141,7 @@ export const SHOTS = [
     doc: "08-admin-reports.md",
     line: 2726,
     anchor: "the rebuilt My Admin Hours page",
-    alt: "My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged",
+    alt: "My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section with a target reduced for a month on leave, and the muted line naming the categories with nothing logged",
     route: "/admin-hours",
     auth: "member",
     fullPage: true,

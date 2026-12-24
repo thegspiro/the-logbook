@@ -1844,7 +1844,7 @@ nothing.
 > **Restrict it before you publish it.** Emails and chat posts already sent
 > about an open event are not taken back.
 
-![Create Event, Who Can See It: Only invited members ticked, two positions ticked under Limit to these positions, one member under Also invite and one under Leave out](./images/04-197-event-form-who-can-see-it.png)
+![Create Event, Who Can See It: Only invited members ticked, two positions ticked under Limit to these positions, one member under Also invite and one under Leave out, and When final minutes are approved, publish to set to Nowhere](./images/04-197-event-form-who-can-see-it.png)
 
 ![Edit Event as a training manager who does not manage all events: Who Can See It says only this meeting's audience, its organizers and event managers can see it, with no controls](./images/04-198-event-form-who-can-see-it-read-only.png)
 
@@ -2383,7 +2383,7 @@ Templates made before this stay open to everyone and in person. **Check any
 template you use for a private meeting**, tick **Only invited members** on it,
 and save.
 
-![An event template's Who Can See It section: Only invited members ticked, two positions ticked, How members attend set to Both and a Meeting Link](./images/04-201-event-template-who-can-see-it.png)
+![An event template's Who Can See It section: Only invited members ticked, two positions ticked, How members attend set to Both, a Meeting Link, and When final minutes are approved, publish to set to Nowhere](./images/04-201-event-template-who-can-see-it.png)
 
 **Starter templates** _(2026-12-11)_: the **Event Templates** page opens
 with a **Starter templates** gallery of ready-made outreach events — **Station

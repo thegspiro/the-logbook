@@ -2470,7 +2470,7 @@ the clocked-in card disappear for a moment.
 > left out, so it can look as if your department set no requirements. Reload
 > the page before you rely on that.
 
-![My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section, and the muted line naming the categories with nothing logged](./images/19-41-my-admin-hours.png)
+![My Admin Hours for this month: the category breakdown with share bars, the requirement-progress section with a target reduced for a month on leave, and the muted line naming the categories with nothing logged](./images/19-41-my-admin-hours.png)
 
 **NFC tags.** A category's QR code page (from the QR link on the
 **Categories** tab) can also write that link to a blank NFC tag or sticker. A

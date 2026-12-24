@@ -2163,7 +2163,7 @@ were filed under."_ Untick **Offered to members** instead. A draft of a type
 no longer offered cannot be submitted (_"EMT school is no longer offered;
 choose another type"_).
 
-![Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted](./images/11-36-reimbursement-type-dialog.png)
+![Add a reimbursement type filled in for EMT school: budget category Training & Certification, cost lines Tuition (required) and Books, preferred vendor Oakville Community College, documents Course syllabus and Price quote with Price quote marked Only for other vendors, a 24-month service commitment repaid as a share for the whole months left, and two eligibility limits: 12 months of membership set to Let it through and tell the approvers, and $1,500.00 per request set to Stop it being submitted](./images/11-36-reimbursement-type-dialog.png)
 
 ### Asking for a Reimbursement (members)
 

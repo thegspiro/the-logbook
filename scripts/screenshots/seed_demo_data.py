@@ -4482,6 +4482,9 @@ class Seeder:
             day = str(pick(shift, "shift_date", "shiftDate") or "")
             if not shift_id or not day or day >= str(TODAY):
                 continue
+            # Nobody worked it, and the app refuses attendance on it.
+            if pick(shift, "cancelled_at", "cancelledAt"):
+                continue
             existing = items(
                 self.api.get(f"/scheduling/shifts/{shift_id}/attendance"),
                 "attendance",
@@ -4858,6 +4861,7 @@ class Seeder:
             # leave two captions describing numbers no longer on screen.
             and str(pick(s, "notes") or "").strip() != CLOSEOUT_SHIFT_NOTE
             and not pick(s, "is_finalized", "isFinalized")
+            and not pick(s, "cancelled_at", "cancelledAt")
             # The API takes a count for any open shift, so one still to come
             # would put runs nobody has made in the call-volume report.
             and parse_iso(pick(s, "end_time", "endTime")) <= NOW
@@ -9006,7 +9010,7 @@ class Seeder:
                 for s in shifts
                 if pick(s, "id")
                 and str(pick(s, "shift_date", "shiftDate") or "") < str(TODAY)
-                and not pick(s, "is_cancelled", "isCancelled")
+                and not pick(s, "cancelled_at", "cancelledAt")
             ),
             key=lambda s: str(pick(s, "shift_date", "shiftDate")),
         )
@@ -18780,7 +18784,7 @@ class Seeder:
             if pick(s, "id")
             and str(pick(s, "shift_date", "shiftDate") or "") == str(TODAY)
             and not pick(s, "is_finalized", "isFinalized")
-            and not pick(s, "is_cancelled", "isCancelled")
+            and not pick(s, "cancelled_at", "cancelledAt")
         ]
         past = sorted(
             (
@@ -18789,7 +18793,7 @@ class Seeder:
                 if pick(s, "id")
                 and str(pick(s, "shift_date", "shiftDate") or "") < str(TODAY)
                 and not pick(s, "is_finalized", "isFinalized")
-                and not pick(s, "is_cancelled", "isCancelled")
+                and not pick(s, "cancelled_at", "cancelledAt")
             ),
             key=lambda s: str(pick(s, "shift_date", "shiftDate")),
         )
