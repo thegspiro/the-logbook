@@ -1426,11 +1426,9 @@ nothing is due, it reads _"No screenings expire in the next 60 days."_
 | Passed, then a newer Failed record                      | The failure is the result that counts                                  |
 | A requirement for a position the member no longer holds | They are not graded on it, so it is not theirs to renew _(2026-11-30)_ |
 
-People who have left the department, and prospects who withdrew or were
-rejected, can still appear on this list with a lapsing screening, although the
-roster above no longer grades them (MS2-18 in `docs/KNOWN_LIMITATIONS.md`).
-The project owner decided on 2026-12-15 that the list will name only the
-people the roster grades; that is not built yet.
+_(2026-12-22)_ The list names only the people the roster above grades. Someone
+who has left the department, or a prospect who withdrew or was rejected, is not
+listed, and no reminder is sent about them.
 
 ### Reminder Emails _(2026-11-10)_
 

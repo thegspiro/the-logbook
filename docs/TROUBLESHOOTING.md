@@ -2051,12 +2051,10 @@ How much a partly covered month excuses is the department's **Months on leave** 
 **How It Works**:
 
 1. When `transfer_to_membership()` is called (from the prospective member pipeline), the system looks for the org's default probationary program
-2. First checks `organization.settings.training.auto_enroll_program_id` for an explicitly configured program. That program is used whether or not it is active
+2. First checks `organization.settings.training.auto_enroll_program_id` for an explicitly configured program. An inactive one is not used
 3. Falls back to any active training program with "probationary" in the name
 4. Skips the enrollment, and emails the training officers, when the member has not completed the program's prerequisites
-5. Otherwise creates an active `ProgramEnrollment` row directly
-
-**Known gap (MP2-30, open)**: step 5 builds the row by hand rather than through `TrainingProgramService.enroll_member`, so the enrollment has no `RequirementProgress` rows, no `current_phase_id` on a phase-based program and no target dates. It shows no requirements and never completes a phase. See `docs/KNOWN_LIMITATIONS.md` → "Membership Pipeline — Decisions From App Review B9 Pass 7".
+5. Otherwise enrolls the member with the same rows as a manual enrollment: progress for each requirement, the first phase and the deadlines _(2026-12-22)_
 
 **Manual Enrollment**: The training officer can enroll anyone into any program via `POST /api/v1/training/programs/enrollments` with a JSON body of `{"user_id": ..., "program_id": ...}` (the older `POST /api/v1/training/enrollments?user_id=…&program_id=…` was removed on 2026-11-04).
 

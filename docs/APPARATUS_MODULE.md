@@ -496,10 +496,9 @@ untouched reading out of the save so that a fuel log filed meanwhile stands.
 
 ## Known Gaps
 
-| Gap                                         | Detail                                                                                                                 |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Maintenance intervals are not scheduled     | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them |
-| Maintenance and note deletes leave no trace | Maintenance records and component notes are hard-deleted with no audit row (**AP2-50**, open)                          |
+| Gap                                     | Detail                                                                                                                 |
+| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Maintenance intervals are not scheduled | `default_interval_value` / `_unit` / `_miles` / `_hours` exist on `apparatus_maintenance_types` and nothing reads them |
 
 ---
 

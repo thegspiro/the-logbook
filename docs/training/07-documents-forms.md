@@ -517,14 +517,10 @@ For each field you can set:
   `\d{5}`;
 
   > **Caution: avoid a repeat inside a repeat.** A pattern such as `(a+)+$`, or
-  > `a{4,}.*` written to mean "at least four of these", can take the server a
-  > long time to check against a long answer, and anyone with the form's link
-  > can send one. While it is checked, the server slows for everyone using The
-  > Logbook. Nothing yet stops such a pattern being saved or limits how long
-  > the check runs. The owner decided on 2026-12-16 that each check will get a
-  > time limit, after which the answer is refused with "we couldn't check this
-  > answer"; that is not built yet (FORM2-37 in Known Limitations). Keep to the
-  > simple syntax above.
+  > `a{4,}.*` written to mean "at least four of these", can take a long
+  > time to check against a long answer. _(2026-12-22)_ Each check stops after
+  > two seconds, and the answer is then refused with "We couldn't check this
+  > answer", even if it was right. Keep to the simple syntax above.
 
 - the options, for dropdowns, multi-selects, checkboxes and radio buttons.
   Each option has a label, which people see, and a value, which is what is

@@ -12991,8 +12991,7 @@ started, or leave this to the officer.
 
 **Partly built 2026-12-16 (#5354, SCH2-91):** a shift dated before the
 department's today is no longer touched, finalized or not. A shift dated
-today that has already started still loses the seat; that last part of the
-decision is still to build.
+today that has already started keeps the seat too, since 2026-12-22.
 
 ### SCH2-7 — Two claims at once can double-book a member
 

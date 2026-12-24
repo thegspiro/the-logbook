@@ -677,8 +677,8 @@ sent the entry back for review nor stopped its new hours replacing the
 approved ones (Pitfall #27). `POST /` takes a `client_request_id`,
 unique per member, and answers a repeat with the entry already logged
 _(2026-12-22, SCH2-41)_.
-Approve/restore do not compare the reviewer with the entry's member (SCH2-40;
-decided 2026-12-15, not yet built: refused while approval is required).
+While approval is required, an officer cannot approve or restore their own
+entry _(2026-12-22, SCH2-40)_.
 
 **A saved entry survives a failed follow-up** _(2026-12-16, #5361, SCH2-94)_.
 `create` and `update_own` notify the scheduling officers after the commit, and
@@ -751,9 +751,9 @@ lock, because a department's first config read commits.
 A report on a member with no `ShiftAttendance` row creates one from their
 assignment only when that assignment is in `WORKING_ASSIGNMENT_STATUSES`
 _(2026-12-01, SCH2-29)_, matching what `GET /shift-crew/{shift_id}` offers; a
-declined, cancelled or no-show seat is refused. It still does so on a finalized
-shift (SCH2-39; owner decision 2026-12-15, not yet built: refused, with missed
-hours going through the close-out correction).
+declined, cancelled or no-show seat is refused. On a
+finalized shift the report is refused instead, and missed hours go through the
+close-out correction _(2026-12-22, SCH2-39)_.
 
 **Frontend fail-closed loads** _(2026-12-01)_. `loadShiftSettings({ failClosed:
 true })` rethrows instead of falling back to the localStorage mirror or

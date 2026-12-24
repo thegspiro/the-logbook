@@ -251,7 +251,7 @@ program and leave the applications started from it without one (#5178).
      assigned to someone who has since left keeps them, shown as a former
      member, and saves unchanged; newly choosing a former member is refused
      ("Only current members can be chosen as the assignee").
-   - once decided, **Amount Awarded**, **Submitted** and **Award Date**, and
+   - once decided, **Submitted** and **Award Date**, and
      under **Reporting** the **Next Report Due** and **Final Report Due**
    - **Grant Start Date** and **Grant End Date** — the end cannot be before the
      start
@@ -749,11 +749,13 @@ it, campaign by campaign and figure by figure.
 2. Tick **Show this campaign on the public website**. The campaign's name and
    description will be listed.
 3. Under **Figures the public may see**, tick any you want shown:
-   - **Show the goal** — "The amount the campaign is trying to raise."
+   - **Show the goal** — "The amount the campaign is trying to
+     raise. The progress bar needs it."
    - **Show the amount raised** — "The total of completed donations, as this
      page shows it."
    - **Show a progress bar** — "How far along the campaign is, as a
-     percentage of its goal. Shows no dollar amount on its own."
+     percentage of its goal. Shown only while the goal is: beside the
+     amount raised it would give a hidden goal away."
 4. _(2026-12-06)_ Under **Donors**, choose what the page says about the
    people who gave:
    - **Say nothing about donors** — "No count and no names." This is where
@@ -819,11 +821,9 @@ if you unmark it later, so a link you have printed or shared keeps working.
   gifts, the amount raised beside a count or a short list of names can tell a
   reader what one person gave. The dialog says so when you choose both; the
   decision is yours.
-- **Hiding the goal does not keep it secret if the other two figures show**
-  (PP8-4 / PP9-3, open). With the amount raised and the progress bar both
-  shown, anyone can work the goal out from them, on the Support page and on
-  the campaign's own page alike. Show only one of the two if the goal must
-  stay private.
+- **Hiding the goal hides the progress bar too** _(2026-12-22)_, on the Support
+  page and on the campaign's own page. Beside the amount raised, the bar would
+  let anyone work the goal out.
 - **A campaign with no goal** shows no goal line and no progress bar. The
   percentage is rounded down, so the bar reads 100% only once the goal is met.
 - To take a campaign off the website, select **Public website** again and
@@ -833,9 +833,6 @@ if you unmark it later, so a link you have printed or shared keeps working.
   what each choice was before and after. _(Corrected 2026-12-10: until this
   date the **Donors** choice was the one setting left out of the record; it
   is now written with the rest.)_
-- **An Active campaign is listed even past its end date** (GF2-32).
-  Change its status when it ends. The owner decided on 2026-12-16 that the
-  Support page will hide a campaign outside its dates; that is not built yet.
 
 ![Campaign website settings show the amount and progress bar without identifying donors](./images/12-22-campaign-public-website.png)
 
@@ -864,12 +861,9 @@ read it. When **Show the names you have approved** is chosen, the dialog shows
   waiting**, then select **Approve selected** or **Decline selected**. A
   message says how many were approved or declined.
 - Gifts marked anonymous, or from a donor marked anonymous, are never listed
-  and never named, even one approved before it was marked. **But an approval
-  is not undone by it** (GF2-48, open): if the mark is taken off again, the
-  name is back on the website without a fresh review. The same holds when a
-  gift is moved to another campaign: its approved name appears on the new
-  campaign's page without being reviewed there. Select **Stop showing** on
-  the name if it should not be shown.
+  and never named, even one approved before it was marked. _(2026-12-22)_ If
+  the mark is taken off again, or the gift is moved to another campaign, the
+  name waits for a fresh review before it is shown.
 - **A decision belongs to the exact name you read.** If the gift's name, or
   its **Name to show publicly**, is edited or cleared later, it goes back to
   **Waiting for review** and leaves the website

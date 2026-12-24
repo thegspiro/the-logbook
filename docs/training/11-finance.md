@@ -387,7 +387,7 @@ If the decision is refused (for example, an amount below what the line has alrea
 
 _(2026-12-01)_ Switching **Fiscal year** while the list is loading now shows the year picked last. Before, the table, the counts and the totals could be the previous year's under the new year's name, and **Review** opened that year's request.
 
-> **Check it yourself (FIN2-35):** in leadership review, the **Total** row's **Approved** figure adds up only the Treasurer's approved amounts, and the **Leadership** column has no total. Where leadership changed an amount, the line holds leadership's figure, so the Approved total is not what the draft lines add up to. Use the budget's own totals for that. The owner decided on 2026-12-16 that the Approved total will use leadership's amount where one is set; that is not built yet.
+_(2026-12-22)_ In leadership review, the **Total** row's **Approved** figure uses leadership's amount where one is set, and the Treasurer's otherwise, so it matches the draft lines.
 
 ### Edge Cases
 
