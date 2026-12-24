@@ -656,9 +656,9 @@ jobs:
           --health-retries=10
           --health-start-period=40s
       redis:
-        # From Docker's mirror on ECR Public, not Docker Hub: see
+        # From Google's mirror of Docker Hub, not Docker Hub itself: see
         # OFFICIAL_IMAGES in scripts/ci_changed_areas.py.
-        image: public.ecr.aws/docker/library/redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
@@ -837,9 +837,9 @@ jobs:
           --health-retries=10
           --health-start-period=40s
       redis:
-        # From Docker's mirror on ECR Public, not Docker Hub: see
+        # From Google's mirror of Docker Hub, not Docker Hub itself: see
         # OFFICIAL_IMAGES in scripts/ci_changed_areas.py.
-        image: public.ecr.aws/docker/library/redis:7-alpine
+        image: mirror.gcr.io/library/redis:7-alpine
         ports:
           - 6379:6379
         options: >-
