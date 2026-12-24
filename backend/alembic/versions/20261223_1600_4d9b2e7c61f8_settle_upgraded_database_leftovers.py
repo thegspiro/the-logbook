@@ -132,12 +132,14 @@ def upgrade() -> None:
             op.drop_index(name, table_name=table)
 
     if ONBOARDING in tables and "timezone" in _columns(ONBOARDING):
+        # NULL, not None: None emits DROP DEFAULT, after which MySQL refuses an
+        # insert that names no value even though the column allows NULL.
         op.alter_column(
             ONBOARDING,
             "timezone",
             existing_type=sa.String(50),
             existing_nullable=True,
-            server_default=None,
+            server_default=sa.text("NULL"),
         )
 
 
