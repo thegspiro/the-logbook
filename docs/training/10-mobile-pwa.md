@@ -50,9 +50,9 @@ New versions download in the background. See
 
 ## Installing on iPhone / iPad (Safari)
 
-On an iPhone or iPad, use **Safari**. Since iOS 16.4 some other browsers, such
-as Chrome, can also add a site to the home screen from their own Share menu, but
-the steps below, and the app's own install hint, are for Safari.
+On an iPhone or iPad, use **Safari**. On iOS 16.4 or later, Chrome, Firefox and
+Edge can also add a site to the home screen from their own Share menu, and the
+app's install hint shows in them too. The steps below are for Safari.
 
 1. Open **Safari** and go to your department's Logbook address.
 2. Sign in, to check the site loads correctly.
@@ -65,8 +65,8 @@ the steps below, and the app's own install hint, are for Safari.
 The Logbook icon appears on your home screen. Selecting it opens the app full
 screen, without the Safari toolbar.
 
-> **Hint:** No "Add to Home Screen" in the share sheet? Make sure you are in
-> Safari, not another browser. Also make sure you are on the real Logbook page,
+> **Hint:** No "Add to Home Screen" in the share sheet? Open the page in
+> Safari, which always offers it. Also make sure you are on the real Logbook page,
 > not a redirect or a sign-in page from a different site.
 
 ---
@@ -270,7 +270,7 @@ that entry. Quick Add has no forms of its own.
 | **Check into a shift** | Everyone, when Scheduling is turned on                 |
 | **Scan a member ID**   | Members who can view the member list or manage members |
 | **Log a shift report** | Officers who can manage training records               |
-| **Request equipment**  | Everyone, where the Inventory module is on              |
+| **Request equipment**  | Everyone, where the Inventory module is on             |
 | **Create an event**    | Officers who can manage all events                     |
 | **Add a member**       | Officers who can manage member profiles                |
 
@@ -1251,7 +1251,7 @@ had open.
 
 | Problem                                                   | What to do                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Add to Home Screen" missing (iOS)                        | Use **Safari**. Other browsers on iOS cannot install apps. Also check you are on the real Logbook address, not a redirect page.                                                                                                                                                                                                                                                                                                                                             |
+| "Add to Home Screen" missing (iOS)                        | Use **Safari**. Chrome, Firefox and Edge can do it only on iOS 16.4 or later. Also check you are on the real Logbook address, not a redirect page.                                                                                                                                                                                                                                                                                                                          |
 | "Add to Home Screen" missing (Android)                    | Use Chrome. Look in the three-dot menu for "Install app" or "Add to Home screen". Other browsers use different wording.                                                                                                                                                                                                                                                                                                                                                     |
 | Blank screen after installing                             | Close the app completely and reopen it. If it persists, remove it from the home screen, clear the browser's stored data for the site, and install again.                                                                                                                                                                                                                                                                                                                    |
 | App stuck on an old version                               | **My Account → App → Force refresh**. It reloads the app fresh while keeping you signed in, keeping unsent offline work and keeping push on. The same screen shows the version you are running, so you can confirm it worked.                                                                                                                                                                                                                                               |
