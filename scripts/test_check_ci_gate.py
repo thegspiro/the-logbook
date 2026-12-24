@@ -22,6 +22,7 @@ from check_ci_gate import (
     WORKFLOW_GROUP,
     area_problems,
     concurrency_problems,
+    draft_problems,
     gate_problems,
 )
 
@@ -190,16 +191,16 @@ class MainRunsOneAtATime(unittest.TestCase):
 
     def test_full_main_runs_cannot_share_push_groups(self):
         wf = concurrent_workflow()
-        wf["concurrency"]["group"] = (
-            "${{ github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}"
-        )
+        wf["concurrency"][
+            "group"
+        ] = "${{ github.ref == 'refs/heads/main' && 'ci-main' || github.run_id }}"
         assert len(concurrency_problems(wf)) == 1
 
     def test_full_main_jobs_cannot_share_push_job_groups(self):
         wf = concurrent_workflow(["backend-lint"])
-        wf["jobs"]["backend-lint"]["concurrency"]["group"] = (
-            "${{ github.workflow }}-backend-lint-${{ strategy.job-index }}-${{ github.ref }}"
-        )
+        wf["jobs"]["backend-lint"]["concurrency"][
+            "group"
+        ] = "${{ github.workflow }}-backend-lint-${{ strategy.job-index }}-${{ github.ref }}"
         assert len(concurrency_problems(wf)) == 1
 
     def test_missing_workflow_block_is_reported(self):
@@ -288,6 +289,40 @@ class JobsSkipOnlyByArea(unittest.TestCase):
 
     def test_the_gate_itself_is_not_held_to_the_area_form(self):
         assert area_problems(self.jobs()) == []
+
+
+class DraftsAreHeld(unittest.TestCase):
+    def workflow(self, types, outputs):
+        # PyYAML reads the bare key `on` as True.
+        return {
+            True: {"pull_request": {"branches": ["main"], **types}},
+            "jobs": {"changes": {"outputs": outputs}},
+        }
+
+    TYPES = {"types": ["opened", "synchronize", "reopened", "ready_for_review"]}
+    OUTPUTS = {"draft": "${{ steps.areas.outputs.draft }}"}
+
+    def test_a_wired_workflow_has_no_problems(self):
+        assert draft_problems(self.workflow(self.TYPES, self.OUTPUTS)) == []
+
+    def test_an_event_that_never_fires_is_reported(self):
+        # GitHub's default types leave ready_for_review out, so a pull request
+        # marked ready would keep its draft run's red check for good.
+        for types in ({}, {"types": ["opened", "synchronize", "reopened"]}):
+            with self.subTest(types=types):
+                problems = draft_problems(self.workflow(types, self.OUTPUTS))
+                assert len(problems) == 1
+                assert "ready_for_review" in problems[0]
+
+    def test_listing_types_must_keep_the_default_ones(self):
+        types = {"types": ["ready_for_review"]}
+        problems = draft_problems(self.workflow(types, self.OUTPUTS))
+        assert "synchronize" in problems[0]
+
+    def test_a_draft_flag_that_is_not_passed_on_is_reported(self):
+        problems = draft_problems(self.workflow(self.TYPES, {}))
+        assert len(problems) == 1
+        assert "draft" in problems[0]
 
 
 if __name__ == "__main__":

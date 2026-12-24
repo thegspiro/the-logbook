@@ -30,9 +30,9 @@ services:
     command: >
       --character-set-server=utf8mb4
       --collation-server=utf8mb4_unicode_ci
-      --max_connections=200
+      --max_connections=${MYSQL_MAX_CONNECTIONS:-200}
       --max_allowed_packet=256M
-      --innodb_buffer_pool_size=256M
+      --innodb_buffer_pool_size=${MYSQL_BUFFER_POOL_SIZE:-256M}
       --innodb_redo_log_capacity=134217728
       --skip-name-resolve
       --skip-log-bin
@@ -77,10 +77,6 @@ services:
       - SETUID
     security_opt:
       - no-new-privileges:true
-    # SEC: Use --requirepass for simple auth. For per-service ACL users,
-    # mount infrastructure/redis/redis.conf and switch to:
-    #   command: redis-server /usr/local/etc/redis/redis.conf
-    # Then set REDIS_APP_PASSWORD and REDIS_CELERY_PASSWORD in .env.
     # TLS: with certificates in ./tls/redis (scripts/tls-setup.sh) the wrapper
     # also listens for TLS on 6380; without them Redis starts exactly as before.
     entrypoint: ["sh", "/tls-entrypoint.sh"]
@@ -617,8 +613,7 @@ services:
     profiles:
       - with-s3
 
-  # ClamAV (Optional - malware scanning of uploaded certificates)
-  # Required: every upload is scanned here before it is stored. Started by a
+  # ClamAV (malware scanner). Required: every upload is scanned here before it is stored. Started by a
   # plain `docker compose up -d`. The backend does not depend_on it, so the
   # application comes up while clamd is still loading; until clamd reports
   # healthy, uploads are refused with a retryable 503. First start downloads

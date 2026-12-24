@@ -1075,6 +1075,10 @@ prose (#4437) ran the full suite.
   and Docker container tests run together on nightly, merge queue, and manual
   CI.** The existing path rules still apply on PRs. PR database jobs use MySQL
   8.0. The full runs use both MySQL 8.0 and MariaDB 10.11.
+- **A draft pull request runs only the jobs that always run** _(2026-12-23)_.
+  `CI Success` fails on a draft until it is marked ready, which starts the
+  full run. A red `CI Success` on a draft is therefore expected and says
+  nothing about the change.
 
 ### Accepted
 

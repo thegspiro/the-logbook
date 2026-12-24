@@ -148,6 +148,7 @@ from app.services.training_session_service import (  # noqa: E402
     TrainingSessionService,
 )
 from app.utils.json_ids import json_array_contains  # noqa: E402
+from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern  # noqa: E402
 
 SCRIPT_NAME = "scripts/backfill_category_requirement_credit.py"
 
@@ -189,7 +190,9 @@ async def _organizations(db, selector: Optional[str]) -> List[Organization]:
         query = query.where(
             or_(
                 Organization.id == selector,
-                Organization.name.ilike(f"%{selector}%"),
+                Organization.name.ilike(
+                    like_pattern(selector), escape=LIKE_ESCAPE_CHAR
+                ),
             )
         )
     return list((await db.execute(query.order_by(Organization.name))).scalars().all())
@@ -536,11 +539,33 @@ def _print_plan(plan: Plan, applying: bool) -> int:
     return 0 if applying else 1
 
 
+def _save_rollback(path: Optional[str], written: List[Dict[str, Any]]) -> None:
+    """Write every credit so far, replacing the file whole.
+
+    Called after each credit, because each one is committed as it is applied:
+    a file written only at the end would miss everything an interrupted run
+    had already changed.
+    """
+    if not path:
+        return
+    payload = {
+        "created_at": datetime.now(timezone.utc).isoformat(),
+        "source": SCRIPT_NAME,
+        "credits": written,
+    }
+    partial = f"{path}.partial"
+    with open(partial, "w", encoding="utf-8") as handle:
+        json.dump(payload, handle, indent=2)
+    os.replace(partial, path)
+
+
 async def _apply(db, plan: Plan, rollback_path, verified_by_fallback) -> int:
     """Write the missing credits, recording rollback state and audit entries."""
     program_service = TrainingProgramService(db)
     written: List[Dict[str, Any]] = []
     failures: List[str] = []
+    # Also proves the path can be written before anything is credited.
+    _save_rollback(rollback_path, written)
 
     for credit in plan.session_credits:
         actor = credit.verified_by or verified_by_fallback
@@ -575,6 +600,7 @@ async def _apply(db, plan: Plan, rollback_path, verified_by_fallback) -> int:
                 "origin": credit.origin,
             }
         )
+        _save_rollback(rollback_path, written)
         await log_audit_event(
             db=db,
             event_type="training_category_credit_backfilled",
@@ -630,6 +656,7 @@ async def _apply(db, plan: Plan, rollback_path, verified_by_fallback) -> int:
                     "origin": "external-import",
                 }
             )
+            _save_rollback(rollback_path, written)
             await log_audit_event(
                 db=db,
                 event_type="training_category_credit_backfilled",
@@ -656,13 +683,6 @@ async def _apply(db, plan: Plan, rollback_path, verified_by_fallback) -> int:
             print(f"  {note}")
 
     if rollback_path and written:
-        payload = {
-            "created_at": datetime.now(timezone.utc).isoformat(),
-            "source": SCRIPT_NAME,
-            "credits": written,
-        }
-        with open(rollback_path, "w", encoding="utf-8") as handle:
-            json.dump(payload, handle, indent=2)
         print(f"\nRollback written to {rollback_path} ({len(written)} credit(s))")
         print("  Undo with: --restore " + rollback_path)
 

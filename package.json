@@ -28,10 +28,10 @@
     "format": "npm run format:backend && npm run format:frontend",
     "format:backend": "cd backend && black app/ tests/ alembic/ && isort app/ tests/ alembic/",
     "format:frontend": "cd frontend && prettier --write \"src/**/*.{ts,tsx,css}\"",
-    "docker:build": "docker-compose build",
-    "docker:up": "docker-compose up -d",
-    "docker:down": "docker-compose down",
-    "docker:logs": "docker-compose logs -f",
+    "docker:build": "docker compose build",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
     "db:migrate": "cd backend && python -m alembic upgrade head",
     "db:rollback": "cd backend && python -m alembic downgrade -1",
     "db:seed": "echo 'Seed data is applied automatically by db:migrate (Alembic SEED_DATA_FILES in backend/main.py).'",
@@ -62,7 +62,7 @@
     "concurrently": "^10.1.0",
     "husky": "^9.0.11",
     "jsdom": "^30.0.1",
-    "lint-staged": "^17.7.0",
+    "lint-staged": "^17.7.1",
     "prettier": "^3.10.3"
   },
   "engines": {

@@ -5,6 +5,9 @@ on:
     branches: [main, master]
   pull_request:
     branches: [main, master]
+    # GitHub's default types, plus ready_for_review: a draft runs only the
+    # light jobs and fails CI Success, so marking it ready must start a run.
+    types: [opened, synchronize, reopened, ready_for_review]
   # A merge queue tests each pull request on top of the ones queued ahead of
   # it, and waits for the required checks on that combined commit. Without
   # this trigger nothing starts them, and every queued pull request sits until
@@ -65,6 +68,7 @@ jobs:
       frontend: ${{ steps.areas.outputs.frontend }}
       browser: ${{ steps.areas.outputs.browser }}
       docker: ${{ steps.areas.outputs.docker }}
+      draft: ${{ steps.areas.outputs.draft }}
       db_matrix: ${{ steps.areas.outputs.db_matrix }}
     steps:
       # Depth 2 is the merge commit GitHub builds for a pull request plus its
@@ -75,7 +79,9 @@ jobs:
 
       - name: Classify the changed paths
         id: areas
-        run: python3 scripts/ci_changed_areas.py --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF"
+        env:
+          DRAFT: ${{ github.event.pull_request.draft }}
+        run: python3 scripts/ci_changed_areas.py --event "$GITHUB_EVENT_NAME" --ref "$GITHUB_REF" --draft "$DRAFT"
 
   # ──────────────────────────────────────────────
   # Backend
@@ -338,9 +344,8 @@ jobs:
       - name: Install Python dependencies
         run: pip install -r requirements.txt
 
-      # A ratchet, not a zero-error gate: the backend still carries errors from
-      # before mypy was enforced. Fails only when the count rises above
-      # mypy-baseline.txt; see scripts/mypy_ratchet.py.
+      # Fails when the count rises above mypy-baseline.txt, which is 0; see
+      # scripts/mypy_ratchet.py.
       - name: mypy error-count ratchet
         run: python scripts/mypy_ratchet.py
 
@@ -1304,7 +1309,7 @@ jobs:
       - name: Run E2E tests
         run: npx playwright test --project=chromium ${{ matrix.leg.select }}
 
-      # Named per leg: five legs uploading `playwright-report` would collide,
+      # Named per leg: legs uploading `playwright-report` would collide,
       # and upload-artifact refuses a duplicate name rather than merging.
       - name: Upload Playwright report
         if: failure()

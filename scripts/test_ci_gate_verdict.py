@@ -108,6 +108,33 @@ class Verdict(unittest.TestCase):
         assert list(verdict(result, JOBS)) == ["renamed-job"]
 
 
+class DraftVerdict(unittest.TestCase):
+    def test_a_draft_never_passes(self):
+        # The green check would still be there the moment the pull request is
+        # marked ready, and auto-merge would take it before the full run.
+        result = needs(
+            backend="false",
+            frontend="false",
+            backend_test_integration="skipped",
+            frontend_e2e="skipped",
+        )
+        result["changes"]["outputs"]["draft"] = "true"
+        blocked = verdict(result, JOBS)
+        assert list(blocked) == ["changes"]
+        assert "mark it ready" in blocked["changes"]
+
+    def test_a_draft_still_reports_the_job_that_failed(self):
+        result = needs(frontend="false", frontend_e2e="skipped")
+        result["changes"]["outputs"]["draft"] = "true"
+        result["backend-lint"]["result"] = "failure"
+        assert list(verdict(result, JOBS)) == ["changes", "backend-lint"]
+
+    def test_a_pull_request_that_is_ready_passes(self):
+        result = needs()
+        result["changes"]["outputs"]["draft"] = "false"
+        assert verdict(result, JOBS) == {}
+
+
 class AreaFlag(unittest.TestCase):
     def test_reads_the_flag(self):
         assert area_flag({"if": "needs.changes.outputs.docker == 'true'"}) == "docker"

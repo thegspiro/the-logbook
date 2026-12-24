@@ -26,7 +26,7 @@
   <Project>https://github.com/thegspiro/the-logbook</Project>
   <Overview>The Logbook is a comprehensive, modular intranet platform designed for fire departments, EMS, and emergency services organizations. Features include member management, training tracking, equipment inventory, scheduling, elections, QR code check-ins, and more. Secure, built with HIPAA requirements in mind, and highly customizable. Needs a MySQL 8.0 container (and Redis, recommended) installed separately; this container holds the web interface and the API.</Overview>
   <Category>Productivity: Status:Beta</Category>
-  <WebUI>http://[IP]:[PORT:7880]</WebUI>
+  <WebUI>http://[IP]:[PORT:3000]</WebUI>
   <TemplateURL>https://raw.githubusercontent.com/thegspiro/the-logbook/main/unraid/the-logbook.xml</TemplateURL>
   <Icon>https://raw.githubusercontent.com/thegspiro/the-logbook/main/static/logo.png</Icon>
   <ExtraParams/>
@@ -40,7 +40,6 @@
   <Config Name="WebUI Port" Target="3000" Default="7880" Mode="tcp" Description="Port for the web interface. The API is served on the same port under /api; it has no port of its own." Type="Port" Display="always" Required="true" Mask="false">7880</Config>
   <Config Name="Public Website Port" Target="8080" Default="7882" Mode="tcp" Description="Port for the department's public website. It answers 404 until the website is switched on in Administration; point your public hostname at this port." Type="Port" Display="always" Required="false" Mask="false">7882</Config>
   <Config Name="Uploads" Target="/app/uploads" Default="/mnt/user/appdata/the-logbook/uploads" Mode="rw" Description="User uploaded files directory" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/the-logbook/uploads</Config>
-  <Config Name="Backups" Target="/backups" Default="/mnt/user/backups/the-logbook" Mode="rw" Description="Backup files directory" Type="Path" Display="always" Required="true" Mask="false">/mnt/user/backups/the-logbook</Config>
   <Config Name="Logs" Target="/app/logs" Default="/mnt/user/appdata/the-logbook/logs" Mode="rw" Description="Application logs directory" Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/the-logbook/logs</Config>
   <Config Name="Audit Archives" Target="/app/audit_archives" Default="/mnt/user/appdata/the-logbook/audit_archives" Mode="rw" Description="Audit log rows past the retention period (7 years by default) are exported here before they are deleted. After that these files are the only copy, so keep this folder on the array and in your backups." Type="Path" Display="advanced" Required="true" Mask="false">/mnt/user/appdata/the-logbook/audit_archives</Config>
 
@@ -78,7 +77,7 @@
   <Config Name="Trusted Proxy IPs" Target="TRUSTED_PROXY_IPS" Default="" Mode="" Description="IP address or range of a reverse proxy in front of this container (e.g. SWAG's container IP), comma-separated. Without it the app records the proxy's address for every member instead of theirs. Leave blank when members connect directly." Type="Variable" Display="advanced" Required="false" Mask="false"></Config>
 
   <!-- Application Settings -->
-  <Config Name="Allowed Origins" Target="ALLOWED_ORIGINS" Default="http://[IP]:[PORT:7880]" Mode="" Description="CORS allowed origins (comma-separated)" Type="Variable" Display="advanced" Required="true" Mask="false">http://[IP]:[PORT:7880]</Config>
+  <Config Name="Allowed Origins" Target="ALLOWED_ORIGINS" Default="" Mode="" Description="The HTTPS address members open the site on, e.g. https://logbook.yourdept.org (comma-separated if there are several). A browser on any other address cannot sign in." Type="Variable" Display="always" Required="true" Mask="false"></Config>
   <Config Name="Public Site Address" Target="FRONTEND_URL" Default="" Mode="" Description="The address members open the site on, e.g. https://logbook.yourdept.org. Every link in an outgoing email is built from it. Leave blank to use the first address in Allowed Origins." Type="Variable" Display="always" Required="false" Mask="false"></Config>
   <Config Name="Rate Limiting" Target="RATE_LIMIT_ENABLED" Default="true" Mode="" Description="Enable API rate limiting" Type="Variable" Display="advanced" Required="false" Mask="false">true</Config>
 
@@ -91,13 +90,14 @@
   <Config Name="From Email" Target="SMTP_FROM_EMAIL" Default="noreply@yourdomain.com" Mode="" Description="Email from address" Type="Variable" Display="advanced" Required="false" Mask="false">noreply@yourdomain.com</Config>
 
   <!-- Malware Scanning (Optional) - needs a separate ClamAV container (clamav/clamav) on the same network -->
-  <Config Name="Malware Scanning" Target="CLAMAV_ENABLED" Default="false" Mode="" Description="Scan uploaded training certificates with ClamAV. When true and ClamAV is unreachable, uploads are refused rather than stored unscanned." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
+  <Config Name="Malware Scanning" Target="CLAMAV_ENABLED" Default="false" Mode="" Description="Scan every uploaded file with ClamAV. While false, files are stored unscanned and administrators see a warning. When true and ClamAV is unreachable, uploads are refused rather than stored unscanned." Type="Variable" Display="advanced" Required="false" Mask="false">false</Config>
   <Config Name="ClamAV Host" Target="CLAMAV_HOST" Default="clamav" Mode="" Description="Hostname or IP of the ClamAV daemon (clamd)" Type="Variable" Display="advanced" Required="false" Mask="false">clamav</Config>
   <Config Name="ClamAV Port" Target="CLAMAV_PORT" Default="3310" Mode="" Description="clamd TCP port" Type="Variable" Display="advanced" Required="false" Mask="false">3310</Config>
   <Config Name="ClamAV Timeout" Target="CLAMAV_TIMEOUT_SECONDS" Default="30" Mode="" Description="Seconds allowed for one scan before the upload is refused" Type="Variable" Display="advanced" Required="false" Mask="false">30</Config>
 
-  <!-- Backup Configuration -->
-  <Config Name="Backup Retention Days" Target="BACKUP_RETENTION_DAYS" Default="30" Mode="" Description="Number of days to keep backups" Type="Variable" Display="advanced" Required="false" Mask="false">30</Config>
+  <!-- Backups: this container makes none. Back up the MySQL container's
+       database, the uploads folder and the keys above yourselves; see
+       unraid/UNRAID-INSTALLATION.md, "Backup Configuration". -->
 
   <!-- Modules are enabled per organization inside the app (organization
        settings → enabled_modules); there are no MODULE_*_ENABLED variables. -->

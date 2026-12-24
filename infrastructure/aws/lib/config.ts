@@ -41,9 +41,9 @@ export interface LogbookConfig {
 export const DEFAULTS = {
   imageRepository: 'ghcr.io/thegspiro',
   // Graviton: the release images are published for arm64 as well as amd64.
-  // 8 GiB holds ClamAV (about 3 GiB once its signatures load), the backend
-  // and the frontend with room for one more backend task during a rolling
-  // deployment.
+  // 8 GiB holds one task each of ClamAV, the backend and the frontend. A
+  // rolling deployment starts new tasks beside the old ones, on a second
+  // instance, which is why maxInstances must be at least 2.
   instanceType: 't4g.large',
   minInstances: 1,
   maxInstances: 3,

@@ -1978,8 +1978,8 @@ first restart. The groups most likely to carry such a line:
 - **Password and session policy** — `PASSWORD_*`, `HIPAA_*`,
   `ACCESS_TOKEN_EXPIRE_MINUTES`, `REFRESH_TOKEN_EXPIRE_DAYS`. These apply from
   the restart; a stricter password rule binds the next password set. A `.env` copied
-  from `.env.example.full` carries `ACCESS_TOKEN_EXPIRE_MINUTES=480`, which
-  replaces the 30-minute default.
+  from `.env.example.full` before 2026-12-23 carries
+  `ACCESS_TOKEN_EXPIRE_MINUTES=480`, which replaces the 30-minute default.
 - **Abuse controls** — `CAPTCHA_*`, `BREACHED_PASSWORD_*`, `MAX_LOGIN_ATTEMPTS`,
   `ACCOUNT_LOCKOUT_*`, `SUSPICIOUS_IP_*`, `RATE_LIMIT_*`,
   `PUBLIC_FORM_DAILY_LIMIT`, `GUEST_CHECK_IN_DAILY_LIMIT`.

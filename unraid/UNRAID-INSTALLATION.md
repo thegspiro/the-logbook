@@ -270,7 +270,6 @@ Alternative ports you can use:
 | Container Path      | Host Path                                    | Purpose                                                      |
 | ------------------- | -------------------------------------------- | ------------------------------------------------------------ |
 | /app/uploads        | /mnt/user/appdata/the-logbook/uploads        | User uploads                                                 |
-| /backups            | /mnt/user/backups/the-logbook                | Backups                                                      |
 | /app/logs           | /mnt/user/appdata/the-logbook/logs           | Application logs                                             |
 | /app/audit_archives | /mnt/user/appdata/the-logbook/audit_archives | Audit log archives (the only copy after a purge; back it up) |
 
