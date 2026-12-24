@@ -16,6 +16,19 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**[PR #5796](https://github.com/thegspiro/the-logbook/pull/5796)** —
+`claude/security-review-events-p21`, open, not a draft, findings-only (no
+code change — `docs/KNOWN_LIMITATIONS.md`,
+`docs/security-review/EV-16-events-requests.md` and
+`docs/security-review/PROGRESS.md` only). Feature 16 (Events & requests,
+pass 21): 0 fixed, 2 new findings flagged (EV-34, EV-35). Row 16 is already
+✅ in the table below (set by this PR's own commit). Subscribed to PR
+activity.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 15, Scheduling, pass 21,
+PR #5791, merged docs-only, nothing recordable), preserved for history</summary>
+
 **None.** PR #5791 (Feature 15, Scheduling, pass 21) merged into `main` at
 2026-12-24T09:36:50Z — confirmed via a fresh
 `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
@@ -26,6 +39,8 @@ was already ✅ by its own commit), so per this file's own rule there is
 nothing to record beyond clearing this row. Row 16 (Events & requests) is
 the next ⬜ row, confirmed directly against the rotation table on this
 freshly-fetched `origin/main`.
+
+</details>
 
 [PR #5771](https://github.com/thegspiro/the-logbook/pull/5771) (the
 `ShiftDetailPanel` timeout fix) remains open and unrelated to this
