@@ -575,6 +575,11 @@ saying so (fixed 2026-12-06, #4998); and a retired category cannot be reactivate
   server's status. The page used to compare the rounded hours with the target,
   so 7h53m of 8 printed a full bar and **Requirement met** beside a badge that
   still read behind.
+- **A leave of absence lowers an admin hours requirement** _(2026-12-24)_,
+  by the same months and the same department rule that lower a training
+  requirement. My Admin Hours and the member's profile show the lowered
+  target and say what it was reduced from; a period spent entirely on leave
+  reads **Excused**. A training waiver does not lower it.
 - **"period ends" names the last day of the period,** not the day after: a
   year's requirement reads December 31, where it read January 1.
 - **An officer can correct an entry in a retired category.** The Pending

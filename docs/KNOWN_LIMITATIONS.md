@@ -83,6 +83,25 @@ The historical import brings in past business meetings for voting eligibility
   duplicate. Raised by review on #5484; the owner accepted it rather than store
   every row's start with each meeting.
 
+## Owner Decision of 2026-12-24 — Leave Lowers Admin Hours Requirements
+
+The 2026-12-22 calculation audit found that a leave of absence lowered a
+member's training and shift targets and left their admin hours target whole.
+The formula is in
+[Leave and waiver proration](./CALCULATIONS.md#leave-and-waiver-proration).
+
+- **An admin hours requirement is prorated for leave, like training.** The
+  same month rule applies, over the calendar year or the current quarter, and
+  a period on leave from end to end reads "Excused". Built 2026-12-24.
+
+**Limits that remain:**
+
+- Only a leave of absence lowers the target. A training waiver is a decision
+  about training and leaves admin hours alone, and so does a leave recorded as
+  keeping the member's requirements.
+- There is no waiver for a single admin hours category. An officer who wants
+  to excuse one category and not the others has no way to record it.
+
 ## Owner Decisions of 2026-12-22 — A Trainee's Seat on the Apparatus
 
 Until 2026-12-22 a training seat was always one more seat, so a four-seat

@@ -207,7 +207,14 @@ export interface AdminHoursComplianceItem {
   categoryId: string;
   categoryName: string;
   categoryColor: string | null;
+  /** The target after leave: what the member owes and is graded against. */
   requiredHours: number;
+  /** The profile's target before leave lowered it. */
+  baseRequiredHours: number;
+  /** Months of the period a leave of absence excused at least part of. */
+  waivedMonths: number;
+  /** Leave covers the whole period: nothing is owed. */
+  excused: boolean;
   loggedHours: number;
   frequency: string;
   status: string;
