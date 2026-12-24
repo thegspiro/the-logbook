@@ -1812,7 +1812,10 @@ manage events (**Manage all events**) can do this.
 5. Under **Leave out**, choose anyone who holds one of those positions but
    should not see this meeting, such as for a recusal. Nobody can be on both
    lists.
-6. Save. If nothing is ticked or chosen, the form warns _"No one is invited
+6. Under **When final minutes are approved, publish to**, choose where the
+   finished minutes go. See
+   [Where a private meeting's minutes publish](#where-a-private-meetings-minutes-publish).
+7. Save. If nothing is ticked or chosen, the form warns _"No one is invited
    yet, so only the organizers and event managers will see this meeting."_ It
    still saves.
 
@@ -1831,7 +1834,8 @@ nothing.
 > as it is."_
 
 > **Templates can carry this** _(2026-12-22)_: whether the event is limited, the
-> invited positions, how members attend and the meeting link. See
+> invited positions, where the minutes publish, how members attend and the
+> meeting link. See
 > [Templates](#templates). Restricting an event also removes the **Volunteer
 > Sign-Up** section from **Create Event**.
 
@@ -1899,7 +1903,25 @@ who leaves the audience keeps the attendance credit they earned. Attendance
 figures on the Secretary's dashboard and on **Meeting Attendance** count
 restricted meetings for every reader.
 
-**What a restricted event refuses:**
+#### Where a private meeting's minutes publish
+
+_(2026-12-24)_ **When final minutes are approved, publish to** appears on an
+event, and on a template, once **Only invited members** is ticked. Only officers
+who can manage events can change it.
+
+| Choice                                      | Who else can read the published copy                        |
+| ------------------------------------------- | ----------------------------------------------------------- |
+| **Nowhere: they stay with the audience**    | Nobody. Publishing is refused. This is the default          |
+| **The members' document library**           | Every member who can open the Meeting Minutes folder        |
+| **The public minutes page**                 | Anyone, once public posting is on under Minutes, Publishing |
+| **The library and the public minutes page** | Both of the above                                           |
+
+- Only the published copy is shared. The working minutes, their drafts and any
+  closed session stay with the audience.
+- You can change the choice later. Going back to **Nowhere** takes the published
+  copies away from everyone outside the audience at once.
+
+#### What a restricted event refuses
 
 - **Asking to be excused:** _"This business meeting is restricted to an
   audience and does not take requests to be excused."_ (A training event says
@@ -1909,9 +1931,10 @@ restricted meetings for every reader.
   would be on the schedule every member sees."_
 - **Seating a member outside the audience on an apparatus night:** _"That
   member is not in this meeting's audience. Add them to it first."_
-- **Publishing its minutes to the library or the public page:** _"Minutes of a
-  restricted meeting cannot be published yet: the library and public copies
-  are read by members outside its audience."_
+- **Publishing its minutes while they are set to publish nowhere:** _"These are
+  a private meeting's minutes, and the meeting keeps them with its audience. To
+  publish them, choose where under "When final minutes are approved, publish to"
+  on the meeting."_
 - **Deleting it while it has a meeting record, minutes, waiver requests or
   attached files:** _"This private meeting still has a meeting record,
   minutes, attendance waiver requests or attached files. Deleting it would
@@ -2370,6 +2393,8 @@ section:
   these positions**. Each event made from the template invites whoever holds
   those positions, and the invitation follows the position. A template keeps no
   names: choose who else to invite, or to leave out, on each event.
+- **When final minutes are approved, publish to** sets where the minutes of each
+  event made from it go.
 - **How members attend** is **In person**, **Virtual** or **Both**, with a
   **Meeting Link** for the last two. A virtual template keeps no location. If
   the meeting gets a new link each time, leave it blank and add it on the event.
