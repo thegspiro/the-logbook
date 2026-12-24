@@ -951,6 +951,14 @@ export interface EventTemplate {
   audience_position_ids?: string[];
   attendance_mode?: AttendanceMode;
   virtual_meeting_url?: string | null;
+  /** One of the department's own event categories. */
+  custom_category?: string | null;
+  /** Only while mandatory; null is every member. */
+  mandatory_membership_types?: string[] | null;
+  /** null is the default pair, Going and Not Going. */
+  allowed_rsvp_statuses?: RSVPStatus[] | null;
+  allow_guest_check_in?: boolean;
+  guest_check_in_creates_prospect?: boolean;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -993,6 +1001,11 @@ export interface EventTemplateCreate {
   audience_position_ids?: string[] | undefined;
   attendance_mode?: AttendanceMode | undefined;
   virtual_meeting_url?: string | null | undefined;
+  custom_category?: string | null | undefined;
+  mandatory_membership_types?: string[] | null | undefined;
+  allowed_rsvp_statuses?: RSVPStatus[] | null | undefined;
+  allow_guest_check_in?: boolean | undefined;
+  guest_check_in_creates_prospect?: boolean | undefined;
 }
 
 export interface RecurringEventCreate extends EventAudienceFields {

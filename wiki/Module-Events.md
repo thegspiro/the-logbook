@@ -1422,7 +1422,8 @@ The default is applied carefully rather than bluntly:
 - **Create only.** Changing an existing event's type to Recruitment does not
   flip its switches — an event that has been running with guest sign-in off
   keeps that setting. Templates prefill the form the way an edit does, so a
-  template does not trigger the automatic switch either.
+  template does not trigger the automatic switch either: the event opens with
+  the two guest sign-in switches the template was saved with.
 - **It yields to you.** Once you touch either switch yourself, the automatic
   default stops applying for the rest of that form session.
 - **It reverts cleanly.** If you pick Recruitment and then change to another
@@ -1873,7 +1874,15 @@ modal (`EventTemplateForm`), active toggle and delete confirmation.
   removing the row. The template picker shows only active templates.
 - Templates carry the event defaults: type, title, description, location,
   duration, RSVP, capacity, guests, attendee visibility, check-in rules
-  (including **Minutes After End**), reminders and custom fields.
+  (including **Minutes After End**), reminders and custom fields. Since
+  2026-12-24 they also carry `custom_category`, `mandatory_membership_types`,
+  `allowed_rsvp_statuses`, `allow_guest_check_in` and
+  `guest_check_in_creates_prospect` (migration `7b1f4c9e2a60`; existing
+  templates make the same events as before). Member types are stored only while
+  the template is mandatory, and the pipeline follow-up only while guests can
+  sign in (`EventService._settle_template_event_settings`). **Save as Template**
+  names what is still left out: the date, the RSVP deadline, the organizers,
+  members invited or left out by name, and attached files.
 - **A Training template also carries the session's training details**
   _(owner decision 2026-11-20)_ in `event_templates.training_details`: the
   course (library, one-off name and code, or none), training type, credit

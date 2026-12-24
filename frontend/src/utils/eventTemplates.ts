@@ -4,6 +4,7 @@ import {
   type TrainingDetailsForm,
 } from '../components/training-event/trainingDetailsModel';
 import { formatForDateTimeInput, localToUTC } from './dateFormatting';
+import { acceptedRsvpStatuses } from './eventHelpers';
 
 /**
  * Convert an EventTemplate into a partial EventCreate suitable for pre-populating the form.
@@ -28,6 +29,7 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     title: template.default_title || '',
     description: template.default_description || undefined,
     event_type: template.event_type,
+    custom_category: template.custom_category || undefined,
     location_id: template.default_location_id || undefined,
     location: template.default_location || undefined,
     location_details: template.default_location_details || undefined,
@@ -35,7 +37,11 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     end_datetime: end.toISOString(),
     requires_rsvp: template.requires_rsvp,
     max_attendees: template.max_attendees || undefined,
+    allowed_rsvp_statuses: [...acceptedRsvpStatuses(template)],
     is_mandatory: template.is_mandatory,
+    mandatory_membership_types: template.mandatory_membership_types?.length
+      ? [...template.mandatory_membership_types]
+      : undefined,
     allow_guests: template.allow_guests,
     ask_dietary_restrictions: template.ask_dietary_restrictions ?? false,
     // ?? rather than ||: null here means "inherit the org default" and is a
@@ -45,6 +51,8 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     check_in_minutes_before: template.check_in_minutes_before ?? undefined,
     check_in_minutes_after: template.check_in_minutes_after ?? undefined,
     require_checkout: template.require_checkout,
+    allow_guest_check_in: template.allow_guest_check_in ?? false,
+    guest_check_in_creates_prospect: template.guest_check_in_creates_prospect ?? false,
     send_reminders: template.send_reminders,
     reminder_target: template.reminder_target,
     reminder_schedule: template.reminder_schedule,

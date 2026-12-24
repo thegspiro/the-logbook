@@ -6,9 +6,11 @@ const getCourses = vi.fn();
 const getUsers = vi.fn();
 const getStaffingVocabulary = vi.fn();
 const getFallbackPositionOptions = vi.fn();
+const getVisibleEventTypesWithCategories = vi.fn();
 vi.mock('../services/api', () => ({
   eventService: {
     getFallbackPositionOptions: (...args: unknown[]) => getFallbackPositionOptions(...args) as unknown,
+    getVisibleEventTypesWithCategories: (...args: unknown[]) => getVisibleEventTypesWithCategories(...args) as unknown,
   },
   trainingService: { getCourses: (...args: unknown[]) => getCourses(...args) as unknown },
   userService: { getUsers: (...args: unknown[]) => getUsers(...args) as unknown },
@@ -60,6 +62,19 @@ beforeEach(() => {
     { id: 'pos-trustee', name: 'Trustee' },
     { id: 'pos-secretary', name: 'Secretary' },
   ]);
+  getVisibleEventTypesWithCategories.mockReset();
+  getVisibleEventTypesWithCategories.mockResolvedValue({
+    visible_event_types: [],
+    custom_event_categories: [
+      { value: 'open_house', label: 'Open House', color: 'bg-blue-100' },
+      { value: 'work_party', label: 'Work Party', color: 'bg-green-100' },
+    ],
+    visible_custom_categories: ['open_house'],
+    membership_types: [
+      { value: 'active', label: 'Active' },
+      { value: 'senior', label: 'Senior' },
+    ],
+  });
   linkage.value = offering({});
 });
 
@@ -1159,5 +1174,140 @@ describe('EventTemplateForm mandatory attendance and check-in', () => {
 
     expect(screen.getByLabelText('Minutes Before Start')).toBeInTheDocument();
     expect(screen.queryByLabelText('Minutes After End')).not.toBeInTheDocument();
+  });
+});
+
+// The settings a template left out: an event made from it opened without them.
+describe('EventTemplateForm event settings', () => {
+  const stored: EventTemplate = {
+    id: 'tpl-1',
+    organization_id: 'org-1',
+    name: 'Interest night',
+    event_type: 'recruitment',
+    custom_category: 'open_house',
+    requires_rsvp: false,
+    allowed_rsvp_statuses: ['going', 'maybe'],
+    is_mandatory: true,
+    mandatory_membership_types: ['senior'],
+    allow_guests: false,
+    require_checkout: false,
+    allow_guest_check_in: true,
+    guest_check_in_creates_prospect: true,
+    send_reminders: false,
+    reminder_target: 'none',
+    reminder_schedule: [],
+    is_active: true,
+    created_at: '',
+    updated_at: '',
+  };
+  const edit = (patch: Partial<EventTemplate> = {}) => {
+    const onSubmit = vi.fn();
+    render(<EventTemplateForm initialData={{ ...stored, ...patch }} onSubmit={onSubmit} onCancel={vi.fn()} />);
+    return { onSubmit, user: userEvent.setup() };
+  };
+  const save = (user: ReturnType<typeof userEvent.setup>) =>
+    user.click(screen.getByRole('button', { name: 'Save Template' }));
+
+  it('shows what the template keeps, and saves it back unchanged', async () => {
+    const { onSubmit, user } = edit();
+
+    expect(await screen.findByRole('option', { name: 'Open House' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Event Category')).toHaveValue('open_house');
+    expect(screen.getByLabelText('Only these member types')).toBeChecked();
+    expect(screen.getByLabelText('Senior')).toBeChecked();
+    expect(screen.getByLabelText('Active')).not.toBeChecked();
+    expect(screen.getByLabelText('Going')).toBeChecked();
+    expect(screen.getByLabelText('Not Going')).not.toBeChecked();
+    expect(screen.getByLabelText('Maybe')).toBeChecked();
+    expect(screen.getByLabelText('Allow guest (non-member) sign-in')).toBeChecked();
+    expect(screen.getByLabelText('Add guests to the prospective members pipeline')).toBeChecked();
+
+    await save(user);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        custom_category: 'open_house',
+        allowed_rsvp_statuses: ['going', 'maybe'],
+        is_mandatory: true,
+        mandatory_membership_types: ['senior'],
+        allow_guest_check_in: true,
+        guest_check_in_creates_prospect: true,
+      })
+    );
+  });
+
+  it('sends null for what an edit takes away', async () => {
+    const { onSubmit, user } = edit();
+    await screen.findByRole('option', { name: 'Open House' });
+    await user.selectOptions(screen.getByLabelText('Event Category'), '');
+    await user.click(screen.getByLabelText('All members'));
+    await user.click(screen.getByLabelText('Allow guest (non-member) sign-in'));
+    expect(screen.queryByLabelText('Add guests to the prospective members pipeline')).not.toBeInTheDocument();
+
+    await save(user);
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        custom_category: null,
+        is_mandatory: true,
+        mandatory_membership_types: null,
+        allow_guest_check_in: false,
+        guest_check_in_creates_prospect: false,
+      })
+    );
+  });
+
+  it('opens a mandatory template with no member types on All members', () => {
+    edit({ mandatory_membership_types: null });
+    expect(screen.getByLabelText('All members')).toBeChecked();
+    expect(screen.queryByLabelText('Senior')).not.toBeInTheDocument();
+  });
+
+  it('keeps Mandatory as stored when no member type is ticked, and says why', async () => {
+    const { onSubmit, user } = edit({ is_mandatory: false, mandatory_membership_types: null, requires_rsvp: true });
+    await user.click(screen.getByLabelText('Mandatory attendance'));
+    await user.click(screen.getByLabelText('Only these member types'));
+    await user.click(screen.getByRole('button', { name: /rsvp & attendance/i }));
+    await save(user);
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('is_mandatory');
+    expect(onSubmit.mock.calls[0]?.[0]).not.toHaveProperty('mandatory_membership_types');
+    expect(onSubmit.mock.calls[0]?.[1]).toEqual({ keepOpen: true });
+    // The folded section is opened, so the refusal can be seen and fixed.
+    expect(await screen.findByLabelText('Active')).toHaveAccessibleDescription(
+      'Select at least one member type, or choose All members.'
+    );
+  });
+
+  it('never leaves members without an answer to give', async () => {
+    const { user } = edit({ allowed_rsvp_statuses: ['going'] });
+    expect(screen.getByLabelText('Going')).toBeDisabled();
+    await user.click(screen.getByLabelText('Maybe'));
+    expect(screen.getByLabelText('Going')).toBeEnabled();
+  });
+
+  it('shows a category and a member type the department has removed', async () => {
+    edit({ custom_category: 'gone_category', mandatory_membership_types: ['gone_type'] });
+    expect(await screen.findByLabelText('gone_type (not a current member type)')).toBeChecked();
+    expect(screen.getByRole('option', { name: 'gone_category (no longer an event category)' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Event Category')).toHaveValue('gone_category');
+  });
+
+  it('leaves blanks out of a new template', async () => {
+    const onSubmit = vi.fn();
+    const user = userEvent.setup();
+    render(<EventTemplateForm onSubmit={onSubmit} onCancel={vi.fn()} />);
+    await user.type(screen.getByLabelText(/template name/i), 'Plain');
+    await save(user);
+
+    const body: unknown = onSubmit.mock.calls[0]?.[0];
+    expect(body).not.toHaveProperty('custom_category');
+    expect(body).not.toHaveProperty('mandatory_membership_types');
+    expect(body).toEqual(
+      expect.objectContaining({
+        allowed_rsvp_statuses: ['going', 'not_going'],
+        allow_guest_check_in: false,
+        guest_check_in_creates_prospect: false,
+      })
+    );
   });
 });

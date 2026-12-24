@@ -9093,6 +9093,35 @@ class EventService:
         if link != resulting("virtual_meeting_url"):
             data["virtual_meeting_url"] = link
 
+    @staticmethod
+    def _settle_template_event_settings(
+        data: Dict[str, Any], current: Optional[EventTemplate] = None
+    ) -> None:
+        """Settle, in ``data``, the settings that depend on another one.
+
+        Member types are kept only while the template is mandatory and the
+        pipeline follow-up only while guests can sign in, as the event form
+        keeps them, so a setting nothing shows cannot come back later. A blank
+        category and an empty list are stored as NULL.
+        """
+
+        def resulting(field: str) -> bool:
+            if field in data:
+                return bool(data[field])
+            return bool(current is not None and getattr(current, field))
+
+        for field in ("mandatory_membership_types", "allowed_rsvp_statuses"):
+            if field in data:
+                data[field] = list(dict.fromkeys(data[field] or [])) or None
+        if "custom_category" in data:
+            data["custom_category"] = (data["custom_category"] or "").strip() or None
+        if not resulting("is_mandatory"):
+            data["mandatory_membership_types"] = None
+        if not resulting("allow_guest_check_in"):
+            # A null stays null, for apply_updates to refuse.
+            if data.get("guest_check_in_creates_prospect", False) is not None:
+                data["guest_check_in_creates_prospect"] = False
+
     async def create_template(
         self,
         template_data: Dict[str, Any],
@@ -9106,6 +9135,7 @@ class EventService:
         await self._settle_template_training(template_data, organization_id)
         await self._settle_template_staffing(template_data, organization_id)
         await self._settle_template_audience(template_data, organization_id)
+        self._settle_template_event_settings(template_data)
         template = EventTemplate(
             organization_id=str(organization_id),
             created_by=str(created_by),
@@ -9219,6 +9249,7 @@ class EventService:
             update_data, organization_id, current_type=template.event_type
         )
         await self._settle_template_audience(update_data, organization_id, template)
+        self._settle_template_event_settings(update_data, template)
 
         apply_updates(template, update_data)
 
