@@ -3224,18 +3224,16 @@ Phase 8, station records (2026-12-07 spec), ships with these:
   owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
   into line with the rest, module by module.
 
-## Department Store — A Retried Checkout Can Place Two Orders (2026-12-23)
+## Department Store — A Checkout Sent Again After a Reload Is a New Order (2026-12-24)
 
-`POST /store/orders` carries nothing that identifies the submission. If a
-member's connection drops after the order is saved but before the answer
-arrives, submitting again places a second order and takes the stock twice. The
-button is disabled while a request is running, so this needs a lost answer, not
-a double tap. A member or a manager can cancel the extra order, which puts the
+A checkout whose answer was lost is answered with the order already placed when
+the member submits it again: the browser repeats one `clientRequestId`, which
+is unique per member on `store_orders`. The browser holds that id in memory for
+ten minutes, as it does for stock changes (`frontend/src/utils/retryKey.ts`),
+so a member who reloads the page, closes the app or changes the order first
+sends a new one, and gets a second order. **My Orders** lists the first. The
+member can cancel the extra order, and a manager can always, which puts the
 stock back.
-
-**Not fixed yet** because it needs a stored key with a unique constraint, and so
-a migration. It waits for the combined migration pull request (#5603) and the
-one behind it (#5607).
 
 ## Department Store — A Fully Refunded Order Owes Nothing (2026-12-23)
 

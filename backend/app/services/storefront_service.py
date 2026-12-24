@@ -473,6 +473,9 @@ class StorefrontService:
         # rather than a new argument on two dozen call sites. Shared with the
         # notification service, which renders the same buttons in email.
         self.connected_paypal: Dict[str, Optional[PayPalAccount]] = {}
+        # Set by create_order when it answered a repeated checkout with the
+        # order already placed, so the caller does not record a second one.
+        self.answered_repeat = False
         self.notifications.connected_paypal = self.connected_paypal
 
     # ==================================================================
@@ -1938,7 +1941,24 @@ class StorefrontService:
         user: User,
         data: Dict[str, Any],
     ) -> StoreOrder:
-        """Place a member order against an open window."""
+        """Place a member order against an open window.
+
+        ``client_request_id`` makes a resend safe: the browser repeats it when
+        no answer came back, and a repeat returns the order already placed. It
+        is looked up before anything else, because the first attempt passed
+        every check below and may have changed their answers by taking the last
+        unit.
+        """
+        client_request_id = data.get("client_request_id") or None
+        self.answered_repeat = False
+        if client_request_id:
+            placed = await self._order_for_request(
+                organization_id, str(user.id), client_request_id
+            )
+            if placed is not None:
+                self.answered_repeat = True
+                return placed
+
         settings = await self.get_settings(organization_id)
         if not settings.is_enabled:
             raise ValueError("The store is not currently open")
@@ -2033,6 +2053,7 @@ class StorefrontService:
                 else None
             ),
             member_notes=data.get("member_notes"),
+            client_request_id=client_request_id,
             submitted_at=_utcnow(),
         )
         if total <= 0:
@@ -2104,6 +2125,36 @@ class StorefrontService:
                 full_order, settings, organization
             )
         return full_order
+
+    async def _order_for_request(
+        self, organization_id: str, user_id: str, client_request_id: str
+    ) -> Optional[StoreOrder]:
+        """The order the member already placed under this key, if any.
+
+        Takes the settings row first, the lock every checkout holds until it
+        commits, so an attempt still being saved is waited for. The lookup is a
+        locking read because the request's snapshot is older than that order.
+        """
+        await self.db.execute(
+            select(StoreSettings.id)
+            .where(StoreSettings.organization_id == str(organization_id))
+            .with_for_update()
+        )
+        order_id = await self.db.scalar(
+            select(StoreOrder.id)
+            .where(
+                StoreOrder.organization_id == str(organization_id),
+                StoreOrder.user_id == str(user_id),
+                StoreOrder.client_request_id == client_request_id,
+            )
+            .with_for_update()
+        )
+        if order_id is None:
+            return None
+        # Nothing is written; this releases the locks and ends the old
+        # snapshot, which would not show the order or its lines.
+        await self.db.commit()
+        return await self.get_order(order_id, organization_id, reload=True)
 
     async def _move_stock(
         self,
@@ -3416,6 +3467,9 @@ class StorefrontService:
         order.status = StoreOrderStatus.CANCELLED
         order.cancelled_at = _utcnow()
         order.cancellation_reason = reason
+        # The same checkout sent after a cancel is a new order, so it must not
+        # be answered with this one.
+        order.client_request_id = None
         self.db.add(
             StoreOrderEvent(
                 id=generate_uuid(),

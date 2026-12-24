@@ -759,6 +759,11 @@ class StoreOrderCreate(BaseModel):
     fulfillment_method: StoreFulfillmentMethod = StoreFulfillmentMethod.PICKUP
     shipping_address: Optional[str] = None
     member_notes: Optional[str] = None
+    # Repeated by the browser when it sends the same checkout again, so the
+    # order is placed once; see StorefrontService.create_order.
+    client_request_id: Optional[str] = Field(
+        None, min_length=8, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"
+    )
 
     @model_validator(mode="after")
     def _shipping_needs_address(self) -> "StoreOrderCreate":
