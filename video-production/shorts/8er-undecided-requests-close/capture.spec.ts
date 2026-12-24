@@ -594,7 +594,7 @@ test('capture 8er-undecided-requests-close', async ({ page }) => {
     });
 
     await shot('session', async () => {
-      await tap(page, item.getByRole('link', { name: TITLE }));
+      await tap(page, item.getByRole('link', { name: TITLE, exact: true }));
       await expect(page).toHaveURL(new RegExp(`/events/${EVENT_ID}$`));
       const refusal = main.getByText('The deadline to ask about this session has passed.', { exact: true });
       await expect(refusal).toBeVisible();

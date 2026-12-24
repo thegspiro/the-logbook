@@ -46,6 +46,7 @@ const nozzles: PurchaseRequest = purchase(PR, 'PR-2026-0051', NOZZLES, 'Valley F
 });
 const electric: CheckRequest = check(CR, 'CR-2026-0071', ELECTRIC, 'October electric service, Station 1', 1087.36, {
   approvedAt: '2026-10-13T15:00:00Z',
+  canIssue: true,
   receiptDocumentId: 'doc-electric',
   receiptFileUrl: `/api/v1/finance/check-requests/${CR}/receipt`,
   approvalSteps: [step('check_request', CR, 1, 'President approval', 'President', { actedAt: '2026-10-13T15:00:00Z' })],
@@ -88,7 +89,7 @@ test('capture 17-treasurer-06-pay', async ({ page }) => {
         checkNumber,
       };
       payments.push({ ...row, kind: 'check_request', amount: electric.amount });
-      return Object.assign(electric, { status: 'issued', checkNumber, checkDate: NOW });
+      return Object.assign(electric, { status: 'issued', canIssue: false, checkNumber, checkDate: NOW });
     },
     'POST check-requests/:id/void': () => {
       const issued = payments.at(-1);

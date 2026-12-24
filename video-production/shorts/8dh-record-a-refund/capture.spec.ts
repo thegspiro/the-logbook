@@ -219,7 +219,7 @@ test('capture 8dh-record-a-refund', async ({ page }) => {
       await tap(page, refundForm.getByRole('button', { name: 'Record refund' }));
       await askRefund.waitFor();
       await expect(askRefund).toContainText(
-        'Records $42.40 going back to the member, who is emailed the reason. Send the money itself the way it came in.'
+        'Records $42.40 going back to the member, who is shown the reason. Send the money itself the way it came in.'
       );
       await page.waitForTimeout(800);
     });

@@ -261,7 +261,7 @@ async function mock(page: Page, mail: Notice) {
         },
       ])
   );
-  await page.route('**/api/v1/medical-screening/subjects', (route) =>
+  await page.route('**/api/v1/medical-screening/subjects**', (route) =>
     json(route, {
       members: [
         { id: 'u-avery', name: 'Jordan Avery' },

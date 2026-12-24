@@ -348,7 +348,7 @@ test('capture 8fl-website-join-page', async ({ page }) => {
       await shot('text', async () => {
         await expect(section).toContainText('Plain text. Leave a blank line between paragraphs.');
         await tap(page, joinText);
-        await joinText.pressSequentially(JOIN_TEXT, { delay: 12 });
+        await joinText.pressSequentially(JOIN_TEXT, { delay: 12, timeout: 60_000 });
         await expect(joinText).toHaveValue(JOIN_TEXT);
       });
 

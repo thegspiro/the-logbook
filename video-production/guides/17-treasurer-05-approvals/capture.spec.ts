@@ -222,7 +222,7 @@ test('capture 17-treasurer-05-approvals', async ({ page }) => {
     });
 
     await shot('email', async () => {
-      await ring(page, row(BATTERIES).locator('[data-label="Submitted"]'), 2600);
+      await ring(page, row(BATTERIES).locator('[data-label="Created"]'), 2600);
     });
 
     await shot('resend', async () => {

@@ -1,5 +1,49 @@
 # Script currency
 
+## 2026-12-24 pass
+
+Covers the combined batches. All 229 shorts and the 14 treasurer
+episodes were replayed on the last batch, their frames compared with the
+published ones and their narration read against the documentation changes. The
+narration of the older guides (install, setup, IT manager, fire chief, training
+officer, secretary, pipelines and member) was read the same way.
+
+**Re-recorded:**
+
+- **Shorts 8D and 8CR**, with new narration, and **8AK, 8BK, 8CO, 8DG, 8DH and
+  15G**, whose screens changed.
+- **17 Treasurer, Episodes 6, 9 and 13**, with new narration, and **Episode 5**,
+  where the date column is now headed Created.
+- **`04-chief-21-guest-qr`**: the member check-in code changes every minute and
+  is shown on a screen, not printed.
+
+**Not edited, needs new narration and re-recording:**
+
+- **`01-install-01-quick-install`**: the production setup now reads the
+  database settings the minimal profile writes.
+- **`01-install-02-manual-docker`**: the full settings template has about 160
+  settings, not nearly two hundred.
+- **`01-install-03-platforms`**: Allowed Origins starts blank in the Unraid
+  template, not as the server's own address.
+- **`02-setup-03-positions`** and **`03-admin-03-positions`**: editing the
+  position that mirrors a rank now changes what everyone with that rank can do.
+- **`03-admin-01-organization`**: Organization Settings has nine sections, with
+  IT & Backup Contacts, and a logo can be up to 5 MB.
+- **`03-admin-04-security`**: ten failed sign-ins from one address no longer
+  raise an alert by themselves.
+- **`03-admin-07-monitoring`**: the Error Monitor opens with the audit log
+  permission alone.
+- **`03-admin-08-maintenance`**: a restart no longer sends the low stock email
+  a second time.
+- **`04-chief-07-reports`**: the Chief position can save and schedule reports.
+- **`04-chief-09-reminders`**: a member who answered Not Going gets no reminder.
+- **`04-chief-15-pipeline-decisions`**: a new member is emailed a link to choose
+  a password, not a temporary password.
+- **`07-secretary-08-email-templates`**: there are 105 emails, and eight cannot
+  be switched off.
+- **`6-member-05-scheduling`**: the other member accepts an exchange before it
+  goes to an officer.
+
 ## 2026-12-23 pass
 
 Covers #5458 to #5593.
@@ -77,7 +121,8 @@ last-day waiver request (#5485) or the by-requirement screening costs table
 chief (the QR page's screen direction) and 06 Member (the "printed sheet"
 line), each with a dated note.
 
-**Needs re-recording:** `8d-qr-check-in-vertical.mp4`, `04-chief-21-guest-qr.mp4`
+**Needs re-recording** _(the short and the chief guide were re-recorded
+2026-12-24)_: `8d-qr-check-in-vertical.mp4`, `04-chief-21-guest-qr.mp4`
 and the member guide's QR check-in chapter, wherever a **Print QR Code** button
 or a printed member code is seen or spoken of. Room signs (8AF) are not
 affected: they open the room's kiosk page, which shows the current code.

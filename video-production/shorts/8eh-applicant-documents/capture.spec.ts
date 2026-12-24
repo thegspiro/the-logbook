@@ -402,7 +402,7 @@ test('capture 8eh-applicant-documents', async ({ page }) => {
   const dialog = page.getByRole('dialog').filter({ hasText: 'Jamie Holloway' });
   const heading = dialog.getByRole('heading', { name: 'Documents', exact: true });
   const button = (type: string) => dialog.getByRole('button', { name: `Upload the ${type} document` });
-  const ticked = (type: string) => dialog.getByRole('button', { name: `Replace the ${type} document` });
+  const ticked = (type: string) => dialog.getByRole('button', { name: `Upload another ${type} document` });
   const row = (name: string) => dialog.getByRole('listitem').filter({ hasText: name });
 
   const upload = async (type: string) => {
