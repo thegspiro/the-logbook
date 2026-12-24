@@ -425,7 +425,7 @@ kits have none.]**
 
 **[SCREEN: Temporary Loans → Overdue tab, one radio. Then the overdue email on the member's phone.]**
 
-> "Once it's late, The Logbook emails them every morning until it's back. You didn't have to be the bad guy. It was the computer."
+> "Once it's late, The Logbook emails them that morning, again three days later, and then every week until it's back. You didn't have to be the bad guy. It was the computer."
 
 > "You can see all of it on Temporary Loans. One tab is everything that's out. The other is what's overdue."
 
@@ -439,9 +439,7 @@ kits have none.]**
 
 **[PRODUCTION NOTE — 2026-12-21. The overdue email goes out at 7:30 in the morning on
 the department's clock and covers temporary loans only. Since 2026-12-23 a member gets it
-the day a loan is first found overdue, three days later, then weekly, so the line "emails
-them every morning until it's back" is out of date: re-record it as "emails them that
-morning, and keeps reminding them until it's back".
+the day a loan is first found overdue, three days later, then weekly.
 An extended loan runs to the end of the new date. Short 8BH covers a member borrowing a
 loaner from the kiosk.]**
 
@@ -569,7 +567,7 @@ reversed with a reason; a waived one has no button to undo it.]**
 
 > "When you choose Returned, that takes it off their record. You don't need to do it again on the Members page."
 
-> "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out. And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
+> "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and it still shows up as theirs. And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
 
 > "Don't do that for counted things, like shirts. Marking those lost would lock up every shirt you still have. Just write a note on the line."
 
