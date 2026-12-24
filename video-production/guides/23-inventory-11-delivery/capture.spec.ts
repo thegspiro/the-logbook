@@ -132,6 +132,10 @@ inventoryGuide(
     const { items } = await call<{ items: { id: string; name: string }[] }>('GET', '/medical-supplies/items?limit=100');
     const gauze = items.find((row) => row.name === 'Hemostatic Gauze');
     if (!gauze) throw new Error('no Hemostatic Gauze; seed the storeroom first');
-    await call('POST', `/medical-supplies/items/${gauze.id}/lots`, { lot_number: 'HG-3410', quantity: 10 });
+    await call('POST', `/medical-supplies/items/${gauze.id}/lots`, {
+      lot_number: 'HG-3410',
+      quantity: 10,
+      idempotency_key: 'episode-11-gauze',
+    });
   }
 );

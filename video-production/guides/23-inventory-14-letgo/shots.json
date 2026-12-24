@@ -49,8 +49,7 @@
     },
     {
       "id": "second",
-      "say": "Let somebody else approve the ones you sent in yourself. The Logbook doesn't stop you. Do it anyway. When you're the one who controls the stock, a second signature protects you.",
-      "speak": "Let somebody else approve the ones you sent in yourself. The Log Book doesn't stop you. Do it anyway. When you're the one who controls the stock, a second signature protects you."
+      "say": "You can't approve one you sent in yourself. Somebody else has to. When you're the one who controls the stock, a second signature protects you."
     }
   ]
 }
