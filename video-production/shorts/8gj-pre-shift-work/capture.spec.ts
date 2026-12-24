@@ -238,6 +238,7 @@ async function mock(page: Page, reason: string) {
       expect(url.searchParams.get('apparatus_id')).toBe(ENGINE);
       return json(route, { enabled: true, shifts: eligible });
     }
+    if (path === '/shift-settings') return json(route, { settings: {}, stored: false });
     if (path === '/pre-shift-work/active') return json(route, state.session?.status === 'active' ? session() : null);
     if (path === '/pre-shift-work/pending') return json(route, state.session?.status === 'pending' ? [session()] : []);
     if (path === '/pre-shift-work' && method === 'POST') {

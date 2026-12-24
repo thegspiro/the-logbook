@@ -298,6 +298,10 @@ member of staff to sign in." **Add guest** is narrated over that, since
 `04-chief-03-events` already shows the dialog. Both QR codes on screen are
 decoys and the link reads a `.invalid` address.]**
 
+**[PRODUCTION NOTE — 2026-12-24. Narrated and filmed again, because the member
+code now changes every minute and cannot be printed: the page is left up on a
+screen, and only the guest code has a print button.]**
+
 ### EVENT TEMPLATES (7:00 – 8:00)
 
 **[SCREEN: Navigate to Events → Templates (EventTemplatesPage)]**

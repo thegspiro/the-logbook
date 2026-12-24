@@ -93,7 +93,7 @@ test('capture 15g-snapshot', async ({ page }) => {
         await page.waitForTimeout(800);
         await tap(page, main.getByRole('button', { name: 'Remove criterion' }).nth(2));
         await expect(main.getByRole('textbox', { name: 'Criterion Label' })).toHaveCount(4);
-        await tap(page, main.getByRole('button', { name: 'Save Changes' }));
+        await tap(page, main.locator('form').getByRole('button', { name: 'Save Changes' }));
         await page.getByText('Template updated').first().waitFor();
         const sections = state.puts[0]?.sections as { criteria: { label: string }[] }[] | undefined;
         const labels = (sections ?? []).flatMap((s) => s.criteria.map((c) => c.label));

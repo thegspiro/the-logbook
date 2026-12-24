@@ -389,7 +389,7 @@ test('capture 8fj-website-news-posts', async ({ page }) => {
         await tap(page, title);
         await title.pressSequentially(TITLE, { delay: 25 });
         await tap(page, text);
-        await text.pressSequentially(TEXT, { delay: 8 });
+        await text.pressSequentially(TEXT, { delay: 8, timeout: 60_000 });
         await expect(text).toHaveValue(TEXT);
       });
 

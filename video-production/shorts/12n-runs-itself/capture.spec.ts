@@ -245,9 +245,9 @@ test('capture 12n-runs-itself', async ({ page }) => {
       });
     });
     await shot('audit', async () => {
-      await seen(page.getByText('election_auto_closed')).waitFor();
+      await seen(page.getByText('Election auto closed')).waitFor();
       await page.waitForTimeout(1200);
-      await centre(page, seen(page.getByText('election_reminder_sent')));
+      await centre(page, seen(page.getByText('Election reminder sent')));
       await page.waitForTimeout(1500);
     });
   });

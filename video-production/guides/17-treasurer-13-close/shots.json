@@ -35,11 +35,11 @@
     },
     {
       "id": "reimb",
-      "say": "Two kinds of things won't stop you, so check them yourself. An approved reimbursement request can't be paid once the year is locked, so pay it or cancel it first."
+      "say": "An approved reimbursement request stops you too, because nothing in a locked year can be paid. Pay what's left on it, or cancel it if the member no longer needs it."
     },
     {
       "id": "advances",
-      "say": "And cash advances that are still out are listed, but they won't hold up the lock. Go get those receipts."
+      "say": "One thing won't stop you, so check it yourself. Cash advances that are still out are listed, but they won't hold up the lock. Go get those receipts."
     },
     {
       "id": "register",

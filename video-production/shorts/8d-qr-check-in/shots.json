@@ -25,13 +25,13 @@
     },
     {
       "id": "save",
-      "say": "Save the event. The QR code is ready straight away.",
-      "caption": "Save — the QR code is ready"
+      "say": "Save the event, and open its QR code from the More menu.",
+      "caption": "More → View QR Code"
     },
     {
       "id": "qr",
-      "say": "Print this QR code, or show it on a tablet at the door.",
-      "caption": "Print it, or show it at the door"
+      "say": "Leave this page open on a tablet at the door. The code changes every minute, so a photo of it from last week won't work.",
+      "caption": "Show it on a screen — the code changes every minute"
     },
     {
       "id": "member",

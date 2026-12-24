@@ -9,9 +9,9 @@ import { PAYMENTS, reports } from '../../lib/treasurer-reports';
  * Treasurer guide, Episode 13 — "Close the Year", on a landscape tablet.
  *
  * FY 2026 is marked closing in December, its last open check is issued in
- * January, and it is locked. A check still open stops the lock and a cash
- * advance still out does not (`FinanceService.fiscal_year_open_items`), so the
- * dialog lists both. Every amount and name is invented.
+ * January, and it is locked. A check still open and an approved reimbursement
+ * request both stop the lock, and a cash advance still out does not
+ * (`FinanceService.fiscal_year_open_items`), so the dialog lists all three. Every amount and name is invented.
  */
 
 const CR = '4e018293-d5f6-41a7-82a3-b4c5d6e7f809';
@@ -21,12 +21,34 @@ const dept = oakville();
 const oil: CheckRequest = check(CR, 'CR-2026-0091', OIL, 'December heating oil', 742.18, {
   createdAt: '2026-12-22T15:00:00Z',
   approvedAt: '2026-12-29T15:00:00Z',
+  canIssue: true,
   receiptDocumentId: 'doc-oil',
   receiptFileUrl: `/api/v1/finance/check-requests/${CR}/receipt`,
 });
 dept.checks = [oil];
 const year = dept.years[0];
 if (!year) throw new Error('FY 2026 is missing');
+
+/** Paid in full off camera, once the film has shown it holding up the lock. */
+const emt = {
+  id: 'rr-emt',
+  organizationId: 'org-oakville',
+  requestNumber: 'RR-2026-0011',
+  requestTypeId: 'type-emt',
+  requestTypeName: 'EMT class',
+  fiscalYearId: FY26,
+  requestedBy: TAYLOR.id,
+  requesterName: nameOf(TAYLOR),
+  title: 'EMT refresher, fall term',
+  vendorIsPreferred: false,
+  totalAmount: '310.00',
+  status: 'approved' as 'approved' | 'paid',
+  gateWarnings: [],
+  submittedAt: '2026-11-02T15:00:00Z',
+  approvedAt: '2026-11-04T15:00:00Z',
+  createdAt: '2026-11-02T15:00:00Z',
+  updatedAt: '2026-11-04T15:00:00Z',
+};
 
 const openItems = (): FiscalYearOpenItem[] => [
   ...(oil.status === 'approved'
@@ -38,6 +60,19 @@ const openItems = (): FiscalYearOpenItem[] => [
           description: `${OIL}: December heating oil`,
           status: 'approved',
           amount: oil.amount,
+          blocksLock: true,
+        },
+      ]
+    : []),
+  ...(emt.status === 'approved'
+    ? [
+        {
+          kind: 'reimbursement_request' as const,
+          entityId: emt.id,
+          number: emt.requestNumber,
+          description: emt.title,
+          status: 'approved',
+          amount: emt.totalAmount,
           blocksLock: true,
         },
       ]
@@ -80,28 +115,13 @@ test('capture 17-treasurer-13-close', async ({ page }) => {
     'POST fiscal-years/:id/lock': ({ body }) =>
       Object.assign(year, { isLocked: true, lockedAt: clock, closingNotes: String(body.notes) }),
     'POST check-requests/:id/issue': ({ query }) =>
-      Object.assign(oil, { status: 'issued', checkNumber: query.get('check_number') ?? '', checkDate: clock }),
-    'GET reimbursement-requests': () => [
-      {
-        id: 'rr-emt',
-        organizationId: 'org-oakville',
-        requestNumber: 'RR-2026-0011',
-        requestTypeId: 'type-emt',
-        requestTypeName: 'EMT class',
-        fiscalYearId: FY26,
-        requestedBy: TAYLOR.id,
-        requesterName: nameOf(TAYLOR),
-        title: 'EMT refresher, fall term',
-        vendorIsPreferred: false,
-        totalAmount: '310.00',
-        status: 'approved',
-        gateWarnings: [],
-        submittedAt: '2026-11-02T15:00:00Z',
-        approvedAt: '2026-11-04T15:00:00Z',
-        createdAt: '2026-11-02T15:00:00Z',
-        updatedAt: '2026-11-04T15:00:00Z',
-      },
-    ],
+      Object.assign(oil, {
+        status: 'issued',
+        canIssue: false,
+        checkNumber: query.get('check_number') ?? '',
+        checkDate: clock,
+      }),
+    'GET reimbursement-requests': () => [emt],
   });
   const main = page.getByRole('main');
   const dialog = page.getByRole('dialog');
@@ -160,6 +180,7 @@ test('capture 17-treasurer-13-close', async ({ page }) => {
         await ring(page, main.getByText('EMT refresher, fall term').first(), 3000);
       },
       async () => {
+        emt.status = 'paid';
         await open(page, '/finance/settings', button('Lock'));
         await centre(page, button('Lock'));
       }

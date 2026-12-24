@@ -358,6 +358,7 @@ test('capture 8bo-new-badge-code', async ({ page }) => {
         sides: 'front',
         symbology: 'code128',
         certifications: false,
+        test_card: false,
       },
     ]);
   await expect.poll(() => state.reissues).toEqual([{ url: `/${DEMO_ID}/reissue`, body: null }]);
