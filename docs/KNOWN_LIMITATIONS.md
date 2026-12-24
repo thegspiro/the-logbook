@@ -17631,3 +17631,40 @@ it.
   board**, but `add_budget_amendment` has no stage check, so an amendment can
   still be entered and confirmed. Decide whether board review should block
   amendments, or the confirmation should stop saying so.
+
+## Events — Two Gaps in the Restricted-Meeting Audience, Found by Security Review EV-16 Pass 21 (2026-12-24)
+
+The restricted/private-meeting feature (owner decisions of 2026-12-19:
+`is_restricted`, `event_audience_entries`, the session-wide visibility
+filter in `app/core/event_audience.py`) hides a private meeting from
+everyone outside its audience on every read this pass checked — the public
+calendar, the lobby display, iCal feeds, chat/webhook announcements, masked
+training records — except the two surfaces below, which were not part of
+the original decision and were not built against it.
+
+- **The event detail response names who was individually added to or
+  removed from a private meeting's audience, to every member who can see
+  the event — not only its organizer or an `events.manage` holder.** `GET
+/events/{id}` includes `audience_position_ids`/
+  `audience_added_member_ids`/`audience_removed_member_ids` unconditionally
+  (`events.py:684-686`); the frontend never renders them, but the raw JSON
+  reaches any audience member's browser. See
+  `docs/security-review/EV-16-events-requests.md` (EV-34) for the finding.
+  **Decision needed:** whether these three fields should be withheld the
+  way `_attachments_for` already withholds a non-manager's `file_path`
+  (organizer/events.manage only), whether a position-holder may see the
+  position list but never the named add/remove lists, or some other split.
+- **A restricted meeting's real title is written to the audit log in plain
+  text**, readable by anyone holding `audit.view` — a permission distinct
+  from `events.manage` and seeded onto several officer-rank positions
+  independently of it — whether or not they are in the meeting's audience.
+  `event_created`/`event_published`/`event_updated`/`event_duplicated`/
+  `event_attendance_reopened` and the rest of `events.py`'s `event_*` audit
+  entries store `event.title` unmasked; `booking_title()`
+  (`event_audience.py:506-519`), the helper this same feature built to show
+  "Private meeting" to a non-manager everywhere else, is not used here. See
+  `docs/security-review/EV-16-events-requests.md` (EV-35) for the finding.
+  **Decision needed:** mask the title in the audit payload for a restricted
+  event, restrict `audit.view` of `event_category=events` entries to
+  events.manage holders, or accept it as the cost of an unmasked,
+  always-verbatim audit trail.
