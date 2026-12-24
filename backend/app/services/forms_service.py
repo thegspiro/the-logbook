@@ -508,6 +508,37 @@ class FormsService:
         )
         return {str(fid) for fid in result.scalars().all()}
 
+    NO_INTEGRATION_ERROR = (
+        "This form has no active integration, so there is nothing to reprocess."
+    )
+
+    async def member_lookup_field_ids(self, form_id: UUID | str) -> Set[str]:
+        """Ids of the form's Member Lookup fields, whose answers are member ids."""
+        rows = await self.db.execute(
+            select(FormField.id).where(
+                FormField.form_id == str(form_id),
+                FormField.field_type == FieldType.MEMBER_LOOKUP,
+            )
+        )
+        return {str(field_id) for field_id in rows.scalars()}
+
+    async def member_names(
+        self, organization_id: UUID | str, member_ids: Iterable[str]
+    ) -> Dict[str, str]:
+        """Display names by member id, former members included.
+
+        An id that belongs to nobody in the organization is left out.
+        """
+        ids = list(member_ids)
+        if not ids:
+            return {}
+        rows = await self.db.execute(
+            select(User).where(
+                User.organization_id == str(organization_id), User.id.in_(ids)
+            )
+        )
+        return {str(u.id): u.display_name or u.username for u in rows.scalars()}
+
     @staticmethod
     def partition_answers(
         submission: FormSubmission, sensitive_ids: Set[str]
@@ -985,6 +1016,33 @@ class FormsService:
         return None
 
     @staticmethod
+    def _dependents_error(
+        field: FormField, new_type: str, fields: Iterable[Any]
+    ) -> Optional[str]:
+        """Why *field* may not become *new_type* while others branch from it.
+
+        ``_condition_error`` refuses such a rule when it is written. Changing
+        the controlling question afterwards produces the same rule, and the
+        questions under it would then never be shown.
+        """
+        dependents = [f for f in fields if f.condition_field_id == str(field.id)]
+        if new_type != FieldType.SECTION_HEADER.value:
+            if new_type == FieldType.NUMBER.value:
+                return None
+            dependents = [
+                f
+                for f in dependents
+                if f.condition_operator in NUMERIC_CONDITION_OPERATORS
+            ]
+        if not dependents:
+            return None
+        names = ", ".join(f'"{f.label}"' for f in dependents)
+        return (
+            f"This question decides when {names} is shown, and it could not do "
+            "that as the new type. Change or remove that condition first."
+        )
+
+    @staticmethod
     def _sanitize_submitter_info(
         name: Optional[str], email: Optional[str]
     ) -> Tuple[Optional[str], Optional[str], Optional[str]]:
@@ -1263,7 +1321,11 @@ class FormsService:
         total = total_result.scalar() or 0
 
         # Get paginated results
-        query = query.order_by(Form.updated_at.desc()).offset(skip).limit(limit)
+        query = (
+            query.order_by(Form.updated_at.desc(), Form.id.desc())
+            .offset(skip)
+            .limit(limit)
+        )
         result = await self.db.execute(query)
         forms = list(result.scalars().all())
 
@@ -1777,6 +1839,12 @@ class FormsService:
                         "condition_operator": None,
                         "condition_value": None,
                     }
+
+            new_type = update_data.get("field_type")
+            if new_type and new_type != field.field_type:
+                dependents_error = self._dependents_error(field, new_type, form.fields)
+                if dependents_error:
+                    return None, dependents_error
 
             if self._prefill_conflict(
                 update_data.get("is_sensitive", field.is_sensitive),
@@ -2565,7 +2633,9 @@ class FormsService:
 
         # Paginated results
         query = (
-            query.order_by(FormSubmission.submitted_at.desc()).offset(skip).limit(limit)
+            query.order_by(FormSubmission.submitted_at.desc(), FormSubmission.id.desc())
+            .offset(skip)
+            .limit(limit)
         )
         result = await self.db.execute(query)
         submissions = list(result.scalars().all())
@@ -2644,6 +2714,11 @@ class FormsService:
             submission = result.scalar_one_or_none()
             if not submission:
                 return None, "Submission not found"
+
+            # Nothing would run, so the reset below would only erase the
+            # record of what the integration did before it was removed.
+            if submission.form and not self._has_integration_to_run(submission.form):
+                return None, self.NO_INTEGRATION_ERROR
 
             if not submission.form:
                 return None, "Associated form not found"
@@ -2765,6 +2840,14 @@ class FormsService:
                 integration_type = IntegrationType(integration_data["integration_type"])
             except (ValueError, KeyError):
                 return None, "Invalid integration type"
+
+            # A form holds one integration per module (a unique constraint).
+            target = integration_data["target_module"]
+            if any(i.target_module == target for i in form.integrations or []):
+                return None, (
+                    "This form already has an integration with that module. "
+                    "Delete it before adding another."
+                )
 
             # Validate field_mappings covers required target fields
             field_mappings = integration_data.get("field_mappings") or {}

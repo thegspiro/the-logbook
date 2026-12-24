@@ -52,4 +52,22 @@ describe('AccessLogsTab filters', () => {
       expect(mockGetAccessLogs).toHaveBeenLastCalledWith(expect.objectContaining({ flagged_suspicious: false }))
     );
   });
+
+  it('shows a request answered in under a millisecond as 0ms, not as unknown', async () => {
+    mockGetAccessLogs.mockResolvedValue([
+      {
+        id: 'log-1',
+        ip_address: '192.0.2.1',
+        endpoint: '/api/public/v1/organization/info',
+        method: 'GET',
+        status_code: 200,
+        response_time_ms: 0,
+        flagged_suspicious: false,
+        timestamp: '2026-10-01T12:00:00Z',
+      },
+    ]);
+    render(<AccessLogsTab />);
+
+    expect(await screen.findByText('0ms')).toBeInTheDocument();
+  });
 });

@@ -45,8 +45,13 @@ def optimize_image(
     # Rotation keeps the pixel count, so the cap above still holds.
     img: Image.Image = ImageOps.exif_transpose(opened)
 
-    # Convert RGBA to RGB for JPEG/WebP compatibility
-    if img.mode in ("RGBA", "P"):
+    # The stored picture has no alpha channel. Clear areas are laid over white
+    # first: dropping the channel shows the colour under them, usually black.
+    if img.has_transparency_data:
+        layered = img.convert("RGBA")
+        img = Image.new("RGB", layered.size, "white")
+        img.paste(layered, mask=layered.getchannel("A"))
+    elif img.mode != "RGB":
         img = img.convert("RGB")
 
     # Resize if larger than max dimensions (preserve aspect ratio)

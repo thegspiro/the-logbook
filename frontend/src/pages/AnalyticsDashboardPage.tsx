@@ -7,11 +7,29 @@ import { eventService } from '../services/api';
 import { QrCode } from 'lucide-react';
 import { EventsPageHeader } from '../components/events/EventsPageHeader';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
-import { formatTime, getTodayLocalDate } from '../utils/dateFormatting';
+import { getTodayLocalDate } from '../utils/dateFormatting';
 import { saveBlob } from '../utils/saveBlob';
 import { getErrorMessage } from '../utils/errorHandling';
 import toast from 'react-hot-toast';
 import { StatGrid } from '../components/ux/StatGrid';
+
+/** The reasons a self-check-in is refused (qr_check_in_analytics.FAILURE_REASONS). */
+const FAILURE_LABELS: Record<string, string> = {
+  not_open_yet: 'Check-in was not open yet',
+  closed: 'Check-in had closed',
+  event_cancelled: 'The event was cancelled',
+  attendance_locked: 'Attendance was locked',
+  unknown: 'Reason not recorded',
+};
+
+/** "45s", then "2m 5s", then "1h 10m": a scan made before check-in opened can wait hours. */
+const formatWait = (seconds: number): string => {
+  const whole = Math.round(seconds);
+  if (whole < 60) return `${seconds}s`;
+  if (whole < 3600) return `${Math.floor(whole / 60)}m ${whole % 60}s`;
+  const minutes = Math.round(whole / 60);
+  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+};
 
 /**
  * Analytics Dashboard
@@ -241,7 +259,9 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
 
         <div className="bg-theme-surface rounded-lg p-4 shadow-md backdrop-blur-xs sm:p-6">
           <div className="text-theme-text-muted mb-1 text-sm font-medium">Avg Time to Check-In</div>
-          <div className="text-theme-text-primary text-2xl font-bold sm:text-3xl">{metrics.avgTimeToCheckIn}s</div>
+          <div className="text-theme-text-primary text-2xl font-bold sm:text-3xl">
+            {formatWait(metrics.avgTimeToCheckIn)}
+          </div>
         </div>
       </StatGrid>
 
@@ -300,7 +320,9 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
                 .sort(([, a], [, b]) => b - a)
                 .map(([errorType, count]) => (
                   <div key={errorType} className="flex items-center justify-between">
-                    <span className="text-theme-text-secondary flex-1 truncate text-sm">{errorType}</span>
+                    <span className="text-theme-text-secondary flex-1 truncate text-sm">
+                      {FAILURE_LABELS[errorType] ?? errorType}
+                    </span>
                     <span className="ml-2 rounded-sm bg-red-100 px-2 py-1 text-xs font-semibold text-red-900 dark:bg-red-500/20 dark:text-red-300">
                       {count}
                     </span>
@@ -329,12 +351,17 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
               const heightPercent = (count / maxCount) * 100;
 
               return (
-                <div key={hour} className="flex min-w-[18px] flex-1 flex-col items-center">
-                  <div
-                    className="w-full cursor-pointer rounded-t bg-blue-600 transition-all hover:bg-blue-700"
-                    style={{ height: `${heightPercent}%` }}
-                    title={`${hour}:00 - ${count} events`}
-                  ></div>
+                // The bar's percentage needs a parent with a height of its own:
+                // in a column sized by its content every bar resolved to 0px.
+                <div key={hour} className="flex h-full min-w-[18px] flex-1 flex-col items-center">
+                  <div className="text-theme-text-secondary h-4 text-[10px] leading-4">{count > 0 ? count : ''}</div>
+                  <div className="flex w-full flex-1 items-end">
+                    <div
+                      className="w-full rounded-t bg-blue-600 transition-all"
+                      style={{ height: `${count > 0 ? Math.max(heightPercent, 2) : 0}%` }}
+                      title={`${hour}:00: ${count}`}
+                    ></div>
+                  </div>
                   <div className="text-theme-text-muted mt-1 text-xs">{hour}</div>
                 </div>
               );
@@ -342,32 +369,6 @@ const AnalyticsDashboardPage: React.FC<{ embedded?: boolean }> = ({ embedded = f
           </div>
         </div>
       </div>
-
-      {/* Check-In Trends */}
-      {(metrics.checkInTrends || []).length > 0 && (
-        <div className="bg-theme-surface rounded-lg p-6 shadow-md backdrop-blur-xs">
-          <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Check-In Trends (Last 24 Hours)</h2>
-          <div className="overflow-x-auto">
-            <div className="flex h-32 min-w-max items-end gap-2">
-              {(metrics.checkInTrends || []).map(({ time, count }, index) => {
-                const maxCount = Math.max(...(metrics.checkInTrends || []).map((t) => t.count), 1);
-                const heightPercent = (count / maxCount) * 100;
-
-                return (
-                  <div key={index} className="flex flex-col items-center">
-                    <div
-                      className="w-8 cursor-pointer rounded-t bg-green-600 transition-all hover:bg-green-700"
-                      style={{ height: `${heightPercent}px` }}
-                      title={`${formatTime(time, tz)} - ${count} check-ins`}
-                    ></div>
-                    <div className="text-theme-text-muted mt-1 text-xs whitespace-nowrap">{formatTime(time, tz)}</div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

@@ -1534,7 +1534,9 @@ class CheckLogEntry(UTCResponseBase):
     model_config = _camel_config
 
     check_id: Optional[str] = None
-    shift_id: str
+    # Null for a check run on demand, listed only among the unresolved ones.
+    # ``shift_date`` is then the day it was filed.
+    shift_id: Optional[str] = None
     shift_date: str
     apparatus_id: str
     unit_label: str

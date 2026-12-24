@@ -79,7 +79,11 @@ POST   /api/public/v1/webhooks/salesforce/{integration_id}   # Salesforce outbou
 
 Rate limited: 30 requests/minute per IP (60-second sliding window, no
 lockout beyond it). Every delivery must be signed with the per-integration
-`webhook_secret`; unsigned or stale deliveries get `401`.
+`webhook_secret`; unsigned or stale deliveries get `401`. Enter the secret as
+**Webhook Secret** in the connect form or under **Settings** on the connected
+card, which also shows the address to post to _(2026-12-23; before, there was
+nowhere to enter it, so every delivery was refused)_. A delivery The Logbook
+fails to process is accepted again when it is resent.
 
 #### Signing a delivery _(2026-12-16)_
 
@@ -253,8 +257,29 @@ Logbook members, subject to these rules:
 - **Respects sync direction.** Inbound changes are applied only when the org's
   `sync_direction` is `pull` or `both` (**Pull** or **Bidirectional** in the
   form). A push-only org returns pulled contacts for review but writes nothing,
-  and the manual pull's toast says so: "Pulled N contacts but did not apply
-  them. Set sync direction to Pull or Bidirectional to update members."
+  and the manual pull's toast says so: "Pulled N contacts but applied nothing.
+  Set sync direction to Pull or Bidirectional to update members."
+- **Each contact on its own.** A contact with a value The Logbook cannot store
+  is counted as `failed`; the others are applied.
+
+### Which contacts a pull reads
+
+A pull reads the Contacts modified since the last one, from
+`contacts_cursor` in the integration's config: the newest `LastModifiedDate`
+already applied, and the Salesforce instance it came from. `last_sync_at` is
+not used for this, because every push advances it too _(until 2026-12-23 it
+was, so an edit made in Salesforce before an events push was never pulled)_.
+The cursor stays where it is when the direction is push-only or a contact
+could not be applied. A members push moves it to the end of the push, so the
+push's own writes are not read back.
+
+### Order of a two-way sync
+
+With `sync_direction` set to `both`, a sync pulls first and then pushes, so an
+edit made in Salesforce reaches The Logbook before the push writes every
+mapped field. The first sync after connecting pushes first: The Logbook's
+values win where both sides have one, and details only Salesforce holds are
+brought over. Drafts, cancelled events and restricted events are never pushed.
 
 ### Automatic scheduled sync
 
@@ -273,8 +298,7 @@ is pushed or pulled on a schedule, whatever the direction.
 - `sync_types` (default members, training, events) selects which entity types
   are pushed.
 - Each org is isolated in its own transaction — one org's failure is logged and
-  does not abort the others. `last_sync_at` advances only on success, so pulls
-  stay incremental.
+  does not abort the others.
 - Manual sync (the buttons / endpoints) works regardless of this setting.
 
 ---

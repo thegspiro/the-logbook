@@ -47,6 +47,9 @@ export const ResetPasswordPage: React.FC = () => {
   const [success, setSuccess] = useState(false);
   const [tokenValid, setTokenValid] = useState(false);
   const [rateLimitedMinutes, setRateLimitedMinutes] = useState<number | null>(null);
+  // The server could not be asked, which says nothing about the link.
+  const [checkFailed, setCheckFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   // Validate token on mount, and again when a different link opens in the
   // same tab — which is why the previous link's verdict is cleared first.
@@ -59,6 +62,7 @@ export const ResetPasswordPage: React.FC = () => {
       setError(null);
       setTokenValid(false);
       setRateLimitedMinutes(null);
+      setCheckFailed(false);
       setIsValidating(true);
       if (!token) {
         setError('This link is incomplete. Open the full link from your email, or request a new one.');
@@ -79,6 +83,8 @@ export const ResetPasswordPage: React.FC = () => {
         const wait = rateLimitWaitMinutes(err);
         if (wait !== null) {
           setRateLimitedMinutes(wait);
+        } else if ((toAppError(err).status ?? 500) >= 500) {
+          setCheckFailed(true);
         } else {
           setError(getErrorMessage(err, 'This password reset link is invalid or has expired'));
         }
@@ -91,7 +97,7 @@ export const ResetPasswordPage: React.FC = () => {
     return () => {
       superseded = true;
     };
-  }, [token]);
+  }, [token, attempt]);
 
   const passwordValidation = validatePasswordStrength(password);
 
@@ -171,6 +177,38 @@ export const ResetPasswordPage: React.FC = () => {
             <Link
               to="/login"
               className="focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center rounded-sm px-3 py-2 font-medium text-red-700 transition-colors hover:text-red-700 focus:ring-2 focus:outline-hidden dark:text-red-400 dark:hover:text-red-300"
+            >
+              Back to sign in
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  if (checkFailed) {
+    return (
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="from-theme-bg-from via-theme-bg-via to-theme-bg-to flex min-h-screen items-center justify-center bg-linear-to-br px-4 py-12 sm:px-6 lg:px-8"
+      >
+        <div className="card w-full max-w-md p-8 text-center">
+          <h1 className="text-theme-text-primary mb-4 text-2xl font-bold">Could Not Check This Link</h1>
+          <p className="text-theme-text-secondary mb-6">
+            The Logbook did not answer. Your link may still be good: check your connection and try again.
+          </p>
+          <div className="space-y-3">
+            <button
+              type="button"
+              className="btn-primary block w-full rounded-md text-sm font-medium"
+              onClick={() => setAttempt((count) => count + 1)}
+            >
+              Try again
+            </button>
+            <Link
+              to="/login"
+              className="text-theme-text-secondary hover:text-theme-text-primary focus:ring-theme-focus-ring touch:min-h-11 block rounded-sm px-3 py-2 transition-colors focus:ring-2 focus:outline-hidden"
             >
               Back to sign in
             </Link>

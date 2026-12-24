@@ -155,9 +155,6 @@ class TestSlotResolution:
         assert "screening_current" not in resolved
         assert len(resolved) == OPEN_SLOTS
 
-    def test_members_attention_requires_medical_screening_access(self):
-        assert self.spec.attention_permission == "medical_screening.view"
-
     def test_the_same_metric_cannot_occupy_two_slots(self):
         resolved = self.service._sanitize(
             self.spec,

@@ -7,11 +7,20 @@ sending, logging, and preferences.
 
 import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 from uuid import UUID
 
-from sqlalchemy import false, func, literal, or_, select, union_all, update
+from sqlalchemy import (
+    ColumnElement,
+    false,
+    func,
+    literal,
+    or_,
+    select,
+    union_all,
+    update,
+)
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import safe_error_detail
@@ -40,6 +49,23 @@ from app.utils.sql_results import rows_affected
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
 logger = logging.getLogger(__name__)
+
+# How long a failed delivery stays on the operations dashboard (owner decision
+# 2026-12-23). Nothing records that one was dealt with, so it leaves with age;
+# the Send Log keeps it.
+FAILED_DELIVERY_DAYS = 30
+
+
+def recent_failures(days: int = FAILED_DELIVERY_DAYS) -> List[ColumnElement[bool]]:
+    """Deliveries that recorded an error within the last ``days`` days."""
+    return [
+        NotificationLog.error.is_not(None),
+        NotificationLog.sent_at >= _days_ago(days),
+    ]
+
+
+def _days_ago(days: int) -> datetime:
+    return datetime.now(timezone.utc) - timedelta(days=days)
 
 
 def _email_delivery(
@@ -285,6 +311,7 @@ class NotificationsService:
         limit: int = 100,
         cursor: Optional[str] = None,
         failed_only: bool = False,
+        days: Optional[int] = None,
     ) -> Tuple[Sequence[NotificationLog | NotificationLogResponse], int, Optional[str]]:
         """Get notification logs, by cursor when given and by offset otherwise.
 
@@ -300,10 +327,10 @@ class NotificationsService:
         ``skip`` stays supported because it is the published contract, and
         because the caller of a first page has no cursor to pass.
 
-        ``failed_only`` keeps the rows carrying a delivery error — the same
-        predicate the operations dashboard's Notification failures tile counts
-        (``error IS NOT NULL``), so the list that tile opens holds exactly what
-        it counted.
+        ``failed_only`` keeps the rows carrying a delivery error, and ``days``
+        those sent within that many days. The operations dashboard's
+        Notification failures tile counts by both (``recent_failures``), so
+        the list that tile opens holds exactly what it counted.
 
         Raises :class:`~app.utils.cursor_pagination.InvalidCursor` for a cursor
         this application did not issue.
@@ -324,6 +351,7 @@ class NotificationsService:
                 limit=limit,
                 cursor=cursor,
                 failed_only=failed_only,
+                days=days,
             )
 
         query = select(NotificationLog).where(
@@ -332,6 +360,8 @@ class NotificationsService:
 
         if failed_only:
             query = query.where(NotificationLog.error.is_not(None))
+        if days is not None:
+            query = query.where(NotificationLog.sent_at >= _days_ago(days))
 
         if channel_enum is not None:
             query = query.where(NotificationLog.channel == channel_enum)
@@ -373,6 +403,7 @@ class NotificationsService:
         limit: int,
         cursor: Optional[str],
         failed_only: bool,
+        days: Optional[int] = None,
     ) -> Tuple[Sequence[NotificationLog | NotificationLogResponse], int, Optional[str]]:
         """Everything sent to one member, newest first, on every channel.
 
@@ -414,6 +445,11 @@ class NotificationsService:
                 )
                 == 1
             )
+
+        if days is not None:
+            since = _days_ago(days)
+            notices = notices.where(NotificationLog.sent_at >= since)
+            emails = emails.where(MessageHistory.sent_at >= since)
 
         keys = union_all(notices, emails).subquery()
         total = (

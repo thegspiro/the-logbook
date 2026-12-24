@@ -100,7 +100,7 @@ Three things worth knowing:
 <!-- video: 8k-data-export-vertical.mp4 -->
 <!-- /video -->
 
-You can download everything The Logbook stores about you at any time.
+You can download a copy of your own records at any time.
 
 1. Go to **My Account → Privacy**.
 2. Scroll to **Your Data**.
@@ -111,16 +111,26 @@ You can download everything The Logbook stores about you at any time.
 
 ### What is in the export
 
-| Included                                                                    | Not included                                                   |
-| --------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| Profile, contact details, emergency contacts                                | Your password (only an unreadable scrambled form is ever kept) |
-| Training records, certifications, qualifications                            | Your two-factor authentication secret and backup codes         |
-| Shift, event, and meeting attendance                                        | Password-reset links and calendar-feed links                   |
-| Admin hours, leaves of absence                                              | Other members' records                                         |
-| Medical screening records about you                                         | Reviewer-only internal notes on evaluations                    |
-| Skill tests, dues, equipment assigned to you                                | Shift-report results your department hides from trainees       |
-| Your privacy choices                                                        |                                                                |
-| A **summary** of your audit history (how many entries, first and last date) | The full audit entries themselves                              |
+| Included | Not included |
+| --- | --- |
+| Profile, contact details, emergency contacts | Your password (only an unreadable scrambled form is ever kept) |
+| Service periods, positions and offices held, supervisors | Your two-factor authentication secret, backup codes, passkeys and signed-in devices |
+| Training records, certifications, qualifications, class enrollments, exemptions | Password-reset links, calendar-feed links and door codes |
+| Skill tests and knowledge tests | Test answer keys, and skill test results your department has not released to you |
+| Shifts, standing claims, swaps, waiting lists, and hours with other departments | Officers' evaluations of you, which you read on their own page |
+| Event and meeting attendance, and the history of your answers | Other members' records |
+| Admin hours, leave requests, leaves of absence | Reviewer-only internal notes |
+| Medical screening and exposure records about you | Shift-report results your department hides from trainees |
+| Dues, store orders, expense reports, reimbursement requests | Purchase and check requests, which are department records |
+| Equipment assigned to you, your equipment and return requests, keys | Elections: whether and how you voted |
+| Forms you submitted, and suggestions you signed | Sensitive form answers, and suggestions you sent anonymously |
+| Messages and notifications sent to you | |
+| Your privacy choices | |
+| A **summary** of your audit history (how many entries, first and last date) | The full audit entries themselves |
+
+**Skill test results follow the same rule as the screen.** If your department
+withholds results, or releases them later, the export leaves a withheld test
+out. If it shows marks without the examiner's notes, so does the export.
 
 **Shift reports follow the same rule as the screen.** Your department can hide
 some officer-written parts of a shift report from trainees: the performance

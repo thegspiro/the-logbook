@@ -959,4 +959,20 @@ describe('invalidateAfterMutation', () => {
     expect(getCached(getCacheKey('/apparatus/a-1'))).toBeNull();
     expect(getCached(getCacheKey('/events/ev-1'))).not.toBeNull();
   });
+
+  it.each([
+    ['a room is added, renamed or removed', '/facilities/rooms', '/locations'],
+    ['a member answers an event', '/events/ev-1/rsvp', '/dashboard/widgets'],
+    ['a supply is counted', '/inventory/items/i-1', '/dashboard/operations'],
+  ])('drops what else shows it after %s', (_what, url, shownOn) => {
+    setCache(getCacheKey(shownOn), []);
+
+    invalidateAfterMutation(url);
+
+    expect(getCached(getCacheKey(shownOn))).toBeNull();
+  });
+
+  it('never caches whether a label printer is ready', () => {
+    expect(isCacheable('/label-printers/p1/status')).toBe(false);
+  });
 });

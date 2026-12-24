@@ -5,6 +5,7 @@ Lightweight wrapper around Twilio for sending SMS notifications.
 Only sends if TWILIO_ENABLED is True and credentials are configured.
 """
 
+import asyncio
 from typing import List
 
 from loguru import logger
@@ -33,7 +34,7 @@ class SMSService:
                 self.enabled = False
                 return None
             except Exception as e:
-                logger.error(f"Failed to initialize Twilio client: {e}")
+                logger.error("Failed to initialize Twilio client: {}", e)
                 self.enabled = False
                 return None
         return self._client
@@ -49,15 +50,23 @@ class SMSService:
             return False
 
         try:
-            message = client.messages.create(
+            # Twilio's client is synchronous: called directly it would hold the
+            # event loop, and every other request, until Twilio answered.
+            message = await asyncio.to_thread(
+                client.messages.create,
                 body=body,
                 from_=self.from_number,
                 to=to_number,
             )
-            logger.info(f"SMS sent to {to_number}: SID={message.sid}")
+            logger.info("SMS sent: SID={}", message.sid)
             return True
         except Exception as e:
-            logger.error(f"Failed to send SMS to {to_number}: {e}")
+            # Twilio's own text quotes the number back, so log its error code.
+            logger.error(
+                "Failed to send SMS: {} (code {})",
+                type(e).__name__,
+                getattr(e, "code", None),
+            )
             return False
 
     async def send_bulk_sms(self, phone_numbers: List[str], body: str) -> int:

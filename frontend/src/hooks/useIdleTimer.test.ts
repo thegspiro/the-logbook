@@ -24,7 +24,13 @@ vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => mockL
 
 import toast from 'react-hot-toast';
 import { readSignedOutNotice } from '../utils/signedOutReload';
-import { useIdleTimer, signalUserActivity, signalSessionSettingsChanged, USER_ACTIVITY_EVENT } from './useIdleTimer';
+import {
+  LAST_ACTIVITY_KEY,
+  useIdleTimer,
+  signalUserActivity,
+  signalSessionSettingsChanged,
+  USER_ACTIVITY_EVENT,
+} from './useIdleTimer';
 
 const TIMEOUT_MINUTES = 15;
 const TIMEOUT_MS = TIMEOUT_MINUTES * 60 * 1000;
@@ -34,6 +40,7 @@ beforeEach(() => {
   mockLogout.mockReset();
   mockLogout.mockResolvedValue(null);
   sessionStorage.clear();
+  localStorage.clear();
   mockGetSessionSettings.mockResolvedValue({ session_timeout_minutes: TIMEOUT_MINUTES });
   vi.useFakeTimers();
 });
@@ -187,6 +194,73 @@ describe('useIdleTimer', () => {
     await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 60_000);
 
     expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  describe('with the app open in two tabs', () => {
+    // Signing out ends the session both tabs share, so a tab left behind must
+    // not do it while the member is working in the other one.
+    const workInTheOtherTab = () => {
+      const at = String(Date.now());
+      localStorage.setItem(LAST_ACTIVITY_KEY, at);
+      window.dispatchEvent(new StorageEvent('storage', { key: LAST_ACTIVITY_KEY, newValue: at }));
+    };
+
+    it('stays signed in while the other tab is in use', async () => {
+      renderHook(() => useIdleTimer());
+      await armTimers();
+
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 60_000);
+      workInTheOtherTab();
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 60_000);
+
+      expect(mockLogout).not.toHaveBeenCalled();
+    });
+
+    it('takes the warning down once the other tab is used', async () => {
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 30_000);
+      vi.mocked(toast.dismiss).mockClear();
+
+      workInTheOtherTab();
+
+      expect(toast.dismiss).toHaveBeenCalledWith('idle-warning');
+    });
+
+    it('checks for work it was not told about before signing out', async () => {
+      // A frozen background tab runs its overdue timer before it hears of
+      // anything that happened while it slept.
+      renderHook(() => useIdleTimer());
+      await armTimers();
+
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 120_000);
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 60_000);
+      expect(mockLogout).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(120_000);
+      expect(mockLogout).toHaveBeenCalled();
+    });
+
+    it('tells the other tabs about input here', async () => {
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      await vi.advanceTimersByTimeAsync(60_000);
+
+      document.dispatchEvent(new Event('mousedown'));
+
+      expect(localStorage.getItem(LAST_ACTIVITY_KEY)).toBe(String(Date.now()));
+    });
+
+    it('still signs out when nobody uses either tab', async () => {
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      workInTheOtherTab();
+
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS + 1000);
+
+      expect(mockLogout).toHaveBeenCalled();
+    });
   });
 
   it('signals through a custom event, never a synthetic keystroke', () => {

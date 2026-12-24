@@ -26,6 +26,9 @@ vi.mock('../services/publicSitePreview', () => ({
   openPreview: (...args: unknown[]) => mockOpenPreview(...args) as unknown,
 }));
 
+const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: mockToast }));
+
 import PublicWebsiteNewsPage from './PublicWebsiteNewsPage';
 
 const published: PublicSitePost = {
@@ -82,6 +85,8 @@ const card = (title: string) => {
 
 describe('PublicWebsiteNewsPage', () => {
   beforeEach(() => {
+    mockToast.success.mockReset();
+    mockToast.error.mockReset();
     mockList.mockReset();
     mockList.mockResolvedValue(listOf([published, draft]));
     mockSettings.mockReset();
@@ -415,5 +420,49 @@ describe('PublicWebsiteNewsPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No access');
     expect(screen.queryByRole('button', { name: 'New post' })).not.toBeInTheDocument();
+  });
+
+  it('offers another try after the posts could not be loaded', async () => {
+    const user = userEvent.setup();
+    mockList.mockRejectedValueOnce(createMockApiError('No answer', 503));
+    renderWithRouter(<PublicWebsiteNewsPage />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Address: /news/smoke-alarm-giveaway')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  // The re-read ran inside the save's own try, so a post that had been written
+  // was reported as "Could not save the post" with the editor still open, and
+  // saving again wrote it twice.
+  it('closes the editor on a post that saved, even when the list cannot be read again', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click(screen.getByRole('button', { name: 'New post' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^Title/), 'Open house');
+    await user.type(within(dialog).getByLabelText(/^Text/), 'Come along.');
+    mockList.mockRejectedValue(createMockApiError('No answer', 503));
+
+    await user.click(within(dialog).getByRole('button', { name: /^Save/ }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(mockCreate).toHaveBeenCalledTimes(1);
+    expect(mockToast.success).toHaveBeenCalledWith('Saved as a draft');
+    expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('could not be read again'));
+  });
+
+  it('does not call a delete that worked a failure', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await user.click(card('Smoke alarm giveaway').getByRole('button', { name: /^Delete/ }));
+    const dialog = await screen.findByRole('dialog');
+    mockList.mockRejectedValue(createMockApiError('No answer', 503));
+
+    await user.click(within(dialog).getByRole('button', { name: 'Delete post' }));
+
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Post deleted'));
+    expect(mockToast.error).toHaveBeenCalledWith(expect.stringContaining('could not be read again'));
   });
 });

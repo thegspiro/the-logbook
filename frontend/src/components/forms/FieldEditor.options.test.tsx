@@ -55,4 +55,22 @@ describe('FieldEditor option values', () => {
 
     expect(screen.getByLabelText('Option 2 value')).toHaveValue('nights');
   });
+
+  it('keeps an option whose label gives no value of its own', async () => {
+    const user = userEvent.setup();
+    render(<FieldEditor field={selectField} onSave={onSave} onClose={onClose} />);
+
+    await user.click(screen.getByRole('button', { name: 'Add Option' }));
+    await user.type(screen.getByLabelText('Option 2 label'), '夜勤');
+    await user.click(screen.getByRole('button', { name: 'Update Field' }));
+
+    expect(onSave).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: [
+          { value: 'days', label: 'Days' },
+          { value: 'option_2', label: '夜勤' },
+        ],
+      })
+    );
+  });
 });

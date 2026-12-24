@@ -59,7 +59,7 @@ from app.utils.election_pdf_style import (
     logo_flowable,
 )
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT, body_table_style
-from app.utils.pdf_running_header import HeadedDocTemplate, RunningHeader
+from app.utils.pdf_running_header import HeadedDocTemplate, RunningHeader, clip_to
 from app.utils.print_geometry import BINDING_EDGE, SAFE_EDGE
 
 CONFIDENTIAL_MEMBER_RECORDS = (
@@ -483,10 +483,6 @@ def _header_detail(meta: ReportMeta) -> str:
     return ", ".join(f"{label}: {value}" for label, value in meta.parameters)
 
 
-def _clip(text: str, limit: int) -> str:
-    return text if len(text) <= limit else text[: limit - 1] + "…"
-
-
 def _footer(meta: ReportMeta, total_pages: int) -> Callable[[Any, Any], None]:
     page_w = meta.pagesize[0]
     left_margin, right_margin, _ = page_margins(meta.wide)
@@ -494,13 +490,27 @@ def _footer(meta: ReportMeta, total_pages: int) -> Callable[[Any, Any], None]:
     right = page_w - right_margin - _FRAME_PAD
     ident_y = _FOOTER_BASELINE + _FOOTER_LINE
     # Footer text is drawn straight onto the canvas: no markup is parsed, so
-    # it is not escaped. The org and title are clipped so a long name cannot
-    # run under the page number.
-    ident = _clip(" · ".join(p for p in (meta.org_name, meta.title) if p), 90)
+    # it is not escaped. Both lines are clipped to the room left by what is
+    # drawn at their right, so a long name cannot run under it.
+    size = 7.5
+    gap = 12.0
+    room = right - left - gap
+    page_room = stringWidth(f"Page {total_pages} of {total_pages}", BODY_FONT, size)
+    ident = clip_to(
+        " · ".join(p for p in (meta.org_name, meta.title) if p),
+        BODY_FONT,
+        size,
+        room - page_room,
+    )
     generated = f"Generated: {meta.generated_at}"
     if meta.generated_by:
         generated += f" by {meta.generated_by}"
-    generated = _clip(generated, 110)
+    notice_room = (
+        stringWidth(meta.confidentiality, BOLD_FONT, size)
+        if meta.confidentiality
+        else 0
+    )
+    generated = clip_to(generated, BODY_FONT, size, room - notice_room)
 
     def draw(canvas: Any, document: Any) -> None:
         canvas.saveState()
@@ -508,12 +518,12 @@ def _footer(meta: ReportMeta, total_pages: int) -> Callable[[Any, Any], None]:
         canvas.setLineWidth(0.5)
         canvas.line(left, _FOOTER_RULE, right, _FOOTER_RULE)
         canvas.setFillColor(MUTED)
-        canvas.setFont(BODY_FONT, 7.5)
+        canvas.setFont(BODY_FONT, size)
         canvas.drawString(left, ident_y, ident)
         canvas.drawRightString(right, ident_y, f"Page {document.page} of {total_pages}")
         canvas.drawString(left, _FOOTER_BASELINE, generated)
         if meta.confidentiality:
-            canvas.setFont(BOLD_FONT, 7.5)
+            canvas.setFont(BOLD_FONT, size)
             canvas.setFillColor(INK)
             canvas.drawRightString(right, _FOOTER_BASELINE, meta.confidentiality)
         canvas.restoreState()

@@ -214,6 +214,7 @@ describe('throttling', () => {
     const summary = sentBodies().find((b) => b['error_type'] === 'REPORTING_THROTTLED');
     expect(summary).toBeDefined();
     expect(summary?.['context']).toMatchObject({ dropped_by_rate_cap: 10 });
+    expect(summary?.['error_message']).toContain('10 further error reports were discarded');
   });
 });
 

@@ -14,7 +14,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { PublicPortalDataWhitelist } from '../types';
 
@@ -172,5 +172,31 @@ describe('DataWhitelistTab', () => {
 
     await screen.findByText('No fields found');
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
+  });
+
+  it('offers another try after the fields could not be loaded', async () => {
+    const user = userEvent.setup();
+    mockGetWhitelist.mockRejectedValueOnce(new Error('No answer'));
+    render(<DataWhitelistTab />);
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Data Exposure Control')).toBeInTheDocument();
+  });
+
+  it('shows a saved switch as saved when the list cannot be read again', async () => {
+    const user = userEvent.setup();
+    mockGetWhitelist.mockResolvedValueOnce(CATALOGUE);
+    mockGetWhitelist.mockRejectedValue(new Error('No answer'));
+    mockUpdateWhitelistEntry.mockResolvedValue(undefined);
+    render(<DataWhitelistTab />);
+    const toggle = await screen.findByRole('checkbox', { name: 'Enable Organization name' });
+    const before = toggle.matches(':checked');
+
+    await user.click(toggle);
+
+    await waitFor(() => expect(toggle).toBeEnabled());
+    expect(toggle.matches(':checked')).toBe(!before);
+    expect(screen.queryByText(/Couldn't load data fields/)).not.toBeInTheDocument();
   });
 });

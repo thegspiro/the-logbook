@@ -7,6 +7,8 @@ const mockEquipmentPending = vi.fn();
 const mockToastSuccess = vi.fn();
 const mockToastError = vi.fn();
 const mockToast = vi.fn();
+const mockFlushOne = vi.fn();
+const mockListOwnGeneric = vi.fn();
 const mockHandleSynced = vi.fn();
 const mockRequestBackgroundSync = vi.fn();
 
@@ -18,10 +20,9 @@ vi.mock('react-hot-toast', () => ({
 }));
 vi.mock('../services/apiClient', () => ({ default: {} }));
 vi.mock('../utils/genericOfflineQueue', () => ({
-  flushOne: vi.fn(),
-  getGenericItem: vi.fn(),
+  flushOne: (...a: unknown[]) => mockFlushOne(...a) as unknown,
   isGenericSendable: () => true,
-  listOwnGenericPending: () => Promise.resolve([]),
+  listOwnGenericPending: () => mockListOwnGeneric() as unknown,
 }));
 vi.mock('../modules/inventory/utils/nfcOfflineSync', () => ({ describeNfcSync: vi.fn() }));
 vi.mock('../utils/shiftReportSync', () => ({
@@ -64,6 +65,9 @@ describe('useOfflineSyncEngine', () => {
     mockToastSuccess.mockReset();
     mockToastError.mockReset();
     mockToast.mockReset();
+    mockFlushOne.mockReset();
+    mockListOwnGeneric.mockReset();
+    mockListOwnGeneric.mockResolvedValue([]);
     mockHandleSynced.mockReset();
     mockHandleSynced.mockResolvedValue(undefined);
     mockRequestBackgroundSync.mockReset();
@@ -95,6 +99,22 @@ describe('useOfflineSyncEngine', () => {
 
     expect(mockDrainShiftReports).toHaveBeenCalledTimes(1);
     expect(mockDrainSkillsQueue).toHaveBeenCalledTimes(1);
+  });
+
+  it('names queued work it gives up on, and why', async () => {
+    // "1 pending item failed permanently" left the member to guess which entry
+    // to make again.
+    mockListOwnGeneric.mockResolvedValue([{ id: 'q-1', kind: 'training-submission', label: 'Pump drill' }]);
+    mockFlushOne.mockImplementation((_item, _api, _onSynced, onDiscarded: (reason?: string) => void) => {
+      onDiscarded('Course date is in the future');
+      return Promise.resolve(false);
+    });
+
+    await triggerAllOfflineDrains();
+
+    expect(mockToastError).toHaveBeenCalledWith(
+      'Not accepted: Pump drill. Course date is in the future. It was removed from this device, so enter it again.'
+    );
   });
 
   it('names a report the server keeps refusing, and says it is still saved', async () => {

@@ -162,4 +162,85 @@ describe('useSettingsAutosave', () => {
 
     expect(applied).toEqual(['attempted', 'applied']);
   });
+
+  // Set to 14 (fails), then 7 (saved), then "Try again": the retry must not put
+  // back the 14 the member had already moved on from.
+  it('drops a failed write once a later write of the same thing is made', async () => {
+    const older = vi.fn().mockRejectedValue(new Error('offline'));
+    const newer = vi.fn().mockResolvedValue('ok');
+
+    const { result } = renderHook(() => useSettingsAutosave());
+
+    await act(async () => {
+      void result.current.save(older, { key: 'window' });
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(result.current.saveState).toBe('error');
+
+    await act(async () => {
+      void result.current.save(newer, { key: 'window' });
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(result.current.saveState).toBe('saved');
+
+    await act(async () => {
+      result.current.retry();
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    expect(older).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops a failed write whose replacement was already waiting behind it', async () => {
+    const older = vi.fn().mockRejectedValue(new Error('offline'));
+    const newer = vi.fn().mockResolvedValue('ok');
+
+    const { result } = renderHook(() => useSettingsAutosave());
+
+    await act(async () => {
+      void result.current.save(older, { key: 'window' });
+      void result.current.save(newer, { key: 'window' });
+      await vi.advanceTimersByTimeAsync(800);
+    });
+
+    expect(result.current.saveState).toBe('saved');
+  });
+
+  it('retries only the last of two failed writes of the same thing', async () => {
+    const older = vi.fn().mockRejectedValue(new Error('offline'));
+    const newer = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('ok');
+
+    const { result } = renderHook(() => useSettingsAutosave());
+
+    await act(async () => {
+      void result.current.save(older, { key: 'window' });
+      void result.current.save(newer, { key: 'window' });
+      await vi.advanceTimersByTimeAsync(800);
+    });
+    await act(async () => {
+      result.current.retry();
+      await vi.advanceTimersByTimeAsync(800);
+    });
+
+    expect(older).toHaveBeenCalledTimes(1);
+    expect(newer).toHaveBeenCalledTimes(2);
+    expect(result.current.saveState).toBe('saved');
+  });
+
+  it('clears a failed debounced write once the same field saves', async () => {
+    const saver = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue('ok');
+
+    const { result } = renderHook(() => useSettingsAutosave());
+
+    await act(async () => {
+      result.current.saveDebounced('name', saver);
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(result.current.saveState).toBe('error');
+
+    await act(async () => {
+      result.current.saveDebounced('name', saver);
+      await vi.advanceTimersByTimeAsync(2000);
+    });
+    expect(result.current.saveState).toBe('saved');
+  });
 });

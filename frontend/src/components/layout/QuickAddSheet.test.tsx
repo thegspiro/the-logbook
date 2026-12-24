@@ -69,7 +69,15 @@ describe('QuickAddSheet', () => {
     renderSheet();
     expect(screen.queryByRole('button', { name: /Create an event/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Add a member/ })).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /Request equipment/ })).not.toBeInTheDocument();
+  });
+
+  it('takes any member to where gear is asked for, not to the queue that reviews requests', async () => {
+    const user = userEvent.setup();
+    renderSheet();
+
+    await user.click(screen.getByRole('button', { name: /Request equipment/ }));
+
+    expect(mockNavigate).toHaveBeenCalledWith('/inventory/my-equipment');
   });
 
   it('does not offer Action Items while departments’ module settings are loading', () => {

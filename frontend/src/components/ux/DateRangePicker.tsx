@@ -7,7 +7,7 @@
 
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { Calendar, X } from 'lucide-react';
-import { getTodayLocalDate, toLocalDateString } from '../../utils/dateFormatting';
+import { addCalendarDays, getTodayLocalDate } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
 
 interface DateRangePickerProps {
@@ -30,6 +30,12 @@ interface DateRangePickerProps {
 const startOfMonth = (today: string): string => `${today.slice(0, 7)}-01`;
 const startOfYear = (today: string): string => `${today.slice(0, 4)}-01-01`;
 
+/** `days` days ending today, today being one of them. */
+const lastDays = (days: number, tz: string): [string, string] => {
+  const today = getTodayLocalDate(tz);
+  return [addCalendarDays(today, 1 - days), today];
+};
+
 const buildPresets = (tz: string) => [
   {
     label: 'Today',
@@ -40,21 +46,11 @@ const buildPresets = (tz: string) => [
   },
   {
     label: 'Last 7 days',
-    getDates: () => {
-      const e = new Date();
-      const s = new Date(e);
-      s.setDate(s.getDate() - 7);
-      return [toLocalDateString(s, tz), getTodayLocalDate(tz)];
-    },
+    getDates: () => lastDays(7, tz),
   },
   {
     label: 'Last 30 days',
-    getDates: () => {
-      const e = new Date();
-      const s = new Date(e);
-      s.setDate(s.getDate() - 30);
-      return [toLocalDateString(s, tz), getTodayLocalDate(tz)];
-    },
+    getDates: () => lastDays(30, tz),
   },
   {
     label: 'This month',
@@ -65,12 +61,7 @@ const buildPresets = (tz: string) => [
   },
   {
     label: 'Last 90 days',
-    getDates: () => {
-      const e = new Date();
-      const s = new Date(e);
-      s.setDate(s.getDate() - 90);
-      return [toLocalDateString(s, tz), getTodayLocalDate(tz)];
-    },
+    getDates: () => lastDays(90, tz),
   },
   {
     label: 'This year',

@@ -128,11 +128,10 @@ export const QUICK_ADD_ACTIONS: QuickAddAction[] = [
     id: 'request-equipment',
     label: 'Request equipment',
     description: 'Ask for gear the department holds',
-    path: '/inventory/admin/requests',
+    path: '/inventory/my-equipment',
     icon: PackagePlus,
     section: 'Department',
     requiresModule: 'inventory',
-    permission: 'inventory.manage',
   },
   {
     id: 'create-event',

@@ -316,3 +316,27 @@ class TestSingleMessageRejectionLogging:
         expected = "RuntimeError" if wrapped else "SMTPRecipientsRefused 550"
         assert line.strip().endswith(expected)
         assert "bob@x.org" not in line
+
+
+class TestSingleSend:
+    """The server has taken the message once ``sendmail`` returns, so a
+    connection that drops on the goodbye must not record it as failed."""
+
+    class DropsOnQuit(FakeServer):
+        def quit(self) -> None:
+            raise smtplib.SMTPServerDisconnected("Connection unexpectedly closed")
+
+    def _send(self, server: FakeServer) -> None:
+        service = make_service()
+        with patch.object(service, "_smtp_connect", return_value=server):
+            service._smtp_send(["m@example.com"], "msg")
+
+    def test_a_dropped_goodbye_after_an_accepted_message_is_not_a_failure(self):
+        server = self.DropsOnQuit([OK])
+        self._send(server)
+        assert server.sent == ["msg"]
+
+    def test_a_refusal_is_reported_as_itself_and_not_as_the_dropped_goodbye(self):
+        with pytest.raises(smtplib.SMTPDataError) as refused:
+            self._send(self.DropsOnQuit([rate_limited()]))
+        assert refused.value.smtp_code == 421

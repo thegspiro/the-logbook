@@ -102,4 +102,36 @@ describe('FormResultsPanel', () => {
     expect(screen.queryByText('Form A question')).not.toBeInTheDocument();
     expect(screen.queryByText('A answer')).not.toBeInTheDocument();
   });
+
+  it('counts the different answers it leaves out, not every repeat of the ones shown', async () => {
+    mockGetForm.mockResolvedValue({ fields: [field('note', 'Notes')] });
+    const answers = ['a', 'b', 'c', 'd', 'e', 'f', 'a', 'a'];
+    mockGetSubmissions.mockResolvedValue(page(answers.map((v, i) => submission(`s${i}`, 'form-a', { note: v }))));
+
+    render(<FormResultsPanel formId="form-a" />);
+
+    expect(await screen.findByText('+ 1 more different answer')).toBeInTheDocument();
+    expect(screen.queryByText(/more responses/)).not.toBeInTheDocument();
+  });
+
+  it('shows date and time answers the way the submissions list does', async () => {
+    mockGetForm.mockResolvedValue({
+      fields: [
+        { ...field('day', 'Incident day'), field_type: 'date' },
+        { ...field('at', 'Arrived'), field_type: 'time', sort_order: 1 },
+        { ...field('when', 'Reported'), field_type: 'datetime', sort_order: 2 },
+      ],
+    });
+    mockGetSubmissions.mockResolvedValue(
+      page([submission('s1', 'form-a', { day: '2026-09-01', at: '14:30', when: '2026-09-02T09:15' })])
+    );
+
+    render(<FormResultsPanel formId="form-a" />);
+
+    await screen.findByText('Incident day');
+    expect(screen.queryByText('2026-09-01')).not.toBeInTheDocument();
+    expect(screen.getAllByText('9/1/2026')).toHaveLength(2);
+    expect(screen.getAllByText('2:30 PM')).toHaveLength(2);
+    expect(screen.getAllByText('Sep 2, 2026, 9:15 AM')).toHaveLength(2);
+  });
 });

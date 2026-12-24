@@ -106,6 +106,22 @@ class TestTheWeeklyDigest:
         assert await send_admin_only_folder_digest(db_session, org) == 0
         send_email.assert_not_awaited()
 
+    async def test_it_counts_the_folders_in_words(self, db_session, org, send_email):
+        await _member(db_session, org, "documents.view")
+        await _member(db_session, org, "*")
+        await _shut_folder(db_session, org)
+
+        await send_admin_only_folder_digest(db_session, org)
+        one = send_email.await_args.kwargs
+        org.settings = {}
+        await _shut_folder(db_session, org, name="Hydrant maps")
+        await send_admin_only_folder_digest(db_session, org)
+        two = send_email.await_args.kwargs
+
+        assert one["subject"] == "1 document folder only administrators can open"
+        assert "1 document folder can now be opened" in one["html_body"]
+        assert two["subject"] == "2 document folders only administrators can open"
+
     async def test_it_is_sent_at_most_once_a_week(self, db_session, org, send_email):
         await _member(db_session, org, "documents.view")
         await _member(db_session, org, "*")

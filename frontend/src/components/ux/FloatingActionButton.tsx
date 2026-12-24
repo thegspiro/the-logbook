@@ -81,6 +81,7 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({ acti
         <div className="absolute right-0 bottom-16 mb-2 flex max-h-[calc(100dvh-var(--mobile-header-height,4rem)-env(safe-area-inset-top)-6rem-env(safe-area-inset-bottom)-var(--bottom-nav-height,0px)-0.5rem)] flex-col-reverse items-end gap-3 overflow-y-auto overscroll-contain p-1">
           {actions.map((action, index) => (
             <button
+              type="button"
               key={action.id}
               onClick={() => {
                 action.onClick();
@@ -108,6 +109,7 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({ acti
 
       {/* Main FAB button */}
       <button
+        type="button"
         onClick={() => setOpen(!open)}
         className={`flex h-14 w-14 items-center justify-center rounded-full text-white shadow-lg transition-all duration-200 hover:shadow-xl active:scale-90 ${color} ${
           open ? 'rotate-45 shadow-xl' : ''

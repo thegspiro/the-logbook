@@ -53,6 +53,9 @@ const ConfigurationTab: React.FC = () => {
     setSaving(true);
     try {
       await updateConfig({ default_rate_limit: rateLimit });
+    } catch {
+      // updateConfig has already shown the failure as a toast; the box keeps
+      // what was typed.
     } finally {
       setSaving(false);
     }

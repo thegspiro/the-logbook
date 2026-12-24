@@ -939,6 +939,7 @@ const EmailTemplatesPage: React.FC = () => {
                     onRefresh={handlePreview}
                     members={currentMembers}
                     isLoadingMembers={isLoadingMembers}
+                    initialMemberId={previewMemberId}
                     isDirty={draft.isDirty}
                   />
                 </div>

@@ -30,6 +30,15 @@ describe('AuthSettingsSection — every field has a name', () => {
     expect(within(group).getByRole('button', { name: /Local Passwords/, pressed: false })).toBeInTheDocument();
   });
 
+  it('says what choosing a provider changes', () => {
+    // It adds a sign-in button; passwords keep working. The screen said it
+    // changed "how every member signs in", and its own note said otherwise.
+    renderSection({ provider: 'local' });
+
+    expect(screen.queryByText(/changes how every member signs in/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/adds its button to the sign-in page/i)).toBeInTheDocument();
+  });
+
   it('names the Google fields and the secret toggle', () => {
     renderSection({ provider: 'google' });
     expect(screen.getByLabelText('Client ID')).toBeInTheDocument();

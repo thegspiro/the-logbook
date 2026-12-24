@@ -3,9 +3,10 @@
  * this suggestion only — not of the box — and cannot pass it on.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { Modal } from '../../../components/Modal';
+import { LoadFailedNotice } from '../../../components/training/LoadFailedNotice';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { suggestionsService } from '../services/suggestionsService';
@@ -20,26 +21,25 @@ interface SuggestionForwardModalProps {
 
 const SuggestionForwardModal: React.FC<SuggestionForwardModalProps> = ({ detail, onClose, onForwarded }) => {
   const [options, setOptions] = useState<ReviewerOptions | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [positionIds, setPositionIds] = useState<string[]>([]);
   const [memberIds, setMemberIds] = useState<string[]>([]);
   const [memberFilter, setMemberFilter] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const currentUserId = useAuthStore((s) => s.user?.id);
 
-  useEffect(() => {
-    let cancelled = false;
-    suggestionsService
-      .getForwardOptions()
-      .then((data) => {
-        if (!cancelled) setOptions(data);
-      })
-      .catch((err: unknown) => {
-        if (!cancelled) toast.error(getErrorMessage(err, 'Unable to load people to forward to.'));
-      });
-    return () => {
-      cancelled = true;
-    };
+  const loadOptions = useCallback(async () => {
+    setLoadFailed(false);
+    try {
+      setOptions(await suggestionsService.getForwardOptions());
+    } catch {
+      setLoadFailed(true);
+    }
   }, []);
+
+  useEffect(() => {
+    void loadOptions();
+  }, [loadOptions]);
 
   // Someone who already has this forward is not offered it again, and nor is
   // the reviewer doing the forwarding, who can already read it.
@@ -94,11 +94,13 @@ const SuggestionForwardModal: React.FC<SuggestionForwardModalProps> = ({ detail,
         <div className="alert-info text-sm">
           <p className="text-theme-text-primary">
             The people you choose can read <strong>this suggestion only</strong>, including its screenshots and thread,
-            set its disposition and reply. They are emailed a link, and cannot forward it further.
+            set its disposition and reply. They are notified, and cannot forward it further.
             {detail.isAnonymous ? ' The submitter stays anonymous.' : ''}
           </p>
         </div>
-        {options === null ? (
+        {loadFailed ? (
+          <LoadFailedNotice message="Unable to load people to forward to." onRetry={() => void loadOptions()} />
+        ) : options === null ? (
           <p className="text-theme-text-muted text-sm">Loading…</p>
         ) : (
           <>

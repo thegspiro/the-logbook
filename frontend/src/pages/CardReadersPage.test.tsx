@@ -190,4 +190,38 @@ describe('CardReadersPage', () => {
     await user.click(firstToggle as HTMLElement);
     expect(await screen.findByRole('columnheader', { name: 'Member' })).toBeInTheDocument();
   });
+
+  it('says it is loading, and offers a retry when the rooms do not load', async () => {
+    mockListReaders.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderPage();
+    expect(screen.getByRole('status', { name: 'Loading card readers' })).toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Bay')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the taps already shown when older ones do not load', async () => {
+    mockListRoomTaps.mockReset();
+    mockListRoomTaps.mockResolvedValueOnce({
+      items: [
+        { id: 'tap-1', tappedAt: '2026-10-20T14:00:00Z', outcome: 'checked_in', source: 'kiosk', targetName: 'Drill' },
+      ],
+      total: 2,
+      limit: 25,
+      offset: 0,
+    });
+    mockListRoomTaps.mockRejectedValueOnce(new Error('Server error'));
+    const user = userEvent.setup();
+    renderPage();
+    await user.click((await screen.findAllByRole('button', { name: 'Recent taps' }))[0] as HTMLElement);
+
+    await user.click(await screen.findByRole('button', { name: /Show more/ }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getAllByText('Drill').length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Show more/ })).toBeEnabled();
+  });
 });

@@ -15,7 +15,7 @@
  * with a landing page is what says what they are for.
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { Settings, Loader2, Globe, Clock, Tag, LayoutGrid, ShieldCheck, Target, Users, BellRing } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -76,6 +76,12 @@ const newKey = (label: string, taken: readonly { key: string; label: string }[])
   let key = base;
   for (let n = 2; taken.some((entry) => entry.key === key); n += 1) key = `${base}_${n}`;
   return key;
+};
+
+/** The list with `value` present or absent, whichever `included` asks for. */
+const withMembership = <T,>(list: readonly T[], value: T, included: boolean): T[] => {
+  const others = list.filter((entry) => entry !== value);
+  return included ? [...others, value] : others;
 };
 
 const DEFAULT_CATEGORY_COLOR = 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400';
@@ -152,6 +158,12 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
   );
   const [requestsPage, setRequestsPage] = useState<PublicRequestsPage>('overview');
   const [settings, setSettings] = useState<EventModuleSettings | null>(null);
+  /**
+   * What the server last returned, for a write to read when it runs. A failed
+   * write can be retried after others have saved, and one worked out from the
+   * settings on screen when it was clicked would undo them.
+   */
+  const settingsRef = useRef<EventModuleSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { saveState, save, retry } = useSettingsAutosave();
@@ -212,6 +224,7 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       ) {
         throw new TypeError('The event settings response was not a settings object');
       }
+      settingsRef.current = data;
       setSettings(data);
       setMembers(memberList);
     } catch {
@@ -268,9 +281,13 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
    * this screen used to fire one per switch, which meant a member flipping four
    * visibility toggles got four stacked confirmations and would have missed a
    * real failure in among them.
+   *
+   * `key` names the control, so a second try at it replaces the first. `build`
+   * gets the settings as they are when the write runs, not when it was clicked.
    */
   const saveSettings = async (
-    patch: Partial<EventModuleSettings>,
+    key: string,
+    build: (current: EventModuleSettings) => Partial<EventModuleSettings>,
     errorMsg = 'Failed to update setting.'
   ): Promise<EventModuleSettings | null> => {
     if (!settings) return null;
@@ -282,25 +299,26 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       // stayed visibly unchanged.
       return await save(
         async () => {
-          const result = await eventService.updateModuleSettings(patch);
+          const result = await eventService.updateModuleSettings(build(settingsRef.current ?? settings));
+          settingsRef.current = result;
           setSettings(result);
           return result;
         },
-        { errorMessage: errorMsg }
+        { key, errorMessage: errorMsg }
       );
     } finally {
       setSaving(false);
     }
   };
 
-  const savePipeline = (pipelinePatch: Partial<EventModuleSettings['request_pipeline']>, errorMsg?: string) =>
+  const savePipeline = (
+    key: string,
+    build: (current: EventModuleSettings['request_pipeline']) => Partial<EventModuleSettings['request_pipeline']>,
+    errorMsg?: string
+  ) =>
     saveSettings(
-      {
-        request_pipeline: {
-          ...(settings?.request_pipeline ?? ({} as EventModuleSettings['request_pipeline'])),
-          ...pipelinePatch,
-        },
-      },
+      key,
+      ({ request_pipeline: pipeline }) => ({ request_pipeline: { ...pipeline, ...build(pipeline) } }),
       errorMsg
     );
 
@@ -316,9 +334,9 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       return;
     }
 
-    const updated = isVisible ? current.filter((t) => t !== eventType) : [...current, eventType];
-
-    void saveSettings({ visible_event_types: updated });
+    void saveSettings(`visible:${eventType}`, (now) => ({
+      visible_event_types: withMembership(now.visible_event_types, eventType, !isVisible),
+    }));
   };
 
   const setAttendeeVisibility = (value: 'members' | 'managers') => {
@@ -328,7 +346,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     // sending the block keeps the patch shape identical to what the API
     // returned.
     void saveSettings(
-      { defaults: { ...settings.defaults, attendee_visibility: value } },
+      'attendee-visibility',
+      (now) => ({ defaults: { ...now.defaults, attendee_visibility: value } }),
       'Failed to update attendee list visibility.'
     );
   };
@@ -337,13 +356,18 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     // One key per patch: the backend merges this map key by key, and null
     // returns the type to the default.
     void saveSettings(
-      { attendance_request_fallback_positions: { [eventType]: positionId } },
+      `fallback-position:${eventType}`,
+      () => ({ attendance_request_fallback_positions: { [eventType]: positionId } }),
       'Failed to update who receives attendance requests.'
     );
   };
 
   const setMandatoryRsvpWindow = (days: number) => {
-    void saveSettings({ mandatory_rsvp_window_days: days }, 'Failed to update the mandatory event response window.');
+    void saveSettings(
+      'mandatory-rsvp-window',
+      () => ({ mandatory_rsvp_window_days: days }),
+      'Failed to update the mandatory event response window.'
+    );
   };
 
   const updateOutreachReminders = (patch: Partial<OutreachReminderSettings>) => {
@@ -351,7 +375,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     // The whole block goes back, as with `defaults`: the backend merges the
     // section key by key, and the patch keeps the shape the API returned.
     void saveSettings(
-      { outreach_reminders: { ...settings.outreach_reminders, ...patch } },
+      `outreach-reminders:${Object.keys(patch).sort().join()}`,
+      (now) => ({ outreach_reminders: { ...now.outreach_reminders, ...patch } }),
       'Failed to update the outreach reminders.'
     );
   };
@@ -360,9 +385,9 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     if (!settings) return;
     const current = settings.visible_custom_categories || [];
     const isVisible = current.includes(categoryValue);
-    const updated = isVisible ? current.filter((v) => v !== categoryValue) : [...current, categoryValue];
-
-    void saveSettings({ visible_custom_categories: updated });
+    void saveSettings(`visible-category:${categoryValue}`, (now) => ({
+      visible_custom_categories: withMembership(now.visible_custom_categories || [], categoryValue, !isVisible),
+    }));
   };
 
   // ─── Custom Event Categories ────────────────────────────────────────────────
@@ -385,8 +410,14 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       return;
     }
 
-    const updated: EventCategoryConfig[] = [...existing, { value, label, color: newCategoryColor }];
-    const result = await saveSettings({ custom_event_categories: updated }, 'Failed to add category.');
+    const added: EventCategoryConfig = { value, label, color: newCategoryColor };
+    const result = await saveSettings(
+      `category:${value}`,
+      (now) => ({
+        custom_event_categories: [...(now.custom_event_categories || []).filter((c) => c.value !== value), added],
+      }),
+      'Failed to add category.'
+    );
     if (result) {
       setNewCategoryLabel('');
       setNewCategoryColor(DEFAULT_CATEGORY_COLOR);
@@ -406,13 +437,13 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       }))
     )
       return;
-    const existing = settings.custom_event_categories || [];
     // Also remove from visible list so deleted slugs don't linger
     void saveSettings(
-      {
-        custom_event_categories: existing.filter((c) => c.value !== categoryValue),
-        visible_custom_categories: (settings.visible_custom_categories || []).filter((v) => v !== categoryValue),
-      },
+      `category:${categoryValue}`,
+      (now) => ({
+        custom_event_categories: (now.custom_event_categories || []).filter((c) => c.value !== categoryValue),
+        visible_custom_categories: (now.visible_custom_categories || []).filter((v) => v !== categoryValue),
+      }),
       'Failed to remove category.'
     );
   };
@@ -437,7 +468,10 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     }
 
     const result = await saveSettings(
-      { outreach_event_types: [...settings.outreach_event_types, { value, label }] },
+      `outreach-type:${value}`,
+      (now) => ({
+        outreach_event_types: [...now.outreach_event_types.filter((t) => t.value !== value), { value, label }],
+      }),
       'Failed to add outreach type.'
     );
     if (result) setNewTypeLabel('');
@@ -446,11 +480,12 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
   const saveOutreachTypeRoles = async (typeValue: string, roles: StaffingRoleNeed[]): Promise<boolean> => {
     if (!settings) return false;
     const result = await saveSettings(
-      {
-        outreach_event_types: settings.outreach_event_types.map((t) =>
+      `outreach-type-roles:${typeValue}`,
+      (now) => ({
+        outreach_event_types: now.outreach_event_types.map((t) =>
           t.value === typeValue ? { value: t.value, label: t.label, default_roles: roles } : t
         ),
-      },
+      }),
       'Failed to save the roles for this type.'
     );
     return result !== null;
@@ -474,7 +509,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     )
       return;
     void saveSettings(
-      { outreach_event_types: settings.outreach_event_types.filter((t) => t.value !== typeValue) },
+      `outreach-type:${typeValue}`,
+      (now) => ({ outreach_event_types: now.outreach_event_types.filter((t) => t.value !== typeValue) }),
       'Failed to remove outreach type.'
     );
   };
@@ -499,7 +535,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     }
 
     const result = await saveSettings(
-      { outreach_roles: [...settings.outreach_roles, { value, label }] },
+      `outreach-role:${value}`,
+      (now) => ({ outreach_roles: [...now.outreach_roles.filter((r) => r.value !== value), { value, label }] }),
       'Failed to add outreach role.'
     );
     if (result) setNewRoleLabel('');
@@ -518,7 +555,8 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     )
       return;
     void saveSettings(
-      { outreach_roles: settings.outreach_roles.filter((r) => r.value !== roleValue) },
+      `outreach-role:${roleValue}`,
+      (now) => ({ outreach_roles: now.outreach_roles.filter((r) => r.value !== roleValue) }),
       'Failed to remove outreach role.'
     );
   };
@@ -526,27 +564,31 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
   // ─── Request Pipeline ─────────────────────────────────────────────────────
 
   const updateLeadTime = (days: number) => {
-    void savePipeline({ min_lead_time_days: days }, 'Failed to update lead time.');
+    void savePipeline('lead-time', () => ({ min_lead_time_days: days }), 'Failed to update lead time.');
   };
 
   const updateDefaultAssignee = (userId: string | null) => {
-    void savePipeline({ default_assignee_id: userId }, 'Failed to update default assignee.');
+    void savePipeline(
+      'default-assignee',
+      () => ({ default_assignee_id: userId }),
+      'Failed to update default assignee.'
+    );
   };
 
   const toggleAcceptPublicRequests = () => {
     if (!settings) return;
+    const accept = !settings.request_pipeline.accept_public_requests;
     void savePipeline(
-      { accept_public_requests: !settings.request_pipeline.accept_public_requests },
+      'accept-public-requests',
+      () => ({ accept_public_requests: accept }),
       'Failed to update public request intake.'
     );
   };
 
   const togglePublicVisibility = () => {
     if (!settings) return;
-    void savePipeline(
-      { public_progress_visible: !settings.request_pipeline.public_progress_visible },
-      'Failed to update visibility.'
-    );
+    const visible = !settings.request_pipeline.public_progress_visible;
+    void savePipeline('public-progress', () => ({ public_progress_visible: visible }), 'Failed to update visibility.');
   };
 
   const addPipelineTask = async () => {
@@ -567,8 +609,13 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
       return;
     }
 
-    const updated = [...settings.request_pipeline.tasks, { id, label, description: description || label }];
-    const result = await savePipeline({ tasks: updated }, 'Failed to add task.');
+    const result = await savePipeline(
+      `task:${id}`,
+      ({ tasks }) => ({
+        tasks: [...tasks.filter((t) => t.id !== id), { id, label, description: description || label }],
+      }),
+      'Failed to add task.'
+    );
     if (result) {
       setNewTaskLabel('');
       setNewTaskDesc('');
@@ -588,35 +635,43 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     )
       return;
     void savePipeline(
-      { tasks: settings.request_pipeline.tasks.filter((t) => t.id !== taskId) },
+      `task:${taskId}`,
+      ({ tasks }) => ({ tasks: tasks.filter((t) => t.id !== taskId) }),
       'Failed to remove task.'
     );
   };
 
   const reorderTask = (index: number, direction: 'up' | 'down') => {
     if (!settings) return;
-    const tasks = [...settings.request_pipeline.tasks];
-    const swapIndex = direction === 'up' ? index - 1 : index + 1;
-    if (swapIndex < 0 || swapIndex >= tasks.length) return;
+    const moved = settings.request_pipeline.tasks[index];
+    const target = direction === 'up' ? index - 1 : index + 1;
+    if (!moved || target < 0 || target >= settings.request_pipeline.tasks.length) return;
 
-    const temp = tasks[index];
-    const swapItem = tasks[swapIndex];
-    if (!temp || !swapItem) return;
-    tasks[index] = swapItem;
-    tasks[swapIndex] = temp;
-
-    void savePipeline({ tasks }, 'Failed to reorder tasks.');
+    void savePipeline(
+      `task-order:${moved.id}`,
+      ({ tasks }) => {
+        // Placed by id: the list may have gained or lost a step since the click.
+        const others = tasks.filter((t) => t.id !== moved.id);
+        if (others.length === tasks.length) return { tasks };
+        return { tasks: [...others.slice(0, target), moved, ...others.slice(target)] };
+      },
+      'Failed to reorder tasks.'
+    );
   };
 
   // ─── Email Triggers & Templates ───────────────────────────────────────────
 
   const toggleEmailTrigger = (triggerKey: string) => {
     if (!settings) return;
-    const triggers = { ...settings.request_pipeline.email_triggers };
-    const current = triggers[triggerKey] || { enabled: false };
-    triggers[triggerKey] = { ...current, enabled: !current.enabled };
+    const enabled = !settings.request_pipeline.email_triggers[triggerKey]?.enabled;
 
-    void savePipeline({ email_triggers: triggers }, 'Failed to update email trigger.');
+    void savePipeline(
+      `email-trigger:${triggerKey}`,
+      ({ email_triggers: triggers }) => ({
+        email_triggers: { ...triggers, [triggerKey]: { ...triggers[triggerKey], enabled } },
+      }),
+      'Failed to update email trigger.'
+    );
   };
 
   const handleCreateTemplate = async () => {
@@ -780,7 +835,13 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
             members={members}
             onUpdateDefaultAssignee={(u) => void updateDefaultAssignee(u)}
             onTogglePublicVisibility={() => void togglePublicVisibility()}
-            onSaveFeedback={(patch) => void savePipeline(patch, 'Failed to save the feedback form')}
+            onSaveFeedback={(patch) =>
+              void savePipeline(
+                `feedback:${Object.keys(patch).sort().join()}`,
+                () => patch,
+                'Failed to save the feedback form'
+              )
+            }
             onAddTask={() => void addPipelineTask()}
             onRemoveTask={(id) => void removePipelineTask(id)}
             onReorderTask={(i, d) => void reorderTask(i, d)}

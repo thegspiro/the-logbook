@@ -1384,6 +1384,7 @@ async def get_fleet_readiness(
 async def get_check_log(
     dates: int = Query(14, ge=1, le=90),
     apparatus_id: str | None = Query(None),
+    unresolved: bool = False,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -1394,10 +1395,26 @@ async def get_check_log(
     rows, and one without it gets only the checks they performed themselves.
     The narrower scope is still strictly more than the old my-checks accordion
     offered, which could not be filtered by apparatus or date at all.
+
+    ``unresolved=true`` lists instead every failed or unfinished check that no
+    later check of the same unit and checklist has passed, whatever its date:
+    the set the operations dashboard's Failed equipment checks figure counts.
+    ``inventory.check_manage``, which shows that figure, also opens every
+    member's rows in this list.
     """
     service = EquipmentReadinessService(db)
     can_view_fleet = user_has_permission(current_user, "inventory.check_view")
     try:
+        if unresolved:
+            sees_all = can_view_fleet or user_has_permission(
+                current_user, "inventory.check_manage"
+            )
+            payload = await service.get_unresolved_checks(
+                str(current_user.organization_id),
+                apparatus_id=apparatus_id,
+                only_user_id=None if sees_all else str(current_user.id),
+            )
+            return await service.resolve_user_names(payload)
         payload = await service.get_check_log(
             str(current_user.organization_id),
             dates=dates,

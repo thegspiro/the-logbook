@@ -71,3 +71,19 @@ describe('Pagination past the last page (FE2-13)', () => {
     expect(onPageChange).not.toHaveBeenCalled();
   });
 });
+
+describe('Pagination page size', () => {
+  it('labels its own box when two lists share a page', () => {
+    render(
+      <>
+        <Pagination currentPage={1} totalItems={30} pageSize={10} onPageChange={vi.fn()} onPageSizeChange={vi.fn()} />
+        <Pagination currentPage={1} totalItems={30} pageSize={25} onPageChange={vi.fn()} onPageSizeChange={vi.fn()} />
+      </>
+    );
+
+    const boxes = screen.getAllByLabelText('Per page:');
+    expect(boxes).toHaveLength(2);
+    expect(boxes[1]).toHaveValue('25');
+    expect(boxes[0]?.id).not.toBe(boxes[1]?.id);
+  });
+});

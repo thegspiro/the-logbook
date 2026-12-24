@@ -123,6 +123,7 @@ const SuggestionBoxFormModal: React.FC<SuggestionBoxFormModalProps> = ({
   const fieldErrors = useFieldErrors(BOX_FIELDS);
   const errors = fieldErrors.errors;
   const [savedExcept, setSavedExcept] = useState(false);
+  const [partlySaved, setPartlySaved] = useState<SuggestionBoxAdmin | null>(null);
   const clearError = (field: BoxField) => fieldErrors.setError(field, null);
   const [problems, setProblems] = useState<Record<string, QuestionProblems>>({});
 
@@ -157,7 +158,12 @@ const SuggestionBoxFormModal: React.FC<SuggestionBoxFormModalProps> = ({
   ]);
   const [initialValues] = useState(values);
   // Called here rather than given to Modal so Cancel asks too.
-  const requestClose = useDiscardGuard({ isDirty: values !== initialValues, onClose });
+  // A partial save has already changed the box, so leaving hands it to the
+  // page, which would otherwise keep listing the old values.
+  const requestClose = useDiscardGuard({
+    isDirty: values !== initialValues,
+    onClose: () => (partlySaved ? onSaved(partlySaved) : onClose()),
+  });
   const routeTargets = useMemo(() => boxes.filter((b) => b.id !== box?.id), [boxes, box]);
 
   const hasReviewers = positionIds.length + memberIds.length > 0;
@@ -248,6 +254,7 @@ const SuggestionBoxFormModal: React.FC<SuggestionBoxFormModalProps> = ({
         if (Object.keys(refused).length > 0) {
           showErrors(refused, flagged);
           setSavedExcept(true);
+          setPartlySaved(saved);
           return;
         }
         toast.success('Suggestion box updated');

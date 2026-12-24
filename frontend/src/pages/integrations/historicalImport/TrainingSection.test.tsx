@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { HistoricalImportDetail, TrainingPreview } from '../../../modules/integrations/types/historicalImport';
@@ -27,6 +27,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import TrainingSection from './TrainingSection';
+import { announceStepChanged } from './stepChanged';
 
 const undoView = (committed: boolean) => ({
   steps: {
@@ -111,6 +112,15 @@ const openSection = async () => {
 };
 
 describe('TrainingSection', () => {
+  it('reads the rows again after another step changes who the members are', async () => {
+    await openSection();
+    mockPreview.mockResolvedValue(preview({ pending_records: 7 }));
+
+    act(() => announceStepChanged('admin'));
+
+    expect(await screen.findByText(/7 records to import/)).toBeInTheDocument();
+  });
+
   beforeEach(() => {
     for (const mock of [mockPreview, mockSettings, mockAccept, mockCommit, mockMembers, mockUndoPreview])
       mock.mockReset();
@@ -217,7 +227,7 @@ describe('TrainingSection', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('29,610 completed training records');
     // Nothing is deleted, so the dialog is not drawn as a deletion.
-    expect(within(dialog).getByRole('button', { name: 'Import records' })).toHaveClass('bg-blue-600');
+    expect(within(dialog).getByRole('button', { name: 'Import records' })).toHaveClass('bg-blue-800');
     await user.click(within(dialog).getByRole('button', { name: 'Import records' }));
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));

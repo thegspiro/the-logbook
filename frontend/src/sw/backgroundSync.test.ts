@@ -344,7 +344,60 @@ describe('runBackgroundSync', () => {
 
     await runBackgroundSync(env);
 
-    expect(notices[0]?.shiftReportsRefused[0]?.message).toBe('Input should be greater than 0');
+    expect(notices[0]?.shiftReportsRefused[0]?.message).toBe('Hours on shift: Input should be greater than 0.');
+  });
+
+  it('reads the field errors this API sends', async () => {
+    // backend/main.py answers a 422 with {field, message}, not FastAPI's {loc, msg}.
+    await putReport({ id: 'r1', retries: 2 });
+    const { env, notices } = makeEnv({
+      'GET /auth/me': meOk,
+      'POST /training/shift-reports/batch': () =>
+        json(422, { detail: [{ field: 'hours_on_shift', message: 'Input should be greater than 0' }] }),
+    });
+
+    await runBackgroundSync(env);
+
+    expect(notices[0]?.shiftReportsRefused[0]?.message).toContain('Input should be greater than 0');
+  });
+
+  it('does not count a session that ends mid-sync against the item', async () => {
+    await putGeneric({ id: 'g1', retries: GENERIC_QUEUE_MAX_RETRIES - 1 });
+    const { env, notices } = makeEnv({
+      'GET /auth/me': meOk,
+      'POST /training/submissions': () => json(401),
+      'POST /auth/refresh': () => json(401),
+    });
+
+    await expect(runBackgroundSync(env)).rejects.toBeInstanceOf(BackgroundSyncRetryLater);
+
+    expect((await getGenericItem('g1'))?.retries).toBe(GENERIC_QUEUE_MAX_RETRIES - 1);
+    expect(notices[0]?.genericDiscarded).toBe(0);
+  });
+
+  it('does not count a spent CSRF token against the item', async () => {
+    await putGeneric({ id: 'g1', retries: GENERIC_QUEUE_MAX_RETRIES - 1 });
+    const { env } = makeEnv({
+      'GET /auth/me': meOk,
+      'POST /training/submissions': () => json(403, { code: 'LB-AUTH-009' }),
+    });
+
+    await expect(runBackgroundSync(env)).rejects.toBeInstanceOf(BackgroundSyncRetryLater);
+
+    expect(await getGenericItem('g1')).not.toBeNull();
+  });
+
+  it.each([500, 503, 429])('tries again later when renewing the session fails with %i', async (status) => {
+    // The server could not answer; that is not a sign-out, and giving up here
+    // would leave the item until the member next opened the app.
+    await putGeneric({ id: 'g1' });
+    const { env } = makeEnv({
+      'GET /auth/me': () => json(401),
+      'POST /auth/refresh': () => json(status),
+    });
+
+    await expect(runBackgroundSync(env)).rejects.toBeInstanceOf(BackgroundSyncRetryLater);
+    expect(await getGenericItem('g1')).not.toBeNull();
   });
 
   it('reports nothing when there was nothing to send', async () => {
@@ -505,6 +558,21 @@ describe('runBackgroundSync', () => {
       expect(notices[0]?.skillsFailed).toEqual([
         { testId: 't1', label: 'Ladder raise — Sam Rivera', message: 'This test was voided' },
       ]);
+    });
+
+    it('does not mark an evaluation refused because the session ended', async () => {
+      await putSkills({ testId: 't1', update: { notes: 'x' }, baseVersion: 1 });
+      const { env, notices } = makeEnv({
+        'GET /auth/me': meOk,
+        'PUT /training/skills-testing/tests/t1': () => json(401),
+        'POST /auth/refresh': () => json(401),
+      });
+
+      await expect(runBackgroundSync(env)).rejects.toBeInstanceOf(BackgroundSyncRetryLater);
+
+      const [entry] = await allRows<SkillsPendingEntry>(STORE_PENDING);
+      expect(entry?.failed).toBeUndefined();
+      expect(notices[0]?.skillsFailed).toEqual([]);
     });
 
     it('skips an evaluation already marked failed and another member’s', async () => {

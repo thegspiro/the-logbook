@@ -99,7 +99,7 @@ describe('genericOfflineQueue', () => {
       expect((await getGenericItem(item.id))?.retries).toBe(0);
     });
 
-    it.each([502, 503, 504, 429, 408])(
+    it.each([502, 503, 504, 429, 408, 401])(
       'keeps an item the server answers with a retryable %i, however often',
       async (status) => {
         // A deploy or a restart answers 502/503 for minutes, and every app
@@ -125,16 +125,21 @@ describe('genericOfflineQueue', () => {
     it('still gives up on a request the server keeps refusing', async () => {
       const item = await enqueueGeneric('training-submission', '/training/submissions', {}, 'Drill');
       const refused = axiosThat(() =>
-        Promise.reject(Object.assign(new Error('Request failed'), { response: { status: 422 } }))
+        Promise.reject(
+          Object.assign(new Error('Request failed'), { response: { status: 422, data: { detail: 'Bad date' } } })
+        )
       );
+      const onDiscarded = vi.fn();
 
       let current: GenericQueuedItem | null = item;
       for (let attempt = 0; attempt < GENERIC_QUEUE_MAX_RETRIES && current; attempt += 1) {
-        await flushOne(current, refused);
+        await flushOne(current, refused, undefined, onDiscarded);
         current = await getGenericItem(item.id);
       }
 
       expect(current).toBeNull();
+      expect(onDiscarded).toHaveBeenCalledTimes(1);
+      expect(onDiscarded).toHaveBeenCalledWith('Bad date');
     });
   });
 });

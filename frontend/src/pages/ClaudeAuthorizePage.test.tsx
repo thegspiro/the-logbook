@@ -108,4 +108,16 @@ describe('ClaudeAuthorizePage', () => {
     renderWithRouter(<ClaudeAuthorizePage />);
     expect(await screen.findByTestId('claude-consent-error')).toHaveTextContent(/expired/);
   });
+
+  it('does not say it is connecting while it records a refusal', async () => {
+    const user = userEvent.setup();
+    mockDecide.mockReturnValue(new Promise(() => {}));
+    renderWithRouter(<ClaudeAuthorizePage />);
+
+    await user.click(await screen.findByRole('button', { name: /Don.t allow/ }));
+
+    expect(screen.queryByText('Connecting…')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Declining…' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
+  });
 });

@@ -42,4 +42,17 @@ describe('EmptyState', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  it('does not submit a form it is drawn in', async () => {
+    const onSubmit = vi.fn((event: React.FormEvent) => event.preventDefault());
+    render(
+      <form onSubmit={onSubmit}>
+        <EmptyState title="Empty" actions={[{ label: 'Add', onClick: vi.fn() }]} />
+      </form>
+    );
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add' }));
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

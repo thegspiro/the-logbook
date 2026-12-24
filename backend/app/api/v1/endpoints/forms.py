@@ -67,6 +67,10 @@ async def _present_submissions(
     Every submission response goes through here, so a sensitive answer reaches
     a client only when *reveal* is set — which callers derive from
     ``sensitive_answers.view`` — and each reveal is audited.
+
+    Members are named here too: a signed-in submitter and a Member Lookup
+    answer are both stored as ids. Only answers in the response are named, so
+    a withheld one stays withheld.
     """
     sensitive_ids = await service.sensitive_field_ids(form_id)
     responses: list[FormSubmissionResponse] = []
@@ -82,6 +86,31 @@ async def _present_submissions(
             else:
                 resp.sensitive_withheld = True
         responses.append(resp)
+
+    lookup_ids = await service.member_lookup_field_ids(form_id)
+    answered: list[set[str]] = [
+        {
+            str(value)
+            for answers in (resp.data, resp.sensitive_answers or {})
+            for field_id, value in answers.items()
+            if field_id in lookup_ids and value
+        }
+        for resp in responses
+    ]
+    # `submitter_name` is stored only for a public submission, where the
+    # visitor types it.
+    unnamed = {
+        str(r.submitted_by)
+        for r in responses
+        if r.submitted_by and not r.submitter_name
+    }
+    names = await service.member_names(
+        current_user.organization_id, unnamed.union(*answered)
+    )
+    for resp, member_ids in zip(responses, answered):
+        if resp.submitted_by and not resp.submitter_name:
+            resp.submitter_name = names.get(str(resp.submitted_by))
+        resp.member_names = {m: names[m] for m in member_ids if m in names}
 
     if revealed:
         await log_audit_event(
@@ -801,14 +830,6 @@ async def list_submissions(
         submissions,
         reveal=user_has_permission(current_user, SENSITIVE_ANSWERS_VIEW.name),
     )
-    # `submitter_name` is only stored for public submissions, where the visitor
-    # types it. A signed-in member's name lives on the linked user, and without
-    # this the submissions list falls back to rendering the raw submitter UUID.
-    for resp, submission in zip(enriched, submissions):
-        if not resp.submitter_name and submission.submitter:
-            resp.submitter_name = (
-                submission.submitter.display_name or submission.submitter.username
-            )
 
     return SubmissionsListResponse(
         submissions=enriched,

@@ -1404,11 +1404,23 @@ class SuggestionService:
         await assert_all_in_org(self.db, User, member_ids, org_id, label="member")
         if not position_ids and not member_ids:
             raise ValueError("Choose at least one member or position to forward to.")
+        # Two reviewers forwarding to the same person at once would both read
+        # "not forwarded yet" and the second insert would hit the unique
+        # constraint. Lock the suggestion, then read the forwards with a
+        # locking read so it is not answered from an older snapshot
+        # (CLAUDE.md pitfall #27).
+        await self.db.execute(
+            select(Suggestion.id)
+            .where(Suggestion.id == suggestion.id)
+            .with_for_update()
+        )
         existing = await self.db.execute(
-            select(SuggestionForward.position_id, SuggestionForward.user_id).where(
+            select(SuggestionForward.position_id, SuggestionForward.user_id)
+            .where(
                 SuggestionForward.organization_id == org_id,
                 SuggestionForward.suggestion_id == suggestion.id,
             )
+            .with_for_update()
         )
         rows = existing.all()
         have_positions = {r.position_id for r in rows if r.position_id}
@@ -1481,11 +1493,14 @@ class SuggestionService:
         # Two reviewers saving at once would both read the same last step and
         # collide on its sequence. Lock the suggestion to serialize them, and
         # make the max a locking read so it is not answered from a snapshot
-        # taken before the lock (CLAUDE.md pitfall #27).
-        await self.db.execute(
-            select(Suggestion.id)
-            .where(Suggestion.id == suggestion.id)
-            .with_for_update()
+        # taken before the lock (CLAUDE.md pitfall #27). The row is re-read
+        # with the lock: compared against the copy loaded before it, a status
+        # the other reviewer had just set would be recorded and announced to
+        # the submitter a second time.
+        await self.db.refresh(
+            suggestion,
+            attribute_names=["disposition", "internal_note"],
+            with_for_update=True,
         )
         if new_disposition and new_disposition != suggestion.disposition:
             previous = suggestion.disposition

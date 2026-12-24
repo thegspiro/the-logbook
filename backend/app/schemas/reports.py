@@ -16,6 +16,13 @@ from app.schemas.column_bounds import INT32_MAX, INT32_MIN
 # ============================================
 
 
+def _period_runs_forward(start: Optional[date], end: Optional[date]) -> None:
+    # A backwards period matches nothing, and the empty report it produces
+    # looks like a department with no activity.
+    if start is not None and end is not None and end < start:
+        raise ValueError("The end date cannot be before the start date")
+
+
 class ReportRequest(BaseModel):
     """Schema for requesting a report"""
 
@@ -25,6 +32,11 @@ class ReportRequest(BaseModel):
     start_date: Optional[date] = None
     end_date: Optional[date] = None
     filters: Optional[Dict[str, Any]] = None
+
+    @model_validator(mode="after")
+    def _period(self) -> "ReportRequest":
+        _period_runs_forward(self.start_date, self.end_date)
+        return self
 
 
 class ReportExportSource(BaseModel):
@@ -46,6 +58,7 @@ class ReportExportSource(BaseModel):
     def _one_source(self) -> "ReportExportSource":
         if (self.report_type is None) == (self.saved_report_id is None):
             raise ValueError("Give either report_type or saved_report_id")
+        _period_runs_forward(self.start_date, self.end_date)
         return self
 
 
@@ -98,6 +111,9 @@ class GoogleSheetsExportStatus(BaseModel):
 # ============================================
 
 
+_DESCRIPTION_MAX = 2000
+
+
 class SavedReportCreate(BaseModel):
     """Schema for creating a saved report configuration"""
 
@@ -105,7 +121,7 @@ class SavedReportCreate(BaseModel):
     # overlong value 422s here instead of reaching db.commit() and raising an
     # uncaught DataError under MySQL strict mode (RPT-29).
     name: str = Field(min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=_DESCRIPTION_MAX)
     report_type: str = Field(min_length=1, max_length=50)
     filters: Optional[Dict[str, Any]] = None
     is_scheduled: bool = False
@@ -122,7 +138,7 @@ class SavedReportUpdate(BaseModel):
     """Schema for updating a saved report"""
 
     name: Optional[str] = Field(None, min_length=1, max_length=255)
-    description: Optional[str] = None
+    description: Optional[str] = Field(None, max_length=_DESCRIPTION_MAX)
     filters: Optional[Dict[str, Any]] = None
     is_scheduled: Optional[bool] = None
     schedule_frequency: Optional[str] = Field(None, max_length=20)

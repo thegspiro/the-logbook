@@ -23,6 +23,11 @@ export interface SectionNavItem {
    */
   aliases?: string[];
   /**
+   * Pages under this path that have their own navigation entry, where this one
+   * is not also marked current.
+   */
+  excludePrefixes?: string[];
+  /**
    * Replace the history entry rather than push one. For sections that are
    * views of one page (`/scheduling?tab=…`), where moving between them has
    * never been a step the Back button retraces.

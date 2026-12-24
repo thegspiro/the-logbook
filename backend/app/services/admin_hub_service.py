@@ -154,7 +154,8 @@ from app.services.training_module_config_service import (
 )
 from app.utils.certification_currency import held_by_current_member, not_renewed
 from app.utils.duty_shifts import duty_shifts_only
-from app.utils.org_timezone import scheduling_timezone
+from app.utils.event_queries import published_event_clause
+from app.utils.org_timezone import local_date, scheduling_timezone
 
 #: The always-on fourth slot. Reported by every module, chosen by none.
 ATTENTION_METRIC_KEY = "needs_attention"
@@ -229,8 +230,6 @@ class ModuleSpec:
     default_metrics: tuple[str, str, str] = field(default=("", "", ""))
     #: Module that must be enabled for the page's data to exist at all.
     requires_module: Optional[str] = None
-    #: Additional permission required to resolve this module's attention queue.
-    attention_permission: Optional[str] = None
     #: Attention items gated on a permission of their own, whoever may see the
     #: queue above: (permission, resolver).
     extra_attention: tuple[tuple[str, AttentionResolver], ...] = ()
@@ -566,7 +565,15 @@ async def _members_long_gap_attention(ctx: MetricContext) -> list[AdminAttention
     ]
 
 
-async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+async def _members_screening_attention(
+    ctx: MetricContext,
+) -> list[AdminAttentionItem]:
+    """The screening rows, whose counts are medical data.
+
+    Gated on medical_screening.view by ``extra_attention``, apart from the rest
+    of the queue: gating all of it hid stalled applications from membership
+    officers.
+    """
     items: list[AdminAttentionItem] = []
 
     # Screening work is only work if the department runs the module. The
@@ -629,6 +636,11 @@ async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                 )
             )
 
+    return items
+
+
+async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+    items: list[AdminAttentionItem] = []
     if "prospective_members" in ctx.enabled_modules:
         cutoff = ctx.local_midnight - timedelta(days=PROSPECT_SLA_DAYS)
         stalled_count, oldest_applied = await _count_and_oldest(
@@ -1346,7 +1358,7 @@ async def _events_upcoming(ctx: MetricContext) -> tuple[str, str]:
             Event.organization_id == ctx.organization_id,
             Event.start_datetime >= now,
             Event.start_datetime < now + timedelta(days=30),
-            Event.is_cancelled.is_(False),
+            published_event_clause(),
         ),
     )
     return _fmt_int(count), "in the next 30 days"
@@ -1401,6 +1413,7 @@ async def _events_attendance_rate(ctx: MetricContext) -> tuple[str, str]:
             Event.organization_id == ctx.organization_id,
             Event.start_datetime >= since,
             Event.end_datetime < now,
+            published_event_clause(),
         ),
     )
     if going == 0:
@@ -1416,6 +1429,7 @@ async def _events_attendance_rate(ctx: MetricContext) -> tuple[str, str]:
             Event.organization_id == ctx.organization_id,
             Event.start_datetime >= since,
             Event.end_datetime < now,
+            published_event_clause(),
         ),
     )
     return f"{round(attended * 100 / going)}%", f"{attended} of {going}, last 90 days"
@@ -1429,7 +1443,7 @@ async def _events_training_events(ctx: MetricContext) -> tuple[str, str]:
             Event.organization_id == ctx.organization_id,
             Event.event_type == EventType.TRAINING,
             Event.start_datetime >= now,
-            Event.is_cancelled.is_(False),
+            published_event_clause(),
         ),
     )
     return _fmt_int(count), "drills scheduled ahead"
@@ -1493,15 +1507,20 @@ async def _events_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         Event,
         Event.organization_id == ctx.organization_id,
         Event.requires_rsvp.is_(True),
-        Event.is_cancelled.is_(False),
+        published_event_clause(),
         Event.start_datetime >= now,
         Event.start_datetime < now + timedelta(days=EVENT_HORIZON_DAYS),
         Event.id.notin_(going_per_event),
         date_column=Event.start_datetime,
     )
     if unanswered_count:
+        # The department's day, not UTC's: an event this evening is already
+        # tomorrow in UTC, and would read "starts in 1 day".
+        soonest_utc = _as_utc(soonest)
         days_out = (
-            (soonest.date() - ctx.today).days if isinstance(soonest, datetime) else None
+            (local_date(soonest_utc, ZoneInfo(ctx.timezone_name)) - ctx.today).days
+            if soonest_utc
+            else None
         )
         items.append(
             AdminAttentionItem(
@@ -1541,7 +1560,7 @@ async def _events_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
         ctx.db,
         Event,
         Event.organization_id == ctx.organization_id,
-        Event.is_cancelled.is_(False),
+        published_event_clause(),
         Event.end_datetime < now,
         Event.end_datetime >= now - timedelta(days=30),
         Event.id.in_(going_per_event),
@@ -2710,8 +2729,8 @@ MODULE_REGISTRY: dict[str, ModuleSpec] = {
         permission="members.manage",
         default_metrics=("active_members", "probationary_members", "inactive_members"),
         attention=_members_attention,
-        attention_permission="medical_screening.view",
         extra_attention=(
+            ("medical_screening.view", _members_screening_attention),
             ("medical_screening.approve_gap", _members_long_gap_attention),
         ),
         metrics=(
@@ -3102,12 +3121,7 @@ class AdminHubService:
         ctx = await self._context(user)
 
         try:
-            attention = (
-                await spec.attention(ctx)
-                if spec.attention_permission is None
-                or user_has_permission(user, spec.attention_permission)
-                else []
-            )
+            attention = await spec.attention(ctx)
             for permission, resolve in spec.extra_attention:
                 if user_has_permission(user, permission):
                     attention.extend(await resolve(ctx))
@@ -3115,7 +3129,18 @@ class AdminHubService:
             # A broken exception query must not take the page down with it —
             # the tab body below is still the admin's work.
             logger.warning("admin-hub {}: attention queue failed: {}", module_key, exc)
+            attention = None
+        if attention is None:
+            # Unknown, not empty: "0 / nothing waiting" would tell an officer
+            # their queue is clear when nobody could read it.
+            attention_value, attention_context = (
+                UNKNOWN_VALUE,
+                "could not be calculated",
+            )
             attention = []
+        else:
+            attention_value = _fmt_int(len(attention))
+            attention_context = _attention_context(attention)
         attention.sort(key=lambda item: (item.severity != "critical", -item.count))
 
         selected = await self._resolve_selection(spec, ctx)
@@ -3124,8 +3149,8 @@ class AdminHubService:
             AdminMetric(
                 key=ATTENTION_METRIC_KEY,
                 label="Needs attention",
-                value=_fmt_int(len(attention)),
-                context=_attention_context(attention),
+                value=attention_value,
+                context=attention_context,
                 fixed=True,
             )
         )

@@ -17,7 +17,7 @@ from typing import Optional, Tuple
 import magic
 from fastapi import HTTPException
 from loguru import logger
-from PIL import Image
+from PIL import Image, ImageOps
 
 from app.core.utils import safe_error_detail
 
@@ -102,7 +102,7 @@ class ImageValidator:
         self._validate_dimensions(image, enforce_square)
 
         # Step 6: Strip metadata and re-encode
-        clean_image, format_name = self._sanitize_image(image, mime_type)
+        clean_image, format_name, clean_size = self._sanitize_image(image, mime_type)
 
         # Step 7: Convert back to base64
         clean_base64 = self._encode_to_base64(clean_image, format_name)
@@ -113,7 +113,7 @@ class ImageValidator:
             "processed_size": len(base64.b64decode(clean_base64.split(",")[1])),
             "mime_type": mime_type,
             "format": format_name,
-            "dimensions": f"{image.width}x{image.height}",
+            "dimensions": f"{clean_size[0]}x{clean_size[1]}",
             "metadata_stripped": True,
         }
 
@@ -251,11 +251,13 @@ class ImageValidator:
                 f"Logo must be square. Current: {width}x{height}"
             )
 
-    def _sanitize_image(self, image: Image.Image, mime_type: str) -> Tuple[bytes, str]:
+    def _sanitize_image(
+        self, image: Image.Image, mime_type: str
+    ) -> Tuple[bytes, str, Tuple[int, int]]:
         """
         Sanitize image by:
         1. Stripping all metadata (EXIF, GPS, etc.)
-        2. Converting to RGB mode (removes transparency exploits)
+        2. Converting to RGB, or RGBA for a PNG with clear areas
         3. Re-encoding to clean format
 
         This prevents:
@@ -267,16 +269,16 @@ class ImageValidator:
             # Determine output format
             format_name = self.ALLOWED_MIME_TYPES[mime_type]
 
-            # Convert to RGB mode (most compatible, strips alpha channel)
-            # For PNG, we'll keep RGBA if it has transparency
-            if image.mode == "RGBA" and format_name == "PNG":
-                # Keep transparency for PNG
-                output_image = image
-            elif image.mode != "RGB":
-                # Convert to RGB for JPEG or non-RGBA images
-                output_image = image.convert("RGB")
-            else:
-                output_image = image
+            # The output carries no EXIF, so a turn recorded there is applied
+            # to the pixels, or a phone photo would be stored on its side.
+            output_image: Image.Image = ImageOps.exif_transpose(image)
+
+            # A PNG keeps its clear areas however it stores them (an alpha
+            # channel, or a palette entry). Everything else becomes RGB.
+            if format_name == "PNG" and output_image.has_transparency_data:
+                output_image = output_image.convert("RGBA")
+            elif output_image.mode != "RGB":
+                output_image = output_image.convert("RGB")
 
             # Create clean output buffer
             output_buffer = io.BytesIO()
@@ -295,7 +297,7 @@ class ImageValidator:
             # Get bytes
             clean_bytes = output_buffer.getvalue()
 
-            return clean_bytes, format_name
+            return clean_bytes, format_name, output_image.size
 
         except Exception as e:
             logger.warning("Onboarding logo upload: Pillow re-encode failed: {}", e)

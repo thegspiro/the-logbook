@@ -35,7 +35,8 @@ const subscribe = (onStoreChange: () => void): (() => void) => {
   };
 };
 
-const getSnapshot = (): boolean => openSurfaces.length > 0;
+/** Whether an overlay is open now, for event handlers; components use useAnyOverlaySurface. */
+export const isOverlaySurfaceOpen = (): boolean => openSurfaces.length > 0;
 
 /**
  * Declare that this component is showing an overlay for as long as it is
@@ -61,5 +62,5 @@ export function useOverlaySurface(isOpen = true): void {
 export function useAnyOverlaySurface(): boolean {
   // Server snapshot is false: nothing is open before hydration, and returning
   // true would render the layout without its bottom bar on first paint.
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+  return useSyncExternalStore(subscribe, isOverlaySurfaceOpen, () => false);
 }

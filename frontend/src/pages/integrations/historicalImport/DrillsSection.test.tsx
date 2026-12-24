@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { DrillPreview, HistoricalImportDetail } from '../../../modules/integrations/types/historicalImport';
@@ -23,6 +23,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import DrillsSection from './DrillsSection';
+import { announceStepChanged } from './stepChanged';
 
 const undoView = (committed: boolean) => ({
   steps: {
@@ -153,6 +154,30 @@ describe('DrillsSection', () => {
     mockPreview.mockResolvedValue(preview({ training_committed: false }));
     await openSection();
     expect(screen.getByText(/Import the training records \(step 5\) first/)).toBeInTheDocument();
+  });
+
+  it('reads the rows again once the training step is imported', async () => {
+    mockPreview.mockResolvedValue(preview({ training_committed: false }));
+    await openSection();
+    mockPreview.mockResolvedValue(preview({ training_committed: true }));
+
+    act(() => announceStepChanged('training'));
+
+    await waitFor(() => expect(screen.queryByText(/Import the training records/)).not.toBeInTheDocument());
+  });
+
+  it('puts back the saved number when the threshold is left out of range', async () => {
+    const user = await openSection();
+    const field = screen.getByLabelText('Members needed');
+    await user.clear(field);
+    await user.type(field, '80');
+    await user.tab();
+    expect(field).toHaveValue(3);
+
+    await user.clear(field);
+    await user.tab();
+    expect(field).toHaveValue(3);
+    expect(mockSettings).not.toHaveBeenCalled();
   });
 
   it('creates the drills only after confirmation', async () => {

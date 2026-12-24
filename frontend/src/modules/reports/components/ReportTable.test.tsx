@@ -45,7 +45,7 @@ describe('ReportTable', () => {
     const rows = [{ name: 'Alice', value: 10 }];
     render(<ReportTable rows={rows} columns={columns} />);
 
-    expect(screen.getByText(/1–1 of 1 rows/)).toBeInTheDocument();
+    expect(screen.getByText(/1–1 of 1 row$/)).toBeInTheDocument();
   });
 
   it('sorts by column when clicked', async () => {
@@ -147,5 +147,19 @@ describe('ReportTable', () => {
     const rows = [{ name: 'Test' }];
     render(<ReportTable rows={rows} columns={customColumns} />);
     expect(screen.getByText('**Test**')).toBeInTheDocument();
+  });
+
+  it('shows the new rows when a shorter report replaces the one being paged', async () => {
+    const user = userEvent.setup();
+    const columns = [{ key: 'name', header: 'Name' }];
+    const rows = (prefix: string, n: number) => Array.from({ length: n }, (_, i) => ({ name: `${prefix} ${i + 1}` }));
+    const { rerender } = render(<ReportTable rows={rows('Old', 60)} columns={columns} />);
+    await user.click(screen.getByRole('button', { name: /next/i }));
+    expect(screen.getByText('Old 26')).toBeInTheDocument();
+
+    rerender(<ReportTable rows={rows('New', 1)} columns={columns} />);
+
+    expect(screen.getByText('New 1')).toBeInTheDocument();
+    expect(screen.getByText(/Showing 1–1 of 1 row$/)).toBeInTheDocument();
   });
 });

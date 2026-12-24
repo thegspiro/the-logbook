@@ -34,7 +34,7 @@ from app.services.integration_services.webhook_service import (
     verify_shared_secret,
 )
 from app.services.membership_pipeline_service import MembershipPipelineService
-from app.utils.webhook_replay import is_duplicate_webhook
+from app.utils.webhook_replay import forget_webhook_on_failure, is_duplicate_webhook
 
 router = APIRouter(
     prefix="/public/v1/webhooks",
@@ -140,50 +140,53 @@ async def documenso_inbound_webhook(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature"
         )
 
-    # Replay protection: don't reprocess a captured, validly-signed delivery.
-    if await is_duplicate_webhook(f"documenso:{integration_id}", body):
-        logger.info("Ignoring duplicate Documenso webhook for {}", integration_id)
-        return {"success": True, "event": "duplicate", "advanced": False}
-
     payload = await _read_json(request)
     event = documenso_service.parse_webhook_event(payload)
 
-    advanced = None
-    if event["completed"] and event["recipient_emails"]:
-        service = MembershipPipelineService(db)
-        advanced = await service.complete_current_step_for_integration_event(
-            organization_id=str(integration.organization_id),
-            emails=event["recipient_emails"],
-            step_type="document_upload",
-            provider_key="signing_provider",
-            provider_value="documenso",
-            reference_config_key="documenso_template_id",
-            event_reference=event["template_id"],
-            # No user signed this off. completed_by is a FK to users.id, so a
-            # descriptive sentinel is not a free-text label — it fails the
-            # constraint and loses the advance. The source is recorded in
-            # action_result and the audit event below.
-            completed_by=None,
-            action_result={"document_title": event["title"], "source": "documenso"},
-        )
+    # Replay protection: don't reprocess a captured, validly-signed delivery.
+    # After the body is parsed, so a malformed one is refused each time it is sent.
+    scope = f"documenso:{integration_id}"
+    if await is_duplicate_webhook(scope, body):
+        logger.info("Ignoring duplicate Documenso webhook for {}", integration_id)
+        return {"success": True, "event": "duplicate", "advanced": False}
 
-    await log_audit_event(
-        db,
-        "documenso.webhook.received",
-        "integrations",
-        "info",
-        {
-            "integration_id": integration_id,
-            "organization_id": integration.organization_id,
-            "event": event["event"],
-            "advanced_prospect_id": advanced["prospect_id"] if advanced else None,
-            "source_ip": get_client_ip(request),
-        },
-        # No acting user to infer it from: without this the record is
-        # missing from the department's own audit views (same fix as
-        # zeffy_webhook.py's own log_audit_event call).
-        organization_id=str(integration.organization_id),
-    )
+    advanced = None
+    async with forget_webhook_on_failure(scope, body):
+        if event["completed"] and event["recipient_emails"]:
+            service = MembershipPipelineService(db)
+            advanced = await service.complete_current_step_for_integration_event(
+                organization_id=str(integration.organization_id),
+                emails=event["recipient_emails"],
+                step_type="document_upload",
+                provider_key="signing_provider",
+                provider_value="documenso",
+                reference_config_key="documenso_template_id",
+                event_reference=event["template_id"],
+                # No user signed this off. completed_by is a FK to users.id, so a
+                # descriptive sentinel is not a free-text label — it fails the
+                # constraint and loses the advance. The source is recorded in
+                # action_result and the audit event below.
+                completed_by=None,
+                action_result={"document_title": event["title"], "source": "documenso"},
+            )
+
+        await log_audit_event(
+            db,
+            "documenso.webhook.received",
+            "integrations",
+            "info",
+            {
+                "integration_id": integration_id,
+                "organization_id": integration.organization_id,
+                "event": event["event"],
+                "advanced_prospect_id": advanced["prospect_id"] if advanced else None,
+                "source_ip": get_client_ip(request),
+            },
+            # No acting user to infer it from: without this the record is
+            # missing from the department's own audit views (same fix as
+            # zeffy_webhook.py's own log_audit_event call).
+            organization_id=str(integration.organization_id),
+        )
 
     return {"success": True, "event": event["event"], "advanced": bool(advanced)}
 
@@ -221,46 +224,49 @@ async def calcom_inbound_webhook(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid signature"
         )
 
-    # Replay protection: don't reprocess a captured, validly-signed delivery.
-    if await is_duplicate_webhook(f"calcom:{integration_id}", body):
-        logger.info("Ignoring duplicate Cal.com webhook for {}", integration_id)
-        return {"success": True, "event": "duplicate", "advanced": False}
-
     payload = await _read_json(request)
     event = calcom_service.parse_webhook_event(payload)
 
-    advanced = None
-    if event["attended"] and event["attendee_emails"]:
-        service = MembershipPipelineService(db)
-        advanced = await service.complete_current_step_for_integration_event(
-            organization_id=str(integration.organization_id),
-            emails=event["attendee_emails"],
-            step_type="meeting",
-            provider_key="scheduling_provider",
-            provider_value="calcom",
-            reference_config_key="calcom_booking_url",
-            event_reference=event["event_type_slug"],
-            # As above: a FK to users.id, and no user did this.
-            completed_by=None,
-            action_result={"booking_uid": event["booking_uid"], "source": "calcom"},
-        )
+    # Replay protection: don't reprocess a captured, validly-signed delivery.
+    # After the body is parsed, so a malformed one is refused each time it is sent.
+    scope = f"calcom:{integration_id}"
+    if await is_duplicate_webhook(scope, body):
+        logger.info("Ignoring duplicate Cal.com webhook for {}", integration_id)
+        return {"success": True, "event": "duplicate", "advanced": False}
 
-    await log_audit_event(
-        db,
-        "calcom.webhook.received",
-        "integrations",
-        "info",
-        {
-            "integration_id": integration_id,
-            "organization_id": integration.organization_id,
-            "trigger": event["trigger"],
-            "advanced_prospect_id": advanced["prospect_id"] if advanced else None,
-            "source_ip": get_client_ip(request),
-        },
-        # No acting user to infer it from: without this the record is
-        # missing from the department's own audit views (same fix as
-        # zeffy_webhook.py's own log_audit_event call).
-        organization_id=str(integration.organization_id),
-    )
+    advanced = None
+    async with forget_webhook_on_failure(scope, body):
+        if event["attended"] and event["attendee_emails"]:
+            service = MembershipPipelineService(db)
+            advanced = await service.complete_current_step_for_integration_event(
+                organization_id=str(integration.organization_id),
+                emails=event["attendee_emails"],
+                step_type="meeting",
+                provider_key="scheduling_provider",
+                provider_value="calcom",
+                reference_config_key="calcom_booking_url",
+                event_reference=event["event_type_slug"],
+                # As above: a FK to users.id, and no user did this.
+                completed_by=None,
+                action_result={"booking_uid": event["booking_uid"], "source": "calcom"},
+            )
+
+        await log_audit_event(
+            db,
+            "calcom.webhook.received",
+            "integrations",
+            "info",
+            {
+                "integration_id": integration_id,
+                "organization_id": integration.organization_id,
+                "trigger": event["trigger"],
+                "advanced_prospect_id": advanced["prospect_id"] if advanced else None,
+                "source_ip": get_client_ip(request),
+            },
+            # No acting user to infer it from: without this the record is
+            # missing from the department's own audit views (same fix as
+            # zeffy_webhook.py's own log_audit_event call).
+            organization_id=str(integration.organization_id),
+        )
 
     return {"success": True, "trigger": event["trigger"], "advanced": bool(advanced)}

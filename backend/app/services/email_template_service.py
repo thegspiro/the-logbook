@@ -1251,7 +1251,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
             "event_title": "HazMat Refresher Training",
             "event_date": "March 20, 2026 at 09:00 AM",
             "attendee_count": "12",
-            "approval_deadline": "March 18, 2026",
+            "approval_deadline": "March 27, 2026 at 09:00 AM",
             "submitter_name": "Jane Smith",
             "approval_url": "https://example.com/training/approve/123",
         }
@@ -1542,7 +1542,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
                 f'<tr><th style="{TH_STYLE}text-align:left;">Member</th>'
                 f'<th style="{TH_STYLE}text-align:left;">Reason</th></tr>'
                 f'<tr><td style="{TD_STYLE}">Tom Brown</td>'
-                "<td style=\"{TD_STYLE}\">Membership tier 'Social' is not eligible to vote</td></tr>"
+                f'<td style="{TD_STYLE}">Membership tier &#39;Social&#39; is not eligible to vote</td></tr>'
                 f'<tr><td style="{TD_STYLE}">Sarah Lee</td>'
                 f'<td style="{TD_STYLE}">Not checked in as present at the meeting</td></tr>'
                 "</table>"
@@ -1873,7 +1873,7 @@ SAMPLE_CONTEXT: Dict[str, Dict[str, str]] = {
                 f'<tr><th style="{TH_STYLE}text-align:left;">Member</th>'
                 f'<th style="{TH_STYLE}text-align:left;">Reason</th></tr>'
                 f'<tr><td style="{TD_STYLE}">Tom Brown</td>'
-                "<td style=\"{TD_STYLE}\">Membership tier 'Social' is not eligible to vote</td></tr>"
+                f'<td style="{TD_STYLE}">Membership tier &#39;Social&#39; is not eligible to vote</td></tr>'
                 f'<tr><td style="{TD_STYLE}">Sarah Lee</td>'
                 f'<td style="{TD_STYLE}">Not checked in as present at the meeting</td></tr>'
                 "</table>"
@@ -2126,7 +2126,7 @@ TEST_SAMPLE_DATES: Dict[
     "event_waitlist_promotion": {"event_start": (2, time(19, 0), _strf(_DATE_TIME))},
     "training_approval": {
         "event_date": (-2, time(9, 0), _strf(_DATE_TIME)),
-        "approval_deadline": (5, None, _strf(_DATE)),
+        "approval_deadline": (5, time(9, 0), _strf(_DATE_TIME)),
     },
     "ballot_notification": {
         "voting_opens": (1, time(8, 0), _strf(ZONED_DATE_TIME_FORMAT)),

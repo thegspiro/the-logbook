@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { Modal } from '../Modal';
@@ -62,6 +62,26 @@ describe('DateRangePicker', () => {
     expect(items).toHaveLength(6);
     for (const item of items) {
       expect(item).toHaveClass('touch:min-h-11');
+    }
+  });
+
+  it.each([
+    ['Last 7 days', '2026-03-09'],
+    ['Last 30 days', '2026-02-14'],
+    ['Last 90 days', '2025-12-16'],
+  ])('"%s" covers that many days, today included', (preset, start) => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-03-15T16:00:00Z'));
+    try {
+      const onChange = vi.fn();
+      render(<DateRangePicker startDate="" endDate="" onChange={onChange} />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Presets' }));
+      fireEvent.click(screen.getByRole('menuitem', { name: preset }));
+
+      expect(onChange).toHaveBeenCalledWith(start, '2026-03-15');
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

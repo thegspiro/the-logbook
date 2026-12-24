@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link, useParams } from 'react-router';
-import DOMPurify from 'dompurify';
 import { publicFormsService } from '../services/api';
 import type { PublicFormDef, PublicFormField } from '../services/api';
 import { getErrorMessage, toAppError } from '../utils/errorHandling';
@@ -15,12 +14,6 @@ import { useCaptcha } from '../hooks/useCaptcha';
 import { getVisibleFieldIds } from '../utils/formVisibility';
 import { useEmbedHeight } from '../hooks/useEmbedHeight';
 import { newSubmissionKey } from '../utils/submissionKey';
-
-// Sanitize any text content that came from the server
-const clean = (text: string | null | undefined): string => {
-  if (!text) return '';
-  return DOMPurify.sanitize(text, { ALLOWED_TAGS: [], ALLOWED_ATTR: [] });
-};
 
 const fieldInputId = (fieldId: string): string => `public-field-${fieldId}`;
 
@@ -387,8 +380,8 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
       case FieldType.SECTION_HEADER:
         return (
           <div className="border-theme-surface-border -mb-2 border-b pb-2">
-            <h3 className="text-theme-text-primary text-lg font-semibold">{clean(field.label)}</h3>
-            {field.help_text && <p className="text-theme-text-muted mt-1 text-sm">{clean(field.help_text)}</p>}
+            <h3 className="text-theme-text-primary text-lg font-semibold">{field.label}</h3>
+            {field.help_text && <p className="text-theme-text-muted mt-1 text-sm">{field.help_text}</p>}
           </div>
         );
 
@@ -504,15 +497,15 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         {/* Header */}
         {embedded ? (
           <div className="mb-4">
-            <h1 className="text-theme-text-primary text-xl font-bold">{clean(form.name)}</h1>
-            {form.description && <p className="text-theme-text-secondary mt-1">{clean(form.description)}</p>}
+            <h1 className="text-theme-text-primary text-xl font-bold">{form.name}</h1>
+            {form.description && <p className="text-theme-text-secondary mt-1">{form.description}</p>}
           </div>
         ) : (
           <div className="bg-theme-surface mb-6 overflow-hidden rounded-xl shadow-lg">
             <div className="bg-linear-to-r from-blue-600 to-blue-700 px-8 py-6">
-              {form.organization_name && <p className="mb-1 text-sm text-blue-100">{clean(form.organization_name)}</p>}
-              <h1 className="text-2xl font-bold text-white">{clean(form.name)}</h1>
-              {form.description && <p className="mt-2 text-blue-100">{clean(form.description)}</p>}
+              {form.organization_name && <p className="mb-1 text-sm text-blue-100">{form.organization_name}</p>}
+              <h1 className="text-2xl font-bold text-white">{form.name}</h1>
+              {form.description && <p className="mt-2 text-blue-100">{form.description}</p>}
             </div>
           </div>
         )}
@@ -520,7 +513,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         {closedPause ? (
           <div className="bg-theme-surface rounded-xl p-8 shadow-lg" role="status">
             <h2 className="text-theme-text-primary mb-2 text-lg font-semibold">Applications are closed for now</h2>
-            <p className="text-theme-text-secondary whitespace-pre-line">{clean(closedPause.message)}</p>
+            <p className="text-theme-text-secondary whitespace-pre-line">{closedPause.message}</p>
             {closedPause.reopens_at && (
               <p className="text-theme-text-secondary mt-2">
                 Applications are expected to re-open on {formatDate(closedPause.reopens_at)}.
@@ -540,8 +533,8 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                   Sign in to submit this form
                 </p>
                 <p className="text-theme-text-secondary mt-1 text-sm">
-                  {form.organization_name ? clean(form.organization_name) : 'This department'} accepts responses to this
-                  form from signed-in members only. Sign in before you start, and you will come back to this page.
+                  {form.organization_name ? form.organization_name : 'This department'} accepts responses to this form
+                  from signed-in members only. Sign in before you start, and you will come back to this page.
                 </p>
                 {embedded ? (
                   // Signing in cannot happen inside another site's frame: the
@@ -572,7 +565,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                 <p id="public-form-pause-title" className="text-theme-text-primary text-sm font-semibold">
                   Applications are being kept on file
                 </p>
-                <p className="text-theme-text-secondary mt-1 text-sm whitespace-pre-line">{clean(pause.message)}</p>
+                <p className="text-theme-text-secondary mt-1 text-sm whitespace-pre-line">{pause.message}</p>
                 {pause.reopens_at && (
                   <p className="text-theme-text-secondary mt-1 text-sm">
                     Recruitment is expected to re-open on {formatDate(pause.reopens_at)}.
@@ -618,10 +611,10 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                       {...(GROUPED_FIELD_TYPES.includes(field.field_type) ? {} : { htmlFor: fieldInputId(field.id) })}
                       className="text-theme-text-secondary mb-1 block text-sm font-medium"
                     >
-                      {clean(field.label)}
+                      {field.label}
                       {field.required && <span className="ml-1 text-red-700 dark:text-red-500">*</span>}
                     </label>
-                    {field.help_text && <p className="text-theme-text-muted mb-2 text-xs">{clean(field.help_text)}</p>}
+                    {field.help_text && <p className="text-theme-text-muted mb-2 text-xs">{field.help_text}</p>}
                     {field.is_sensitive && (
                       <p className="text-theme-text-muted mb-2 text-xs">
                         This answer is stored encrypted and is visible only to authorized staff.

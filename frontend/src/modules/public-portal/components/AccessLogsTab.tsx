@@ -336,7 +336,7 @@ export const AccessLogsTab: React.FC = () => {
                         data-label="Response Time"
                         className="text-theme-text-muted px-6 py-4 text-sm whitespace-nowrap"
                       >
-                        {log.response_time_ms ? `${log.response_time_ms}ms` : '-'}
+                        {typeof log.response_time_ms === 'number' ? `${log.response_time_ms}ms` : '-'}
                       </td>
                       <td data-label="Flag" className="px-6 py-4 whitespace-nowrap">
                         {log.flagged_suspicious && (

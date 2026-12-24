@@ -30,6 +30,10 @@ export const ADMIN_NAVIGATION_PERMISSIONS = [
   'reports.view',
   'analytics.view',
   'audit.view',
+  // Photo Use Consent's own grants: its row sits in the section, which has to
+  // open for a holder of either.
+  'users.view_consents',
+  'users.edit',
 ] as const;
 
 export const hasAdministrationAccess = (checkPermission: (permission: string) => boolean): boolean =>
@@ -74,6 +78,15 @@ export const MEMBERS_OWNED_ELSEWHERE = [
   '/members/leave-requests',
   '/members/hours-board',
 ];
+
+/** Pages under `/scheduling` and `/inventory` that have their own navigation entry. */
+export const SCHEDULING_OWNED_ELSEWHERE = ['/scheduling/admin'];
+export const INVENTORY_OWNED_ELSEWHERE = ['/inventory/admin'];
+export const INVENTORY_ADMIN_OWNED_ELSEWHERE = ['/inventory/admin/store'];
+
+/** The member directory's list for a viewer, whose own ID card is an entry too. */
+export const membersOwnedElsewhere = (memberId: string | undefined): string[] =>
+  memberId ? [...MEMBERS_OWNED_ELSEWHERE, `/members/${memberId}/id-card`] : MEMBERS_OWNED_ELSEWHERE;
 
 /** Pages under `/events` that have their own navigation entry. */
 export const EVENTS_OWNED_ELSEWHERE = ['/events/admin'];

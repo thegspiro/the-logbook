@@ -103,8 +103,8 @@ async def get_email_logo(db: AsyncSession) -> Optional[tuple[str, bytes]]:
 
 
 # Path of the email logo route, relative to the site. Extensionless on
-# purpose: frontend/nginx.conf serves every URL ending in .png from disk, ahead
-# of its /api proxy, so "/email-logo.png" would never reach the backend.
+# purpose: a proxy in front may serve every URL ending in .png from disk, and
+# "/email-logo.png" would then never reach the backend.
 EMAIL_LOGO_PATH = "/api/public/v1/branding/email-logo"
 
 

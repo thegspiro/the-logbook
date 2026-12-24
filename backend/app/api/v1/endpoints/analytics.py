@@ -197,11 +197,12 @@ async def get_metrics(
         hourly_map[local_hour] = hourly_map.get(local_hour, 0) + count
     hourly_activity = [{"hour": h, "count": hourly_map.get(h, 0)} for h in range(24)]
 
-    # Error breakdown from failure events
+    # Error breakdown from failure events. Only the metadata is read, and every
+    # row: a cap made the reasons add up to less than the failed total.
     error_events = await db.execute(
-        select(AnalyticsEvent.event_metadata)
-        .where(*base_filter, AnalyticsEvent.event_type == ANALYTICS_CHECK_IN_FAILURE)
-        .limit(500)
+        select(AnalyticsEvent.event_metadata).where(
+            *base_filter, AnalyticsEvent.event_type == ANALYTICS_CHECK_IN_FAILURE
+        )
     )
     error_breakdown: dict[str, int] = {}
     for (metadata,) in error_events.all():
@@ -209,8 +210,9 @@ async def get_metrics(
             reason = _failure_reason(metadata)
             error_breakdown[reason] = error_breakdown.get(reason, 0) + 1
 
-    # Avg time to check-in: compute from paired qr_scan→check_in_success
-    # by comparing timestamps for events with the same user_id and event_id
+    # Avg time to check-in: from a member's scan of an event's code to their
+    # first successful check-in after it. One scan is kept per member and
+    # event, so a later check-in (after checking out) is not a second one.
     avg_time_to_check_in = 0.0
     if total_scans > 0 and successful > 0:
         from sqlalchemy.orm import aliased
@@ -223,13 +225,11 @@ async def get_metrics(
             # base_filter when event_id is supplied — this one must match,
             # or it silently reports the org-wide average instead.
             avg_where.append(scan.event_id == event_id)
-        avg_result = await db.execute(
+        first_check_ins = (
             select(
-                func.avg(
-                    func.timestampdiff(
-                        sa.text("SECOND"), scan.created_at, checkin.created_at
-                    )
-                )
+                func.timestampdiff(
+                    sa.text("SECOND"), scan.created_at, func.min(checkin.created_at)
+                ).label("seconds")
             )
             .select_from(scan)
             .join(
@@ -244,7 +244,10 @@ async def get_metrics(
                 ),
             )
             .where(*avg_where)
+            .group_by(scan.id, scan.created_at)
+            .subquery()
         )
+        avg_result = await db.execute(select(func.avg(first_check_ins.c.seconds)))
         avg_seconds = avg_result.scalar()
         if avg_seconds is not None:
             avg_time_to_check_in = round(float(avg_seconds), 1)

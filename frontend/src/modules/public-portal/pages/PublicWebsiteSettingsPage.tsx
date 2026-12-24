@@ -776,7 +776,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
           </div>
           <p className="text-theme-text-secondary text-sm">
             The details come from the department&rsquo;s own record, so the website always matches it. Change them under{' '}
-            <Link to="/settings" className="font-semibold underline">
+            <Link to="/settings?tab=general&page=contact" className="font-semibold underline">
               Organization Settings
             </Link>
             . Each is shown only while its box is ticked.

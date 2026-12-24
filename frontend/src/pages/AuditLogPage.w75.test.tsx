@@ -63,4 +63,14 @@ describe('AuditLogPage row details (W75)', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'true');
     expect(within(table).getByText(/"country": "CA"/)).toBeInTheDocument();
   });
+
+  // It was hidden under 1024px and missing from the phone cards, so where an
+  // event came from could only be read on a wide screen.
+  it('shows the IP address at every width', async () => {
+    renderWithRouter(<AuditLogPage />);
+
+    const cell = within(await screen.findByRole('table')).getByText('203.0.113.9');
+    expect(cell).not.toHaveClass('hidden');
+    expect(within(screen.getByLabelText('Audit events')).getByText(/203\.0\.113\.9/)).toBeInTheDocument();
+  });
 });

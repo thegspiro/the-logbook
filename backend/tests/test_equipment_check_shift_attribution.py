@@ -253,9 +253,11 @@ class TestComplianceReportCadence:
     async def test_expected_and_missed_follow_shifts_times_checklists(self, db_session):
         org_id, user_id, engine, template, item = await _department(db_session)
         today = date.today()
-        done = await _shift(db_session, org_id, engine, today - timedelta(days=3))
+        # Yesterday's 24-hour shift is still running until 07:00, and a check
+        # is not missed until its shift ends, so the latest one is older.
+        done = await _shift(db_session, org_id, engine, today - timedelta(days=4))
+        await _shift(db_session, org_id, engine, today - timedelta(days=3))
         await _shift(db_session, org_id, engine, today - timedelta(days=2))
-        await _shift(db_session, org_id, engine, today - timedelta(days=1))
         # Today's is due, not yet owed; it is neither expected nor missed.
         await _shift(db_session, org_id, engine, today)
         await _check(db_session, org_id, user_id, done, template, item, "pass")

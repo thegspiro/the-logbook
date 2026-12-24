@@ -435,7 +435,8 @@ class HistoricalImportService:
         Refused while a shift batch built from these settings is still in
         review: it would go on reading the file the old way, and its rows would
         no longer match the log. Committed batches do not lock anything — the
-        ledger skips their rows if the file is routed again.
+        ledger skips their rows if the file is routed again. A change that
+        would keep the ledger from recognising them is refused.
         """
         if await self._open_batch_count(record):
             raise HistoricalImportLocked(
@@ -443,6 +444,8 @@ class HistoricalImportService:
                 "Commit or discard them before changing how the file is read."
             )
         headers = set(record.headers or [])
+        previous_system = record.source_system
+        previous_settings = self.settings(record)
         if source_system is not None:
             record.source_system = _clean_source_system(source_system)
         if timezone_name is not None:
@@ -482,9 +485,52 @@ class HistoricalImportService:
         record.column_mapping = mapping
         record.hour_columns = hours
         record.call_columns = calls
-        _, routings = await self.route(record)
+        rows, routings = await self.route(record)
+        await self._refuse_importing_again(
+            record, previous_system, previous_settings, rows, routings
+        )
         record.summary = engine.summarize(routings)
         await self.db.commit()
+
+    async def _refuse_importing_again(
+        self,
+        record: HistoricalImport,
+        previous_system: str,
+        previous_settings: engine.Settings,
+        rows: List[engine.RowInput],
+        routings: List[engine.RowRouting],
+    ) -> None:
+        """Refuse settings under which this import's committed rows look new.
+
+        The ledger knows a row by its source system and row id. Change either
+        and the next commit of the same step writes every record again.
+        """
+        result = await self.db.execute(
+            select(ImportedSourceRecord.source_id).where(
+                ImportedSourceRecord.organization_id == record.organization_id,
+                ImportedSourceRecord.historical_import_id == record.id,
+            )
+        )
+        written = {source_id for (source_id,) in result.all()}
+        if not written:
+            return
+        now = {
+            (item.row_id, item.hours_column): item.source_id
+            for routing in routings
+            for item in routing.items
+        }
+        if record.source_system != previous_system or any(
+            item.source_id in written
+            and now.get((item.row_id, item.hours_column), item.source_id) not in written
+            for routing in engine.route_rows(rows, previous_settings)
+            for item in routing.items
+        ):
+            raise HistoricalImportLocked(
+                "Rows from this file are already imported, and this change would "
+                "make them look new, so the next commit would import them a second "
+                "time. Undo the imported steps first, or keep the source system, "
+                "the row id column and the hours columns they were read with."
+            )
 
     @staticmethod
     def _clean_column_mapping(
@@ -890,6 +936,7 @@ class HistoricalImportService:
         members = await self._member_resolver(record)
         raw_by_id = {r.id: r.raw for r in rows}
         plan = _AdminPlan()
+        repeats = _repeated_rows(routings)
         for routing in routings:
             for item in routing.items:
                 if item.record_type not in engine.ADMIN_TYPES:
@@ -897,6 +944,8 @@ class HistoricalImportService:
                 if item.source_id in imported:
                     plan.already_imported += 1
                     continue
+                if (item.row_id, item.source_id) in repeats:
+                    plan.problems.append(repeats[item.row_id, item.source_id])
                 raw = raw_by_id.get(item.row_id, {})
                 resolution = members.resolve(raw, item)
                 if resolution is None:
@@ -1013,13 +1062,14 @@ class HistoricalImportService:
         unresolved = [r for r in plan.resolutions.values() if r.ref is None]
         if unresolved:
             raise HistoricalImportNotReady(
-                f"{len(unresolved)} member(s) in the administrative rows still "
-                "need a decision."
+                f"{_members_need(len(unresolved))} a decision before the "
+                "administrative rows are imported."
             )
         if plan.uncategorized:
             raise HistoricalImportNotReady(
-                f"{plan.uncategorized} administrative row(s) have no category. "
-                "Set a category for every administrative hours column."
+                "Administrative rows with no category: "
+                f"{plan.uncategorized}. Set a category for every administrative "
+                "hours column."
             )
         if plan.problems:
             raise HistoricalImportNotReady(plan.problems[0])
@@ -1228,6 +1278,15 @@ class HistoricalImportService:
         plan.resolutions = members.resolutions
         plan.members = members
         await self._match_provider_rows(record, plan, provider_items)
+        # Only the rows a commit would write need telling apart.
+        repeats = _repeated_rows(routings)
+        skip_unmatched = training.unmatched_provider_action == engine.UNMATCHED_SKIP
+        for entry in plan.items:
+            key = (entry.item.row_id, entry.item.source_id)
+            if key in repeats and not (
+                entry.synced_duplicate or (entry.provider and skip_unmatched)
+            ):
+                plan.problems.append(repeats[key])
         return plan
 
     async def _match_provider_rows(
@@ -1417,15 +1476,15 @@ class HistoricalImportService:
         unresolved = [r for r in plan.resolutions.values() if r.ref is None]
         if unresolved:
             raise HistoricalImportNotReady(
-                f"{len(unresolved)} member(s) in the training rows still need a "
-                "decision."
+                f"{_members_need(len(unresolved))} a decision before the training "
+                "rows are imported."
             )
         if plan.problems:
             raise HistoricalImportNotReady(plan.problems[0])
         if plan.provider_unmatched and training.unmatched_provider_action is None:
             raise HistoricalImportNotReady(
-                f"{plan.provider_unmatched} provider row(s) match no synced "
-                "record. Choose whether to import or skip them."
+                "Provider rows that match no synced record: "
+                f"{plan.provider_unmatched}. Choose whether to import or skip them."
             )
         if not plan.writable:
             raise HistoricalImportNotReady(
@@ -2590,6 +2649,37 @@ def _member_views(
         }
         for r in sorted(shown, key=lambda r: r.key)
     ]
+
+
+def _members_need(count: int) -> str:
+    return "1 member still needs" if count == 1 else f"{count} members still need"
+
+
+def _repeated_rows(
+    routings: List[engine.RowRouting],
+) -> Dict[Tuple[str, str], str]:
+    """Why each row that repeats an earlier one's id cannot be imported.
+
+    Keyed by row and source id. The ledger holds one record per source id, so
+    a commit carrying both rows can never be written.
+    """
+    first_line: Dict[str, int] = {}
+    repeats: Dict[Tuple[str, str], str] = {}
+    for routing in routings:
+        for item in routing.items:
+            line = first_line.setdefault(item.source_id, item.line_number)
+            if line == item.line_number:
+                continue
+            repeats[item.row_id, item.source_id] = (
+                f"Line {item.line_number} is the same as line {line} in every "
+                "column, so only one of them could be imported. Make them differ, "
+                "or remove one, and upload the file again."
+                if engine.is_fingerprint(item.source_id)
+                else f"Line {item.line_number} has the same row id as line {line}, "
+                "so only one of them could be imported. Give each its own id, or "
+                "remove one, and upload the file again."
+            )
+    return repeats
 
 
 class _TrainingItem:

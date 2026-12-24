@@ -178,7 +178,7 @@ class FormFieldUpdate(BaseModel):
     )
     condition_value: Optional[str] = Field(None, max_length=500)
     sort_order: Optional[int] = Field(None, ge=0, le=INT32_MAX)
-    width: Optional[str] = None
+    width: Optional[str] = Field(None, pattern="^(full|half|third)$")
     is_sensitive: Optional[bool] = None
     # Nullable on purpose: an explicit null stops pre-filling the field.
     applicant_field: Optional[str] = None
@@ -425,6 +425,9 @@ class FormSubmissionResponse(UTCResponseBase):
     sensitive_answers: Optional[Dict[str, Any]] = None
     # True when the submission holds sensitive answers this response left out.
     sensitive_withheld: bool = False
+    # Names for the member ids in the answers above. A Member Lookup answer is
+    # stored as the member's id.
+    member_names: Dict[str, str] = Field(default_factory=dict)
 
     model_config = _response_config
 

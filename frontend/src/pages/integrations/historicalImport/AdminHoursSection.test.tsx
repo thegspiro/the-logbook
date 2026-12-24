@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { AdminPreview, HistoricalImportDetail } from '../../../modules/integrations/types/historicalImport';
@@ -28,6 +28,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import AdminHoursSection from './AdminHoursSection';
+import { announceStepChanged } from './stepChanged';
 
 const detail: HistoricalImportDetail = {
   import: {
@@ -131,6 +132,20 @@ describe('AdminHoursSection', () => {
     );
   });
 
+  it('reads the rows again after another step, keeping rules not saved yet', async () => {
+    const user = await openSection();
+    await user.click(screen.getByRole('button', { name: 'Move OperationSanta up' }));
+    mockPreview.mockResolvedValue(preview({ pending_records: 12 }));
+
+    act(() => announceStepChanged('training'));
+
+    expect(await screen.findByText(/12 entries to import/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save rules' }));
+    await waitFor(() => expect(mockSettings).toHaveBeenCalled());
+    const saved = mockSettings.mock.calls[0]?.[1] as AdminPreview['settings'];
+    expect(saved.flag_categories.map((r) => r.column)).toEqual(['OperationSanta', 'BDParty']);
+  });
+
   it('creates every unmatched member as archived in one step', async () => {
     mockPreview.mockResolvedValue(
       preview({
@@ -171,7 +186,7 @@ describe('AdminHoursSection', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('36,105 approved Admin Hours entries');
     // Nothing is deleted, so the dialog is not drawn as a deletion.
-    expect(within(dialog).getByRole('button', { name: 'Import entries' })).toHaveClass('bg-blue-600');
+    expect(within(dialog).getByRole('button', { name: 'Import entries' })).toHaveClass('bg-blue-800');
     await user.click(within(dialog).getByRole('button', { name: 'Import entries' }));
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1', null));

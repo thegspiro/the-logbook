@@ -20,7 +20,7 @@
 import { useEffect } from 'react';
 import toast from 'react-hot-toast';
 import api from '../services/apiClient';
-import { flushOne, getGenericItem, isGenericSendable, listOwnGenericPending } from '../utils/genericOfflineQueue';
+import { flushOne, isGenericSendable, listOwnGenericPending } from '../utils/genericOfflineQueue';
 import { describeNfcSync } from '../modules/inventory/utils/nfcOfflineSync';
 import { usePendingSyncStore } from '../stores/pendingSyncStore';
 import { useSkillsTestingStore } from '../stores/skillsTestingStore';
@@ -63,25 +63,20 @@ async function runDrain(): Promise<void> {
     if (items.length === 0) return;
     setStatus('syncing');
     let succeeded = 0;
-    let droppedRetries = 0;
     for (const item of items) {
-      const ok = await flushOne(item, api, (data) => describeNfcSync(item.kind, data));
-      if (ok) {
-        succeeded += 1;
-      } else if ((await getGenericItem(item.id)) === null) {
-        // flushOne discards an item only once it has used its retries.
-        droppedRetries += 1;
-      }
+      const ok = await flushOne(
+        item,
+        api,
+        (data) => describeNfcSync(item.kind, data),
+        (reason) => {
+          const why = reason ? ` ${asSentence(reason)}` : '';
+          toast.error(`Not accepted: ${item.label}.${why} It was removed from this device, so enter it again.`);
+        }
+      );
+      if (ok) succeeded += 1;
     }
     if (succeeded > 0) {
       toast.success(succeeded === 1 ? 'Synced 1 pending item' : `Synced ${succeeded} pending items`);
-    }
-    if (droppedRetries > 0) {
-      toast.error(
-        droppedRetries === 1
-          ? '1 pending item failed permanently and was discarded'
-          : `${droppedRetries} pending items failed permanently and were discarded`
-      );
     }
     setStatus(succeeded > 0 ? 'idle' : 'error');
   } catch (err) {

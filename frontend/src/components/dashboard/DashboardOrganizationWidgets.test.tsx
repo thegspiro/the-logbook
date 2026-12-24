@@ -131,6 +131,37 @@ describe('DashboardOrganizationWidgets', () => {
     );
   });
 
+  it('says which applications the stage card counts', async () => {
+    getWidgets.mockResolvedValue(
+      widgets({
+        fundraising: {
+          grant_deadlines_30_days: 1,
+          application_stages: { drafting: 2, submitted: 1 },
+          campaign_raised: 0,
+          campaign_goal: 0,
+        },
+      })
+    );
+    renderWithRouter(<DashboardOrganizationWidgets />);
+
+    // The server counts applications created in the chosen period, not
+    // everything in the pipeline.
+    const card = await screen.findByRole('link', { name: /Application stages/ });
+    expect(card).toHaveTextContent('3Applications started in this period');
+  });
+
+  it('says so, with a way to try again, when the summaries cannot be loaded', async () => {
+    getWidgets.mockRejectedValueOnce(new Error('down')).mockResolvedValue(widgets());
+    renderWithRouter(<DashboardOrganizationWidgets />);
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('Department pulse could not be loaded');
+    await userEvent.setup().click(within(alert).getByRole('button', { name: 'Try again' }));
+
+    expect(await screen.findByText('Community engagement')).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
   it('applies a saved order, hidden card and custom title', async () => {
     getPulseLayout.mockResolvedValue(
       pulse({

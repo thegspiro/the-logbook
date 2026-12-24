@@ -270,7 +270,7 @@ that entry. Quick Add has no forms of its own.
 | **Check into a shift** | Everyone, when Scheduling is turned on                 |
 | **Scan a member ID**   | Members who can view the member list or manage members |
 | **Log a shift report** | Officers who can manage training records               |
-| **Request equipment**  | Officers who can manage inventory                      |
+| **Request equipment**  | Everyone, where the Inventory module is on              |
 | **Create an event**    | Officers who can manage all events                     |
 | **Add a member**       | Officers who can manage member profiles                |
 

@@ -9,6 +9,7 @@ vi.mock('../services/api', () => ({
   reportsApiService: {
     generateReport: vi.fn(),
     exportReport: (...args: unknown[]) => mockExportReport(...args) as unknown,
+    getGoogleSheetsExportStatus: vi.fn().mockResolvedValue({ available: false }),
   },
   savedReportsService: {},
 }));

@@ -81,11 +81,12 @@ describe('SavedReportsPage', () => {
           available: true,
         },
         {
-          id: 'apparatus_status',
-          title: 'Fleet / Apparatus Status',
+          id: 'call_volume',
+          title: 'Incident / Call Volume',
           description: '',
           category: 'operations',
           available: true,
+          usesDateRange: true,
         },
       ],
     });
@@ -94,10 +95,11 @@ describe('SavedReportsPage', () => {
   });
 
   it('lists a scheduled report with its schedule and next email', async () => {
+    list.mockResolvedValue([saved({ report_type: 'call_volume' })]);
     renderWithRouter(<SavedReportsPage />);
 
     expect(await screen.findByText('Monthly program progress')).toBeInTheDocument();
-    expect(await screen.findByText(/Program Requirement Progress · Previous month/)).toBeInTheDocument();
+    expect(await screen.findByText('Incident / Call Volume · Previous month')).toBeInTheDocument();
     expect(screen.getByText('Monthly on day 1')).toBeInTheDocument();
     expect(screen.getByText('Nov 1, 2026')).toBeInTheDocument();
     expect(screen.getByText('2')).toBeInTheDocument();
@@ -139,13 +141,13 @@ describe('SavedReportsPage', () => {
       response: { status: 400, data: { detail: 'Not allowed: county@example.org' } },
       message: 'Request failed',
     });
-    create.mockResolvedValueOnce(saved({ id: 'sr-2', name: 'Fleet weekly', report_type: 'apparatus_status' }));
+    create.mockResolvedValueOnce(saved({ id: 'sr-2', name: 'Calls weekly', report_type: 'call_volume' }));
     renderWithRouter(<SavedReportsPage />);
 
     await userEvent.click(await screen.findByRole('button', { name: /new saved report/i }));
     const dialog = await screen.findByRole('dialog');
-    await userEvent.type(within(dialog).getByLabelText(/^Name/), 'Fleet weekly');
-    await userEvent.selectOptions(within(dialog).getByLabelText(/^Report \*/), 'apparatus_status');
+    await userEvent.type(within(dialog).getByLabelText(/^Name/), 'Calls weekly');
+    await userEvent.selectOptions(within(dialog).getByLabelText(/^Report \*/), 'call_volume');
     await userEvent.selectOptions(within(dialog).getByLabelText('Reporting period'), 'previous_month');
     await userEvent.click(within(dialog).getByLabelText('Email this report on a schedule'));
     await userEvent.selectOptions(within(dialog).getByLabelText('Day of the week'), '3');
@@ -154,8 +156,8 @@ describe('SavedReportsPage', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('county@example.org');
     expect(create).toHaveBeenCalledWith({
-      name: 'Fleet weekly',
-      report_type: 'apparatus_status',
+      name: 'Calls weekly',
+      report_type: 'call_volume',
       filters: { period: 'previous_month' },
       is_scheduled: true,
       schedule_frequency: 'weekly',
@@ -275,5 +277,56 @@ describe('SavedReportsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete report' }));
 
     await waitFor(() => expect(remove).toHaveBeenCalledWith('sr-1'));
+  });
+
+  describe('the reporting period', () => {
+    const AVAILABLE = {
+      available_reports: [
+        { id: 'member_roster', title: 'Member Roster', description: '', category: 'member', available: true },
+        {
+          id: 'event_attendance',
+          title: 'Event Attendance',
+          description: '',
+          category: 'event',
+          available: true,
+          usesDateRange: true,
+        },
+      ],
+    };
+
+    beforeEach(() => {
+      getAvailable.mockReset();
+      getAvailable.mockResolvedValue(AVAILABLE);
+    });
+
+    it('is offered only for a report that uses it', async () => {
+      const user = userEvent.setup();
+      list.mockResolvedValue([]);
+      create.mockResolvedValue(saved());
+      renderWithRouter(<SavedReportsPage />);
+      await waitFor(() => expect(useReportsStore.getState().availableReports).toHaveLength(2));
+      await user.click(screen.getByRole('button', { name: 'New saved report' }));
+
+      await user.selectOptions(screen.getByLabelText(/^Report\b(?!ing)/), 'event_attendance');
+      await user.selectOptions(screen.getByLabelText('Reporting period'), 'previous_month');
+      await user.selectOptions(screen.getByLabelText(/^Report\b(?!ing)/), 'member_roster');
+      expect(screen.queryByLabelText('Reporting period')).not.toBeInTheDocument();
+
+      await user.type(screen.getByLabelText(/^Name/), 'Roster');
+      await user.click(screen.getByRole('button', { name: 'Save report' }));
+      await waitFor(() => expect(create).toHaveBeenCalled());
+      expect(create.mock.calls[0]?.[0]).toMatchObject({ report_type: 'member_roster', filters: {} });
+    });
+
+    it('is not printed on the card of a report that ignores it', async () => {
+      list.mockResolvedValue([
+        saved({ id: 'a', name: 'Roster copy', report_type: 'member_roster' }),
+        saved({ id: 'b', name: 'Drills', report_type: 'event_attendance' }),
+      ]);
+      renderWithRouter(<SavedReportsPage />);
+
+      expect(await screen.findByText('Event Attendance · Previous month')).toBeInTheDocument();
+      expect(screen.getByText('Member Roster')).toBeInTheDocument();
+    });
   });
 });

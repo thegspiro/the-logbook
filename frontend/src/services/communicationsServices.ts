@@ -92,6 +92,8 @@ export const notificationsService = {
     limit?: number;
     /** Only deliveries that recorded an error, within the requested scope. */
     failed?: boolean;
+    /** Only deliveries sent within this many days. */
+    days?: number;
   }): Promise<NotificationLogPage> {
     const response = await api.get<NotificationLogPage>('/notifications/logs', { params });
     return response.data;

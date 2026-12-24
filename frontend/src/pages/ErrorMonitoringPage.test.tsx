@@ -299,4 +299,14 @@ describe('ErrorMonitoringPage', () => {
       expect(screen.queryByRole('button', { name: 'Export Errors' })).not.toBeInTheDocument();
     });
   });
+
+  it('dates each recent error, which can be from another day', async () => {
+    mockGetErrors.mockResolvedValue([]);
+    mockGetErrorStats.mockResolvedValue({ total: 1, byType: { API_SERVER_ERROR: 1 }, recentErrors: [makeError()] });
+
+    renderWithRouter(<ErrorMonitoringPage />);
+
+    expect(await screen.findByRole('heading', { name: 'Recent Errors' })).toBeInTheDocument();
+    expect(screen.getByText(/August 7, 2026/)).toBeInTheDocument();
+  });
 });

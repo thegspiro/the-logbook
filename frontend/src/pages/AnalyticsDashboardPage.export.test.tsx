@@ -32,7 +32,6 @@ const metrics = {
   deviceBreakdown: { mobile: 1, desktop: 0, tablet: 0, unknown: 0 },
   errorBreakdown: {},
   hourlyActivity: [],
-  checkInTrends: [],
 };
 
 const renderPage = () =>

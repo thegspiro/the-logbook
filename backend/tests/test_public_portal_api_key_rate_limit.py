@@ -174,3 +174,33 @@ class TestTheUpdatedRateLimit:
         assert row["name"] == "Renamed"
         assert row["rate_limit_override"] is None
         assert row["effective_rate_limit"] == 250
+
+    async def test_a_null_clears_the_override_and_an_omitted_field_is_left_alone(
+        self, db_session: AsyncSession, setup_org_and_admin
+    ):
+        org_id, admin_id = setup_org_and_admin
+        config_id = await _make_config(db_session, org_id, default_rate_limit=250)
+        key_id = await _make_key(db_session, org_id, config_id, "Site", override=40)
+
+        async def patch(**fields):
+            return _serialize(
+                await update_api_key(
+                    key_id=key_id,
+                    key_update=PublicPortalAPIKeyUpdate(**fields),
+                    request=Request(
+                        {"type": "http", "headers": [], "client": ("192.0.2.10", 443)}
+                    ),
+                    current_user=SimpleNamespace(organization_id=org_id, id=admin_id),
+                    db=db_session,
+                )
+            )
+
+        row = await patch(expires_at="2090-01-01T00:00:00Z")
+        assert row["rate_limit_override"] == 40
+
+        row = await patch(rate_limit_override=None)
+        assert row["effective_rate_limit"] == 250
+        assert row["expires_at"] is not None
+
+        row = await patch(expires_at=None)
+        assert row["expires_at"] is None

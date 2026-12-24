@@ -267,11 +267,8 @@ CALLER_LOCKS = {
     ("app/services/security_weekly_report.py", "write_schedule"),
 }
 
-# Not an organization: the public portal's own configuration row, and a
-# position's label presets.
+# Not an organization: a position's label presets.
 OTHER_MODELS = {
-    ("app/api/v1/public_portal_admin.py", "create_portal_config"),
-    ("app/api/v1/public_portal_admin.py", "update_portal_config"),
     ("app/services/label_service.py", "set_preset"),
 }
 

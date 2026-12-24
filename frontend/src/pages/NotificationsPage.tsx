@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 import { DialogPanel } from '../components/ux/DialogPanel';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
@@ -275,8 +276,9 @@ const NotificationsPage: React.FC = () => {
   // rather than when its caller was rendered.
   const logChannelFilterRef = useRef<'all' | 'email' | 'in_app'>('all');
   // The failed filter and its scope, read the same way and for the same reason.
-  const logFailedFilterRef = useRef<{ failed: boolean; scope: NotificationLogScope }>({
+  const logFailedFilterRef = useRef<{ failed: boolean; days: number | null; scope: NotificationLogScope }>({
     failed: false,
+    days: null,
     scope: NotificationLogScope.MINE,
   });
 
@@ -352,6 +354,12 @@ const NotificationsPage: React.FC = () => {
   // 403. Derived from the URL like the tab, so Back and the clear control
   // cannot leave the list and the address bar disagreeing.
   const failedOnly = searchParams.get('status') === 'failed';
+  // The tile counts recent failures only, so its link carries the same number
+  // of days. Without one, or with one the server would refuse, the filter
+  // lists every failure on record.
+  const requestedDays = Number(searchParams.get('days'));
+  const failedDays =
+    failedOnly && Number.isInteger(requestedDays) && requestedDays >= 1 && requestedDays <= 365 ? requestedDays : null;
   const logScope = failedOnly && canManage ? NotificationLogScope.ORGANIZATION : NotificationLogScope.MINE;
   const tabIsAvailable: Record<'inbox' | 'rules' | 'templates' | 'log', boolean> = {
     inbox: true,
@@ -443,7 +451,7 @@ const NotificationsPage: React.FC = () => {
     // during that POST reloaded the *previous* channel — and, since the
     // reload is newer, that stale answer won.
     const channel = logChannelFilterRef.current;
-    const { failed, scope } = logFailedFilterRef.current;
+    const { failed, days, scope } = logFailedFilterRef.current;
     const requestId = ++logsRequestRef.current;
     if (append) setLoadingMoreLogs(true);
     else setLoadingLogs(true);
@@ -452,6 +460,7 @@ const NotificationsPage: React.FC = () => {
       const data = await notificationsService.getLogs({
         scope,
         ...(failed ? { failed } : {}),
+        ...(days === null ? {} : { days }),
         ...(channel === 'all' ? {} : { channel }),
         ...(cursor ? { cursor } : {}),
         limit: LOG_PAGE_SIZE,
@@ -489,11 +498,13 @@ const NotificationsPage: React.FC = () => {
 
   useEffect(() => {
     logChannelFilterRef.current = logChannelFilter;
-    logFailedFilterRef.current = { failed: failedOnly, scope: logScope };
+    logFailedFilterRef.current = { failed: failedOnly, days: failedDays, scope: logScope };
     void loadLogPage({ append: false });
-  }, [logChannelFilter, failedOnly, logScope, loadLogPage]);
+  }, [logChannelFilter, failedOnly, failedDays, logScope, loadLogPage]);
 
   // Fetch admin data on mount (only if user has permission)
+  const [rulesError, setRulesError] = useState<string | null>(null);
+  const [rulesAttempt, setRulesAttempt] = useState(0);
   useEffect(() => {
     if (!canView) {
       setLoading(false);
@@ -501,7 +512,7 @@ const NotificationsPage: React.FC = () => {
     }
     const fetchData = async () => {
       setLoading(true);
-      setError(null);
+      setRulesError(null);
       try {
         const [rulesRes, summaryRes] = await Promise.all([
           notificationsService.getRules(),
@@ -510,15 +521,14 @@ const NotificationsPage: React.FC = () => {
         setRules(rulesRes.rules);
         setSummary(summaryRes);
       } catch (err: unknown) {
-        const message = getErrorMessage(err, 'Failed to load notification data');
-        setError(message);
+        setRulesError(getErrorMessage(err, 'Failed to load notification data'));
       } finally {
         setLoading(false);
       }
     };
 
     void fetchData();
-  }, [canView]);
+  }, [canView, rulesAttempt]);
 
   const toggleRule = async (ruleId: string, currentEnabled: boolean) => {
     if (togglingRuleIdsRef.current.has(ruleId)) return;
@@ -830,7 +840,7 @@ const NotificationsPage: React.FC = () => {
   // Leaving the Send Log drops its failed filter; reselecting it keeps it.
   const handleTabChange = (tab: typeof activeTab) => {
     if (tab === 'log' && failedOnly) {
-      setSearchParams({ tab, status: 'failed' });
+      setSearchParams({ tab, status: 'failed', ...(failedDays === null ? {} : { days: String(failedDays) }) });
       return;
     }
     setSearchParams({ tab });
@@ -909,18 +919,18 @@ const NotificationsPage: React.FC = () => {
           >
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Notification Rules</p>
-              <p className="text-theme-text-primary mt-1 text-2xl font-bold">{summary?.total_rules ?? rules.length}</p>
+              <p className="text-theme-text-primary mt-1 text-2xl font-bold">{summary?.total_rules ?? '—'}</p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Active Rules</p>
               <p className="mt-1 text-2xl font-bold text-green-700 dark:text-green-400">
-                {summary?.active_rules ?? rules.filter((r) => r.enabled).length}
+                {summary?.active_rules ?? '—'}
               </p>
             </div>
             <div className="card p-4">
               <p className="text-theme-text-muted text-xs font-medium uppercase">Sent This Month</p>
               <p className="mt-1 text-2xl font-bold text-orange-700 dark:text-orange-400">
-                {(summary?.emails_sent_this_month ?? 0) + (summary?.notifications_sent_this_month ?? 0)}
+                {summary ? summary.emails_sent_this_month + summary.notifications_sent_this_month : '—'}
               </p>
             </div>
           </div>
@@ -1138,7 +1148,11 @@ const NotificationsPage: React.FC = () => {
 
             {/* Rules List */}
             <div className="space-y-3">
-              {filteredRules.length === 0 && (
+              {loading && rules.length === 0 && <SkeletonPage rows={3} />}
+              {rulesError && (
+                <LoadFailedNotice message={rulesError} onRetry={() => setRulesAttempt((attempt) => attempt + 1)} />
+              )}
+              {!loading && !rulesError && filteredRules.length === 0 && (
                 <div className="card p-12 text-center">
                   <Bell className="text-theme-text-muted mx-auto mb-4 h-16 w-16" />
                   <h3 className="text-theme-text-primary mb-2 text-xl font-bold">No Notification Rules</h3>
@@ -1309,6 +1323,7 @@ const NotificationsPage: React.FC = () => {
                   {logScope === NotificationLogScope.ORGANIZATION
                     ? 'Showing only failed deliveries, for every member of the department.'
                     : 'Showing only your failed deliveries.'}
+                  {failedDays !== null && ` Sent in the last ${failedDays === 1 ? 'day' : `${failedDays} days`}.`}
                 </span>
                 <button
                   type="button"

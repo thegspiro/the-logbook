@@ -46,6 +46,7 @@ const UNCACHEABLE_PREFIXES = [
   '/email-templates/member-email-opt-outs', // which named members turned off which emails (per-member preferences)
   '/hours-board', // members' names beside their hours; which lists a member sees depends on their grants, and a settings save must show at once
   '/officers', // office holders: member names, emails, phone numbers (PII)
+  '/label-printers', // whether a printer is ready is asked live: a cached answer still says "out of labels" after the roll is changed
   '/nfc-tags', // member ID card credentials: names, card state, usage (PII + security)
   '/nfc-activity', // card taps by room and by event: who checked in where and when (PII)
   '/grants/zeffy/', // Zeffy payers' names (PII); a stale ledger would also hide what a sync or a new link just applied
@@ -351,39 +352,37 @@ export function invalidateByPrefix(prefix: string): void {
  * Invalidation is otherwise by first path segment, which misses a write whose
  * effect lands on another resource: a volunteer signup is a POST under
  * `/scheduling`, yet it fills a seat on an outreach event and marks the member
- * going, so `/events/{id}` and the dashboard's outreach and operations widgets
- * kept answering from cache. Add an entry when a write is found to change
+ * going, so `/events/{id}` kept answering from cache. Add an entry when a write is found to change
  * another resource; an extra invalidation only costs a refetch.
  */
 const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
-  // Signups, assignments, swaps and closes: event RSVPs and outreach staffing,
-  // and the operations and community-engagement widgets.
+  // Signups, assignments, swaps and closes: event RSVPs and outreach staffing.
   // Also a seat's certification ticks (shift settings): the qualification
   // catalogue reports which seats list each of the department's own.
-  '/scheduling': ['/events', '/dashboard', '/qualifications'],
+  '/scheduling': ['/events', '/qualifications'],
   // Scheduling, postponing or cancelling a request creates, moves or cancels
   // its calendar event.
-  '/event-requests': ['/events', '/dashboard'],
-  // A CRR activity moves Outreach Impact's CRR section and goals (read by the
-  // Overview too), and a log entry credits or removes Admin Hours.
-  '/crr': ['/dashboard', '/admin-hours'],
-  // Goals are shown on Outreach Impact and the Overview, both of which read
-  // them from the community-engagement report.
-  '/outreach-goals': ['/dashboard'],
+  '/event-requests': ['/events'],
+  // A log entry credits or removes Admin Hours.
+  '/crr': ['/admin-hours'],
   // Claiming or leaving a seat marks the member going or not on the event, and
   // scheduling nights creates events, so the event page and the calendar
   // answered from cache for 90 seconds afterwards.
-  '/apparatus-events': ['/events', '/dashboard'],
+  '/apparatus-events': ['/events'],
   // Granting or removing a member's qualification changes the catalogue's
   // holder counts, which decide whether a department qualification can be
   // deleted.
   '/users': ['/qualifications'],
+  // Every facility room is also a location: adding, renaming or removing one
+  // changes the list that event and kiosk pickers read.
+  '/facilities': ['/locations'],
 };
 
 /**
  * Invalidate what a successful POST/PUT/PATCH/DELETE to `url` changed: its own
- * resource and any listed in RELATED_PREFIXES. Called by the global client and
- * by every module client (`createApiClient`), which share this one cache.
+ * resource, any listed in RELATED_PREFIXES, and the dashboard's figures. Called
+ * by the global client and by every module client (`createApiClient`), which
+ * share this one cache.
  */
 export function invalidateAfterMutation(url: string): void {
   const prefix = getResourcePrefix(url);
@@ -391,6 +390,9 @@ export function invalidateAfterMutation(url: string): void {
   for (const related of RELATED_PREFIXES[prefix] ?? []) {
     invalidateByPrefix(related);
   }
+  // Its cards count something from nearly every resource, so any change can
+  // move one of them.
+  invalidateByPrefix('/dashboard');
 }
 
 /**

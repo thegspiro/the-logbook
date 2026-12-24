@@ -179,4 +179,17 @@ describe('ShortLinkFormModal', () => {
       expect(onSaved).not.toHaveBeenCalled();
     });
   });
+
+  it('hands back what a partial save stored when the dialog is cancelled', async () => {
+    const stored = link({ title: 'New label' });
+    mockUpdate.mockRejectedValueOnce(validationError('destination_url', 'Not allowed')).mockResolvedValue(stored);
+    renderWithRouter(<ShortLinkFormModal link={link()} onClose={onClose} onSaved={onSaved} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Save link' }));
+    await screen.findByText(/Saved, except the field flagged below/);
+
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(onSaved).toHaveBeenCalledWith(stored);
+  });
 });

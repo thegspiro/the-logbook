@@ -16,14 +16,14 @@ echo ""
 # Check if Node.js is installed
 if ! command -v node &> /dev/null; then
     echo "❌ Error: Node.js is not installed"
-    echo "Please install Node.js 18+ from https://nodejs.org/"
+    echo "Please install Node.js 22+ from https://nodejs.org/"
     exit 1
 fi
 
 # Check Node.js version
 NODE_VERSION=$(node --version | cut -d'v' -f2 | cut -d'.' -f1)
-if [ "$NODE_VERSION" -lt 18 ]; then
-    echo "❌ Error: Node.js version 18 or higher is required"
+if [ "$NODE_VERSION" -lt 22 ]; then
+    echo "❌ Error: Node.js version 22 or higher is required"
     echo "Current version: $(node --version)"
     exit 1
 fi
@@ -55,18 +55,14 @@ if [ ! -f .env ]; then
         echo "✅ .env file created"
         echo ""
         echo "⚠️  IMPORTANT: Please review and update the .env file with your configuration:"
-        echo "   - VITE_API_URL (default: http://localhost:3001)"
+        echo "   - VITE_API_URL (default: /api/v1, which the dev server passes to the backend)"
         echo ""
     else
         echo "⚠️  Warning: No .env.example file found"
         echo "Creating basic .env file..."
         cat > .env << 'EOF'
 # API Configuration
-VITE_API_URL=http://localhost:3001
-
-# Environment
-
-# Feature Flags
+VITE_API_URL=/api/v1
 EOF
         echo "✅ Basic .env file created"
         echo ""
@@ -76,23 +72,14 @@ else
     echo ""
 fi
 
-# Clean install if requested
-if [ "$1" == "--clean" ] || [ "$1" == "-c" ]; then
-    echo "🧹 Cleaning previous installation..."
-    rm -rf node_modules
-    rm -f package-lock.json
-    echo "✅ Clean completed"
-    echo ""
-fi
-
 # Install dependencies
 echo "📦 Installing dependencies..."
 echo "This may take a few minutes..."
 echo ""
 
-npm install
-
-if [ $? -eq 0 ]; then
+# From the repository root, which holds the one lockfile. npm ci replaces any
+# earlier install and never rewrites the lockfile, so there is nothing to clean.
+if (cd .. && npm ci); then
     echo ""
     echo "✅ Dependencies installed successfully!"
     echo ""
@@ -104,9 +91,7 @@ fi
 
 # Run TypeScript type checking
 echo "🔍 Running TypeScript type checking..."
-npm run typecheck
-
-if [ $? -eq 0 ]; then
+if npm run typecheck; then
     echo "✅ TypeScript type checking passed!"
     echo ""
 else

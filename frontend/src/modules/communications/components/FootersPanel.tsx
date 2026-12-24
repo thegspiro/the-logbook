@@ -12,7 +12,7 @@
  * not tell which number would print, or that a blank one would print nothing.
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, Check, Loader2, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SkeletonPage } from '../../../components/ux';
@@ -366,6 +366,8 @@ const FootersPanel: React.FC = () => {
   // Refusals from the last save attempt, one entry per card; cleared on the
   // card's next edit, so a fixed field stops showing its old reason.
   const [cardErrors, setCardErrors] = useState<FooterErrors[]>([]);
+  // Keys whose templates the officer already agreed to send to the default.
+  const agreedKeys = useRef(new Set<string>());
 
   useEffect(() => {
     if (!hasLoaded) void fetchFooters();
@@ -412,6 +414,23 @@ const FootersPanel: React.FC = () => {
       setCardErrors(local);
       focusFirst(local);
       return;
+    }
+    // Templates find their footer by key, so changing a used key leaves them
+    // without one, which the save would otherwise do without a word.
+    const orphaned = Object.entries(usage).filter(
+      ([key, count]) => count > 0 && !agreedKeys.current.has(key) && !draft.some((footer) => footer.key === key)
+    );
+    if (orphaned.length > 0) {
+      const lines = orphaned.map(
+        ([key, count]) => `${count} template${count === 1 ? ' closes' : 's close'} with "${key}"`
+      );
+      const ok = await confirm({
+        title: 'Save with a changed key?',
+        message: `${lines.join(', and ')}, which no footer uses any more. If you save, they will fall back to the default footer.`,
+        confirmLabel: 'Save anyway',
+        cancelLabel: 'Go back',
+      });
+      if (!ok) return;
     }
     try {
       await saveFooters(draftDefault, draft);
@@ -468,6 +487,7 @@ const FootersPanel: React.FC = () => {
       variant: 'danger',
     });
     if (!ok) return;
+    agreedKeys.current.add(footer.key);
     setDraft((prev) => prev.filter((_, i) => i !== index));
     setCardErrors((prev) => prev.filter((_, i) => i !== index));
   };

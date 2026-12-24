@@ -62,6 +62,47 @@ def _api_key_audit_data(api_key: PublicPortalAPIKey) -> dict[str, Any]:
     }
 
 
+async def _audit_published(
+    db: AsyncSession,
+    request: Request,
+    user: User,
+    event_type: str,
+    changes: dict[str, Any],
+) -> None:
+    """Record a change to what the portal publishes, in the caller's transaction.
+
+    A save that changed nothing is not recorded.
+    """
+    if not changes:
+        return
+    await log_audit_event(
+        db,
+        event_type,
+        "security",
+        "warning",
+        {"changes": changes},
+        user_id=str(user.id),
+        organization_id=str(user.organization_id),
+        ip_address=get_client_ip(request),
+    )
+
+
+def _field_key(entry: PublicPortalDataWhitelist) -> str:
+    return f"{entry.data_category}.{entry.field_name}"
+
+
+def _apply_config(config: PublicPortalConfig, values: dict[str, Any]) -> dict[str, Any]:
+    """Write *values* onto *config*; the old and new value of each that differed."""
+    changes: dict[str, Any] = {}
+    for name, new in values.items():
+        old = getattr(config, name)
+        if old != new:
+            changes[name] = {"old": old, "new": new}
+            setattr(config, name, new)
+    config.updated_at = datetime.now(timezone.utc)
+    return changes
+
+
 # ============================================================================
 # Configuration Endpoints
 # ============================================================================
@@ -129,6 +170,7 @@ async def get_portal_config(
 @router.post("/config", response_model=PublicPortalConfigResponse)
 async def create_portal_config(
     config_data: PublicPortalConfigCreate,
+    request: Request,
     current_user: User = Depends(require_permission("settings.manage")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -145,12 +187,10 @@ async def create_portal_config(
 
     if existing_config:
         # Update existing config
-        existing_config.enabled = config_data.enabled
-        existing_config.allowed_origins = config_data.allowed_origins
-        existing_config.default_rate_limit = config_data.default_rate_limit
-        existing_config.cache_ttl_seconds = config_data.cache_ttl_seconds
-        existing_config.settings = config_data.settings
-        existing_config.updated_at = datetime.now(timezone.utc)
+        changes = _apply_config(existing_config, config_data.model_dump())
+        await _audit_published(
+            db, request, current_user, "public_portal.config_updated", changes
+        )
 
         await db.commit()
         await db.refresh(existing_config)
@@ -167,6 +207,14 @@ async def create_portal_config(
     )
 
     db.add(config)
+    await db.flush()
+    await _audit_published(
+        db,
+        request,
+        current_user,
+        "public_portal.config_created",
+        {name: {"old": None, "new": v} for name, v in config_data.model_dump().items()},
+    )
     await db.commit()
     await db.refresh(config)
 
@@ -179,6 +227,7 @@ async def create_portal_config(
 @router.patch("/config", response_model=PublicPortalConfigResponse)
 async def update_portal_config(
     config_update: PublicPortalConfigUpdate,
+    request: Request,
     current_user: User = Depends(require_permission("settings.manage")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -203,18 +252,12 @@ async def update_portal_config(
         )
 
     # Update only provided fields
-    if config_update.enabled is not None:
-        config.enabled = config_update.enabled
-    if config_update.allowed_origins is not None:
-        config.allowed_origins = config_update.allowed_origins
-    if config_update.default_rate_limit is not None:
-        config.default_rate_limit = config_update.default_rate_limit
-    if config_update.cache_ttl_seconds is not None:
-        config.cache_ttl_seconds = config_update.cache_ttl_seconds
-    if config_update.settings is not None:
-        config.settings = config_update.settings
-
-    config.updated_at = datetime.now(timezone.utc)
+    changes = _apply_config(
+        config, {k: v for k, v in config_update.model_dump().items() if v is not None}
+    )
+    await _audit_published(
+        db, request, current_user, "public_portal.config_updated", changes
+    )
 
     await db.commit()
     await db.refresh(config)
@@ -391,19 +434,21 @@ async def update_api_key(
     if key_update.name is not None and key_update.name != api_key.name:
         changes["name"] = {"old": api_key.name, "new": key_update.name}
         api_key.name = key_update.name
-    if key_update.rate_limit_override is not None:
+    # An explicit null clears these two: back to the department's default rate
+    # limit, and back to never expiring. An omitted field is left alone.
+    if "rate_limit_override" in key_update.model_fields_set:
         if key_update.rate_limit_override != api_key.rate_limit_override:
             changes["rate_limit_override"] = {
                 "old": api_key.rate_limit_override,
                 "new": key_update.rate_limit_override,
             }
         api_key.rate_limit_override = key_update.rate_limit_override
-    if key_update.expires_at is not None:
-        new_expiry = as_utc(key_update.expires_at)
+    if "expires_at" in key_update.model_fields_set:
+        new_expiry = as_utc(key_update.expires_at) if key_update.expires_at else None
         old_expiry = api_key.expires_at
         changes["expires_at"] = {
             "old": as_utc(old_expiry).isoformat() if old_expiry else None,
-            "new": new_expiry.isoformat(),
+            "new": new_expiry.isoformat() if new_expiry else None,
         }
         api_key.expires_at = new_expiry
     revoked = was_active and key_update.is_active is False
@@ -539,7 +584,9 @@ async def get_access_logs(
         query = query.where(PublicPortalAccessLog.timestamp <= as_utc(end_date))
 
     # Order by most recent first
-    query = query.order_by(desc(PublicPortalAccessLog.timestamp))
+    query = query.order_by(
+        desc(PublicPortalAccessLog.timestamp), desc(PublicPortalAccessLog.id)
+    )
 
     # Pagination
     query = query.limit(limit).offset(offset)
@@ -803,6 +850,10 @@ async def get_data_whitelist(
     if category:
         query = query.where(PublicPortalDataWhitelist.data_category == category)
 
+    query = query.order_by(
+        PublicPortalDataWhitelist.data_category, PublicPortalDataWhitelist.field_name
+    )
+
     result = await db.execute(query)
     whitelist_entries = result.scalars().all()
 
@@ -815,6 +866,7 @@ async def get_data_whitelist(
 @router.post("/whitelist", response_model=PublicPortalDataWhitelistResponse)
 async def create_whitelist_entry(
     entry_data: PublicPortalDataWhitelistCreate,
+    request: Request,
     current_user: User = Depends(require_permission("settings.manage")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -867,6 +919,14 @@ async def create_whitelist_entry(
     )
 
     db.add(whitelist_entry)
+    await db.flush()
+    await _audit_published(
+        db,
+        request,
+        current_user,
+        "public_portal.fields_updated",
+        {_field_key(whitelist_entry): True} if whitelist_entry.is_enabled else {},
+    )
     await db.commit()
     await db.refresh(whitelist_entry)
 
@@ -879,6 +939,7 @@ async def create_whitelist_entry(
 async def update_whitelist_entry(
     whitelist_id: str,
     entry_update: PublicPortalDataWhitelistUpdate,
+    request: Request,
     current_user: User = Depends(require_permission("settings.manage")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -903,6 +964,14 @@ async def update_whitelist_entry(
             status_code=status.HTTP_404_NOT_FOUND, detail="Whitelist entry not found"
         )
 
+    if whitelist_entry.is_enabled != entry_update.is_enabled:
+        await _audit_published(
+            db,
+            request,
+            current_user,
+            "public_portal.fields_updated",
+            {_field_key(whitelist_entry): entry_update.is_enabled},
+        )
     whitelist_entry.is_enabled = entry_update.is_enabled
     whitelist_entry.updated_at = datetime.now(timezone.utc)
 
@@ -915,6 +984,7 @@ async def update_whitelist_entry(
 @router.post("/whitelist/bulk-update")
 async def bulk_update_whitelist(
     bulk_update: PublicPortalDataWhitelistBulkUpdate,
+    request: Request,
     current_user: User = Depends(require_permission("settings.manage")),
     db: AsyncSession = Depends(get_db),
 ):
@@ -926,6 +996,7 @@ async def bulk_update_whitelist(
     **Requires permission: settings.manage**
     """
     updated_count = 0
+    changes: dict[str, Any] = {}
 
     for update_item in bulk_update.updates:
         category = update_item.get("category")
@@ -952,13 +1023,18 @@ async def bulk_update_whitelist(
         entry = result.scalar_one_or_none()
 
         if entry:
+            if entry.is_enabled != enabled:
+                changes[_field_key(entry)] = enabled
             entry.is_enabled = enabled
             entry.updated_at = datetime.now(timezone.utc)
             updated_count += 1
 
+    await _audit_published(
+        db, request, current_user, "public_portal.fields_updated", changes
+    )
     await db.commit()
 
     return {
-        "message": f"Updated {updated_count} whitelist entries",
+        "message": f"Updated {updated_count} {'field' if updated_count == 1 else 'fields'}",
         "updated_count": updated_count,
     }

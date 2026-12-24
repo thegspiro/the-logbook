@@ -5,6 +5,7 @@ Endpoints for notification management including rules,
 logs, and preferences.
 """
 
+from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -213,6 +214,7 @@ async def list_logs(
     ),
     pagination: PaginationParams = Depends(),
     failed: bool = False,
+    days: Annotated[int | None, Query(ge=1, le=365)] = None,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
@@ -223,8 +225,9 @@ async def list_logs(
     /notifications/my``.
 
     ``failed=true`` keeps only deliveries that recorded an error, within
-    whichever scope was asked for — the operations dashboard's Notification
-    failures tile links to the org-wide view of exactly that set.
+    whichever scope was asked for, and ``days`` only those sent within that
+    many days. The operations dashboard's Notification failures tile links to
+    the org-wide view with both, which is exactly the set it counts.
     """
     recipient_id = _resolve_log_scope(scope, current_user)
     service = NotificationsService(db)
@@ -237,6 +240,7 @@ async def list_logs(
             limit=pagination.limit,
             cursor=cursor,
             failed_only=failed,
+            days=days,
         )
     except InvalidCursor as exc:
         # The cursor is client-supplied, so a bad one is a bad request. Falling

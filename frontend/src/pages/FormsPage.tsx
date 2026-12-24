@@ -48,6 +48,7 @@ import {
 import { FormBuilder, FormRenderer, SubmissionViewer, FormResultsPanel } from '../components/forms';
 import { FormNotifySettings } from '../components/forms/FormNotifySettings';
 import { FormEmbedShare } from '../components/forms/FormEmbedShare';
+import { fieldTypeLabel } from '../components/forms/fieldTypes';
 import { FormStatus, FieldType, FORM_STATUS_LABELS } from '../constants/enums';
 import {
   INTEGRATION_HINT_LABELS,
@@ -58,6 +59,8 @@ import {
 import { useTablist } from '../hooks/useTablist';
 import { StatGrid } from '../components/ux/StatGrid';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+
+const countLabel = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 type FormCategory = 'all' | 'Safety' | 'Operations' | 'Administration' | 'Training' | 'Other';
 
@@ -74,6 +77,11 @@ const CREATE_FORM_FIELDS: FieldSpecs<'name' | 'description'> = {
   name: { id: 'form-name', label: 'Form Name' },
   description: { id: 'form-description', label: 'Description' },
 };
+
+const FORMS_PAGE_SIZE = 100;
+
+/** How many of a form's newest submissions its integration counts are read from. */
+const INTEGRATION_HEALTH_SAMPLE = 500;
 
 const ONE_PER_PERSON_HINT =
   'Each member can submit once, whether in the app or through the public link. Submitting then requires signing in.';
@@ -139,15 +147,24 @@ const FormsPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const [formsRes, summaryRes] = await Promise.all([
-        formsService.getForms({
-          search: searchQuery.trim() || undefined,
-          category: categoryFilter !== 'all' ? categoryFilter : undefined,
-        }),
+      const filters = {
+        search: searchQuery.trim() || undefined,
+        category: categoryFilter !== 'all' ? categoryFilter : undefined,
+      };
+      const [firstPage, summaryRes] = await Promise.all([
+        formsService.getForms({ ...filters, skip: 0, limit: FORMS_PAGE_SIZE }),
         formsService.getSummary(),
       ]);
+      // Every form, not the first page: the list has no paging of its own, and
+      // the Submissions tab offers only the forms loaded here.
+      const loaded = new Map(firstPage.forms.map((f) => [f.id, f]));
+      for (let skip = FORMS_PAGE_SIZE; skip < firstPage.total; skip += FORMS_PAGE_SIZE) {
+        if (request !== latestListRequest.current) return;
+        const page = await formsService.getForms({ ...filters, skip, limit: FORMS_PAGE_SIZE });
+        page.forms.forEach((f) => loaded.set(f.id, f));
+      }
       if (request !== latestListRequest.current) return;
-      setForms(formsRes.forms);
+      setForms([...loaded.values()]);
       setSummary(summaryRes);
     } catch (err: unknown) {
       if (request !== latestListRequest.current) return;
@@ -284,6 +301,16 @@ const FormsPage: React.FC = () => {
     }
   };
 
+  const handleRestore = async (formId: string) => {
+    try {
+      await formsService.updateForm(formId, { status: FormStatus.DRAFT });
+      toast.success('Form restored as a draft');
+      await loadData();
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Failed to restore form'));
+    }
+  };
+
   const handleArchive = async (formId: string) => {
     try {
       await formsService.archiveForm(formId);
@@ -404,6 +431,7 @@ const FormsPage: React.FC = () => {
   const handleEditForm = async (formId: string) => {
     try {
       const detail = await formsService.getForm(formId);
+      setError(null);
       setEditingForm(detail);
       setDetailTab('builder');
     } catch (err: unknown) {
@@ -418,6 +446,7 @@ const FormsPage: React.FC = () => {
   };
 
   const handleShareForm = (form: FormDef) => {
+    setError(null);
     setSelectedFormDetail(null);
     setSelectedFormId(form.id);
     setShowShareModal(true);
@@ -427,7 +456,7 @@ const FormsPage: React.FC = () => {
     try {
       const [detail, subsData] = await Promise.all([
         formsService.getForm(formId),
-        formsService.getSubmissions(formId, { skip: 0, limit: 500 }),
+        formsService.getSubmissions(formId, { skip: 0, limit: INTEGRATION_HEALTH_SAMPLE }),
       ]);
       setSelectedFormDetail(detail);
       setSelectedFormId(formId);
@@ -471,6 +500,19 @@ const FormsPage: React.FC = () => {
       const missingRequired = targetFields.filter((tf) => tf.required && !fieldMappings[tf.key]).map((tf) => tf.label);
       if (missingRequired.length > 0) {
         setIntegrationError(`Choose a form field for: ${missingRequired.join(', ')}`);
+        return;
+      }
+      // One entry per form field is stored, so a field chosen for two targets
+      // would fill only the second.
+      const chosen = Object.entries(fieldMappings).filter(([, fieldId]) => fieldId);
+      const reused = chosen.find(([, fieldId], i) => chosen.findIndex(([, other]) => other === fieldId) !== i);
+      if (reused) {
+        const fieldId = reused[1];
+        const label = selectedFormDetail?.fields.find((f) => f.id === fieldId)?.label ?? 'A form field';
+        const targets = chosen
+          .filter(([, other]) => other === fieldId)
+          .map(([key]) => targetFields.find((tf) => tf.key === key)?.label ?? key);
+        setIntegrationError(`"${label}" can fill only one of: ${targets.join(', ')}`);
         return;
       }
       setIntegrationError(null);
@@ -632,7 +674,7 @@ const FormsPage: React.FC = () => {
         )}
 
         {/* Error Banner */}
-        {error && (
+        {error && !showShareModal && !editingForm && (
           <div
             className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4"
             role="alert"
@@ -894,8 +936,8 @@ const FormsPage: React.FC = () => {
 
                     <div className="flex items-center justify-between">
                       <div className="text-theme-text-muted flex items-center space-x-4 text-xs">
-                        <span>{form.field_count ?? 0} fields</span>
-                        <span>{form.submission_count ?? 0} submissions</span>
+                        <span>{countLabel(form.field_count ?? 0, 'field')}</span>
+                        <span>{countLabel(form.submission_count ?? 0, 'submission')}</span>
                       </div>
                     </div>
 
@@ -974,6 +1016,17 @@ const FormsPage: React.FC = () => {
                           Archive
                         </button>
                       )}
+                      {canManage && form.status === FormStatus.ARCHIVED && (
+                        <button
+                          onClick={() => {
+                            void handleRestore(form.id);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
+                        >
+                          <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Restore
+                        </button>
+                      )}
                       {canManage && (
                         <button
                           onClick={() => {
@@ -1024,7 +1077,9 @@ const FormsPage: React.FC = () => {
                       </div>
                     )}
                     <div className="mt-3 flex items-center justify-between">
-                      <span className="text-theme-text-muted text-xs">{template.fields.length} fields</span>
+                      <span className="text-theme-text-muted text-xs">
+                        {countLabel(template.fields.length, 'field')}
+                      </span>
                       <div className="flex space-x-2">
                         {canManage && (
                           <button
@@ -1073,7 +1128,7 @@ const FormsPage: React.FC = () => {
                   .sort((a, b) => a.name.localeCompare(b.name))
                   .map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.name} ({f.submission_count ?? 0} submissions)
+                      {f.name} ({countLabel(f.submission_count ?? 0, 'submission')})
                     </option>
                   ))}
               </select>
@@ -1217,6 +1272,12 @@ const FormsPage: React.FC = () => {
                   Results
                 </button>
               </div>
+
+              {error && (
+                <div className="alert-danger mb-4 text-sm" role="alert">
+                  {error}
+                </div>
+              )}
 
               {/* Builder Tab */}
               {detailTab === 'builder' && (
@@ -1462,6 +1523,11 @@ const FormsPage: React.FC = () => {
                       <X className="h-5 w-5" aria-hidden="true" />
                     </button>
                   </div>
+                  {error && (
+                    <div className="alert-danger mb-4 text-sm" role="alert">
+                      {error}
+                    </div>
+                  )}
                   {(() => {
                     const form = forms.find((f) => f.id === selectedFormId);
                     if (!form) return null;
@@ -1755,13 +1821,18 @@ const FormsPage: React.FC = () => {
                           Failed
                         </p>
                       </div>
+                      {integrationHealth.total > INTEGRATION_HEALTH_SAMPLE && (
+                        <p className="text-theme-text-muted col-span-3 text-xs">
+                          Counted over the newest {INTEGRATION_HEALTH_SAMPLE} of {integrationHealth.total} submissions.
+                        </p>
+                      )}
                     </div>
                   )}
 
                   {/* Current integrations */}
                   {selectedFormDetail?.integrations && selectedFormDetail.integrations.length > 0 && (
                     <div className="mb-4">
-                      <p className="text-theme-text-secondary mb-2 text-sm font-medium">Active Integrations</p>
+                      <p className="text-theme-text-secondary mb-2 text-sm font-medium">Current Integrations</p>
                       <div className="space-y-2">
                         {selectedFormDetail.integrations.map((integ) => {
                           const mappingCount = Object.keys(integ.field_mappings ?? {}).length;
@@ -1809,7 +1880,11 @@ const FormsPage: React.FC = () => {
                                             {formField?.label ?? formFieldId.slice(0, 8)}
                                           </span>
                                           {' → '}
-                                          <span className="text-orange-700 dark:text-orange-400">{targetKey}</span>
+                                          <span className="text-orange-700 dark:text-orange-400">
+                                            {INTEGRATION_TARGET_FIELDS[integ.integration_type]?.find(
+                                              (tf) => tf.key === targetKey
+                                            )?.label ?? targetKey}
+                                          </span>
                                         </div>
                                       );
                                     })}
@@ -1911,7 +1986,7 @@ const FormsPage: React.FC = () => {
                                     .sort((a, b) => a.sort_order - b.sort_order)
                                     .map((f) => (
                                       <option key={f.id} value={f.id}>
-                                        {f.label} ({f.field_type})
+                                        {f.label} ({fieldTypeLabel(f.field_type)})
                                       </option>
                                     ))}
                                 </select>

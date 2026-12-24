@@ -124,7 +124,8 @@ const DepartmentSetupPage: React.FC = () => {
   const essentialItems = items.filter((i) => i.category === 'essential');
   const moduleItems = items.filter((i) => i.category !== 'essential');
 
-  if (loading) {
+  // A reload after marking a step keeps the list where the person was in it.
+  if (loading && items.length === 0) {
     return (
       <div className="flex items-center justify-center py-24" role="status" aria-live="polite">
         <Loader2 className="text-theme-text-muted h-8 w-8 animate-spin" />

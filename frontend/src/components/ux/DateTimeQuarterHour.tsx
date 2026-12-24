@@ -21,6 +21,7 @@ interface DateTimeQuarterHourProps {
   className?: string;
   id?: string;
   required?: boolean;
+  disabled?: boolean | undefined;
   /**
    * Department timezone. Without it, a member who picks a time before picking
    * a date gets the *browser's* today, which is a day out either side of
@@ -53,6 +54,7 @@ const DateTimeQuarterHour: React.FC<DateTimeQuarterHourProps> = ({
   className,
   id,
   required,
+  disabled,
   timezone,
   timeLabel,
   min,
@@ -93,6 +95,7 @@ const DateTimeQuarterHour: React.FC<DateTimeQuarterHourProps> = ({
         type="date"
         id={id}
         required={required}
+        disabled={disabled}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
         aria-required={ariaRequired}
@@ -105,6 +108,7 @@ const DateTimeQuarterHour: React.FC<DateTimeQuarterHourProps> = ({
       <TimeQuarterHour
         value={timePart}
         onChange={(e) => handleTimeChange(e.target.value)}
+        disabled={disabled}
         preserveOffQuarterMinute
         {...(className ? { className } : {})}
         {...(timeLabel ? { 'aria-label': timeLabel } : {})}

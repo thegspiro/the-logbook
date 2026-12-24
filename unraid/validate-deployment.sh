@@ -63,7 +63,7 @@ diagnose_frontend() {
 
     echo "4. Checking nginx configuration..."
     echo "---"
-    docker exec logbook-frontend cat /etc/nginx/conf.d/default.conf | grep -A3 "location /api"
+    docker exec logbook-frontend cat /etc/nginx/conf.d/default.conf | grep -A3 "location .*/api {"
     echo ""
 
     echo "5. Testing API proxy..."

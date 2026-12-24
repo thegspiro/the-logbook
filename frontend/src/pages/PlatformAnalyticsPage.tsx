@@ -15,7 +15,9 @@ import {
   Download,
   RefreshCw,
 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { platformAnalyticsService } from '../services/api';
+import { getErrorMessage } from '../utils/errorHandling';
 import { formatTime, formatDate, formatCalendarDate, formatNumber, getTodayLocalDate } from '../utils/dateFormatting';
 import { useTimezone } from '../hooks/useTimezone';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
@@ -35,30 +37,24 @@ const PlatformAnalyticsPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (isCancelled: () => boolean = () => false) => {
     try {
       const analytics = await platformAnalyticsService.getAnalytics();
+      if (isCancelled()) return;
       setData(analytics);
       setError(null);
       setLastRefreshed(new Date());
-    } catch {
-      setError('Failed to load platform analytics');
+    } catch (err: unknown) {
+      if (!isCancelled()) setError(getErrorMessage(err, 'Failed to load platform analytics'));
     } finally {
-      setLoading(false);
+      if (!isCancelled()) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     let cancelled = false;
 
-    const load = async () => {
-      const analytics = await platformAnalyticsService.getAnalytics().catch(() => null);
-      if (!cancelled && analytics) {
-        setData(analytics);
-        setLastRefreshed(new Date());
-      }
-      if (!cancelled) setLoading(false);
-    };
+    const load = () => loadData(() => cancelled);
 
     void load();
     const interval = setInterval(() => {
@@ -69,10 +65,16 @@ const PlatformAnalyticsPage: React.FC = () => {
       cancelled = true;
       clearInterval(interval);
     };
-  }, []);
+  }, [loadData]);
 
   const exportData = useCallback(async () => {
-    const analytics = await platformAnalyticsService.exportAnalytics();
+    let analytics: Awaited<ReturnType<typeof platformAnalyticsService.exportAnalytics>>;
+    try {
+      analytics = await platformAnalyticsService.exportAnalytics();
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Could not export platform analytics.'));
+      return;
+    }
     const dataBlob = new Blob([JSON.stringify(analytics, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
@@ -90,7 +92,9 @@ const PlatformAnalyticsPage: React.FC = () => {
     );
   }
 
-  if (error || !data) {
+  // A failed refresh keeps the figures already shown and says so below; only a
+  // failed first load is the error page.
+  if (!data) {
     return (
       <div className="mx-auto max-w-7xl p-6">
         <div className="py-12 text-center">
@@ -143,6 +147,12 @@ const PlatformAnalyticsPage: React.FC = () => {
           </>
         }
       />
+
+      {error && (
+        <p className="alert-warning mb-4 text-sm" role="status">
+          The figures could not be refreshed, so they may be out of date: {error}
+        </p>
+      )}
 
       {/* ── Section 1: User Adoption ── */}
       <SectionTitle>User Adoption</SectionTitle>

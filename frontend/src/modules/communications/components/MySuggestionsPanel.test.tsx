@@ -91,4 +91,23 @@ describe('MySuggestionsPanel', () => {
     expect(await screen.findByText('Night drills')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
+
+  it('counts the reply just sent in the list', async () => {
+    const message = {
+      id: 'm1',
+      authorRole: 'submitter' as const,
+      isMine: true,
+      body: 'Any update?',
+      createdAt: '2026-09-24T15:00:00Z',
+      timestampPrecision: 'exact' as const,
+    };
+    mockReplyMine.mockResolvedValue({ ...detail('a1', 'Night drills'), messages: [message] });
+    renderWithRouter(<MySuggestionsPanel selectedId="a1" onSelect={vi.fn()} refreshToken={0} />);
+
+    const user = userEvent.setup();
+    await user.type(await screen.findByLabelText('Reply'), 'Any update?');
+    await user.click(screen.getByRole('button', { name: 'Send reply' }));
+
+    await vi.waitFor(() => expect(screen.getByRole('button', { name: /Night drills/ })).toHaveTextContent(/New1$/));
+  });
 });

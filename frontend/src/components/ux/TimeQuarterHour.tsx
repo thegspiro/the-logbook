@@ -14,6 +14,7 @@ interface TimeQuarterHourProps {
   className?: string;
   id?: string;
   required?: boolean;
+  disabled?: boolean | undefined;
   placeholder?: string;
   'aria-label'?: string;
   /**
@@ -73,6 +74,7 @@ const TimeQuarterHour: React.FC<TimeQuarterHourProps> = ({
   className,
   id,
   required,
+  disabled,
   placeholder,
   'aria-label': ariaLabel,
   'aria-invalid': ariaInvalid,
@@ -133,6 +135,7 @@ const TimeQuarterHour: React.FC<TimeQuarterHourProps> = ({
         className={className}
         style={SELECT_FIT}
         required={required}
+        disabled={disabled}
         aria-label={`${label} hour`}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
@@ -154,6 +157,7 @@ const TimeQuarterHour: React.FC<TimeQuarterHourProps> = ({
         className={className}
         style={SELECT_FIT}
         required={required}
+        disabled={disabled}
         aria-label={`${label} minute`}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}
@@ -172,6 +176,7 @@ const TimeQuarterHour: React.FC<TimeQuarterHourProps> = ({
         onChange={handlePeriodChange}
         className={className}
         style={SELECT_FIT}
+        disabled={disabled}
         aria-label={`${label} AM/PM`}
         aria-invalid={ariaInvalid}
         aria-describedby={ariaDescribedBy}

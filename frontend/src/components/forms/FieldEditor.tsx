@@ -11,36 +11,12 @@ import { X, Plus, Trash2, GripVertical, GitBranch } from 'lucide-react';
 import type { FormFieldCreate, FormFieldOption } from '../../services/api';
 import { FieldType } from '../../constants/enums';
 import { APPLICANT_FIELD_OPTIONS } from './applicantFields';
+import { FIELD_TYPES, FIELD_WIDTHS } from './fieldTypes';
 import {
   CONDITION_OPERATORS_WITH_VALUE,
   NUMERIC_CONDITION_OPERATORS,
   getDescendantFieldIds,
 } from '../../utils/formVisibility';
-
-const FIELD_TYPES = [
-  { value: 'text', label: 'Text', icon: 'Aa' },
-  { value: 'textarea', label: 'Text Area', icon: '¶' },
-  { value: 'email', label: 'Email', icon: '@' },
-  { value: 'phone', label: 'Phone', icon: '☎' },
-  { value: 'number', label: 'Number', icon: '#' },
-  { value: 'date', label: 'Date', icon: '📅' },
-  { value: 'time', label: 'Time', icon: '⏰' },
-  { value: 'datetime', label: 'Date & Time', icon: '📆' },
-  { value: 'select', label: 'Dropdown', icon: '▾' },
-  { value: 'multiselect', label: 'Multi-Select', icon: '☑' },
-  { value: 'checkbox', label: 'Checkboxes', icon: '☐' },
-  { value: 'radio', label: 'Radio Buttons', icon: '◉' },
-  { value: 'member_lookup', label: 'Member Lookup', icon: '👤' },
-  { value: 'section_header', label: 'Section Header', icon: '—' },
-  { value: 'file', label: 'File Upload', icon: '📎' },
-  { value: 'signature', label: 'Signature', icon: '✍' },
-];
-
-const WIDTH_OPTIONS = [
-  { value: 'full', label: 'Full Width' },
-  { value: 'half', label: 'Half Width' },
-  { value: 'third', label: 'One Third' },
-];
 
 const CONDITION_OPERATORS = [
   { value: '', label: 'Choose a condition…' },
@@ -59,6 +35,24 @@ const optionValueFromLabel = (label: string): string =>
     .toLowerCase()
     .replace(/\s+/g, '_')
     .replace(/[^a-z0-9_]/g, '');
+
+/**
+ * The labelled options as they are stored. A label with nothing a value can be
+ * made from (another alphabet, symbols only) gets a numbered value, so the
+ * choice is kept rather than dropped without a word.
+ */
+const storedOptions = (options: FormFieldOption[]): FormFieldOption[] => {
+  const taken = new Set(options.map((o) => o.value.trim()));
+  return options
+    .map((option, index) => {
+      if (!option.label.trim() || option.value.trim()) return option;
+      let n = index + 1;
+      while (taken.has(`option_${n}`)) n += 1;
+      taken.add(`option_${n}`);
+      return { ...option, value: `option_${n}` };
+    })
+    .filter((o) => o.label.trim());
+};
 
 const NEEDS_OPTIONS = ['select', 'multiselect', 'checkbox', 'radio'];
 
@@ -96,6 +90,10 @@ export interface FieldEditorProps {
   siblingFields?: SiblingField[];
   /** ID of the field being edited (to exclude from condition targets) */
   editingFieldId?: string | undefined;
+  /** A save is in progress */
+  saving?: boolean;
+  /** Why the last save was refused */
+  saveError?: string | null;
 }
 
 const inputClass = 'form-input px-3';
@@ -107,6 +105,8 @@ const FieldEditor = ({
   nextSortOrder = 0,
   siblingFields = [],
   editingFieldId,
+  saving = false,
+  saveError = null,
 }: FieldEditorProps) => {
   const dialogRef = useDialog<HTMLDivElement>({ onClose });
 
@@ -222,8 +222,7 @@ const FieldEditor = ({
     }
 
     if (needsOptions) {
-      const validOptions = options.filter((o) => o.label.trim() && o.value.trim());
-      if (validOptions.length === 0) {
+      if (storedOptions(options).length === 0) {
         errs.options = 'Add at least one option';
       }
     }
@@ -285,7 +284,7 @@ const FieldEditor = ({
       }
 
       if (needsOptions) {
-        fieldData.options = options.filter((o) => o.label.trim() && o.value.trim());
+        fieldData.options = storedOptions(options);
       }
     } else {
       // Section header only needs label and help_text
@@ -448,7 +447,7 @@ const FieldEditor = ({
                     aria-label="Field width"
                     className="form-input"
                   >
-                    {WIDTH_OPTIONS.map((w) => (
+                    {FIELD_WIDTHS.map((w) => (
                       <option key={w.value} value={w.value}>
                         {w.label}
                       </option>
@@ -805,12 +804,17 @@ const FieldEditor = ({
         </div>
 
         {/* Footer */}
-        <div className="bg-theme-surface-modal border-theme-surface-border sticky bottom-0 flex items-center justify-end gap-3 border-t px-6 py-4">
+        <div className="bg-theme-surface-modal border-theme-surface-border sticky bottom-0 flex flex-wrap items-center justify-end gap-3 border-t px-6 py-4">
+          {saveError && (
+            <p role="alert" className="alert-danger w-full text-sm">
+              {saveError}
+            </p>
+          )}
           <button type="button" onClick={onClose} className="btn-secondary">
             Cancel
           </button>
-          <button type="button" onClick={handleSave} className="btn-primary">
-            {isEditing ? 'Update Field' : 'Add Field'}
+          <button type="button" onClick={handleSave} disabled={saving} className="btn-primary">
+            {saving ? 'Saving...' : isEditing ? 'Update Field' : 'Add Field'}
           </button>
         </div>
       </div>

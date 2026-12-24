@@ -78,6 +78,20 @@ export class ErrorBoundary extends Component<Props, State> {
     });
   }
 
+  override componentDidMount(): void {
+    window.addEventListener('popstate', this.handlePopState);
+  }
+
+  override componentWillUnmount(): void {
+    window.removeEventListener('popstate', this.handlePopState);
+  }
+
+  // The fallback replaces the router's tree, so the browser's Back changed the
+  // address and left the error on screen over a page that works.
+  handlePopState = (): void => {
+    if (this.state.hasError) this.handleRetry();
+  };
+
   handleReload = (): void => {
     window.location.reload();
   };
@@ -199,23 +213,29 @@ export class ErrorBoundary extends Component<Props, State> {
 
               {/* Action Buttons (#65 — improved recovery) */}
               <div className="flex flex-col justify-center gap-3 sm:flex-row">
-                <button
-                  onClick={this.handleRetry}
-                  className="btn-primary inline-flex items-center justify-center rounded-md px-6 py-3 text-base font-medium"
-                >
-                  <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2}
-                      d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-                    />
-                  </svg>
-                  Try Again
-                </button>
+                {!this.state.isChunkError && (
+                  <button
+                    onClick={this.handleRetry}
+                    className="btn-primary inline-flex items-center justify-center rounded-md px-6 py-3 text-base font-medium"
+                  >
+                    <svg className="mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
+                      />
+                    </svg>
+                    Try Again
+                  </button>
+                )}
                 <button
                   onClick={this.handleReload}
-                  className="btn-secondary inline-flex items-center justify-center px-6 py-3 text-base font-medium focus:ring-offset-2 focus:ring-offset-(--ring-offset-bg)"
+                  className={
+                    this.state.isChunkError
+                      ? 'btn-primary inline-flex items-center justify-center rounded-md px-6 py-3 text-base font-medium'
+                      : 'btn-secondary inline-flex items-center justify-center px-6 py-3 text-base font-medium focus:ring-offset-2 focus:ring-offset-(--ring-offset-bg)'
+                  }
                 >
                   Reload Page
                 </button>

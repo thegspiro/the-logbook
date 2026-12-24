@@ -202,9 +202,9 @@ describe('StorageSettingsSection — app review B21 pass 8: every field has a na
     expect(screen.getByRole('button', { name: 'Show secret access key' })).toBeInTheDocument();
   });
 
-  it('names the local storage path', () => {
+  it('names the local storage path, and says it is not used', () => {
     render(<Harness initial={{ platform: 'local' }} />);
-    expect(screen.getByLabelText('Storage Path (optional)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Storage Path (not used yet)')).toBeInTheDocument();
   });
 });
 

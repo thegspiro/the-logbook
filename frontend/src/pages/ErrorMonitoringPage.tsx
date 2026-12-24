@@ -6,7 +6,7 @@ import { errorLogsService, type ErrorCodeEntry } from '../services/api';
 import { errorTracker, type ErrorLog } from '../services/errorTracking';
 import { useAuthStore } from '../stores/authStore';
 import { useTimezone } from '../hooks/useTimezone';
-import { formatDateTime, formatNumber, formatTime, getTodayLocalDate } from '../utils/dateFormatting';
+import { formatDateTime, formatNumber, getTodayLocalDate } from '../utils/dateFormatting';
 import { contextText, errorAction, errorPage } from '../utils/errorContext';
 import toast from 'react-hot-toast';
 
@@ -652,7 +652,7 @@ const ErrorMonitoringPage: React.FC = () => {
                     <p className="text-sm font-medium text-red-900 dark:text-red-300">{error.errorType}</p>
                     <p className="mt-1 text-sm text-red-900 dark:text-red-300">{error.userMessage}</p>
                   </div>
-                  <span className="text-xs text-red-900 dark:text-red-300">{formatTime(error.timestamp, tz)}</span>
+                  <span className="text-xs text-red-900 dark:text-red-300">{formatDateTime(error.timestamp, tz)}</span>
                 </div>
               </div>
             ))}

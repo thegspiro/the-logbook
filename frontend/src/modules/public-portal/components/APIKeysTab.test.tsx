@@ -147,6 +147,19 @@ describe('APIKeysTab', () => {
       expect(payload).toStrictEqual({ name: 'Kiosk two' });
     });
 
+    it('refuses an expiry that has already passed', async () => {
+      const user = userEvent.setup();
+      await renderTab();
+
+      const dialog = await openCreateDialog(user);
+      await user.type(within(dialog).getByLabelText(/Key Name/), 'Kiosk three');
+      fireEvent.change(within(dialog).getByLabelText('Expiration Date'), { target: { value: '2020-01-15' } });
+      await user.click(within(dialog).getByRole('button', { name: 'Create API Key' }));
+
+      expect(within(dialog).getByRole('alert')).toHaveTextContent('Choose a time that is still to come');
+      expect(mockCreateAPIKey).not.toHaveBeenCalled();
+    });
+
     it('sends the name trimmed', async () => {
       const user = userEvent.setup();
       await renderTab();

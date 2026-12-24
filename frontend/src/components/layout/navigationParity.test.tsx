@@ -110,6 +110,56 @@ const topDestinations = (): Set<string> => {
   return found;
 };
 
+/** The rows marked current in one layout's full menu, every group open. */
+const currentRows = (layout: 'side' | 'top', path: string): string[] => {
+  window.history.pushState({}, '', path);
+  const { unmount } = renderWithRouter(
+    layout === 'side' ? (
+      <SideNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />
+    ) : (
+      <TopNavigation departmentName="Test FD" logoPreview={null} onLogout={vi.fn()} />
+    )
+  );
+  if (layout === 'top') {
+    act(() => {
+      window.dispatchEvent(new CustomEvent(OPEN_MOBILE_NAV_EVENT));
+    });
+  }
+  openEveryGroup();
+  const menus =
+    layout === 'top'
+      ? [screen.getByRole('navigation', { name: 'Mobile navigation' })]
+      : screen.getAllByRole('navigation');
+  const rows = menus.flatMap((menu) =>
+    [...within(menu).queryAllByRole('button'), ...within(menu).queryAllByRole('link')]
+      .filter((row) => row.getAttribute('aria-current') === 'page')
+      .map((row) => row.textContent ?? '')
+  );
+  unmount();
+  window.history.pushState({}, '', '/');
+  return [...new Set(rows)];
+};
+
+describe('one current entry per page', () => {
+  beforeEach(() => {
+    granted = null;
+  });
+
+  // Each of these sits under another entry's address, and both were marked:
+  // two highlighted rows, and two "current page"s to a screen reader.
+  it.each([
+    ['/members/member-1/id-card', 'My ID Card'],
+    ['/scheduling/admin', 'Scheduling Administration'],
+    ['/scheduling/admin/settings/general', 'Scheduling Administration'],
+    ['/inventory/admin', 'Inventory Administration'],
+    ['/inventory/admin/store', 'Department Store'],
+    ['/inventory', 'Inventory'],
+    ['/scheduling', 'Shift Scheduling'],
+  ])('%s marks only %s', (path, label) => {
+    expect({ side: currentRows('side', path), top: currentRows('top', path) }).toEqual({ side: [label], top: [label] });
+  });
+});
+
 describe('side and top navigation parity', () => {
   beforeEach(() => {
     navigated.length = 0;

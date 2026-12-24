@@ -246,3 +246,47 @@ class TestVolunteerHours:
 
         # 2 admin + 2 admin (from the event) + 3 training + 12 shift + 1.5 event
         assert await volunteer_hours_ytd(db_session, organization, now=NOW) == 20
+
+    async def test_an_imported_drill_counts_by_its_records(self, db_session, org):
+        """A drill brought in by the historical import has a training record
+        for each member and no check-ins, so its hours exist only on the
+        records. A member whose own check-in exists is still counted once."""
+        organization, member_id = org
+        org_id = str(organization.id)
+        drill = Event(
+            organization_id=org_id,
+            title="Imported drill",
+            start_datetime=THIS_YEAR,
+            end_datetime=THIS_YEAR + timedelta(hours=3),
+        )
+        db_session.add(drill)
+        await db_session.flush()
+        db_session.add(
+            TrainingRecord(
+                organization_id=org_id,
+                user_id=member_id,
+                course_name="Imported drill",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                hours_completed=3.0,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2026, 3, 10),
+                source_event_id=drill.id,
+            )
+        )
+        await db_session.flush()
+        assert await volunteer_hours_ytd(db_session, organization, now=NOW) == 3
+
+        rsvp = EventRSVP(
+            organization_id=org_id,
+            event_id=drill.id,
+            user_id=member_id,
+            checked_in=False,
+        )
+        db_session.add(rsvp)
+        await db_session.flush()
+        assert await volunteer_hours_ytd(db_session, organization, now=NOW) == 3
+
+        rsvp.checked_in = True
+        rsvp.attendance_duration_minutes = 120
+        await db_session.flush()
+        assert await volunteer_hours_ytd(db_session, organization, now=NOW) == 2

@@ -52,3 +52,25 @@ def test_a_phone_portrait_is_stored_upright():
 
     assert stored.size == (200, 400)
     assert stored.getexif().get(0x0112) is None
+
+
+@pytest.mark.parametrize("mode", ["RGBA", "LA", "P"])
+def test_clear_areas_become_white_not_black(mode):
+    """Dropping the alpha channel reveals whatever colour lies under it, which
+    in most exports is black: a gear photo cut out of its background was
+    stored on a black square."""
+    picture = Image.new("RGBA", (20, 20), (0, 0, 0, 0))
+    picture.paste((200, 0, 0, 255), (0, 0, 10, 20))
+    source = BytesIO()
+    if mode == "P":
+        indexed = Image.new("P", (20, 20), 0)
+        indexed.putpalette([0, 0, 0, 200, 0, 0])
+        indexed.paste(1, (0, 0, 10, 20))
+        indexed.save(source, format="PNG", transparency=0)
+    else:
+        picture.convert(mode).save(source, format="PNG")
+
+    stored = Image.open(BytesIO(optimize_image(source.getvalue(), quality=100)))
+
+    assert min(stored.convert("RGB").getpixel((16, 10))) > 240
+    assert stored.convert("RGB").getpixel((3, 10))[1] < 120
