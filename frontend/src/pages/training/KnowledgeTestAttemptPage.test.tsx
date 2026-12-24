@@ -275,7 +275,8 @@ describe('KnowledgeTestAttemptPage', () => {
     expect(input).toHaveValue('Report findings');
     await waitFor(() => expect(saveAnswers).toHaveBeenLastCalledWith('a1', { locked: 'Report findings' }));
     expect(await screen.findByText('Saved')).toBeInTheDocument();
-    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true);
+    // The warning is taken off in an effect, after "Saved" shows.
+    await waitFor(() => expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true));
   });
 
   it('requires confirmation before saving an individually locked answer outside a scenario', async () => {

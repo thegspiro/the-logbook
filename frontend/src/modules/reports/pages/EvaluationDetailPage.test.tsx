@@ -804,7 +804,8 @@ describe('EvaluationDetailPage', () => {
 
       await user.click(screen.getByRole('button', { name: 'Save draft' }));
       expect(await screen.findByRole('button', { name: 'Submit response' })).toBeEnabled();
-      expect(leaving()).toBe(false);
+      // The panel tells the page it is saved in an effect, after the button shows.
+      await waitFor(() => expect(leaving()).toBe(false));
     });
 
     it('discards a saved draft only after confirming, leaving the box empty', async () => {
