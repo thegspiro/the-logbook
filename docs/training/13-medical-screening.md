@@ -70,23 +70,23 @@ seat to a member who is not.
 turns it on under **Organization Settings → Modules → Additional Modules**.
 While it is off, the menu item is hidden.
 
-The page has four tabs:
+The page has four sections, each opened from its own box:
 
-| Tab              | What it is for                                                                                               |
+| Section          | What it is for                                                                                               |
 | ---------------- | ------------------------------------------------------------------------------------------------------------ |
 | **Requirements** | Set which screenings your department requires and how often                                                  |
 | **Records**      | Log each screening result for a member or prospect                                                           |
 | **Compliance**   | See who meets every requirement, who does not, and what expires soon                                         |
 | **Info Page**    | Edit the **Physicals** page every member reads _(2026-12-02)_. See [The Physicals Page](#the-physicals-page) |
 
-When any screening expires in the next 30 days, an amber line above the tabs
+When any screening expires in the next 30 days, an amber line above the boxes
 says how many, for example "2 screenings expiring in the next 30 days".
 _(2026-12-09)_ If that check fails, the line instead reads "Screenings
 expiring in the next 30 days could not be checked." with a **Check again**
 button. Before, a failed check showed no line at all, which looked the same as
 nothing expiring.
 
-![Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page](./images/13-01-medical-landing.png)
+![Medical Screening landing page with a box for each of its four sections: Requirements, Records, Compliance and Info Page](./images/13-01-medical-landing.png)
 
 ### Permissions
 

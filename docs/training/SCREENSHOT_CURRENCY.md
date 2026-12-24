@@ -1,5 +1,53 @@
 # Screenshot currency
 
+## Captured 2026-12-24: one pass over everything still waiting
+
+Taken after the thirteen combined batches landed, on `main` at `bd516557`.
+Every open Create, Replace and Check row from the December 21 – 23 queues, the
+rotating check-in code, and the December 22 "Waiting on open work" table was
+captured, and each picture was compared with the committed copy and its
+caption. The whole of guide 03 and guide 13 was retaken with them. **No
+placeholder is open in any guide, and those rows are closed.**
+
+- **New (6):** `04-197-event-form-who-can-see-it`, `04-198-event-form-who-can-see-it-read-only`, `04-199-event-form-how-members-attend`, `04-200-event-page-join-the-meeting`, `04-201-event-template-who-can-see-it`, `04-215-check-in-members-dialog`. `04-198` and `04-200` use a
+  served event, because the demo has no restricted or hybrid one.
+- **`07-09` was a picture of the Dashboard.** Its shot opened a route the send
+  log no longer has. It now opens `/notifications?tab=log` and asserts the
+  page's own text, so it has left `landing_assertion_baseline.txt`.
+- **`13-51`** now shows positions chosen from a list and the current cost note.
+- **The setup wizard has twelve steps.** `20-02` is step 4; `20-03`, `20-09` and
+  `20-10` are step 5. `08-116` and `08-117` were checked and have not changed.
+- **The training seat pictures (`03-631` to `03-635`)** show the whole Shift
+  Details window where the seat has moved to the crew board.
+
+**Checked and unchanged:** `04-41-event-create-layout`,
+`06-27-event-room-picker-path`.
+
+**Not retaken:** `03-97-shift-reminder-expanded` (the demo's reminder is no
+longer on the first page of the inbox; the committed image still matches),
+`03-630` (captured by hand in a headed browser), `04-113` (needs map tiles),
+`13-14` and `13-50` (rendered emails).
+
+### Replaced 2026-12-24
+
+| Guide | Count | Images |
+| --- | ---: | --- |
+| 00 | 1 | `00-19-change-password` |
+| 01 | 3 | `01-48-reset-password-rules`, `01-53-id-cards-roster`, `01-75-member-roster-tablet` |
+| 03 | 148 | `03-01-scheduling-tabs`, `03-02-shift-detail-panel`, `03-04-my-shifts`, `03-05-assignment-form`, `03-05-open-shifts`, `03-08-calls-runs-section`, `03-09-log-call-form`, `03-11-swap-requests-tab`, `03-12-shift-templates`, `03-13-shift-patterns`, `03-14-scheduling-reports`, `03-15-scheduling-settings`, `03-16-platoon-management`, `03-22-equipment-check-builder`, `03-24-equipment-check-reports`, `03-25-equipment-checks-tab`, `03-31-shift-edit-times`, `03-32-settings-general-closeout`, `03-33-settings-eligibility`, `03-35-settings-form-sections`, `03-36-settings-apparatus-skills`, `03-37-settings-rating-scale`, `03-38-notifications-assignment`, `03-39-notifications-reminders`, `03-40-settings-position-eligibility`, `03-43-time-off-request-form`, `03-44-month-calendar`, `03-45-finalize-checklist`, `03-46-finalized-badge`, `03-47-settings-desktop`, `03-48-settings-phone`, `03-49-report-card-names`, `03-50-vehicle-preset-picker`, `03-51-admin-subpage-header`, `03-52-apparatus-required-evoc`, `03-53-template-position-required`, `03-54-crew-board-open-slots`, `03-55-staffing-status-cards`, `03-56-bulk-confirm-shifts`, `03-57-shift-assignment-controls`, `03-58-assign-member-form`, `03-59-open-shifts-signup`, `03-59-supply-worklist`, `03-60-dashboard-my-shifts`, `03-60-report-used-sheet`, `03-61-review-queue-batch`, `03-62-dashboard-signup-positions`, `03-62-flagged-queue`, `03-63-batch-report-form`, `03-63-offline-banner`, `03-64-skill-score-buttons`, `03-65-review-modal-full`, `03-66-print-report`, `03-67-swap-request-dialog`, `03-68-inventory-match-dialog`, `03-69-catalog-quick-add`, `03-70-check-form-carryover`, `03-71-set-all-to-par-confirm`, `03-72-check-item-controls`, `03-73-flat-check-form-header`, `03-74-settings-call-count-toggle`, `03-75-closeout-step1-attendance`, `03-76-closeout-step2-calls`, `03-77-closeout-step3-confirm`, `03-78-swap-review-blocked`, `03-79-requests-load-more`, `03-80-submitted-check-phone`, `03-81-closeout-override`, `03-82-call-volume-count-only`, `03-83-call-volume-detailed`, `03-84-platoon-roster-scheduler`, `03-85-platoon-roster-member`, `03-95-apparatus-inventory`, `03-96-lots-aboard-sheet`, `03-98-incomplete-check-warning`, `03-99-checklists-resume`, `03-100-open-shifts-member`, `03-101-call-types-editor`, `03-102-shift-details-modal`, `03-103-shift-details-modal-phone`, `03-104-my-shifts-hours`, `03-105-open-shifts-admin`, `03-106-exchange-swap-dialog`, `03-107-approve-without-qualification`, `03-108-member-outside-shifts`, `03-109-log-outside-shift-dialog`, `03-110-outside-apparatus-settings`, `03-111-member-hours-outside-tables`, `03-112-member-outside-dialog-driver`, `03-113-member-hours-with-outside`, `03-114-check-out-early`, `03-115-requests-nothing-pending`, `03-116-shift-reports-none-yet`, `03-117-reporting-summary`, `03-118-report-card-phone`, `03-119-pattern-generate-nothing-new`, `03-120-history-import-list`, `03-121-history-import-members`, `03-122-member-hours-report-outside`, `03-123-scheduling-setup-guide`, `03-124-empty-week-next-shift`, `03-125-apparatus-inventory-filtered`, `03-126-my-checklists-phone`, `03-127-pattern-weekly-split`, `03-128-pattern-list-glyphs`, `03-129-template-reactivate`, `03-130-pattern-paused`, `03-131-pattern-generate-not-seated`, `03-132-pattern-template-inactive`, `03-133-pattern-form-template-inactive`, `03-134-basic-apparatus-inactive`, `03-135-builder-publish-list`, `03-136-check-form-present`, `03-137-check-form-replacement-date`, `03-138-closeout-own-row-locked`, `03-139-history-import-existing-undo`, `03-140-history-import-units`, `03-141-history-import-rows-overlap`, `03-142-overtime-hours-limit-error`, `03-143-template-saved-except-name`, `03-144-template-discard-changes`, `03-145-my-shifts-past-credited`, `03-146-hours-month-selected`, `03-147-template-delete-confirm`, `03-155-outreach-credit-card`, `03-156-outreach-sheet-details`, `03-157-assign-leave-requested`, `03-158-create-shift-custom-times`, `03-159-signup-on-leave`, `03-160-crew-on-leave-badge`, `03-161-platoon-roster-time-off`, `03-162-shift-details-crew-load-failed`, `03-163-shift-reports-load-failed`, `03-164-settings-reset-confirm`, `03-165-outreach-sheet-event-wording`, `03-167-outside-shifts-awaiting-approval`, `03-168-coverage-report-phone`, `03-169-availability-report-phone`, `03-631-training-seats-section`, `03-632-training-seat-trainer-needed`, `03-633-training-seat-trainer-evaluator`, `03-634-seat-trainers-card`, `03-635-custom-seat-trainer-needed`, `03-636-medical-clearance-card`, `03-637-clearance-override-prompt`, `03-638-crew-clearance-badges`, `03-640-give-up-end-standing-series`, `03-650-cancel-shift-attendance-refused` |
+| 04 | 3 | `04-04-event-qr-code`, `04-38-rolling-recurrence`, `04-97-event-qr-page-guest-code` |
+| 05 | 3 | `05-14-reorder-requests`, `05-32-variant-groups`, `05-140-nfc-tag-register` |
+| 06 | 1 | `06-13-facility-maintenance` |
+| 07 | 11 | `07-05-form-sharing`, `07-08-notification-rules`, `07-09-notification-send-log`, `07-10-create-rule-modal`, `07-28-notification-stack`, `07-29-notification-stack-expanded`, `07-30-rule-equipment-request`, `07-32-member-notification-preferences`, `07-46-rule-edit-dialog`, `07-54-my-notifications-load-failed`, `07-59-notification-rules-phone` |
+| 08 | 2 | `08-34-email-templates`, `08-64-email-footers-tab` |
+| 09 | 1 | `09-04-template-builder` |
+| 10 | 2 | `10-27-phone-nav-bar-setting`, `10-30-expiring-certs-phone` |
+| 11 | 1 | `11-17-approval-step-delete` |
+| 13 | 25 | `13-01-medical-landing`, `13-02-requirements-tab`, `13-03-records-tab`, `13-04-compliance-tab`, `13-05-add-requirement`, `13-06-expiring-screenings`, `13-07-add-record-linkage-notice`, `13-08-delete-requirement-confirm`, `13-09-compliance-by-frequency-waiver`, `13-10-compliance-not-applicable-row`, `13-11-panel-waiver-expired`, `13-12-physicals-page-member`, `13-13-info-page-tab-editor`, `13-15-applicant-physicals-page`, `13-16-dashboard-physicals-link`, `13-17-record-form-time-and-confirm`, `13-22-your-physicals-panel`, `13-42-mark-done-dialog-hours`, `13-43-physicals-page-load-failed`, `13-44-start-from-standard-dialog`, `13-45-member-view-setting`, `13-46-your-physicals-determination-only`, `13-47-your-physicals-full-record`, `13-51-requirement-cost-section`, `13-52-record-visit-cost` |
+| 15 | 7 | `15-05-applicant-actions`, `15-08-election-package`, `15-09-bulk-action-result`, `15-09-convert-modal`, `15-10-pipeline-settings`, `15-14-applicant-drawer-overview`, `15-15-meeting-stage-config` |
+| 18 | 1 | `18-04-my-orders-unpaid` |
+| 20 | 7 | `20-01-onboarding-prepare`, `20-02-onboarding-progress-order`, `20-03-onboarding-rank-ladder`, `20-08-onboarding-member-numbering`, `20-09-onboarding-tier-rights`, `20-10-onboarding-permission-rows`, `20-14-applicant-meeting-stage-hint` |
+
 ## Captured 2026-12-23: Finance Administration, and the last placeholder
 
 #5536 put the finance officer pages inside Finance Administration, and #5537
@@ -21,6 +69,9 @@ guide.**
 
 ## Queued by the December 22 – 23 documentation pass
 
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
+
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-22--23-2026).
 Nothing was captured by this pass. The Replace images were opened and show the
 old screen; the Check rows were not opened. The finance pictures were retaken in
@@ -38,6 +89,7 @@ old screen; the Check rows were not opened. The finance pictures were retaken in
 | 07, 08, 09 | Share Form switch, email footers, skill sheet builder at phone width (#5579) | Check `07-05-form-sharing`, `08-64-email-footers-tab`, `09-04-template-builder` |
 | 11, 18 | Approval chain steps; My Orders with a payment recorded has no **Cancel order** (#5561) | Check `11-17-approval-step-delete`, `18-04-my-orders-unpaid` |
 | 15 | Convert dialog and interview stage (#5568) | Check `15-09-convert-modal` |
+
 ## Captured 2026-12-22: `12-09-campaign-detail`
 
 The image was a picture of **Page not found**. Its shot opened
@@ -83,6 +135,9 @@ gained `training-knowledge-test`, `apparatus-events-take-seat` and
   `08-65`, `15-42` and `02-230` for doubled rows after a new seed.
 
 ### Waiting on open work
+
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
 
 Retake these once the change named has merged. They were left alone because
 the screen is about to change again.
@@ -136,8 +191,8 @@ has not changed.
 cards use a served response, because a real cover stops the demo administrator
 deciding the requests other shots picture. Their rows in the queues below are closed.
 
-**Still to create:** the **Check In Members** dialog (guide 04). #5603 changes
-its wording, so it waits for that.
+The **Check In Members** dialog (guide 04) waited for #5603 and was captured on
+2026-12-24 as `04-215-check-in-members-dialog`.
 
 The other author notes left in guides 01, 02, 04, 08 and 17 are gone: the
 images they asked for are these, or existed already (`01-49`, `01-53` to
@@ -201,6 +256,9 @@ row are still open.
 
 ## Queued by the December 21 – 22 documentation pass
 
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
+
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-21--22-2026).
 Nothing was captured by this pass. Every Create row has a
 `> **Screenshot needed**` placeholder in its guide. The three images marked
@@ -221,6 +279,9 @@ were not opened.
 | 02 | My Training's upcoming list at phone width: the expiry pill is under the name (#5546); laptop shots are unchanged | Check `10-30-expiring-certs-phone` if it shows that list |
 
 ## Queued by the rotating check-in code (EV2-10, 2026-12-22)
+
+**Closed 2026-12-24:** every open row below was captured or checked. See
+[the December 24 pass](#captured-2026-12-24-one-pass-over-everything-still-waiting).
 
 | Guide | Screen | Action |
 | --- | --- | --- |
@@ -253,9 +314,9 @@ have no screen yet, so no capture is queued for them.
 | 01 | The roster's tiles changed: no Retired tile, **Former** for managers (#5492) | Replaced 2026-12-22: `01-01-member-directory` |
 | 11 | An approvals administrator with a pending cover sees **Cover approvals** above the table (#5494) | Replaced 2026-12-23: `11-21-approvals-admin-view` |
 | 11 | The by-requirement table may show **Not linked to a requirement** (#5443) | Checked 2026-12-22: `11-38-screening-costs-report` |
-| 13 | The requirement form's cost note was reworded 2026-12-22 ("No one is billed from them") | **RESHOOT** `13-51-requirement-cost-section` |
-| 13 | Requirement form: **Applies to Positions** and the position prices are now chosen from the department's positions, not typed (#5518) | Replace `13-05-add-requirement`, `13-51-requirement-cost-section` |
-| 13 | Medical Screening's four sections are described boxes, not underline tabs (#5518) | Replace every capture showing the top of `/medical-screening` |
+| 13 | The requirement form's cost note was reworded 2026-12-22 ("No one is billed from them") | Replaced 2026-12-24: `13-51-requirement-cost-section` |
+| 13 | Requirement form: **Applies to Positions** and the position prices are now chosen from the department's positions, not typed (#5518) | Replaced 2026-12-24: `13-05-add-requirement`, `13-51-requirement-cost-section` |
+| 13 | Medical Screening's four sections are described boxes, not underline tabs (#5518) | Replaced 2026-12-24: every capture showing the top of `/medical-screening` |
 
 ## Queued by the December 18 – 20 documentation pass
 

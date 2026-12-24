@@ -177,7 +177,7 @@ The order is deliberate:
 3. **Outside services** come last — email, file storage, sign-in. These are the
    steps that send you off to find passwords, and every one can be skipped.
 
-![The setup progress strip on step 3 — Step 3 of 11: Modules, with steps 1 and 2 ticked and the optional steps marked](./images/20-02-onboarding-progress-order.png)
+![The setup progress strip on Step 4 of 12: Modules, with the step before it ticked and the optional steps marked](./images/20-02-onboarding-progress-order.png)
 
 #### The encryption key (step 3)
 
@@ -208,7 +208,7 @@ can fill — including a seat your department invented.
 **Your membership tier ladder (step 5).** This is the same editor as **Members
 Administration → Settings → Membership Tiers**.
 
-![Step 5's tier ladder with Active Member open — can vote, can hold office, the attendance threshold, and the automatic-advancement switch](./images/20-09-onboarding-tier-rights.png)
+![Step 5's tier ladder: the automatic-advancement switch, what happens when a former member rejoins, and Active Member open to show that it can hold elected office, with a pointer to Election Settings for voting](./images/20-09-onboarding-tier-rights.png)
 
 Step 5's position permissions **show rows only for the modules you turned on in
 step 4**. That is why Modules comes first. **Show all modules** shows the rest.

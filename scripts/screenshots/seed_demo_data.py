@@ -9714,29 +9714,36 @@ class Seeder:
             )
             return None
 
+        def accept_exchange(exchange: dict) -> None:
+            """Accept as the member it names. Until they do, no officer sees
+            it, and this step would raise another one on every run."""
+            target_id = str(pick(exchange, "target_user_id", "targetUserId"))
+            target_username = next(
+                name for name, user_id in ids.items() if user_id == target_id
+            )
+            self.member_session(self.base_url, target_id, target_username).post(
+                f"/scheduling/swap-requests/{pick(exchange, 'id')}/respond",
+                {"accept": True},
+            )
+
         approved = raise_exchange(
             self.SECOND_MEMBER_USERNAME,
             "Daughter's recital is that evening; this keeps both crews whole.",
         )
         if approved and pick(approved, "id"):
-            # An exchange reaches an officer only once the member it names has
-            # accepted it.
-            target_id = str(pick(approved, "target_user_id", "targetUserId"))
-            target_username = next(
-                name for name, user_id in ids.items() if user_id == target_id
-            )
-            self.member_session(self.base_url, target_id, target_username).post(
-                f"/scheduling/swap-requests/{pick(approved, 'id')}/respond",
-                {"accept": True},
-            )
+            accept_exchange(approved)
             self.api.post(
                 f"/scheduling/swap-requests/{pick(approved, 'id')}/review",
                 {"status": "approved", "reviewer_notes": "Both seats covered."},
             )
-        raise_exchange(
+        # Never named to the second member, whose Pending view has to be empty.
+        avoid.add(ids.get(self.SECOND_MEMBER_USERNAME))
+        pending = raise_exchange(
             self.EXCHANGE_REQUESTER_USERNAME,
             "Swapping so I can make the county EMS refresher that day.",
         )
+        if pending and pick(pending, "id"):
+            accept_exchange(pending)
 
     EARLIER_REPORT_NOTE = "Guide 03: last month's engine shift"
 
@@ -15666,6 +15673,11 @@ class Seeder:
                         "is_draft": False,
                     },
                 )
+            else:
+                # The fraction of the year lands on a later day on every
+                # re-run. The crew's times belong on the day the event was
+                # held, and the server refuses any other day.
+                start = parse_iso(pick(event, "start_datetime"))
             event_id = pick(event, "id")
             if not event_id:
                 continue

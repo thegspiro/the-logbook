@@ -743,6 +743,42 @@ export function openTemplateNamed(name) {
   };
 }
 
+/**
+ * Choose a checklist from the unscheduled list, for one apparatus. The app
+ * asks which one before it opens a checklist that several of them share.
+ */
+async function openSharedChecklist(page, template, unit) {
+  await clickByName(template)(page);
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: unit, exact: true })
+    .click({ timeout: 15_000 });
+  // The checklist opens under the pointer and would paint one answer hovered.
+  await page.mouse.move(5, 5);
+}
+
+/** Invite a board meeting's positions on an event form or a template. */
+async function tickAudiencePositions(page) {
+  for (const name of ["Board of Directors", "President"]) {
+    await page
+      .getByRole("checkbox", { name, exact: true })
+      .check({ timeout: 15_000 });
+  }
+}
+
+/** Serve one event's own record with some fields changed; nothing is stored. */
+async function serveEventAs(page, fields) {
+  await page.route(/\/api\/v1\/events\/[0-9a-f-]{36}(\?|$)/, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    return route.fulfill({
+      response,
+      json: { ...(await response.json()), ...fields },
+    });
+  });
+}
+
 /** True for an event that has started but not finished. */
 export const isInProgress = (event) => {
   const now = new Date().toISOString();
@@ -3407,18 +3443,17 @@ async function openBatchReportForm(page) {
     .first()
     .click({ timeout: 20_000 });
   await page.waitForTimeout(2500);
-  // The shift picker is a list of cards, not a select, listed oldest-first —
-  // so "the first ladder card" is a lottery on who crewed it, and on a fresh
-  // seed the trainee-carrying ladder shifts sit at the bottom of the list.
+  // The shift picker is a list of cards, not a select, so "the first ladder
+  // card" is a lottery on who crewed it.
   // Resolve the date whose crew actually holds an evaluable trainee through
   // the same endpoint the form itself reads, restricted to the dates the
   // picker is showing, and click that exact card.
-  const listedCards = await page
-    .getByText(/Ladder 4 — \d{4}-\d{2}-\d{2}/)
-    .allInnerTexts();
-  const listedDates = listedCards
-    .map((text) => text.match(/Ladder 4 — (\d{4}-\d{2}-\d{2})/)?.[1])
-    .filter(Boolean);
+  const cards = page.getByText(/^Ladder 4 — \w{3}, \w{3} \d+, \d{4}/);
+  const listedDates = (await cards.allInnerTexts()).map((text) => {
+    const [, month, day, year] = text.match(/(\w{3}) (\d+), (\d{4})/) ?? [];
+    const number = new Date(`${month} 1, 2000`).getMonth() + 1;
+    return `${year}-${String(number).padStart(2, "0")}-${(day ?? "").padStart(2, "0")}`;
+  });
   const targetDate = await page.evaluate(
     async ([dates]) => {
       const listed = await fetch("/api/v1/scheduling/shifts?limit=200", {
@@ -3432,6 +3467,8 @@ async function openBatchReportForm(page) {
             dates.includes(shift.shift_date),
         )
         .sort((a, b) => (a.shift_date < b.shift_date ? 1 : -1));
+      // A crew of one cannot show what makes this a batch form.
+      let crewOfOne = null;
       for (const shift of ladders) {
         const crewRes = await fetch(
           `/api/v1/training/shift-reports/shift-crew/${shift.id}`,
@@ -3441,10 +3478,11 @@ async function openBatchReportForm(page) {
         const body = await crewRes.json();
         const crew = Array.isArray(body) ? body : (body.crew ?? []);
         if (crew.some((m) => m.program_name && !m.has_existing_report)) {
-          return shift.shift_date;
+          if (crew.length > 1) return shift.shift_date;
+          crewOfOne ??= shift.shift_date;
         }
       }
-      return null;
+      return crewOfOne;
     },
     [listedDates],
   );
@@ -3453,10 +3491,7 @@ async function openBatchReportForm(page) {
       "openBatchReportForm: no listed Ladder 4 shift carries an evaluable trainee",
     );
   }
-  await page
-    .getByText(`Ladder 4 — ${targetDate}`)
-    .first()
-    .click({ timeout: 20_000 });
+  await cards.nth(listedDates.indexOf(targetDate)).click({ timeout: 20_000 });
   await page.waitForTimeout(3000);
   await page
     .getByRole("button", { name: /^Evaluate$/ })
@@ -4386,6 +4421,16 @@ async function liveShiftOf(page, { lookupPage }) {
 }
 
 async function cancelCheckOutShift(admin, shiftId) {
+  // A shift with attendance on it cannot be cancelled.
+  const path = `/scheduling/shifts/${shiftId}/attendance`;
+  const attendance = await rawApiFromPage(admin, "GET", path);
+  for (const record of attendance.body ?? []) {
+    await apiFromPage(
+      admin,
+      "DELETE",
+      `/scheduling/attendance/${record.id}`,
+    );
+  }
   const cancelled = await apiFromPage(
     admin,
     "POST",
@@ -5880,8 +5925,9 @@ function trainingSeatShot(id, line, alt, expect, options = {}) {
   if (options.trainee) {
     crew.push({ position: seat, user_name: "Jordan Alvarez", is_training: true, training_evaluator_id: "demo-evaluator" });
   }
+  // The whole dialog: the seat itself is a row on the crew board, above the
+  // Training seats section that adds it and names its trainer.
   return schedulingDetailShot(id, line, alt, expect, {
-    selector: 'section:has(> div > h3:text-is("Training seats"))',
     shift: {
       apparatus_positions: [{ position, required: true }],
       training_positions: [{ position, seat, ...options.trainer }],
@@ -7819,19 +7865,19 @@ export const SHOTS = [
     doc: "13-medical-screening.md",
     line: 417,
     anchor: "13-51-requirement-cost-section.png",
-    alt: "Cost section of the screening requirement form: the note that Finance uses these prices to forecast screening costs and nothing is charged from them yet, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly",
+    alt: "Cost section of the screening requirement form: the note under the heading, Cost per visit 150.00, position prices of 425.50 for Firefighter and 185.00 for EMT, and Billing set to Quarterly",
     route: "/medical-screening",
     viewport: { width: 1440, height: 1500 },
-    expect: "Finance uses these prices to forecast screening costs.",
+    expect: "No one is billed from them.",
     prepare: async (page) => {
       await clickByName(/add requirement/i)(page);
       await page.locator("#req-cost").waitFor({ timeout: 10_000 });
       await page.locator("#req-cost").fill("150.00");
       await page.getByRole("button", { name: "Add a position price" }).click();
-      await page.getByLabel("Position 1", { exact: true }).fill("Firefighter");
+      await page.getByLabel("Position 1", { exact: true }).selectOption({ label: "Firefighter" });
       await page.getByLabel("Price for position 1", { exact: true }).fill("425.50");
       await page.getByRole("button", { name: "Add a position price" }).click();
-      await page.getByLabel("Position 2", { exact: true }).fill("EMT");
+      await page.getByLabel("Position 2", { exact: true }).selectOption({ label: "EMT" });
       await page.getByLabel("Price for position 2", { exact: true }).fill("185.00");
       await page.locator("#req-billing").selectOption("quarterly");
       await page.evaluate(() => document.activeElement?.blur());
@@ -11648,6 +11694,8 @@ export const SHOTS = [
   }),
   {
     id: "03-164-settings-reset-confirm",
+    // The first option of each seat's trainer card select.
+    allowEmptyState: "No trainer card",
     doc: "03-scheduling.md",
     line: 4163,
     anchor: "03-164-settings-reset-confirm.png",
@@ -14868,6 +14916,8 @@ export const SHOTS = [
   },
   {
     id: "03-47-settings-desktop",
+    // The first option of each seat's trainer card select.
+    allowEmptyState: "No trainer card",
     doc: "03-scheduling.md",
     line: 562,
     anchor: "The rebuilt Scheduling Settings screen on a desktop",
@@ -14877,6 +14927,8 @@ export const SHOTS = [
   },
   {
     id: "03-48-settings-phone",
+    // The first option of each seat's trainer card select.
+    allowEmptyState: "No trainer card",
     doc: "03-scheduling.md",
     line: 567,
     anchor: "The same screen at phone width, showing the",
@@ -15237,11 +15289,11 @@ export const SHOTS = [
     line: 145,
     anchor:
       "The onboarding progress indicator on a mid-flow step, showing the new",
-    alt: "The setup progress strip on step 3 — Step 3 of 11: Modules, with steps 1 and 2 ticked and the optional steps marked",
+    alt: "The setup progress strip on Step 4 of 12: Modules, with the step before it ticked and the optional steps marked",
     route: "/onboarding/modules",
     // Needs a live onboarding session, not just an empty database: a fresh
     // browser at /onboarding/modules has none, so the strip resets to "Step 1
-    // of 11" and the completed ticks the caption is about disappear.
+    // of 12" and the completed ticks the caption is about disappear.
     capturedElsewhere: "scripts/screenshots/wizard-walk.mjs",
   },
   {
@@ -15276,7 +15328,7 @@ export const SHOTS = [
     line: 166,
     anchor:
       "Step 5's membership tier ladder with one tier's rights open — the voting,",
-    alt: "Step 5's tier ladder with Active Member open — can vote, can hold office, the attendance threshold, and the automatic-advancement switch",
+    alt: "Step 5's tier ladder: the automatic-advancement switch, what happens when a former member rejoins, and Active Member open to show that it can hold elected office, with a pointer to Election Settings for voting",
     route: "/onboarding/positions",
     // Active Member deliberately, not the first tier: Probationary's rights
     // are all off at the shipped defaults, which photographs as a blank form.
@@ -18138,7 +18190,7 @@ export const SHOTS = [
     line: 894,
     anchor:
       "Screenshot of the Expiring on Apparatus page with the three summary pills",
-    alt: "Expiring on Apparatus: the summary pills, the 30/60/90 window, and three rows — one expiring, one reported used, one short of par",
+    alt: "Expiring on Apparatus: the summary pills, the 30, 60 and 90 day windows, the positions on the trucks that are expiring, reported used or short of par, and the stock room's expired, expiring and recalled lots beneath",
     route: "/inventory/admin/checklists/supply",
     fullPage: true,
     // "No stock" is the per-row label on the deliberately-unlinked traffic
@@ -18960,6 +19012,191 @@ export const SHOTS = [
     // Not the "Default (Secretary)" text: it is a native <option>, which
     // Playwright never reports visible.
     expect: { selector: "#fallback-position-training" },
+  },
+  {
+    // Filled in and never saved.
+    id: "04-197-event-form-who-can-see-it",
+    doc: "04-events-meetings.md",
+    line: 1846,
+    anchor: "`04-197-event-form-who-can-see-it`",
+    alt: "Create Event, Who Can See It: Only invited members ticked, two positions ticked under Limit to these positions, one member under Also invite and one under Leave out",
+    route: "/events/admin?tab=create",
+    viewport: { width: 1280, height: 1000 },
+    prepare: async (page) => {
+      await page
+        .getByPlaceholder("e.g., Monthly Business Meeting")
+        .fill("Board Meeting", { timeout: 15_000 });
+      await page.locator("#event-restricted").check();
+      await tickAudiencePositions(page);
+      for (const [id, index] of [
+        ["#audience-added-member", 3],
+        ["#audience-removed-member", 5],
+      ]) {
+        await page.locator(id).selectOption({ index });
+      }
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(500);
+    },
+    selector: 'section[aria-labelledby="event-form-audience-heading"]',
+    expect: "Whoever holds a position sees the meeting",
+  },
+  {
+    // Served restricted: the demo's training events are open to everyone, and
+    // restricting a real one would hide it from every other shot's account.
+    id: "04-198-event-form-who-can-see-it-read-only",
+    doc: "04-events-meetings.md",
+    line: 1851,
+    anchor: "`04-198-event-form-who-can-see-it-read-only`",
+    alt: "Edit Event as a training manager who does not manage all events: Who Can See It says only this meeting's audience, its organizers and event managers can see it, with no controls",
+    auth: "trainingofficer",
+    route: "/events",
+    viewport: { width: 1280, height: 1000 },
+    beforeNavigate: async (page) => {
+      await serveEventAs(page, { is_restricted: true });
+      // Every demo member with training.manage is an officer whose rank also
+      // grants events.manage, which draws the pickers instead of the note.
+      await page.route("**/api/v1/auth/me", async (route) => {
+        const response = await route.fetch();
+        const me = await response.json();
+        return route.fulfill({
+          response,
+          json: {
+            ...me,
+            permissions: me.permissions.filter((p) => p !== "events.manage"),
+          },
+        });
+      });
+    },
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/events?limit=200",
+        (id) => `/events/${id}/edit`,
+        "events",
+        (event) =>
+          event.event_type === "training" &&
+          Date.parse(event.start_datetime) > Date.now(),
+      )(page);
+      await page
+        .getByRole("heading", { name: "Who Can See It" })
+        .waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(500);
+    },
+    selector: 'section[aria-labelledby="event-form-audience-heading"]',
+    expect: "saving here leaves that as it is",
+  },
+  {
+    // Never saved.
+    id: "04-199-event-form-how-members-attend",
+    doc: "04-events-meetings.md",
+    line: 1989,
+    anchor: "`04-199-event-form-how-members-attend`",
+    alt: "Create Event, Location: How members attend set to Both, the Meeting Link filled in, and a room chosen below it with its building, number and capacity",
+    route: "/events/admin?tab=create",
+    viewport: { width: 1280, height: 1000 },
+    prepare: async (page) => {
+      await page
+        .getByRole("radio", { name: "Both", exact: true })
+        .check({ timeout: 15_000 });
+      await page
+        .locator("#virtual-meeting-url")
+        .fill("https://meet.example.org/business-meeting");
+      const room = await page
+        .locator("#location-select option")
+        .filter({ hasText: /Day Room/ })
+        .first()
+        .getAttribute("value");
+      await page.locator("#location-select").selectOption(room);
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(500);
+    },
+    selector: 'section:has(> h2:has-text("Location"))',
+    expect: "Shown only to members who can see the event.",
+  },
+  {
+    // Served with a link: a stored one would put Join the meeting on every
+    // other picture of this event.
+    id: "04-200-event-page-join-the-meeting",
+    doc: "04-events-meetings.md",
+    line: 1993,
+    anchor: "`04-200-event-page-join-the-meeting`",
+    alt: "An event's Overview as a member sees it: the date and room, and Join the meeting under Join online or in person",
+    auth: "member",
+    route: "/events",
+    viewport: { width: 1280, height: 1000 },
+    beforeNavigate: (page) =>
+      serveEventAs(page, {
+        attendance_mode: "hybrid",
+        virtual_meeting_url: "https://meet.example.org/business-meeting",
+      }),
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/events?limit=200",
+        (id) => `/events/${id}`,
+        "events",
+        (event) =>
+          event.event_type === "business_meeting" &&
+          Date.parse(event.start_datetime) > Date.now(),
+      )(page);
+      await page
+        .getByRole("link", { name: "Join the meeting" })
+        .waitFor({ timeout: 20_000 });
+      await page.waitForTimeout(500);
+    },
+    expect: "Join online or in person",
+  },
+  {
+    // Opened and filled in; never saved.
+    id: "04-201-event-template-who-can-see-it",
+    doc: "04-events-meetings.md",
+    line: 2395,
+    anchor: "`04-201-event-template-who-can-see-it`",
+    alt: "An event template's Who Can See It section: Only invited members ticked, two positions ticked, How members attend set to Both and a Meeting Link",
+    route: "/events/templates",
+    viewport: { width: 1280, height: 1000 },
+    prepare: async (page) => {
+      await page
+        .getByRole("button", { name: /^(Edit template|Edit)\b/ })
+        .first()
+        .click({ timeout: 20_000 });
+      await page.locator("#template-restricted").check({ timeout: 15_000 });
+      await tickAudiencePositions(page);
+      await page.getByRole("radio", { name: "Both", exact: true }).check();
+      await page
+        .locator("#template-virtual-meeting-url")
+        .fill("https://meet.example.org/board-meeting");
+      await page.evaluate(() => document.activeElement?.blur());
+      await page.waitForTimeout(500);
+    },
+    selector: "div.space-y-4:has(> label > #template-restricted)",
+    expect: "the invitation follows the position",
+  },
+  {
+    // Opened only: nobody is checked in.
+    id: "04-215-check-in-members-dialog",
+    doc: "04-events-meetings.md",
+    line: 1130,
+    anchor: "__placed-by-hand-04-215__",
+    alt: "The Check In Members dialog: the note that anyone checked in after the start is credited from the scheduled start, the search box and the members, each with Check In",
+    route: "/events",
+    prepare: async (page) => {
+      await openFirstFromApi(
+        "/events?limit=100",
+        (id) => `/events/${id}`,
+        "events",
+        // Nobody has checked in to this one; the running drill's list reads
+        // Checked In all the way down.
+        (event) =>
+          isInProgress(event) && event.title === "Volunteer Interest Night",
+      )(page);
+      await page
+        .getByRole("button", { name: "Check In", exact: true })
+        // The first is the officer's own check-in.
+        .last()
+        .click({ timeout: 20_000 });
+      await page.waitForTimeout(800);
+    },
+    expect: "use Edit Times for someone who arrived late",
+    selector: '[data-testid="modal-panel"]',
   },
   {
     id: "04-216-mandatory-event-responses",
@@ -21254,7 +21491,7 @@ export const SHOTS = [
     line: 38,
     anchor:
       "The Medical Screening landing page showing the three-tab navigation (Requirements, Records, Compliance)",
-    alt: "Medical Screening landing page with its four tabs: Requirements, Records, Compliance and Info Page",
+    alt: "Medical Screening landing page with a box for each of its four sections: Requirements, Records, Compliance and Info Page",
     route: "/medical-screening",
   },
 
@@ -21845,7 +22082,7 @@ export const SHOTS = [
     auth: "member",
     prepare: async (page) => {
       await clickByName("Unscheduled checklist")(page);
-      await clickByName("Engine Daily Check")(page);
+      await openSharedChecklist(page, "Engine Daily Check", "E-1");
       // The section header seeded into Cab by `_add_section_header`. Waiting
       // on it rather than on the compartment name is the point: without it the
       // shot is a checklist with nothing to picture.
@@ -21968,6 +22205,8 @@ export const SHOTS = [
   },
   {
     id: "03-70-check-form-carryover",
+    // A medication's lot line further down the check, below the frame.
+    allowEmptyState: "No expiration recorded",
     doc: "03-scheduling.md",
     line: 1092,
     anchor:
@@ -22698,6 +22937,8 @@ export const SHOTS = [
   },
   {
     id: "03-15-scheduling-settings",
+    // The first option of each seat's trainer card select.
+    allowEmptyState: "No trainer card",
     doc: "03-scheduling.md",
     line: 549,
     anchor:
@@ -22777,6 +23018,8 @@ export const SHOTS = [
   },
   {
     id: "03-32-settings-general-closeout",
+    // The first option of each seat's trainer card select.
+    allowEmptyState: "No trainer card",
     doc: "03-scheduling.md",
     line: 1728,
     anchor: "showing the Close-out",
@@ -24451,8 +24694,10 @@ export const SHOTS = [
     anchor:
       "Screenshot of the Send Log tab showing the channel filter buttons (All",
     alt: "Notification send log with channel filters and delivery status",
-    route: "/notifications",
-    prepare: clickByName(/log/i),
+    // By its address: a click on a name matching "log" landed on the
+    // department's logo, which opens the Dashboard.
+    route: "/notifications?tab=log",
+    expect: "Every notification sent to you",
     fullPage: true,
   },
   {
@@ -24950,6 +25195,8 @@ export const SHOTS = [
   // every run after it.
   {
     id: "03-74-settings-call-count-toggle",
+    // The first option of each seat's trainer card select.
+    allowEmptyState: "No trainer card",
     doc: "03-scheduling.md",
     line: 272,
     anchor: "Scheduling → Settings → General, scrolled to the",
@@ -25009,9 +25256,20 @@ export const SHOTS = [
         { waitUntil: "domcontentloaded" },
       );
       await clickByName(/^Close out shift$/i)(page);
+      // The wizard reopens on the last step reached; step 1 has no Back.
+      const back = page.getByRole("button", { name: "Back", exact: true });
+      const crew = page.getByText("Your own times come from");
+      await back.or(crew).first().waitFor({ timeout: 20_000 });
+      while (await back.count()) {
+        await back.click();
+        await page.waitForTimeout(800);
+      }
       await page
         .getByText("Your own times come from your check-in and check-out")
         .waitFor({ timeout: 20_000 });
+      await page
+        .getByText("When was everyone on?")
+        .evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.mouse.move(0, 0);
       await page.waitForTimeout(500);
     },
@@ -25224,6 +25482,7 @@ export const SHOTS = [
       "Screenshot of the ShiftDetailPanel edit form showing correctly localized start and end",
     alt: "Shift edit form showing start and end times in the department timezone",
     route: "/scheduling",
+    allowEmptyState: "No specific apparatus",
     prepare: async (page) => {
       await withQueryFromApi(
         "/scheduling/shifts?limit=100",
@@ -25351,7 +25610,7 @@ export const SHOTS = [
     auth: "member",
     prepare: async (page) => {
       await clickByName("Unscheduled checklist")(page);
-      await clickByName("Engine Daily Check")(page);
+      await openSharedChecklist(page, "Engine Daily Check", "E-1");
       await page.waitForSelector("text=Hose Bed", { timeout: 20_000 });
       // Answer the required compartments and leave the optional one alone.
       // Submit stays disabled until every *required* item is answered, so the
@@ -31370,6 +31629,7 @@ export const SHOTS = [
     anchor: "close-out wizard with outstanding end-of-shift checks",
     alt: "Close-out wizard step 3 with the rule in force: the outstanding equipment check named in red, the override ticked, and the reason field it requires before the shift can be closed",
     route: "/scheduling",
+    allowEmptyState: "no hours recorded",
     prepare: async (page) => {
       await setRequireEndOfShiftChecks(true)(page);
       await openCloseoutWizard({
@@ -32348,6 +32608,8 @@ export const SHOTS = [
   },
   {
     id: "03-104-my-shifts-hours",
+    // The label of hours worked in no named seat.
+    allowEmptyState: "No position recorded",
     doc: "03-scheduling.md",
     line: 3436,
     anchor: "The Hours view in My Shifts",
@@ -32384,6 +32646,8 @@ export const SHOTS = [
   },
   {
     id: "03-146-hours-month-selected",
+    // The label of hours worked in no named seat.
+    allowEmptyState: "No position recorded",
     doc: "03-scheduling.md",
     line: 508,
     anchor: "The Hours view with one month's bar selected on the year chart",
@@ -33290,6 +33554,11 @@ export const SHOTS = [
         // A real check-in: the shot needs a checked-in member, and the next
         // run finds them still checked in and skips this.
         await checkIn.first().click();
+        const toast = page
+          .getByRole("status")
+          .filter({ hasText: /^Checked in$/ });
+        await toast.waitFor({ timeout: 15_000 });
+        await toast.waitFor({ state: "detached", timeout: 15_000 });
       }
       await page
         .getByRole("button", { name: /^Check Out$/i })
@@ -39020,7 +39289,7 @@ export const SHOTS = [
     // check is saved for the member.
     prepare: async (page) => {
       await clickByName("Unscheduled checklist")(page);
-      await clickByName("Utility 1 Walkaround")(page);
+      await openSharedChecklist(page, "Utility 1 Walkaround", "U-1");
       await page
         .getByRole("group", { name: "Portable radio" })
         .getByRole("button", { name: "Absent" })
@@ -39047,7 +39316,7 @@ export const SHOTS = [
     // Opening the fields records nothing; no date is typed.
     prepare: async (page) => {
       await clickByName("Unscheduled checklist")(page);
-      await clickByName("Utility 1 Walkaround")(page);
+      await openSharedChecklist(page, "Utility 1 Walkaround", "U-1");
       const open = page.getByText("Put in a replacement? Record its date");
       await open.first().waitFor({ timeout: 20_000 });
       await open.first().scrollIntoViewIfNeeded();
@@ -39060,7 +39329,7 @@ export const SHOTS = [
         .first()
         .evaluate((el) => {
           el.scrollIntoView({ block: "start" });
-          window.scrollBy(0, -220);
+          window.scrollBy(0, -250);
         });
       await page.waitForTimeout(500);
     },

@@ -1192,8 +1192,9 @@ present for. An officer checking someone in is vouching that they were there.
 
 The dialog's own text now says this: _"Anyone you check in after it starts is
 credited from the event's start; use Edit Times for someone who arrived
-late."_ _Screenshot: create one of the Check In Members dialog showing this
-line (the guide has no image of the dialog yet)._
+late."_
+
+![The Check In Members dialog: the note that anyone checked in after the start is credited from the scheduled start, the search box and the members, each with Check In](./images/04-215-check-in-members-dialog.png)
 
 There is nothing to correct for a member who simply turned up early. The list
 is there for the other case: somebody who really **was** working before the
@@ -1843,15 +1844,9 @@ nothing.
 > **Restrict it before you publish it.** Emails and chat posts already sent
 > about an open event are not taken back.
 
-> **Screenshot needed**: `04-197-event-form-who-can-see-it` — at 1280px, as an
-> event manager on **Create Event** for a business meeting, the **Who Can See
-> It** section with **Only invited members** ticked, two positions ticked, one
-> member under **Also invite** and one under **Leave out**.
+![Create Event, Who Can See It: Only invited members ticked, two positions ticked under Limit to these positions, one member under Also invite and one under Leave out](./images/04-197-event-form-who-can-see-it.png)
 
-> **Screenshot needed**: `04-198-event-form-who-can-see-it-read-only` — at
-> 1280px, a training manager without **Manage all events**, in the audience of
-> a restricted training event, on **Edit Event**: the **Who Can See It** note
-> with no controls.
+![Edit Event as a training manager who does not manage all events: Who Can See It says only this meeting's audience, its organizers and event managers can see it, with no controls](./images/04-198-event-form-who-can-see-it-read-only.png)
 
 **On the calendar** _(2026-12-22)_, a restricted event shows a lock, and a
 **Restricted** badge in the list for its day.
@@ -1986,13 +1981,9 @@ events alike.
 - **A copy keeps the link.** Duplicating an event carries its mode and link, so
   change the link if the new meeting has its own.
 
-> **Screenshot needed**: `04-199-event-form-how-members-attend` — at 1280px,
-> **Create Event**'s **Location** section with **Both** chosen, the **Meeting
-> Link** filled in with an invented address and a room picked below it.
+![Create Event, Location: How members attend set to Both, the Meeting Link filled in, and a room chosen below it with its building, number and capacity](./images/04-199-event-form-how-members-attend.png)
 
-> **Screenshot needed**: `04-200-event-page-join-the-meeting` — at 1280px, as
-> an ordinary member, an event's **Overview** with the room and **Join the
-> meeting** under **Join online or in person**.
+![An event's Overview as a member sees it: the date and room, and Join the meeting under Join online or in person](./images/04-200-event-page-join-the-meeting.png)
 
 ---
 
@@ -2392,10 +2383,7 @@ Templates made before this stay open to everyone and in person. **Check any
 template you use for a private meeting**, tick **Only invited members** on it,
 and save.
 
-> **Screenshot needed**: `04-201-event-template-who-can-see-it` — at 1280px, as
-> an event manager on **Event Templates**, editing a board meeting template: the
-> **Who Can See It** section with **Only invited members** ticked, two positions
-> ticked, **Both** chosen and an invented **Meeting Link**.
+![An event template's Who Can See It section: Only invited members ticked, two positions ticked, How members attend set to Both and a Meeting Link](./images/04-201-event-template-who-can-see-it.png)
 
 **Starter templates** _(2026-12-11)_: the **Event Templates** page opens
 with a **Starter templates** gallery of ready-made outreach events — **Station
