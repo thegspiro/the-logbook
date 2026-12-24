@@ -46,7 +46,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 from loguru import logger
-from sqlalchemy import exists, false, func, or_, select
+from sqlalchemy import ColumnElement, exists, false, func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased, selectinload
@@ -67,7 +67,7 @@ from app.models.suggestion import (
     SuggestionStatusEvent,
     SuggestionVote,
 )
-from app.models.user import Organization, Position, User, UserStatus, user_positions
+from app.models.user import Organization, Position, User, UserStatus
 from app.schemas.suggestion import (
     MAX_DETAILS_LENGTH,
     MAX_TITLE_LENGTH,
@@ -78,6 +78,7 @@ from app.services import file_storage_service as file_storage
 from app.services import suggestion_intake as intake
 from app.services.apparatus_options import department_apparatus_options
 from app.services.file_storage_service import StorageArea
+from app.utils.held_positions import member_holds_position, position_ids_held_by
 from app.utils.image_processing import optimize_image
 from app.utils.mime_validation import detect_mime_type
 from app.utils.org_scoping import assert_all_in_org
@@ -1111,9 +1112,7 @@ class SuggestionService:
 
     @staticmethod
     def _held_positions(user_id: str):
-        return select(user_positions.c.position_id).where(
-            user_positions.c.user_id == str(user_id)
-        )
+        return position_ids_held_by(user_id)
 
     def _forwarded_to(self, organization_id: str, user_id: str):
         """Suggestion ids forwarded to the member, directly or by position."""
@@ -1656,16 +1655,12 @@ class SuggestionService:
         """Active members in the org named directly or holding a position."""
         member_set = {str(d) for d in direct if d}
         position_set = {str(p) for p in position_ids if p}
-        conditions = []
+        conditions: List[ColumnElement[bool]] = []
         if member_set:
             conditions.append(User.id.in_(member_set))
         if position_set:
             conditions.append(
-                User.id.in_(
-                    select(user_positions.c.user_id).where(
-                        user_positions.c.position_id.in_(position_set)
-                    )
-                )
+                exists().where(Position.id.in_(position_set), member_holds_position())
             )
         if not conditions:
             return []

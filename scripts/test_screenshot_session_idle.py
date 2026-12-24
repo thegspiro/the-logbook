@@ -12,6 +12,7 @@ different files, so this test reads both.
 from __future__ import annotations
 
 import re
+import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -37,10 +38,14 @@ def _backend_timeout_minutes() -> int:
     return int(match.group(1))
 
 
-def test_contexts_are_signed_in_again_before_the_idle_logoff() -> None:
-    assert _idle_limit_minutes() < _backend_timeout_minutes()
+class SessionIdleTest(unittest.TestCase):
+    def test_contexts_are_signed_in_again_before_the_idle_logoff(self) -> None:
+        assert _idle_limit_minutes() < _backend_timeout_minutes()
+
+    def test_a_cached_context_is_reused_only_while_fresh(self) -> None:
+        source = CAPTURE.read_text(encoding="utf-8")
+        assert "Date.now() - cached.lastUsed < SESSION_IDLE_LIMIT_MS" in source
 
 
-def test_a_cached_context_is_reused_only_while_fresh() -> None:
-    source = CAPTURE.read_text(encoding="utf-8")
-    assert "Date.now() - cached.lastUsed < SESSION_IDLE_LIMIT_MS" in source
+if __name__ == "__main__":
+    unittest.main()

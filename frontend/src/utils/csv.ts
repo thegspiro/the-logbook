@@ -83,11 +83,19 @@ export function parseCsv(text: string): string[][] {
  * Headers are lowercased with non-alphanumerics collapsed to a single space,
  * so "Item Type", "item_type" and "ITEM TYPE" all resolve to the same key —
  * the same tolerance a person expects when they hand-edit a template.
+ *
+ * `surplusRow` is the first data row (counted from 1) with a value past the
+ * last column, which a comma in an unquoted value causes: every later value on
+ * it sits under the wrong heading, so an import should refuse the file.
  */
-export function parseCsvRecords(text: string): { headers: string[]; rows: Record<string, string>[] } {
+export function parseCsvRecords(text: string): {
+  headers: string[];
+  rows: Record<string, string>[];
+  surplusRow: number | null;
+} {
   const raw = parseCsv(text);
   const headerRow = raw[0];
-  if (!headerRow) return { headers: [], rows: [] };
+  if (!headerRow) return { headers: [], rows: [], surplusRow: null };
 
   const headers = headerRow.map(normalizeHeader);
   const rows = raw.slice(1).map((cells) => {
@@ -98,7 +106,9 @@ export function parseCsvRecords(text: string): { headers: string[]; rows: Record
     return record;
   });
 
-  return { headers, rows };
+  const surplus = raw.slice(1).findIndex((cells) => cells.slice(headers.length).some((cell) => cell !== ''));
+
+  return { headers, rows, surplusRow: surplus === -1 ? null : surplus + 1 };
 }
 
 export function normalizeHeader(header: string): string {

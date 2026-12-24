@@ -54,6 +54,7 @@ from app.services.integration_services.directory_common import (
     DirectoryError,
     DirectoryProviderInfo,
 )
+from app.utils.counted import counted
 from app.utils.microsoft_oauth import (
     MICROSOFT_GRAPH_SCOPE,
     MicrosoftOAuthError,
@@ -581,7 +582,7 @@ class Microsoft365Directory:
             license_note = await self._check_license(license_sku_id)
         for group in groups:
             await self._check_group(group)
-        group_note = f" and {len(groups)} group(s)" if groups else ""
+        group_note = f" and {counted(len(groups), 'group')}" if groups else ""
         return f"Connected to Microsoft 365 for {domain}{license_note}{group_note}"
 
     async def _check_license(self, sku_id: str) -> str:

@@ -255,7 +255,7 @@ class TestTheEndpoint:
             )
 
         assert response.purged_count == 1
-        assert response.message == "Purged 1 inactive application(s)"
+        assert response.message == "Purged 1 inactive application"
         audited.assert_awaited_once()
         event = audited.await_args.kwargs
         assert event["event_type"] == "membership_pipeline.prospects_purged"

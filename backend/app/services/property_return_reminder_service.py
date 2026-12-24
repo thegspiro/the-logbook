@@ -44,6 +44,7 @@ from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     effective_separation_at,
 )
+from app.utils.counted import counted
 from app.utils.held_positions import holds_any_position
 from app.utils.item_value import unit_value
 from app.utils.org_timezone import scheduling_timezone
@@ -698,7 +699,7 @@ class PropertyReturnReminderService:
             subject=admin_subject[:500],
             message=(
                 f"{reminder_label} property return reminder for "
-                f"{member.display_name}: {items_info['count']} item(s) "
+                f"{member.display_name}: {counted(items_info['count'], 'item')} "
                 f"outstanding (${items_info['total_value']:,.2f})."
                 + ("" if member_sent else f" The member was not emailed: {why_not}.")
             ),

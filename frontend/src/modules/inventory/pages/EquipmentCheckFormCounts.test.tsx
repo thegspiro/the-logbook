@@ -233,6 +233,17 @@ describe('EquipmentCheckForm quantity seeding', () => {
     await user.click(screen.getByRole('button', { name: 'Submit Report' }));
   };
 
+  it('takes a photo back after it was removed', async () => {
+    const user = userEvent.setup();
+    render();
+    await user.click(await screen.findByRole('button', { name: 'Add a note for 4x4 Gauze' }));
+    const input = screen.getByLabelText<HTMLInputElement>('Upload photo for 4x4 Gauze');
+    await user.upload(input, new File(['photo'], 'gauze.jpg', { type: 'image/jpeg' }));
+    expect(screen.getByRole('button', { name: 'Remove photo 1' })).toBeInTheDocument();
+    // A browser fires no change event for a file the input still holds.
+    expect(input.files).toHaveLength(0);
+  });
+
   it('reveals exceptional Pass/Fail outcomes only after a failure is selected', async () => {
     const user = userEvent.setup();
     render({ name: 'Portable light', checkType: 'function', isRequired: false });

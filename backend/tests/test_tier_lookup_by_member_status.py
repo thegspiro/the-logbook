@@ -95,21 +95,21 @@ class TestJuniorProfileChip:
     def test_junior_member_matches_a_junior_profile(self):
         junior = _member("probationary", "junior")
         profile = _profile(["junior"])
-        assert _find_matching_profile(junior, [profile]) is profile
+        assert _find_matching_profile(junior, [profile], {}) is profile
 
     def test_junior_member_still_matches_a_probationary_profile(self):
         junior = _member("probationary", "junior")
         profile = _profile(["probationary"])
-        assert _find_matching_profile(junior, [profile]) is profile
+        assert _find_matching_profile(junior, [profile], {}) is profile
 
     def test_probationary_member_does_not_match_a_junior_profile(self):
         probationer = _member("probationary", "probationary")
-        assert _find_matching_profile(probationer, [_profile(["junior"])]) is None
+        assert _find_matching_profile(probationer, [_profile(["junior"])], {}) is None
 
     def test_other_chips_still_match_the_legacy_value(self):
         # Unchanged on purpose: guide 02 documents that "life" means an
         # operational life member, so an administrative life member keeps
         # matching "administrative" and not "life".
         admin_life = _member("administrative", "life")
-        assert _find_matching_profile(admin_life, [_profile(["life"])]) is None
-        assert _find_matching_profile(admin_life, [_profile(["administrative"])])
+        assert _find_matching_profile(admin_life, [_profile(["life"])], {}) is None
+        assert _find_matching_profile(admin_life, [_profile(["administrative"])], {})

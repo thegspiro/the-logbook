@@ -30,7 +30,7 @@ from app.models.inventory import (
     ItemType,
     TrackingType,
 )
-from app.models.user import Organization, User
+from app.models.user import Organization, Position, User, user_positions
 from app.schemas.inventory import (
     BatchScanItem,
     CheckoutExtendRequest,
@@ -503,3 +503,74 @@ async def test_returned_units_give_their_allowance_back(db_session, period):
     _, error = await issue(2)
     assert error is None
     assert await used() == (3, 0, {member.id})
+
+
+async def test_a_rank_counts_as_its_position_for_gear_rules(db_session):
+    org = await _org(db_session)
+    member = await _user(db_session, org)
+    member.rank = "lieutenant"
+    lieutenant = Position(
+        organization_id=org.id,
+        name="Lieutenant",
+        slug="lieutenant",
+        permissions=[],
+        is_system=True,
+        priority=60,
+    )
+    helper = Position(
+        organization_id=org.id,
+        name="Quartermaster Helper",
+        slug="quartermaster_helper",
+        permissions=[],
+        priority=20,
+    )
+    category = InventoryCategory(
+        id=str(uuid.uuid4()),
+        organization_id=org.id,
+        name="Job Shirts",
+        item_type=ItemType.UNIFORM,
+    )
+    db_session.add_all([lieutenant, helper, category])
+    await db_session.flush()
+    await db_session.execute(
+        user_positions.insert().values(user_id=member.id, position_id=helper.id)
+    )
+    db_session.add_all(
+        [
+            IssuanceAllowance(
+                organization_id=org.id,
+                category_id=category.id,
+                role_id=role_id,
+                max_quantity=limit,
+                period_type="annual",
+            )
+            for role_id, limit in [(None, 1), (helper.id, 2), (lieutenant.id, 5)]
+        ]
+    )
+    item = await _item(
+        db_session,
+        org,
+        TrackingType.POOL,
+        quantity=9,
+        category_id=category.id,
+        restricted_to_positions=["lieutenant"],
+    )
+    service = InventoryService(db_session)
+
+    issued, error = await service.issue_from_pool(
+        item_id=item.id,
+        user_id=member.id,
+        organization_id=org.id,
+        issued_by=member.id,
+        quantity=4,
+    )
+    role_id = await service._get_primary_role_id(member.id, org.id)
+    check = await service.check_allowance(member.id, category.id, org.id, role_id)
+
+    assert error is None
+    assert issued.quantity_issued == 4
+    assert str(role_id) == lieutenant.id
+    assert (check["max_quantity"], check["remaining"]) == (5, 1)
+    over = await service._get_over_allowance_uids(org.id, category.id, [member.id])
+    assert over == set()
+    assert await service.member_clears_restrictions(item, org.id, member)

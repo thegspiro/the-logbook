@@ -28,7 +28,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.core.audit import log_audit_event
-from app.core.event_audience import INCLUDE_RESTRICTED
+from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
 from app.models.meeting import Meeting, MeetingAttendee
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
@@ -464,7 +464,8 @@ class MembershipTierService:
         Waived meetings and meetings that fall within an active Leave of Absence
         are excluded from both numerator and denominator so they don't penalise
         the member's percentage. ``meeting_types`` limits the count to those
-        meeting types; None counts every meeting.
+        meeting types; None counts every meeting. A meeting linked to a
+        restricted event never counts.
         Returns 100.0 if no eligible meetings occurred.
         """
         loaded = await self._load_attendance(
@@ -575,6 +576,10 @@ class MembershipTierService:
         ]
         if meeting_types:
             meeting_filters.append(Meeting.meeting_type.in_(list(meeting_types)))
+        # A meeting linked to a restricted event is left out of the count and
+        # of the meetings held (owner decision, 2026-12-19): a board meeting
+        # is not a department meeting, and only its audience could attend it.
+        meeting_filters.append(not_from_restricted_event(Meeting.event_id))
         # A member's voting eligibility must not depend on who is asking: an
         # officer outside a restricted meeting's audience, or the member once
         # they have left it, counts the same meetings and attendance. Only ids

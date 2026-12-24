@@ -23,7 +23,7 @@ import type {
 } from '../../../../modules/scheduling/types/historyImport';
 import { UnitTargetKind } from '../../../../modules/scheduling/types/historyImport';
 import { positionLabel } from '../../../../modules/scheduling/utils/positionLabels';
-import { isSettled, RESOLUTION_LABELS, unitLabel } from './historyImportLabels';
+import { decisionsLeft, isSettled, RESOLUTION_LABELS, unitLabel } from './historyImportLabels';
 import RememberedBadge from './RememberedBadge';
 
 interface ReviewUnitsProps {
@@ -311,9 +311,7 @@ const ReviewUnits: React.FC<ReviewUnitsProps> = ({ analysis, busy, onMappings })
           Units
         </h2>
         <p className="text-theme-text-secondary text-sm">
-          {unresolved === 0
-            ? `All ${units.length} unit names are settled.`
-            : `${unresolved} of ${units.length} unit names need a decision.`}{' '}
+          {units.length > 0 && `${decisionsLeft(unresolved, units.length, 'unit name', 'unit names')} `}
           Rows on this department's units become shifts; rows on an outside agency's unit become outside-agency hours.
         </p>
       </div>

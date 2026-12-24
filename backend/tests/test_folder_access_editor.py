@@ -28,7 +28,7 @@ HISTORIAN = str(uuid4())
 
 def _member(*permissions: str, position: str = "custom"):
     role = SimpleNamespace(permissions=list(permissions), slug=position, id=position)
-    return SimpleNamespace(id=str(uuid4()), roles=[role], rank=None)
+    return SimpleNamespace(id=str(uuid4()), roles=[role], positions=[role], rank=None)
 
 
 LIBRARIAN = _member("documents.view", "documents.manage", position=HISTORIAN)
@@ -436,6 +436,7 @@ class TestAFolderNobodyButAdministratorsCanOpen:
             organization_id=org.id,
             username="chief",
             roles=ADMIN.roles,
+            positions=ADMIN.positions,
             rank=None,
         )
         payload = {"name": "Admins", "required_permissions": ["training.manage"]}
@@ -633,6 +634,7 @@ class TestAFolderThatLosesItsAudience:
             organization_id=org.id,
             username="chief",
             roles=ADMIN.roles,
+            positions=ADMIN.positions,
             rank=None,
         )
         librarian = SimpleNamespace(
@@ -640,6 +642,7 @@ class TestAFolderThatLosesItsAudience:
             organization_id=org.id,
             username="librarian",
             roles=LIBRARIAN.roles,
+            positions=LIBRARIAN.positions,
             rank=None,
         )
 

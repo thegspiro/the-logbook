@@ -4043,8 +4043,8 @@ training seat** ticked; a **Rescue Swimmer Candidate** seat appears with
 "Rescue Swimmer trainer needed. No designated trainer is in the Rescue Swimmer
 seat."]**
 
-> "On a shift, tick Rescue Swimmer training seat. The shift now says a Rescue
-> Swimmer trainer is needed."
+> "On a shift, tick Rescue Swimmer training seat. The trainee takes the truck's
+> spare seat, and the shift says a trainer is needed."
 
 **[0:35 — SCREEN: The open **Rescue Swimmer** seat on the crew board,
 **Assign**; Casey Morgan picked and **Assign** tapped; "Member assigned".]**
@@ -4074,12 +4074,17 @@ department's own**. The capture asserts three writes: `PUT
 /scheduling/shift-settings` with `trainerQualifications` of `driver:
 "driver_trainer"`, `officer: "officer_trainer"` and `rescue_swimmer:
 "dept_rescue_swimmer_trainer"`, everything else as stored; `PUT
-/scheduling/shifts/<shift>/training-seats` with `positions:
-["rescue_swimmer"]`; and the assignment `POST` with Casey's id and `position:
+/scheduling/shifts/<shift>/training-seats` with `positions: [{"position":
+"rescue_swimmer"}]`; and the assignment `POST` with Casey's id and `position:
 "rescue_swimmer"`. The officer assigns Casey rather than Casey signing up, so
 the signup rule in the narration is stated, not shown. The shift's
 `trainer_needed` and `trainer_name` are mocked as `_add_training_trainers`
 computes them; no trainee is seated, so no evaluator offer appears.]**
+
+**[PRODUCTION NOTE — 2026-12-24, re-filmed for the seat rules of 2026-12-22.
+Rescue 1 seats five and has a crew of four, so the trainee takes the spare
+seat and no crew seat is given up. The seat reads **Rescue Swimmer
+Candidate** on the crew board, where it was "Rescue Swimmer (training)".]**
 
 ---
 

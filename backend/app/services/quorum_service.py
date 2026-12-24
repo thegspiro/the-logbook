@@ -241,7 +241,9 @@ class QuorumService:
             # A head-count bar is met or exceeded, like the percentage one, so
             # a fractional threshold rounds up and never falls below one (MM6-10).
             required = max(1, math.ceil(q_threshold - 1e-9))
-            description = f"{required} members required"
+            description = (
+                "1 member required" if required == 1 else f"{required} members required"
+            )
         else:  # percentage
             total_active = await self.get_active_member_count(organization_id)
             # A percentage threshold is a floor that must be met or exceeded, so
@@ -253,7 +255,8 @@ class QuorumService:
             raw_required = q_threshold * total_active / 100.0
             required = max(1, math.ceil(raw_required - 1e-9))
             description = (
-                f"{q_threshold}% of {total_active} active members = {required} required"
+                f"{q_threshold:g}% of {total_active} active members = "
+                f"{required} required"
             )
 
         if counting.note():

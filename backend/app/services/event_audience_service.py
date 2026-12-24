@@ -484,3 +484,46 @@ async def hidden_event_ids(db: AsyncSession, event_ids: Iterable[Any]) -> set[st
         .execution_options(**{INCLUDE_RESTRICTED: True})
     )
     return {str(r) for r in rows.scalars()}
+
+
+#: The fields a training record copies from the event that credited it and
+#: that describe the meeting: its name, the code a session gave it, who led
+#: it and what was noted. Hours, dates and status are the member's credit and
+#: always show.
+TRAINING_RECORD_MASKED_FIELDS = ("course_name", "course_code", "instructor", "notes")
+
+
+async def masked_training_record_ids(
+    db: AsyncSession, records: Iterable[Any]
+) -> set[str]:
+    """Ids of the training ``records`` credited by a restricted meeting the
+    current viewer may not see, other than the viewer's own.
+
+    The credit counts for every reader; a reader outside the meeting's
+    audience is shown "Private meeting" in place of what the record copied
+    from it (``mask_training_record``). A member always sees their own record
+    whole, even after leaving the audience (owner decision, 2026-12-19).
+    """
+    from app.core.event_audience import limited_viewer_id
+
+    viewer = limited_viewer_id()
+    if viewer is None:
+        return set()
+    others = [r for r in records if r.source_event_id and str(r.user_id) != viewer]
+    hidden = await hidden_event_ids(db, (r.source_event_id for r in others))
+    return {str(r.id) for r in others if str(r.source_event_id) in hidden}
+
+
+def mask_training_record(values: dict[str, Any]) -> dict[str, Any]:
+    """``values`` (a record's fields, as a response holds them) with what the
+    record copied from a hidden meeting replaced. A copy: the stored record
+    keeps its name, and must, since a masked row is never written back."""
+    from app.core.event_audience import PRIVATE_MEETING_TITLE
+
+    masked = dict(values)
+    for field in TRAINING_RECORD_MASKED_FIELDS:
+        if field in masked:
+            masked[field] = None
+    if "course_name" in masked:
+        masked["course_name"] = PRIVATE_MEETING_TITLE
+    return masked

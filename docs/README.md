@@ -159,7 +159,7 @@ afterwards. Do not use them as a description of how it works now.
 | Meeting attendance waivers                    | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#meeting-granting-an-attendance-waiver)                                                                         |
 | Auto-enrollment on conversion                 | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#training-auto-enrollment-on-member-conversion)                                                                 |
 | Incident-based requirements                   | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#training-incident-based-requirements-calls-shifts-hours)                                                       |
-| Scheduled tasks / cron setup                  | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#scheduled-tasks-setting-up-the-cron)                                                                           |
+| Scheduled tasks                               | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#scheduled-tasks-when-they-run-and-running-one-by-hand)                                                         |
 | Membership tier config editor                 | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#membership-editing-tier-requirements)                                                                          |
 | Bulk voter overrides                          | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#voting-bulk-voter-overrides)                                                                                   |
 | Meeting quorum config                         | [TROUBLESHOOTING.md](./TROUBLESHOOTING.md#meeting-configuring-quorum)                                                                                    |

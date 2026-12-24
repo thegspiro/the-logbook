@@ -254,6 +254,7 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
         search: search.trim() || undefined,
         submittedWithinHours,
         openOnly: openOnly || undefined,
+        cancelledWithMoney: cancelledWithMoney || undefined,
         excludeCancelled: paymentFilter === StorePaymentStatus.PENDING_VERIFICATION || undefined,
       });
       const url = URL.createObjectURL(blob);
@@ -265,7 +266,16 @@ export const StoreOrdersTab: React.FC<StoreOrdersTabProps> = ({
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not export the orders'));
     }
-  }, [methodFilter, openOnly, paymentFilter, search, statusFilter, submittedWithinHours, windowFilter]);
+  }, [
+    cancelledWithMoney,
+    methodFilter,
+    openOnly,
+    paymentFilter,
+    search,
+    statusFilter,
+    submittedWithinHours,
+    windowFilter,
+  ]);
 
   return (
     <div>

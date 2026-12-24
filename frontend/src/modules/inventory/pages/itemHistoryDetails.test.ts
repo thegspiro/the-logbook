@@ -15,6 +15,10 @@ import { formatHistoryDetails } from './itemHistoryDetails';
 const TZ = 'America/New_York';
 
 describe('formatHistoryDetails', () => {
+  it('reads the condition a repair left the item in as words', () => {
+    expect(formatHistoryDetails({ condition_after: 'out_of_service' }, TZ)).toBe('Condition after: Out of service');
+  });
+
   it('reads a stored condition or type as words', () => {
     expect(formatHistoryDetails({ return_condition: 'out_of_service', assignment_type: 'permanent' }, 'UTC')).toBe(
       'Return condition: Out of service · Assignment type: Permanent'
@@ -49,7 +53,7 @@ describe('formatHistoryDetails', () => {
   it('drops empty values rather than rendering a bare label', () => {
     const line = formatHistoryDetails({ notes: '', condition_after: 'good' }, TZ);
 
-    expect(line).toBe('Condition after: good');
+    expect(line).toBe('Condition after: Good');
     expect(line).not.toContain('Notes:');
   });
 

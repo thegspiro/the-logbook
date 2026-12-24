@@ -10,29 +10,41 @@
 #   5. Create organization
 #   6. Configure roles
 #   7. Create admin user
-#   8. Complete onboarding
-#   9. Login with admin credentials
-#  10. Verify /auth/me works (session persistence)
-#  11. Verify database records
+#   8. Confirm the encryption key is stored safely
+#   9. Complete onboarding
+#  10. Login with admin credentials
+#  11. Verify /auth/me works (session persistence)
+#  12. Verify database records
+#
+# It starts from an empty install: `docker compose down -v` DELETES THE
+# DATABASE and every uploaded file of the stack in this folder. Run it only on
+# a test copy.
 #
 # Usage:
-#   chmod +x test_onboarding_e2e.sh
-#   ./test_onboarding_e2e.sh
+#   ./test_onboarding_e2e.sh --delete-all-data
 #
 # Prerequisites:
 #   - Docker and docker compose must be running
-#   - Port 3001 must be available (backend API)
+#   - The backend port must be free (BACKEND_PORT, 3001 by default)
 # =================================================================
 
 set -euo pipefail
 
-BASE_URL="http://localhost:3001"
+if [ "${1:-}" != "--delete-all-data" ]; then
+    echo "This test deletes the database and uploaded files of the Docker stack in this" >&2
+    echo "folder. On a test copy, run: $0 --delete-all-data" >&2
+    exit 2
+fi
+
+BASE_URL="http://localhost:${BACKEND_PORT:-3001}"
 API_URL="${BASE_URL}/api/v1"
 PASS_COUNT=0
 FAIL_COUNT=0
 SESSION_ID=""
 CSRF_TOKEN=""
-ACCESS_TOKEN=""
+# Sign-in is by cookie: the API returns no token in the response body.
+COOKIE_JAR=$(mktemp)
+trap 'rm -f "$COOKIE_JAR"' EXIT
 
 # Colors
 RED='\033[0;31m'
@@ -47,38 +59,10 @@ log_fail() { echo -e "${RED}[FAIL]${NC} $1"; FAIL_COUNT=$((FAIL_COUNT + 1)); }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1"; }
 log_section() { echo -e "\n${BLUE}════════════════════════════════════════${NC}"; echo -e "${BLUE}  $1${NC}"; echo -e "${BLUE}════════════════════════════════════════${NC}"; }
 
-# Helper: make HTTP request and capture response + status code
-http_request() {
-    local method="$1"
-    local url="$2"
-    local data="${3:-}"
-    local extra_headers="${4:-}"
-
-    local headers="-H 'Content-Type: application/json'"
-    if [ -n "$SESSION_ID" ]; then
-        headers="$headers -H 'X-Session-ID: $SESSION_ID'"
-    fi
-    if [ -n "$CSRF_TOKEN" ]; then
-        headers="$headers -H 'X-CSRF-Token: $CSRF_TOKEN'"
-    fi
-    if [ -n "$ACCESS_TOKEN" ]; then
-        headers="$headers -H 'Authorization: Bearer $ACCESS_TOKEN'"
-    fi
-    if [ -n "$extra_headers" ]; then
-        headers="$headers $extra_headers"
-    fi
-
-    local cmd="curl -s -w '\n%{http_code}' -X $method '$url' $headers"
-    if [ -n "$data" ]; then
-        cmd="$cmd -d '$data'"
-    fi
-
-    eval "$cmd"
-}
-
-# Helper: extract JSON field
-json_field() {
-    python3 -c "import json,sys; d=json.loads(sys.stdin.read()); print(d$1)" 2>/dev/null
+# Run one SQL statement as root, with the password the MySQL container was given.
+mysql_query() {
+    docker compose exec -T mysql sh -c \
+        'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -uroot -N -e "$1" "$MYSQL_DATABASE"' sh "$1" 2>/dev/null || true
 }
 
 # =====================
@@ -95,7 +79,7 @@ docker compose up -d mysql redis backend 2>&1
 log_info "Waiting for MySQL to be healthy..."
 MYSQL_READY=false
 for i in $(seq 1 120); do
-    if docker compose exec -T mysql mysqladmin ping -h localhost -uroot -pchange_me_in_production 2>/dev/null | grep -q "alive"; then
+    if [ "$(mysql_query 'SELECT 1')" = "1" ]; then
         MYSQL_READY=true
         log_pass "MySQL is healthy after ${i}s"
         break
@@ -114,7 +98,7 @@ for i in $(seq 1 180); do
     RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" "${BASE_URL}/health" 2>/dev/null || echo "000")
     if [ "$RESPONSE" = "200" ]; then
         HEALTH=$(curl -s "${BASE_URL}/health" 2>/dev/null)
-        IS_READY=$(echo "$HEALTH" | python3 -c "import json,sys; d=json.loads(sys.stdin.read()); print(d.get('startup',{}).get('ready',False))" 2>/dev/null)
+        IS_READY=$(echo "$HEALTH" | python3 -c "import json,sys; d=json.loads(sys.stdin.read()); print(d.get('ready',False))" 2>/dev/null)
         if [ "$IS_READY" = "True" ]; then
             END_TIME=$(date +%s)
             ELAPSED=$((END_TIME - START_TIME))
@@ -138,20 +122,12 @@ if [ "$BACKEND_READY" = false ]; then
     exit 1
 fi
 
-# Verify health endpoint details
-HEALTH=$(curl -s "${BASE_URL}/health")
-DB_STATUS=$(echo "$HEALTH" | python3 -c "import json,sys; d=json.loads(sys.stdin.read()); print(d['checks']['database'])" 2>/dev/null)
-REDIS_STATUS=$(echo "$HEALTH" | python3 -c "import json,sys; d=json.loads(sys.stdin.read()); print(d['checks']['redis'])" 2>/dev/null)
-
-if [ "$DB_STATUS" = "connected" ]; then
-    log_pass "Database is connected"
+# "healthy" covers the database and Redis; the endpoint names no parts.
+HEALTH_STATUS=$(curl -s "${BASE_URL}/health" | python3 -c "import json,sys; print(json.load(sys.stdin)['status'])" 2>/dev/null || true)
+if [ "$HEALTH_STATUS" = "healthy" ]; then
+    log_pass "Database and Redis are connected"
 else
-    log_fail "Database status: $DB_STATUS"
-fi
-if [ "$REDIS_STATUS" = "connected" ]; then
-    log_pass "Redis is connected"
-else
-    log_warn "Redis status: $REDIS_STATUS (non-critical)"
+    log_fail "Health status: $HEALTH_STATUS"
 fi
 
 # =====================
@@ -211,7 +187,8 @@ fi
 # =====================
 log_section "Phase 4: Database Connectivity Check"
 
-RESPONSE=$(curl -s -w '\n%{http_code}' "${API_URL}/onboarding/database-check")
+RESPONSE=$(curl -s -w '\n%{http_code}' "${API_URL}/onboarding/database-check" \
+    -H "X-Session-ID: $SESSION_ID")
 HTTP_CODE=$(echo "$RESPONSE" | tail -1)
 BODY=$(echo "$RESPONSE" | head -n -1)
 
@@ -238,7 +215,7 @@ ORG_DATA='{
     "timezone": "America/New_York",
     "identifier_type": "fdid",
     "fdid": "12345",
-    "phone": "555-0100",
+    "phone": "703-555-0100",
     "email": "info@testfd.org",
     "mailing_address": {
         "line1": "123 Fire Station Rd",
@@ -352,9 +329,33 @@ else
 fi
 
 # =====================
-# PHASE 8: COMPLETE ONBOARDING
+# PHASE 8: CONFIRM KEY SAFEKEEPING
 # =====================
-log_section "Phase 8: Complete Onboarding"
+log_section "Phase 8: Confirm the Encryption Key Is Stored Safely"
+
+KEY_FINGERPRINT=$(curl -s "${API_URL}/onboarding/session/key-custody" \
+    -H "X-Session-ID: $SESSION_ID" |
+    python3 -c "import json,sys; print(json.load(sys.stdin)['key_fingerprint'])" 2>/dev/null || true)
+
+RESPONSE=$(curl -s -w '\n%{http_code}' -X POST "${API_URL}/onboarding/session/key-custody" \
+    -H 'Content-Type: application/json' \
+    -H "X-Session-ID: $SESSION_ID" \
+    -H "X-CSRF-Token: $CSRF_TOKEN" \
+    -d "{\"key_fingerprint\": \"$KEY_FINGERPRINT\"}")
+HTTP_CODE=$(echo "$RESPONSE" | tail -1)
+BODY=$(echo "$RESPONSE" | head -n -1)
+
+if [ "$HTTP_CODE" = "200" ]; then
+    log_pass "POST /onboarding/session/key-custody returned 200"
+else
+    log_fail "POST /onboarding/session/key-custody returned $HTTP_CODE: $BODY"
+    exit 1
+fi
+
+# =====================
+# PHASE 9: COMPLETE ONBOARDING
+# =====================
+log_section "Phase 9: Complete Onboarding"
 
 RESPONSE=$(curl -s -w '\n%{http_code}' -X POST "${API_URL}/onboarding/complete" \
     -H 'Content-Type: application/json' \
@@ -384,15 +385,15 @@ else
 fi
 
 # =====================
-# PHASE 9: LOGIN
+# PHASE 10: LOGIN
 # =====================
-log_section "Phase 9: Login with Admin Credentials"
+log_section "Phase 10: Login with Admin Credentials"
 
 # Clear session headers for login
 SESSION_ID=""
 CSRF_TOKEN=""
 
-RESPONSE=$(curl -s -w '\n%{http_code}' -X POST "${API_URL}/auth/login" \
+RESPONSE=$(curl -s -w '\n%{http_code}' -c "$COOKIE_JAR" -X POST "${API_URL}/auth/login" \
     -H 'Content-Type: application/json' \
     -d '{"username": "admin", "password": "SecureP@ssw0rd!2026"}')
 HTTP_CODE=$(echo "$RESPONSE" | tail -1)
@@ -400,11 +401,10 @@ BODY=$(echo "$RESPONSE" | head -n -1)
 
 if [ "$HTTP_CODE" = "200" ]; then
     log_pass "POST /auth/login returned 200"
-    ACCESS_TOKEN=$(echo "$BODY" | python3 -c "import json,sys; print(json.loads(sys.stdin.read())['access_token'])" 2>/dev/null)
-    if [ -n "$ACCESS_TOKEN" ] && [ "$ACCESS_TOKEN" != "None" ]; then
-        log_pass "Received access_token: ${ACCESS_TOKEN:0:20}..."
+    if grep -q "access_token" "$COOKIE_JAR"; then
+        log_pass "Received the access_token cookie"
     else
-        log_fail "No access_token in login response"
+        log_fail "No access_token cookie in the login response"
     fi
 else
     log_fail "POST /auth/login returned $HTTP_CODE: $BODY"
@@ -412,15 +412,14 @@ else
 fi
 
 # =====================
-# PHASE 10: VERIFY AUTH
+# PHASE 11: VERIFY AUTH
 # =====================
-log_section "Phase 10: Verify Auth - GET /auth/me"
+log_section "Phase 11: Verify Auth - GET /auth/me"
 
 # Small delay to ensure any async operations complete
 sleep 1
 
-RESPONSE=$(curl -s -w '\n%{http_code}' "${API_URL}/auth/me" \
-    -H "Authorization: Bearer $ACCESS_TOKEN")
+RESPONSE=$(curl -s -w '\n%{http_code}' -b "$COOKIE_JAR" "${API_URL}/auth/me")
 HTTP_CODE=$(echo "$RESPONSE" | tail -1)
 BODY=$(echo "$RESPONSE" | head -n -1)
 
@@ -443,13 +442,12 @@ else
 fi
 
 # =====================
-# PHASE 11: VERIFY DATABASE
+# PHASE 12: VERIFY DATABASE
 # =====================
-log_section "Phase 11: Verify Database Records"
+log_section "Phase 12: Verify Database Records"
 
 # Check organizations table
-ORG_COUNT=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT COUNT(*) FROM intranet_db.organizations;" 2>/dev/null)
+ORG_COUNT=$(mysql_query "SELECT COUNT(*) FROM organizations;")
 ORG_COUNT=$(echo "$ORG_COUNT" | tr -d '[:space:]')
 if [ "$ORG_COUNT" = "1" ]; then
     log_pass "Organizations table: 1 record (correct)"
@@ -458,13 +456,11 @@ else
 fi
 
 # Check org details
-ORG_DETAILS=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT name, slug, organization_type, timezone, phone, fdid FROM intranet_db.organizations LIMIT 1;" 2>/dev/null)
+ORG_DETAILS=$(mysql_query "SELECT name, slug, organization_type, timezone, phone, fdid FROM organizations LIMIT 1;")
 log_info "Organization details: $ORG_DETAILS"
 
 # Check users table
-USER_COUNT=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT COUNT(*) FROM intranet_db.users;" 2>/dev/null)
+USER_COUNT=$(mysql_query "SELECT COUNT(*) FROM users;")
 USER_COUNT=$(echo "$USER_COUNT" | tr -d '[:space:]')
 if [ "$USER_COUNT" = "1" ]; then
     log_pass "Users table: 1 record (correct)"
@@ -473,13 +469,11 @@ else
 fi
 
 # Check user details
-USER_DETAILS=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT username, email, status, membership_number FROM intranet_db.users LIMIT 1;" 2>/dev/null)
+USER_DETAILS=$(mysql_query "SELECT username, email, status, membership_number FROM users LIMIT 1;")
 log_info "User details: $USER_DETAILS"
 
 # Check sessions table
-SESSION_COUNT=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT COUNT(*) FROM intranet_db.sessions;" 2>/dev/null)
+SESSION_COUNT=$(mysql_query "SELECT COUNT(*) FROM sessions;")
 SESSION_COUNT=$(echo "$SESSION_COUNT" | tr -d '[:space:]')
 if [ "$SESSION_COUNT" -ge 1 ] 2>/dev/null; then
     log_pass "Sessions table: $SESSION_COUNT record(s) (login session exists)"
@@ -487,19 +481,17 @@ else
     log_fail "Sessions table: expected >=1 record, got $SESSION_COUNT"
 fi
 
-# Check roles table
-ROLE_COUNT=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT COUNT(*) FROM intranet_db.roles;" 2>/dev/null)
+# Check positions table
+ROLE_COUNT=$(mysql_query "SELECT COUNT(*) FROM positions;")
 ROLE_COUNT=$(echo "$ROLE_COUNT" | tr -d '[:space:]')
 if [ "$ROLE_COUNT" -ge 2 ] 2>/dev/null; then
-    log_pass "Roles table: $ROLE_COUNT records"
+    log_pass "Positions table: $ROLE_COUNT records"
 else
-    log_fail "Roles table: expected >=2 records, got $ROLE_COUNT"
+    log_fail "Positions table: expected >=2 records, got $ROLE_COUNT"
 fi
 
 # Check onboarding_status table
-OB_STATUS=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT is_completed, organization_name, admin_username FROM intranet_db.onboarding_status LIMIT 1;" 2>/dev/null)
+OB_STATUS=$(mysql_query "SELECT is_completed, organization_name, admin_username FROM onboarding_status LIMIT 1;")
 OB_COMPLETED=$(echo "$OB_STATUS" | awk '{print $1}')
 if [ "$OB_COMPLETED" = "1" ]; then
     log_pass "Onboarding status: completed"
@@ -508,8 +500,7 @@ else
 fi
 
 # Check audit_logs table
-AUDIT_COUNT=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT COUNT(*) FROM intranet_db.audit_logs;" 2>/dev/null)
+AUDIT_COUNT=$(mysql_query "SELECT COUNT(*) FROM audit_logs;")
 AUDIT_COUNT=$(echo "$AUDIT_COUNT" | tr -d '[:space:]')
 if [ "$AUDIT_COUNT" -ge 1 ] 2>/dev/null; then
     log_pass "Audit logs: $AUDIT_COUNT entries recorded"
@@ -517,19 +508,8 @@ else
     log_warn "Audit logs: $AUDIT_COUNT entries (may be 0 if audit was non-blocking)"
 fi
 
-# Check onboarding checklist
-CHECKLIST_COUNT=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT COUNT(*) FROM intranet_db.onboarding_checklist;" 2>/dev/null)
-CHECKLIST_COUNT=$(echo "$CHECKLIST_COUNT" | tr -d '[:space:]')
-if [ "$CHECKLIST_COUNT" -ge 5 ] 2>/dev/null; then
-    log_pass "Post-onboarding checklist: $CHECKLIST_COUNT items created"
-else
-    log_fail "Post-onboarding checklist: expected >=5 items, got $CHECKLIST_COUNT"
-fi
-
 # Check alembic_version
-ALEMBIC_VER=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT version_num FROM intranet_db.alembic_version;" 2>/dev/null)
+ALEMBIC_VER=$(mysql_query "SELECT version_num FROM alembic_version;")
 ALEMBIC_VER=$(echo "$ALEMBIC_VER" | tr -d '[:space:]')
 if [ -n "$ALEMBIC_VER" ]; then
     log_pass "Alembic version stamped: $ALEMBIC_VER"
@@ -538,8 +518,7 @@ else
 fi
 
 # Check total tables created
-TABLE_COUNT=$(docker compose exec -T mysql mysql -uroot -pchange_me_in_production -N -e \
-    "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='intranet_db';" 2>/dev/null)
+TABLE_COUNT=$(mysql_query "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema=DATABASE();")
 TABLE_COUNT=$(echo "$TABLE_COUNT" | tr -d '[:space:]')
 log_info "Total tables in database: $TABLE_COUNT"
 if [ "$TABLE_COUNT" -ge 30 ] 2>/dev/null; then

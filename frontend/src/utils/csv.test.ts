@@ -88,7 +88,12 @@ describe('parseCsvRecords', () => {
   });
 
   it('returns nothing for a file with no header row', () => {
-    expect(parseCsvRecords('')).toEqual({ headers: [], rows: [] });
+    expect(parseCsvRecords('')).toEqual({ headers: [], rows: [], surplusRow: null });
+  });
+
+  it('names the first data row with values past the last column', () => {
+    expect(parseCsvRecords('a,b\n1,2\n1,2,3').surplusRow).toBe(2);
+    expect(parseCsvRecords('a,b\n1,2,,').surplusRow).toBeNull();
   });
 });
 

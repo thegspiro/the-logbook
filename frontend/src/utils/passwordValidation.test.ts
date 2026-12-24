@@ -7,6 +7,8 @@ import {
   getStrengthColor,
   getStrengthText,
   validatePasswordStrength,
+  passwordChecklist,
+  PASSWORD_CHECKLIST,
 } from './passwordValidation';
 import type { PasswordRequirements } from './passwordValidation';
 
@@ -501,5 +503,23 @@ describe('the two run rules a checklist can show before submitting', () => {
     expect(validatePassword('Hydrant$Bluuu94').errors).toContain(
       'Password cannot contain 3 or more repeated characters'
     );
+  });
+});
+
+describe('a password longer than the server takes', () => {
+  const longest = 'Hydrant$Blue947'.repeat(9).slice(0, 128);
+
+  it('is refused, and the checklist gains the rule it breaks', () => {
+    expect(validatePasswordStrength(longest).isValid).toBe(true);
+    expect(passwordChecklist(longest)).toEqual(PASSWORD_CHECKLIST);
+
+    const tooLong = `${longest}q`;
+    const { checks, isValid } = validatePasswordStrength(tooLong);
+    expect(isValid).toBe(false);
+    expect(
+      passwordChecklist(tooLong)
+        .filter(({ key }) => !checks[key])
+        .map(({ label }) => label)
+    ).toEqual(['No more than 128 characters']);
   });
 });

@@ -376,8 +376,21 @@ describe('StoreOrdersTab payment handling', () => {
       search: 'member',
       submittedWithinHours: 24,
       openOnly: true,
+      cancelledWithMoney: undefined,
       excludeCancelled: true,
     });
+  });
+
+  it('exports only the cancelled orders holding money when that is what the list shows', async () => {
+    const user = userEvent.setup();
+    mockExportOrders.mockRejectedValue(new Error('stop before the download'));
+    renderTab({ initialCancelledWithMoney: true });
+    await screen.findByText(/ORD-2026-0001/);
+
+    await user.click(screen.getByRole('button', { name: /Export CSV/ }));
+
+    await waitFor(() => expect(mockExportOrders).toHaveBeenCalled());
+    expect(mockExportOrders).toHaveBeenCalledWith(expect.objectContaining({ cancelledWithMoney: true }));
   });
 
   it('shows nothing due on a refunded order', async () => {

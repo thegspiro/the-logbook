@@ -12,7 +12,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.event_audience import INCLUDE_RESTRICTED
+from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
 from app.models.meeting import AttendanceRecordedVia, Meeting, MeetingAttendee
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
@@ -83,11 +83,14 @@ class AttendanceDashboardService:
             Meeting.organization_id == org_id,
             Meeting.meeting_date >= cutoff,
             Meeting.meeting_date <= today,
+            # The voting check leaves restricted meetings out, so the
+            # dashboard beside it does too (owner decision, 2026-12-19).
+            not_from_restricted_event(Meeting.event_id),
         )
         if meeting_type:
             meeting_query = meeting_query.where(Meeting.meeting_type == meeting_type)
-        # Counts only, so every meeting is read whoever opens the dashboard:
-        # the figures must match the voting check, which reads them all.
+        # Counts only, so the rest are read whoever opens the dashboard: the
+        # figures must match the voting check.
         meeting_result = await self.db.execute(
             meeting_query.execution_options(**{INCLUDE_RESTRICTED: True})
         )

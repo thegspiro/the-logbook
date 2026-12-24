@@ -85,8 +85,9 @@ from app.services.evaluation_grading import (
 )
 from app.services.evaluation_notice_service import EvaluationNoticeService
 from app.services.member_supervisor_service import MemberSupervisorService
-from app.services.suspension_policy import authority_positions, is_suspended
+from app.services.suspension_policy import is_suspended
 from app.utils.csv_export import SafeCsvWriter
+from app.utils.held_positions import held_position_ids, rank_position_ids
 from app.utils.membership import canonical_member_status, effective_member_class
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
 from app.utils.rounding import round_half_up
@@ -648,15 +649,27 @@ class EvaluationService:
         if finalized:
             await notices.finalized(organization_id, evaluation_id)
 
+    async def _held_position_ids(self, viewer: User) -> set[str]:
+        """The positions ``viewer`` may act on an approval step as; none while
+        suspended. ``viewer.positions`` must be loaded."""
+        if is_suspended(viewer):
+            return set()
+        return held_position_ids(
+            viewer, await rank_position_ids(self.db, viewer.organization_id)
+        )
+
     def _roles(
         self,
         evaluation: Evaluation,
         viewer: User,
         steps: Sequence[EvaluationStep],
+        held_positions: set[str],
         *,
         crew_supervisor: bool = False,
     ) -> Roles:
-        """``crew_supervisor`` is passed only by the reads; the write paths
+        """``held_positions`` is :meth:`_held_position_ids` of the viewer.
+
+        ``crew_supervisor`` is passed only by the reads; the write paths
         leave it False, so supervising a member never lets anyone change, sign
         or calibrate their evaluation."""
         # A suspended viewer reads only their own evaluation, as its subject:
@@ -671,7 +684,6 @@ class EvaluationService:
                 approver=False,
             )
         workflow = self._workflow(evaluation)
-        position_ids = {p.id for p in authority_positions(viewer)}
         live = {
             s.step_key: s
             for s in steps
@@ -685,7 +697,7 @@ class EvaluationService:
             and (
                 (
                     ws.type == EvaluationStepType.APPROVAL
-                    and self._acts_on(ws, live[ws.key], viewer.id, position_ids)
+                    and self._acts_on(ws, live[ws.key], viewer.id, held_positions)
                 )
                 or (
                     ws.type == EvaluationStepType.CALIBRATION
@@ -739,7 +751,10 @@ class EvaluationService:
                 organization_id, viewer.id, evaluation.member_id
             )
         )
-        roles = self._roles(evaluation, viewer, steps, crew_supervisor=crew_supervisor)
+        held = await self._held_position_ids(viewer)
+        roles = self._roles(
+            evaluation, viewer, steps, held, crew_supervisor=crew_supervisor
+        )
         if not roles.any:
             return None
         parts = await self._parts(evaluation)
@@ -778,7 +793,7 @@ class EvaluationService:
             people,
             today_in(await resolve_scheduling_timezone(self.db, organization_id)),
             viewer_id=viewer.id,
-            viewer_positions={p.id for p in authority_positions(viewer)},
+            viewer_positions=held,
             signatures=signatures,
             # A finalized evaluation always has its PDF: it is made on
             # finalization, or on first download if that failed.
@@ -2441,7 +2456,8 @@ class EvaluationService:
         if evaluation is None:
             return None
         steps = await self._steps(evaluation, for_update=True)
-        roles = self._roles(evaluation, actor, steps)
+        held = await self._held_position_ids(actor)
+        roles = self._roles(evaluation, actor, steps, held)
         if not roles.any:
             return None
         if not (roles.is_evaluator or roles.manage):
@@ -2492,7 +2508,8 @@ class EvaluationService:
         if evaluation is None:
             return None
         steps = await self._steps(evaluation, for_update=True)
-        roles = self._roles(evaluation, actor, steps)
+        held = await self._held_position_ids(actor)
+        roles = self._roles(evaluation, actor, steps, held)
         if not roles.any:
             return None
         author_ok = (
@@ -2686,14 +2703,15 @@ class EvaluationService:
         if evaluation is None:
             return None
         steps = await self._steps(evaluation, for_update=True)
-        roles = self._roles(evaluation, actor, steps)
+        held = await self._held_position_ids(actor)
+        roles = self._roles(evaluation, actor, steps, held)
         if not roles.any:
             return None
         signable = self._signable(
             evaluation,
             steps,
             actor.id,
-            {p.id for p in authority_positions(actor)},
+            held,
             roles,
         )
         if signable is None:
@@ -2760,7 +2778,8 @@ class EvaluationService:
         if evaluation is None:
             return None
         steps = await self._steps(evaluation, for_update=True)
-        roles = self._roles(evaluation, actor, steps)
+        held = await self._held_position_ids(actor)
+        roles = self._roles(evaluation, actor, steps, held)
         if not roles.any:
             return None
         step = next((s for s in steps if s.step_type == _CALIBRATION), None)
@@ -2814,7 +2833,8 @@ class EvaluationService:
         if evaluation is None:
             return None
         steps = await self._steps(evaluation, for_update=for_update)
-        roles = self._roles(evaluation, actor, steps)
+        held = await self._held_position_ids(actor)
+        roles = self._roles(evaluation, actor, steps, held)
         if not roles.any:
             return None
         if not roles.manage:
@@ -3750,7 +3770,8 @@ class EvaluationService:
         if evaluation is None:
             return None
         steps = await self._steps(evaluation, for_update=True)
-        roles = self._roles(evaluation, actor, steps)
+        held = await self._held_position_ids(actor)
+        roles = self._roles(evaluation, actor, steps, held)
         if not roles.any:
             return None
         if not roles.is_member:

@@ -381,7 +381,11 @@ async def create_order(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("storefront.order")),
 ) -> Any:
-    """Place an order against the open window."""
+    """Place an order against the open window.
+
+    Sent again with the same ``clientRequestId``, it returns the order already
+    placed rather than placing another.
+    """
     service = StorefrontService(db)
     try:
         order = await service.create_order(
@@ -395,19 +399,20 @@ async def create_order(
         raise HTTPException(status_code=500, detail=safe_error_detail(exc))
 
     settings = await service.get_settings(str(current_user.organization_id))
-    await log_audit_event(
-        db=db,
-        event_type="store_order_created",
-        event_category="storefront",
-        severity="info",
-        event_data={
-            "order_id": str(order.id),
-            "order_number": order.order_number,
-            "total": str(order.total),
-        },
-        user_id=str(current_user.id),
-        username=current_user.username,
-    )
+    if not service.answered_repeat:
+        await log_audit_event(
+            db=db,
+            event_type="store_order_created",
+            event_category="storefront",
+            severity="info",
+            event_data={
+                "order_id": str(order.id),
+                "order_number": order.order_number,
+                "total": str(order.total),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
     return _order_payload(order, service, settings, include_internal=False)
 
 
@@ -1313,6 +1318,7 @@ async def export_orders(
     submitted_within_hours: Optional[int] = Query(None, ge=1, le=168),
     open_only: bool = Query(False),
     exclude_cancelled: bool = Query(False),
+    cancelled_with_money: bool = Query(False),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("storefront.manage")),
 ) -> Any:
@@ -1333,6 +1339,7 @@ async def export_orders(
         submitted_within_hours=submitted_within_hours,
         open_only=open_only,
         exclude_cancelled=exclude_cancelled,
+        cancelled_with_money=cancelled_with_money,
     )
     await log_audit_event(
         db=db,

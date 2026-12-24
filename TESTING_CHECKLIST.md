@@ -9,7 +9,7 @@ meant to be able to open each one, and which ones the current run has already
 covered.
 
 **Switch it on first.** Testing Home is its own module and ships off: an
-administrator enables **Testing Checklist** under Settings → Modules. While it
+administrator enables **Testing Checklist** under Organization Settings → Modules. While it
 is off the page and its API both refuse, which is itself worth one line on the
 checklist.
 
@@ -81,7 +81,7 @@ router.
 
 | ID      | Test                                                              | Expected Outcome                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| AUTH-01 | Log in with valid username + password                             | Redirected to dashboard, access + refresh tokens stored                                                                                                                                                                                                                                                                                                                                                                |
+| AUTH-01 | Log in with valid username + password                             | Redirected to the dashboard. The session is held in httpOnly cookies; nothing is written to localStorage except the `has_session` marker                                                                                                                                                                                                                                                                               |
 | AUTH-02 | Log in with valid email + password                                | Same as AUTH-01 (email accepted as username)                                                                                                                                                                                                                                                                                                                                                                           |
 | AUTH-03 | Log in with incorrect password                                    | Error message "Incorrect username or password", no token issued                                                                                                                                                                                                                                                                                                                                                        |
 | AUTH-04 | Log in with non-existent username                                 | Same generic error as AUTH-03 (no user enumeration)                                                                                                                                                                                                                                                                                                                                                                    |
@@ -107,14 +107,12 @@ router.
 | AUTH-24 | Log out                                                           | Tokens cleared, redirected to login, back button doesn't re-enter                                                                                                                                                                                                                                                                                                                                                      |
 | AUTH-25 | Access any protected route without a token                        | Redirected to login page                                                                                                                                                                                                                                                                                                                                                                                               |
 | AUTH-26 | Access protected route with expired access token                  | 401 returned, refresh attempted automatically                                                                                                                                                                                                                                                                                                                                                                          |
-| AUTH-27 | Refresh token rotation: use refresh token twice                   | Second use fails (token was rotated on first use)                                                                                                                                                                                                                                                                                                                                                                      |
-| AUTH-28 | Google OAuth login flow (if configured)                           | Redirected to Google, callback creates/links account                                                                                                                                                                                                                                                                                                                                                                   |
-| AUTH-29 | Microsoft OAuth login flow (if configured)                        | Redirected to Microsoft, callback creates/links account                                                                                                                                                                                                                                                                                                                                                                |
-| AUTH-30 | Register new account (when REGISTRATION_ENABLED=true)             | Account created in pending/approval state                                                                                                                                                                                                                                                                                                                                                                              |
+| AUTH-27 | Refresh token rotation: use refresh token twice                   | Within the short grace window the second use answers 409 (`LB-AUTH-012`); after it, the reuse is refused and treated as a replay                                                                                                                                                                                                                                                                                       |
+| AUTH-28 | Google OAuth login flow (if configured)                           | Redirected to Google; the callback signs in an existing member with the same email. It never creates an account                                                                                                                                                                                                                                                                                                        |
+| AUTH-29 | Microsoft OAuth login flow (if configured)                        | Redirected to Microsoft; the callback signs in an existing member with the same email. It never creates an account                                                                                                                                                                                                                                                                                                     |
+| AUTH-30 | Register new account (when REGISTRATION_ENABLED=true)             | Account created and active at once                                                                                                                                                                                                                                                                                                                                                                                     |
 | AUTH-31 | Register when REGISTRATION_ENABLED=false                          | Registration form not shown or endpoint returns 403                                                                                                                                                                                                                                                                                                                                                                    |
-| AUTH-32 | Verify password expiration enforcement after 90 days              | User forced to change password on login                                                                                                                                                                                                                                                                                                                                                                                |
-| AUTH-33 | LDAP login flow (if LDAP_ENABLED=true)                            | Credentials validated against LDAP directory, account linked                                                                                                                                                                                                                                                                                                                                                           |
-| AUTH-34 | SAML SSO login flow (if configured)                               | Redirected to IdP, assertion validates, session created                                                                                                                                                                                                                                                                                                                                                                |
+| AUTH-32 | Sign in with a password older than 90 days                        | Password change required; a grace period (`HIPAA_PASSWORD_EXPIRY_GRACE_DAYS`, 14 days) applies first                                                                                                                                                                                                                                                                                                                   |
 | AUTH-35 | MFA/TOTP setup from user settings                                 | QR code displayed, TOTP secret stored, backup codes generated                                                                                                                                                                                                                                                                                                                                                          |
 | AUTH-36 | Login with valid TOTP code after password                         | MFA challenge shown, correct code grants access                                                                                                                                                                                                                                                                                                                                                                        |
 | AUTH-37 | Login with invalid TOTP code                                      | MFA rejected, access denied                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -217,9 +215,9 @@ router.
 | EVT-07 | RSVP "Not Going" to event                                                  | RSVP recorded with appropriate status                               |
 | EVT-08 | RSVP "Maybe" to event                                                      | RSVP recorded                                                       |
 | EVT-09 | Change RSVP response                                                       | Updated response replaces previous                                  |
-| EVT-10 | RSVP to event at max capacity                                              | Wait-listed or rejected with capacity message                       |
+| EVT-10 | RSVP to event at max capacity                                              | Wait-listed; admitted in order when a place opens                   |
 | EVT-11 | RSVP with guest(s) when guests allowed                                     | Guest count recorded                                                |
-| EVT-12 | RSVP past deadline                                                         | Rejected with "RSVP deadline passed"                                |
+| EVT-12 | RSVP past deadline                                                         | Refused with "RSVP deadline has passed"                             |
 | EVT-13 | QR code check-in within time window                                        | Check-in recorded, timestamp logged                                 |
 | EVT-14 | QR code check-in outside time window (strict mode)                         | Check-in rejected                                                   |
 | EVT-15 | Self check-in from member's device                                         | Check-in recorded via self-service page                             |
@@ -412,23 +410,23 @@ router.
 
 ## 8. Elections Module
 
-| ID     | Test                                                              | Expected Outcome                                        |
-| ------ | ----------------------------------------------------------------- | ------------------------------------------------------- |
-| ELC-01 | Create election with positions and dates                          | Election in DRAFT status                                |
-| ELC-02 | Add candidates to positions                                       | Candidates listed on ballot                             |
-| ELC-03 | Open election for voting                                          | Status → OPEN, eligible members notified                |
-| ELC-04 | Cast vote (simple majority)                                       | Vote recorded, anonymous                                |
-| ELC-05 | Cast vote (ranked choice)                                         | Rankings recorded                                       |
-| ELC-06 | Attempt to vote twice                                             | Rejected: "Already voted"                               |
-| ELC-07 | Vote via email ballot link (token-based)                          | Ballot page loads without authentication, vote recorded |
-| ELC-08 | Vote with expired/invalid ballot token                            | Access denied                                           |
-| ELC-09 | Close election and calculate results                              | Results computed, displayed (respecting voting method)  |
-| ELC-10 | View election results (public after close)                        | Results visible to eligible members                     |
-| ELC-11 | Rollback election (admin)                                         | Election reopened, results cleared                      |
-| ELC-12 | Delete draft election                                             | Election removed                                        |
-| ELC-13 | Voter eligibility: only members with matching roles can vote      | Non-eligible members can't access ballot                |
-| ELC-14 | Proxy voting: designate proxy voter                               | Proxy recorded, proxy can vote on behalf of member      |
-| ELC-15 | Voter override: admin manually marks voter as eligible/ineligible | Override applied, voter access updated                  |
+| ID     | Test                                                              | Expected Outcome                                                                                                                                                            |
+| ------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ELC-01 | Create election with positions and dates                          | Election in DRAFT status                                                                                                                                                    |
+| ELC-02 | Add candidates to positions                                       | Candidates listed on ballot                                                                                                                                                 |
+| ELC-03 | Open election for voting                                          | Status → OPEN, eligible members notified                                                                                                                                    |
+| ELC-04 | Cast vote (simple majority)                                       | Vote recorded, anonymous                                                                                                                                                    |
+| ELC-05 | Cast vote (ranked choice)                                         | Rankings recorded                                                                                                                                                           |
+| ELC-06 | Attempt to vote twice                                             | Rejected: "Already voted"                                                                                                                                                   |
+| ELC-07 | Vote via email ballot link (token-based)                          | Ballot page loads without authentication, vote recorded                                                                                                                     |
+| ELC-08 | Vote with expired/invalid ballot token                            | Access denied                                                                                                                                                               |
+| ELC-09 | Close election and calculate results                              | Results computed, displayed (respecting voting method)                                                                                                                      |
+| ELC-10 | View election results (public after close)                        | Results visible to eligible members                                                                                                                                         |
+| ELC-11 | Roll an election back (admin)                                     | It goes back one status: closed to open, or open to draft. Refused for an anonymous election with votes, because the salt that prevents double voting is destroyed at close |
+| ELC-12 | Delete draft election                                             | Election removed                                                                                                                                                            |
+| ELC-13 | Voter eligibility: only members with matching roles can vote      | Non-eligible members can't access ballot                                                                                                                                    |
+| ELC-14 | Proxy voting: designate proxy voter                               | Proxy recorded, proxy can vote on behalf of member                                                                                                                          |
+| ELC-15 | Voter override: admin manually marks voter as eligible/ineligible | Override applied, voter access updated                                                                                                                                      |
 
 ## 9. Meetings & Minutes
 
@@ -515,7 +513,6 @@ router.
 | ------ | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
 | NOT-01 | View in-app notifications list                               | Notifications displayed chronologically                                   |
 | NOT-02 | Mark notification as read                                    | Read status updated                                                       |
-| NOT-03 | Delete notification                                          | Notification removed from list                                            |
 | NOT-04 | Department message: send to all members                      | Message appears on every member's dashboard                               |
 | NOT-05 | Department message: target specific roles                    | Only targeted role members see message                                    |
 | NOT-06 | Department message: target specific statuses                 | Only targeted status members see message                                  |
@@ -537,22 +534,22 @@ router.
 
 ## 15. Dashboard & Reports
 
-| ID     | Test                                                | Expected Outcome                                               |
-| ------ | --------------------------------------------------- | -------------------------------------------------------------- |
-| DSH-01 | Member dashboard shows upcoming events              | Next events listed with RSVP status                            |
-| DSH-02 | Member dashboard shows training progress            | Requirement completion visible                                 |
-| DSH-03 | Member dashboard shows upcoming shifts              | Next scheduled shifts displayed                                |
-| DSH-04 | Member dashboard shows department messages          | Active messages visible, pinned first                          |
-| DSH-05 | Member dashboard shows assigned inventory           | Items assigned/issued to member listed                         |
-| DSH-06 | Admin dashboard shows summary stats                 | Member count, event count, training compliance                 |
-| DSH-07 | Analytics dashboard (analytics.view permission)     | Charts and metrics across modules                              |
-| DSH-08 | Generate reports (reports.view permission)          | Report data exported correctly                                 |
-| DSH-09 | Error monitoring page (admin)                       | Error logs listed with details                                 |
-| DSH-10 | Scheduled tasks page: list all tasks                | All tasks shown with schedule info                             |
-| DSH-11 | Scheduled tasks page: manually trigger task         | Task runs, result returned                                     |
-| DSH-12 | Platform analytics page (IT admin, settings.manage) | User adoption, module usage, system health metrics displayed   |
-| DSH-13 | Platform analytics: login trend chart               | Daily login counts over last 30 days                           |
-| DSH-14 | Platform analytics: module usage breakdown          | Per-module activity counts (events, training, inventory, etc.) |
+| ID     | Test                                                                    | Expected Outcome                                               |
+| ------ | ----------------------------------------------------------------------- | -------------------------------------------------------------- |
+| DSH-01 | Member dashboard shows upcoming events                                  | Next events listed with RSVP status                            |
+| DSH-02 | Member dashboard shows training progress                                | Requirement completion visible                                 |
+| DSH-03 | Member dashboard shows upcoming shifts                                  | Next scheduled shifts displayed                                |
+| DSH-04 | Member dashboard shows department messages                              | Active messages visible, pinned first                          |
+| DSH-05 | Member dashboard shows assigned inventory                               | Items assigned/issued to member listed                         |
+| DSH-06 | Admin dashboard shows summary stats                                     | Member count, event count, training compliance                 |
+| DSH-07 | Analytics dashboard (analytics.view permission)                         | Charts and metrics across modules                              |
+| DSH-08 | Generate reports (reports.view permission)                              | Report data exported correctly                                 |
+| DSH-09 | Error monitoring page (admin)                                           | Error logs listed with details                                 |
+| DSH-10 | `GET /api/v1/scheduled/tasks` as a `settings.manage` holder             | All tasks returned with their schedule                         |
+| DSH-11 | `POST /api/v1/scheduled/run-task?task=…` as a `system.run_tasks` holder | Task runs and its result is returned                           |
+| DSH-12 | Platform analytics page (IT admin, settings.manage)                     | User adoption, module usage, system health metrics displayed   |
+| DSH-13 | Platform analytics: login trend chart                                   | Daily login counts over last 30 days                           |
+| DSH-14 | Platform analytics: module usage breakdown                              | Per-module activity counts (events, training, inventory, etc.) |
 
 ## 16. Organization & Settings
 
@@ -695,26 +692,26 @@ router.
 
 ## 23. Public Portal Module
 
-| ID    | Test                                                     | Expected Outcome                                               |
-| ----- | -------------------------------------------------------- | -------------------------------------------------------------- |
-| PP-01 | Enable public portal for organization                    | Portal config created/updated, enabled=true                    |
-| PP-02 | Disable public portal                                    | All public API endpoints return 503                            |
-| PP-03 | Create API key for public portal                         | Key generated, hashed version stored, plaintext shown once     |
-| PP-04 | Update API key (name, rate limit, expiry)                | Key metadata updated                                           |
-| PP-05 | Revoke API key                                           | Key disabled, requests with that key rejected                  |
-| PP-06 | Authenticate public API request with valid API key       | Request authenticated, data returned                           |
-| PP-07 | Authenticate public API request with invalid/revoked key | 401 Unauthorized                                               |
-| PP-08 | Configure data whitelist (fields visible per category)   | Only whitelisted fields returned in public API responses       |
-| PP-09 | Bulk update data whitelist                               | Multiple field permissions updated at once                     |
-| PP-10 | Rate limiting per API key                                | Requests exceeding per-key rate limit blocked                  |
-| PP-11 | IP-based rate limiting on public API                     | Requests exceeding per-IP limit blocked                        |
-| PP-12 | Public API: fetch organization info                      | Organization name, description returned (respecting whitelist) |
-| PP-13 | Public API: fetch public events                          | Upcoming public events returned                                |
-| PP-14 | Public API: fetch organization stats                     | Member count, event stats returned (respecting whitelist)      |
-| PP-15 | View public portal access logs                           | Request logs listed with IP, key, endpoint, timestamp          |
-| PP-16 | View public portal usage statistics                      | Request counts, top endpoints, error rates displayed           |
-| PP-17 | Anomaly detection on public API access                   | Unusual access patterns flagged in security monitoring         |
-| PP-18 | Configure CORS allowed origins for public portal         | Only whitelisted origins can make requests                     |
+| ID    | Test                                                     | Expected Outcome                                                             |
+| ----- | -------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| PP-01 | Enable public portal for organization                    | Portal config created/updated, enabled=true                                  |
+| PP-02 | Disable public portal                                    | All public API endpoints return 503                                          |
+| PP-03 | Create API key for public portal                         | Key generated, hashed version stored, plaintext shown once                   |
+| PP-04 | Update API key (name, rate limit, expiry)                | Key metadata updated                                                         |
+| PP-05 | Revoke API key                                           | Key disabled, requests with that key rejected                                |
+| PP-06 | Authenticate public API request with valid API key       | Request authenticated, data returned                                         |
+| PP-07 | Authenticate public API request with invalid/revoked key | 401 Unauthorized                                                             |
+| PP-08 | Configure data whitelist (fields visible per category)   | Only whitelisted fields returned in public API responses                     |
+| PP-09 | Bulk update data whitelist                               | Multiple field permissions updated at once                                   |
+| PP-10 | Rate limiting per API key                                | Requests exceeding per-key rate limit blocked                                |
+| PP-11 | IP-based rate limiting on public API                     | Requests exceeding per-IP limit blocked                                      |
+| PP-12 | Public API: fetch organization info                      | Organization name, description returned (respecting whitelist)               |
+| PP-13 | Public API: fetch public events                          | Upcoming public events returned                                              |
+| PP-14 | Public API: fetch organization stats                     | Member count, event stats returned (respecting whitelist)                    |
+| PP-15 | View public portal access logs                           | Request logs listed with IP, key, endpoint, timestamp                        |
+| PP-16 | View public portal usage statistics                      | Request counts, top endpoints, error rates displayed                         |
+| PP-17 | Anomaly detection on public API access                   | Unusual access patterns flagged in security monitoring                       |
+| PP-18 | Call the public API from a browser page on another site  | Refused by the browser unless the site is in the backend's `ALLOWED_ORIGINS` |
 
 ## 24. Integrations Module
 
@@ -746,7 +743,7 @@ router.
 | TASK-11 | Scheduled email processing (every 5 min)                                             | Pending emails sent when due time arrives                                                                                                |
 | TASK-12 | Task runs for all organizations in system                                            | Multi-org task execution processes each org independently                                                                                |
 | TASK-13 | Task failure in one org doesn't block others                                         | Error logged for failed org, remaining orgs still processed                                                                              |
-| TASK-14 | Force a per-organization task to fail                                                | Failure appears in Admin → Error Monitoring labelled "Scheduled task" with the task name and traceback; other organizations still run    |
+| TASK-14 | Force a per-organization task to fail                                                | Failure appears in Error Monitor labelled "Scheduled task" with the task name and traceback; other organizations still run               |
 | TASK-15 | End-of-shift summary when the email send fails                                       | Member is not stamped as sent; retried on the next run inside the lookback window                                                        |
 | TASK-16 | Daily `self_report_attachment_retention` with retention unset, and with a period set | Unset: nothing deleted. Set: only files of approved/rejected submissions decided before the cutoff, in that organization's own directory |
 
@@ -783,8 +780,8 @@ router.
 | SEC-13 | JWT token manipulation (change user_id in payload)           | Signature verification fails, request rejected                                     |
 | SEC-14 | Use access token as refresh token (and vice versa)           | Token type checked, request rejected                                               |
 | SEC-15 | Rate limiting on login endpoint                              | After 5 attempts per minute, requests blocked                                      |
-| SEC-16 | Rate limiting on forgot-password endpoint                    | After 5 attempts per minute, requests blocked                                      |
-| SEC-17 | Rate limiting on registration endpoint                       | After 5 attempts per minute, requests blocked                                      |
+| SEC-16 | Rate limiting on forgot-password endpoint                    | After 3 requests in 5 minutes, requests are refused (429)                          |
+| SEC-17 | Rate limiting on registration endpoint                       | After 3 requests in a minute, requests are refused (429)                           |
 | SEC-18 | Geo-blocked country IP access                                | Request blocked with appropriate message                                           |
 | SEC-19 | Security headers present on all responses                    | HSTS, X-Content-Type-Options, X-Frame-Options, CSP all present                     |
 | SEC-20 | Content-Security-Policy prevents inline scripts              | Inline `<script>` tags blocked by CSP                                              |
@@ -962,28 +959,28 @@ router.
 
 ## 31. Finance Module — Dues & Payments
 
-| ID     | Test                                                                           | Expected Outcome                                                                                                                                       |
-| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| FIN-01 | Record a dues payment with a transaction reference                             | Payment appended to the ledger; `amountPaid` equals the sum of the ledger; status becomes Partial or Paid                                              |
-| FIN-02 | Resubmit the same payment with a reference already on the record               | Record returned unchanged; no second ledger row; `amountPaid` unchanged                                                                                |
-| FIN-03 | Record two identical cash payments with no reference                           | Both recorded as separate ledger rows; neither is treated as a duplicate                                                                               |
-| FIN-04 | Record a second installment omitting `paymentMethod` and `notes`               | The earlier payment's method and notes survive on its own ledger row; the dues record projects the newest payment's detail                             |
-| FIN-05 | Record a payment against a **Waived** record                                   | Refused with an explanatory error; waiver, `waivedBy`, `waivedAt` and reason all intact; dues summary `totalWaived` unchanged                          |
-| FIN-06 | Record a payment against an **Exempt** record                                  | Refused on the same terms as Waived                                                                                                                    |
-| FIN-07 | `GET /finance/dues/{id}/payments` as a `finance.view` holder                   | Full ledger returned oldest first, with amount, method, reference, notes, `receivedAt` and `recordedBy`                                                |
-| FIN-08 | `GET /finance/dues/{id}/payments` for a dues record in another organization    | 404; no cross-tenant read                                                                                                                              |
-| FIN-09 | Reverse a waiver on a record with no payments                                  | Status returns to Pending; waive reason cleared; `finance.dues_waiver_reversed` audit event written carrying the erased reason and the reversal reason |
-| FIN-10 | Reverse a waiver on a record with a prior partial payment                      | Status returns to Partial (or Paid if the ledger covers the amount due) — derived from the ledger, not guessed                                         |
-| FIN-11 | Reverse a waiver with an empty reason                                          | Rejected (422); a reason is required, matching the waive it reverses                                                                                   |
-| FIN-12 | Reverse a waiver as a `finance.view`-only holder                               | 403; the reversal requires `finance.manage`                                                                                                            |
-| FIN-13 | Waive → reverse → record the payment                                           | End-to-end path succeeds; the payment that was previously impossible is recorded                                                                       |
-| FIN-14 | Upgrade an existing install with already-paid dues (migration `20260802_0001`) | One ledger row backfilled per paid record; balances unchanged after the first subsequent write re-derives the total                                    |
-| FIN-15 | Delete a member who recorded payments                                          | Ledger rows survive with `recordedBy` set to NULL; amounts and history intact                                                                          |
-| FIN-16 | Approve a step as a member who is not its named approver (no override)         | 403 "This step is waiting on …"; the Approvals page lists only steps the viewer can act on                                                             |
-| FIN-17 | Approve as a `finance.configure_approvals` holder with an override reason      | Succeeds; audit event carries `override` and `override_reason` at warning severity; empty reason refused                                               |
-| FIN-18 | Approve your own request, with and without override                            | Refused either way (separation of duties)                                                                                                              |
-| FIN-19 | Approval Chains settings with a step naming a position nobody holds            | Warning chip and "N requests waiting"; `GET /finance/approval-chains/approver-coverage` reports `no_active_members`                                    |
-| FIN-20 | Emailed approval link after the step was changed away from an email approver   | Refused as an unknown token (404)                                                                                                                      |
+| ID     | Test                                                                           | Expected Outcome                                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FIN-01 | Record a dues payment with a transaction reference                             | Payment appended to the ledger; `amountPaid` equals the sum of the ledger; status becomes Partial or Paid                                                           |
+| FIN-02 | Resubmit the same payment with a reference already on the record               | Record returned unchanged; no second ledger row; `amountPaid` unchanged                                                                                             |
+| FIN-03 | Record two identical cash payments with no reference                           | Both recorded as separate ledger rows; neither is treated as a duplicate                                                                                            |
+| FIN-04 | Record a second installment omitting `paymentMethod` and `notes`               | The earlier payment's method and notes survive on its own ledger row; the dues record projects the newest payment's detail                                          |
+| FIN-05 | Record a payment against a **Waived** record                                   | Refused with an explanatory error; waiver, `waivedBy`, `waivedAt` and reason all intact; dues summary `totalWaived` unchanged                                       |
+| FIN-06 | Record a payment against an **Exempt** record                                  | Refused on the same terms as Waived                                                                                                                                 |
+| FIN-07 | `GET /finance/dues/{id}/payments` as a `finance.view` holder                   | Full ledger returned oldest first, with amount, method, reference, notes, `receivedAt` and `recordedBy`                                                             |
+| FIN-08 | `GET /finance/dues/{id}/payments` for a dues record in another organization    | 404; no cross-tenant read                                                                                                                                           |
+| FIN-09 | Reverse a waiver on a record with no payments                                  | Status returns to Pending; waive reason cleared; `finance.dues_waiver_reversed` audit event written with the dues id and restored status, and without either reason |
+| FIN-10 | Reverse a waiver on a record with a prior partial payment                      | Status returns to Partial (or Paid if the ledger covers the amount due) — derived from the ledger, not guessed                                                      |
+| FIN-11 | Reverse a waiver with an empty reason                                          | Rejected (422); a reason is required, matching the waive it reverses                                                                                                |
+| FIN-12 | Reverse a waiver as a `finance.view`-only holder                               | 403; the reversal requires `finance.manage`                                                                                                                         |
+| FIN-13 | Waive → reverse → record the payment                                           | End-to-end path succeeds; the payment that was previously impossible is recorded                                                                                    |
+| FIN-14 | Upgrade an existing install with already-paid dues (migration `20260802_0001`) | One ledger row backfilled per paid record; balances unchanged after the first subsequent write re-derives the total                                                 |
+| FIN-15 | Delete a member who recorded payments                                          | Ledger rows survive with `recordedBy` set to NULL; amounts and history intact                                                                                       |
+| FIN-16 | Approve a step as a member who is not its named approver (no override)         | 403 "This step is waiting on …"; the Approvals page lists only steps the viewer can act on                                                                          |
+| FIN-17 | Approve as a `finance.configure_approvals` holder with an override reason      | Succeeds; audit event carries `override` and `override_reason` at warning severity; empty reason refused                                                            |
+| FIN-18 | Approve your own request, with and without override                            | Refused either way (separation of duties)                                                                                                                           |
+| FIN-19 | Approval Chains settings with a step naming a position nobody holds            | Warning chip and "N requests waiting"; `GET /finance/approval-chains/approver-coverage` reports `no_active_members`                                                 |
+| FIN-20 | Emailed approval link after the step was changed away from an email approver   | Refused as an unknown token (404)                                                                                                                                   |
 
 ## 32. October 6 – 7 Additions
 
@@ -1012,11 +1009,11 @@ router.
 | HM-01   | Training Admin › Advanced › Competency › Department Readiness; compare a cell to the member's view         | Identical level; station, rank and category filters narrow the grid                                                                            |
 | ADM-01  | Sole-officer department: enable `admin_hours.allow_self_approval`, approve own entry                       | Allowed; with the setting off, refused                                                                                                         |
 | ADM-02  | Grow an approved entry by more than 25% on an event resync into a length that would not auto-approve       | Entry returns to Pending Review                                                                                                                |
-| MEM-01  | Drop a member, then Undo drop within 7 days and after 8 days                                               | Restored and stint reopened inside 7 days, never to Suspended; refused after                                                                   |
-| MEM-02  | Create a position with the name of an existing one (different case)                                        | 409                                                                                                                                            |
-| MEM-03  | Remove the base Member position from an active member                                                      | 400; Manage Roles does not offer it                                                                                                            |
-| MEM-04  | Save a phone number `abc`; then `+1 (555) 123-4567 x12`                                                    | First refused (422 on create, 400 on update); second accepted                                                                                  |
-| MEM-05  | Members page as a viewer without `members.manage`                                                          | Loads `GET /users/directory`; archived members absent; opens on Active                                                                         |
+| MEM-S1  | Drop a member, then Undo drop within 7 days and after 8 days                                               | Restored and stint reopened inside 7 days, never to Suspended; refused after                                                                   |
+| MEM-S2  | Create a position with the name of an existing one (different case)                                        | 409                                                                                                                                            |
+| MEM-S3  | Remove the base Member position from an active member                                                      | 400; Manage Roles does not offer it                                                                                                            |
+| MEM-S4  | Save a phone number `abc`; then `+1 (555) 123-4567 x12`                                                    | First refused (422 on create, 400 on update); second accepted                                                                                  |
+| MEM-S5  | Members page as a viewer without `members.manage`                                                          | Loads `GET /users/directory`; archived members absent; opens on Active                                                                         |
 | SCH-S1  | Close-out wizard step 2: tick a call another unit logged; save a breakdown larger than the shift's calls   | Call counted once and credited to both units; the oversized breakdown is rejected                                                              |
 | SCH-S2  | Post an open swap; a cleared member picks it up; an officer tries to approve another open swap             | Pickup moves the seat and cancels the offerer's other pending swaps; officer approve refused, deny works                                       |
 | SCH-S3  | Assign a shift's own custom seat, then an unknown seat name                                                | Custom seat accepted in the shift's spelling when granted; unknown name returns 422 `LB-SCHED-003`                                             |
@@ -1025,8 +1022,8 @@ router.
 | MS-01   | `POST /medical-screening/records` with neither, then both, of `user_id` and `prospect_id`                  | 422 each                                                                                                                                       |
 | MS-02   | View screening records, expiring list and compliance as a manager                                          | One audit event per request; a 404 logs no view; `/compliance/me` logs nothing                                                                 |
 | AV-01   | With `CLAMAV_ENABLED=true`, upload the EICAR file as a self-report certificate; stop the scanner and retry | 400 `LB-UPLD-004` (nothing stored, audited); then 503 `LB-UPLD-005`                                                                            |
-| PP-01   | Request an applicant status link, upgrade across migration `f7c09cfec5b0`                                  | Links sent before the upgrade still work                                                                                                       |
-| PAY-01  | Run `paypal_capture_backfill` with a capture the webhook missed; then without Transaction Search           | Capture recorded once; otherwise a clear error in Error Monitoring                                                                             |
+| PP-S1   | Request an applicant status link, upgrade across migration `f7c09cfec5b0`                                  | Links sent before the upgrade still work                                                                                                       |
+| PAY-01  | Run `paypal_capture_backfill` with a capture the webhook missed; then without Transaction Search           | Capture recorded once; otherwise a clear error in Error Monitor                                                                                |
 | EL-S1   | Position-only election: Open, Send Ballot Emails, vote in app and from the emailed link                    | Both show the same contests; each position is served as a `position-<hash>` item; tally unchanged                                              |
 | EL-S2   | Proxy ballot via `?proxy_authorization_id`, on a named and an anonymous election                           | Named: casts for the delegating member; anonymous: refused (ELEC-43)                                                                           |
 | EL-S3   | Set seats per race to 2; add ranked choice; tie on the second seat                                         | Two winners declared; ranked choice refused (422); tie goes to the tie policy                                                                  |

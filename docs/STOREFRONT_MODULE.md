@@ -204,6 +204,14 @@ been ordered from the vendor yet, and a shirt can be sitting on the shelf ready
 for pickup while the member still owes for it. Collapsing them into one status
 would force a false ordering on two independent things.
 
+**A checkout sent twice places one order** _(2026-12-24)_. `POST /store/orders`
+takes an optional `clientRequestId` (8 to 64 letters, digits, `-` or `_`),
+stored on the order and unique per member. A repeat returns the order already
+placed: no second order, no second stock change, email or audit entry, even if
+the window has closed or the last unit has gone since. The browser repeats the
+id only while an earlier attempt has no answer. Cancelling an order clears its
+id, so the same checkout sent after a cancel is a new order.
+
 **Which status changes staff can make** (owner decision, W67b-4, 2026-11-14).
 `POST /store/orders/{id}/status` and its bulk sibling apply these rules:
 

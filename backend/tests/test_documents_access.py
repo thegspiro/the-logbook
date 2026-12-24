@@ -83,7 +83,7 @@ def _user(uid="u1", roles=None, rank=None):
         SimpleNamespace(permissions=perms, slug=pid, id=pid)
         for perms, pid in (roles or [])
     ]
-    return SimpleNamespace(id=uid, roles=role_objs, rank=rank)
+    return SimpleNamespace(id=uid, roles=role_objs, positions=role_objs, rank=rank)
 
 
 def _folder(
@@ -111,7 +111,10 @@ def _folder(
 
 
 def _svc():
-    return DocumentsService(MagicMock())
+    # A department whose ranks have no position of their own.
+    db = MagicMock()
+    db.execute = AsyncMock(return_value=MagicMock(all=MagicMock(return_value=[])))
+    return DocumentsService(db)
 
 
 def _one(obj):
@@ -131,7 +134,7 @@ class TestHelpers:
 
     async def test_collect_position_ids(self):
         user = _user(roles=[([], "chief"), ([], "secretary")])
-        assert _get_user_position_ids(user) == {"chief", "secretary"}
+        assert _get_user_position_ids(user, {}) == {"chief", "secretary"}
 
     async def test_only_the_wildcard_is_a_full_admin(self):
         assert _is_full_admin({"*"}) is True

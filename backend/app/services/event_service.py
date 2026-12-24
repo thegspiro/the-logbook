@@ -136,6 +136,8 @@ from app.services.suspension_policy import (
     load_suspension_policy,
     may_attend_events,
 )
+from app.utils.counted import counted
+from app.utils.csv_reading import surplus_values_problem
 from app.utils.event_attachments import validate_attachments_for_org
 from app.utils.event_queries import published_event_clause
 from app.utils.hours import split_minutes_by_percentage, sum_minutes_to_quarter
@@ -566,7 +568,9 @@ class SeriesPhaseGateWarning(Exception):
     """
 
     def __init__(self, occurrences: List[Dict[str, Any]]):
-        super().__init__(f"{len(occurrences)} series session(s) ahead of phase")
+        super().__init__(
+            f"{counted(len(occurrences), 'series session')} ahead of phase"
+        )
         self.occurrences = occurrences
 
 
@@ -1396,6 +1400,7 @@ class EventService:
             limit=500,
         )
         candidates = [item for item in items if not item["user_attended"]]
+        candidates = await self._in_audience(candidates, user_id)
         if not candidates:
             return []
 
@@ -1440,6 +1445,41 @@ class EventService:
                 counts_toward.get(str(item["event"].id), set()),
                 waivers,
             )
+        ]
+
+    async def _in_audience(
+        self, items: List[Dict[str, Any]], user_id: UUID | str
+    ) -> List[Dict[str, Any]]:
+        """The items whose event expects ``user_id``: every unrestricted one,
+        and a restricted one only when they are in its audience.
+
+        A restricted mandatory meeting counts only against its audience (owner
+        decision, 2026-12-19). An events manager outside it can open it, so
+        the list read for them carries it, but they were never asked to come.
+        """
+        restricted = [
+            str(item["event"].id) for item in items if item["event"].is_restricted
+        ]
+        if not restricted:
+            return items
+        invited = set(
+            (
+                await self.db.execute(
+                    select(Event.id)
+                    .where(
+                        Event.id.in_(restricted),
+                        audience_clause(Event, str(user_id)),
+                    )
+                    .execution_options(**{INCLUDE_RESTRICTED: True})
+                )
+            )
+            .scalars()
+            .all()
+        )
+        return [
+            item
+            for item in items
+            if not item["event"].is_restricted or str(item["event"].id) in invited
         ]
 
     async def _excused_event_ids(
@@ -9053,6 +9093,35 @@ class EventService:
         if link != resulting("virtual_meeting_url"):
             data["virtual_meeting_url"] = link
 
+    @staticmethod
+    def _settle_template_event_settings(
+        data: Dict[str, Any], current: Optional[EventTemplate] = None
+    ) -> None:
+        """Settle, in ``data``, the settings that depend on another one.
+
+        Member types are kept only while the template is mandatory and the
+        pipeline follow-up only while guests can sign in, as the event form
+        keeps them, so a setting nothing shows cannot come back later. A blank
+        category and an empty list are stored as NULL.
+        """
+
+        def resulting(field: str) -> bool:
+            if field in data:
+                return bool(data[field])
+            return bool(current is not None and getattr(current, field))
+
+        for field in ("mandatory_membership_types", "allowed_rsvp_statuses"):
+            if field in data:
+                data[field] = list(dict.fromkeys(data[field] or [])) or None
+        if "custom_category" in data:
+            data["custom_category"] = (data["custom_category"] or "").strip() or None
+        if not resulting("is_mandatory"):
+            data["mandatory_membership_types"] = None
+        if not resulting("allow_guest_check_in"):
+            # A null stays null, for apply_updates to refuse.
+            if data.get("guest_check_in_creates_prospect", False) is not None:
+                data["guest_check_in_creates_prospect"] = False
+
     async def create_template(
         self,
         template_data: Dict[str, Any],
@@ -9066,6 +9135,7 @@ class EventService:
         await self._settle_template_training(template_data, organization_id)
         await self._settle_template_staffing(template_data, organization_id)
         await self._settle_template_audience(template_data, organization_id)
+        self._settle_template_event_settings(template_data)
         template = EventTemplate(
             organization_id=str(organization_id),
             created_by=str(created_by),
@@ -9179,6 +9249,7 @@ class EventService:
             update_data, organization_id, current_type=template.event_type
         )
         await self._settle_template_audience(update_data, organization_id, template)
+        self._settle_template_event_settings(update_data, template)
 
         apply_updates(template, update_data)
 
@@ -9913,10 +9984,14 @@ class EventService:
         reader = csv.DictReader(io.StringIO(text))
         rows: List[Dict[str, str]] = []
         for raw_row in reader:
+            # DictReader files the values past the last column under None.
+            problem = surplus_values_problem(
+                f"Line {reader.line_num}", raw_row.pop(None, None) or [], 0
+            )
+            if problem:
+                raise ValueError(problem)
             normalized: Dict[str, str] = {}
             for key, value in raw_row.items():
-                if key is None:
-                    continue
                 norm_key = key.strip().lower().replace(" ", "_")
                 normalized[norm_key] = (value or "").strip()
             rows.append(normalized)
@@ -10485,7 +10560,9 @@ class EventService:
                 e,
             )
 
-        summary = f"{label} notification sent to " f"{delivered_count} recipient(s)"
+        summary = (
+            f"{label} notification sent to " f"{counted(delivered_count, 'recipient')}"
+        )
 
         return delivered_count, summary
 

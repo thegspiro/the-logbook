@@ -159,7 +159,8 @@ every screen. Some screens still use older wording: the expanded row on
 - **Issuance Allowances** — `/inventory/admin/allowances` configures
   per-category issue caps by role and period (`annual` / `career` /
   `one_time`). `role_id` NULL applies to all members; the most specific match
-  (highest-priority position) wins. Enforced on pool issuance unless an admin
+  (highest-priority position, a rank counting as the position of the same
+  name) wins. Enforced on pool issuance unless an admin
   sets `override_allowance`; all mutations are audit-logged. Units the member
   has returned do not count toward the cap. A category with
   no rule is unlimited, and the UI says so in words
@@ -937,7 +938,7 @@ All four run in the in-process scheduler per organization through
 `_for_each_org`. Since 2026-12-09 (#5092) the built-in scheduler runs each at
 its cron time on the department's clock (low stock 07:00, overdue loans 07:30,
 property returns 07:45, audit digest 08:00), not 24 hours after the last
-restart; an external crontab can drive the same lines instead. Property
+restart. No external crontab is needed. Property
 return reminders can also be run on demand with
 `POST /users/property-return-reminders/process`.
 
@@ -980,8 +981,6 @@ Open items, each tracked in
 
 - A reorder request made in the app cannot be received until an inventory
   item is linked to it.
-- The check log and fleet board count a checklist as missed on days before it
-  existed.
 - A department on basic apparatus cannot pin a checklist to one unit.
 - A required kit line with no item is skipped and the kit reports success
   (INV2-61; decided 2026-12-16, not yet built).

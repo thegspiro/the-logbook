@@ -525,7 +525,8 @@ describe('ImpactPlannerPage', () => {
     expect(clickSpy).toHaveBeenCalledTimes(1);
     // The words the table shows, not the stored codes.
     const csv = (await createUrl.mock.calls[0]?.[0].text()) ?? '';
-    expect(csv).toContain('Amy Adams,001,Firefighter,Station 1,Active,M,');
+    expect(csv).toContain('Amy Adams,001,Firefighter,Station 1,Active,M,Not checked,Not checked,');
+    expect(screen.getByText('Existing items not checked')).toBeInTheDocument();
     clickSpy.mockRestore();
     vi.unstubAllGlobals();
   });
@@ -542,6 +543,24 @@ describe('ImpactPlannerPage', () => {
 
     await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
     await waitFor(() => expect(screen.queryByText(/filters have changed since/)).not.toBeInTheDocument());
+  });
+
+  it('keeps the Existing column of the analysis on screen when the filters change', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImpactPlannerPage />);
+    const category = await screen.findByRole('combobox', { name: 'Related category' });
+    await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
+    await screen.findByText('Amy Adams');
+
+    // This analysis never looked at existing items, so choosing a category
+    // afterwards must not label everybody "Needs item".
+    await user.selectOptions(category, 'cat-jacket');
+    expect(screen.queryByText('Needs item')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Analyze Impact/i }));
+    expect(await screen.findByText('Needs item')).toBeInTheDocument();
+    await user.selectOptions(category, '');
+    expect(screen.getByText('Needs item')).toBeInTheDocument();
   });
 
   it('deletes a saved plan', async () => {

@@ -44,7 +44,7 @@ describe('purgeInactiveApplicants', () => {
   });
 
   it("resolves with the server's count and refreshes the list and counts", async () => {
-    mockPurge.mockResolvedValue({ purged_count: 1, message: 'Purged 1 inactive application(s)' });
+    mockPurge.mockResolvedValue({ purged_count: 1, message: 'Purged 1 inactive application' });
 
     await expect(store().purgeInactiveApplicants(['a', 'b'])).resolves.toBe(1);
 

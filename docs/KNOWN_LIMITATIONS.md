@@ -1263,15 +1263,27 @@ guides describe each as it is. Each was read from the code, not run.
   the restriction, audience, attendance mode and meeting link, and the calendar
   marks a restricted event.** Built: the form controls in #5524, the
   calendar's lock and **Restricted** badge in #5562 (2026-12-22).
-- **Restricted meetings still count toward voting attendance** (#5478). The
-  PR's notes record the owner's wish to leave them out, but
-  `membership_tier_service._load_attendance` still counts them. **Fix needed.**
+- ✅ **Resolved 2026-12-23. Restricted meetings still counted toward voting
+  attendance** (#5478). `membership_tier_service._load_attendance`, the
+  attendance dashboard, the Meeting Attendance page and the evaluation's
+  meeting figure now leave out a meeting record linked to a restricted event
+  (`not_from_restricted_event`), held and attended alike.
 - **Minutes of a restricted meeting cannot be published** at all
   (`MINUTES_PUBLISH_REFUSAL`, `backend/app/services/event_audience_service.py`),
   and restricting an event after it was announced does not take back chat
   posts or emails already sent (only calendar sync deletes). **Owner check:**
   confirm both are intended for now.
   ✅ **Owner decision 2026-12-22: both confirmed as intended for now.**
+- **Training records from a restricted meeting show "Private meeting" on the
+  main screens only** (2026-12-23). The records list and an edit of a record,
+  the Training Summary and Certification Expiration reports, the incomplete
+  records list and the Claude tools mask the name, code, instructor and notes
+  for a reader outside the audience; the member's own record and the stored
+  values are untouched. Chosen by the project coordinator on the owner's
+  behalf, as the recommended option. Still showing the name: certificates and
+  transcripts, the member files export, the category hour breakdown, the
+  double-credit review, program exports, the monthly training report and
+  certification alert emails. **Owner check:** confirm, or ask for those too.
 - **A Historical Data Import uploaded before a time-zone correction cannot be
   re-read** (#5484, #5498). Its settings form no longer sends a zone
   (`HistoricalImportDetailPage.tsx`), and the shift batches it sends are exempt
@@ -3278,18 +3290,16 @@ Phase 8, station records (2026-12-07 spec), ships with these:
   owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
   into line with the rest, module by module.
 
-## Department Store — A Retried Checkout Can Place Two Orders (2026-12-23)
+## Department Store — A Checkout Sent Again After a Reload Is a New Order (2026-12-24)
 
-`POST /store/orders` carries nothing that identifies the submission. If a
-member's connection drops after the order is saved but before the answer
-arrives, submitting again places a second order and takes the stock twice. The
-button is disabled while a request is running, so this needs a lost answer, not
-a double tap. A member or a manager can cancel the extra order, which puts the
+A checkout whose answer was lost is answered with the order already placed when
+the member submits it again: the browser repeats one `clientRequestId`, which
+is unique per member on `store_orders`. The browser holds that id in memory for
+ten minutes, as it does for stock changes (`frontend/src/utils/retryKey.ts`),
+so a member who reloads the page, closes the app or changes the order first
+sends a new one, and gets a second order. **My Orders** lists the first. The
+member can cancel the extra order, and a manager can always, which puts the
 stock back.
-
-**Not fixed yet** because it needs a stored key with a unique constraint, and so
-a migration. It waits for the combined migration pull request (#5603) and the
-one behind it (#5607).
 
 ## Department Store — A Fully Refunded Order Owes Nothing (2026-12-23)
 
