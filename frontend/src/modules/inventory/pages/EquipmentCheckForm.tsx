@@ -1401,6 +1401,25 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
 
   const itemRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
+  // Focus and scroll moves wait for the row they aim at to render. They are
+  // cancelled on unmount: one that outlives the form would move focus on
+  // whatever screen the crew member opened next.
+  const pendingMoves = useRef(new Set<number>());
+  useEffect(() => {
+    const timers = pendingMoves.current;
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
+  const moveAfterRender = useCallback((move: () => void, delayMs: number) => {
+    const timer = window.setTimeout(() => {
+      pendingMoves.current.delete(timer);
+      move();
+    }, delayMs);
+    pendingMoves.current.add(timer);
+  }, []);
+
   const focusNextItem = useCallback(
     (currentItemId: string) => {
       for (let cIdx = 0; cIdx < compartments.length; cIdx++) {
@@ -1435,7 +1454,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           }
           const firstItem = nextComp.items.find((i) => i.checkType !== 'header' && i.checkType !== 'text');
           if (firstItem) {
-            setTimeout(() => {
+            moveAfterRender(() => {
               const el = itemRefs.current[firstItem.id];
               if (el) {
                 el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1449,7 +1468,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         return;
       }
     },
-    [compartments, collapsedCompartments]
+    [compartments, collapsedCompartments, moveAfterRender]
   );
 
   const updateResultAndAdvance = useCallback(
@@ -1470,14 +1489,14 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
       }
       updateResult(itemId, patch);
       if (patch.status === 'pass') {
-        setTimeout(() => focusNextItem(itemId), 150);
+        moveAfterRender(() => focusNextItem(itemId), 150);
       } else if (patch.status === 'fail' || patch.status === 'out_of_service') {
         // A failure needs its note before submit, so the crew member is taken
         // to the note field rather than past it to the next item.
-        setTimeout(() => document.getElementById(itemNotesFieldId(itemId))?.focus(), 150);
+        moveAfterRender(() => document.getElementById(itemNotesFieldId(itemId))?.focus(), 150);
       }
     },
-    [updateResult, focusNextItem, compartments, results]
+    [updateResult, focusNextItem, moveAfterRender, compartments, results]
   );
 
   /**
@@ -1922,12 +1941,12 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
         });
       }
       // After the expand has rendered, as focusNextItem does.
-      setTimeout(() => {
+      moveAfterRender(() => {
         const el = (itemId ? itemRefs.current[itemId] : null) ?? (cardId ? compartmentRefs.current[cardId] : null);
         el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }, 100);
     },
-    [collapsedCompartments]
+    [collapsedCompartments, moveAfterRender]
   );
 
   /**
