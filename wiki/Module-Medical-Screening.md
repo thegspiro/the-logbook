@@ -626,10 +626,8 @@ this page**, and its forms downloadable by the same token.
   `medical_screening.manage`, audited). Saving the record again also retries a
   confirmation that failed.
 - **The expiring list leaves out a position-scoped requirement the member no
-  longer holds**, as the roster does, but still names people who have left or
-  prospects who were rejected or withdrew (MS2-18). Owner decision
-  2026-12-15, not yet built: limit the list, and its MCP tool, to the
-  roster's population.
+  longer holds**, as the roster does. The list, its MCP tool and the reminder emails are
+  limited to the people the roster grades _(2026-12-22, MS2-18)_.
 - **Add, edit and delete are offered only with `medical_screening.manage`.** A
   `medical_screening.view` holder reads the tabs and the roster; the server
   refuses every write without `.manage` either way. The one exception is a

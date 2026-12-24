@@ -182,7 +182,7 @@ test('capture 12i-disputed', async ({ page }) => {
       const audit = seen(page.getByRole('heading', { name: /^Audit Log/ }));
       await centre(page, audit);
       await page.waitForTimeout(900);
-      await centre(page, seen(page.getByText('vote_double_attempt')));
+      await centre(page, seen(page.getByText('Vote double attempt')));
       await page.waitForTimeout(3000);
     });
     await shot('voided', async () => {

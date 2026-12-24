@@ -166,7 +166,7 @@ async function mock(page: Page) {
     if (req.method() !== 'PUT') return json(route, { detail: 'unexpected' }, 405);
     state.puts.push(req.postDataJSON());
     state.stage = 'booked';
-    return json(route, mine(state.stage));
+    return json(route, { ...mine(state.stage), confirmation_sent: true });
   });
   await page.route(`**/api/v1/medical-screening/my/screenings/${REQ}/complete`, (route) => {
     const req = route.request();

@@ -21,7 +21,7 @@ import {
  *
  * A recruitment open house at a community centre, where there is no room
  * kiosk. As an officer with events.manage, the event's QR code page: the
- * member code with Print QR Code, and below it the Guest Check-In card — the
+ * member code, which changes every minute and has no print button, and below it the Guest Check-In card — the
  * guest code, its link, Print Guest QR Code and Reset code. Check-in is open,
  * so both codes show.
  *
@@ -69,6 +69,10 @@ const QR_DATA = {
   timezone: ZONE,
   user_checked_in_at: null,
   allow_guest_check_in: true,
+  // The app's codes change every minute; only the people running the event
+  // receive one.
+  check_in_code: 'code-on-the-screen',
+  check_in_pass: null,
 };
 
 const GUEST_LINK = {
@@ -167,7 +171,8 @@ test('capture 04-chief-21-guest-qr', async ({ page }) => {
 
   await recordShots(page, '04-chief-21-guest-qr', async (shot) => {
     await shot('member-code', async () => {
-      await centre(page, main.getByRole('button', { name: 'Print QR Code', exact: true }));
+      await expect(main.getByRole('button', { name: 'Print QR Code', exact: true })).toHaveCount(0);
+      await centre(page, memberCode.getByText('The code changes every minute', { exact: false }));
       await page.waitForTimeout(2500);
     });
 

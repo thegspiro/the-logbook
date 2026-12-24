@@ -31,7 +31,11 @@
     },
     {
       "id": "decide",
-      "say": "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing. Read it twice. Once you've decided, you can't change it on that page."
+      "say": "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing."
+    },
+    {
+      "id": "fix",
+      "say": "If you charge somebody by mistake, press Reverse charge, and say why. It goes back to waiting for a decision. A waive can't be undone on that page, so read that one twice."
     },
     {
       "id": "bill",

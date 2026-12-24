@@ -959,13 +959,11 @@ officer can make the same link. A shift still **Awaiting approval** can be
 evaluated too, but the credit waits for the approval. See
 [Training > Shifts on an outside agency's unit](./02-training.md#shifts-on-an-outside-agencys-unit-2026-11-02).
 
-> **Check it yourself (SCH2-42, decided, not yet built).** A submitted shift
-> evaluation is not final. A training officer, or that shift's officer, can
-> save over it, and the evaluation then names them as the evaluator (for an
-> outside shift, in place of the preceptor), with no history of the earlier
-> ratings. If a preceptor's ratings matter, print or note them when they come
-> in. The owner decided on 2026-12-15 that evaluations stay editable and
-> every change will be kept and shown with its author.
+> **A submitted shift evaluation can still be changed.** A training officer, or
+> that shift's officer, can save over it. _(2026-12-22)_ Each change is kept
+> with its author, its time and the answers it replaced, and everyone who may
+> open the evaluation, the member included, sees that list. Changes made before
+> that date were not recorded.
 
 > **What if an old entry has only a date and hours?** Some entries were logged
 > that way. They open with _"This shift was logged as a date and hours,
@@ -1042,12 +1040,7 @@ You need to be able to manage schedules for both of these.
   - **Restore** on a rejected entry makes it count straight away, without a
     second approval.
 
-  > **Check it yourself (SCH2-40, decided, not yet built).** Nothing stops an
-  > officer who can manage schedules from approving or restoring their own
-  > outside shift. If approval matters to your department, agree that
-  > officers leave their own entries for someone else. The owner decided on
-  > 2026-12-15 that, while approval is required, an officer will not be able
-  > to approve or restore their own entry.
+  
 
   Switching the setting on leaves entries already logged counting. Switching
   it off does **not** approve the ones waiting: an officer still has to
@@ -2651,8 +2644,7 @@ read it and acknowledge it."
   Acknowledgment**. Open it and acknowledge it. You can add a comment.
 - With no reports yet, the page says: "When an officer files a report for a
   shift you worked, it will show up here." If your department reviews reports
-  first, it adds: "A training officer reviews each report before it is shared
-  with you." It also lists what a report holds.
+  first, it adds: "Each report is reviewed before it is shared with you." It also lists what a report holds.
 
 ![Shift Reports for a member with no reports: the Shift reports about you heading and the No shift reports yet explanation with its three cards](./images/03-116-shift-reports-none-yet.png)
 
@@ -3724,14 +3716,12 @@ The Logbook marks some items failed whatever you selected:
 **The truck's deficiency flag.** When a check has any item failed or out of
 service, officers are alerted and the truck is flagged with a **Deficiency**
 badge. _(2026-12-22)_ This happens even if the check was filed incomplete or had
-no shift. The flag clears only when a later fully answered check passes every
-item. A check filed incomplete with no failure leaves the flag as it was.
+no shift. The flag clears only when every checklist's
+latest check on that truck is free of open findings, as Fleet Readiness judges
+it, so a pass on one checklist does not clear a failure on another. A check filed incomplete with no failure leaves the flag as it was.
 Logging a repair does not clear it.
 
-> **Decided, not yet built (EC2-20 to EC2-22, 2026-12-15).** Today a
-> passing check on any of a truck's checklists clears its flag. The owner
-> decided that the flag will clear only when every checklist's latest check on
-> that truck is free of open findings, as Fleet Readiness already judges it.
+
 
 #### Equipment Check Edge Cases
 
@@ -4076,8 +4066,8 @@ types without opening anything.
 
 > **What if the numbers are out of order?** They should run Critical Min ≤
 > Min to Pass ≤ Par. The item editor says so as soon as they do not, and when
-> you publish, The Logbook lists the item in a **Save with warnings?** box. You
-> can go back and fix it, or save anyway. Equal numbers are allowed.
+> you publish, The Logbook lists the item in a **Publish with warnings?** box. You
+> can go back and fix it, or publish anyway. Equal numbers are allowed.
 
 ![Equipment check template builder with the template header and sections](./images/03-22-equipment-check-builder.png)
 

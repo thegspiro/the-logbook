@@ -78,8 +78,9 @@ APPLICANT_LINKS_REFUSAL = (
 )
 NOT_IN_AUDIENCE = "That member is not in this meeting's audience. Add them to it first."
 MINUTES_PUBLISH_REFUSAL = (
-    "Minutes of a restricted meeting cannot be published yet: the library "
-    "and public copies are read by members outside its audience."
+    "These are a private meeting's minutes, and the meeting keeps them with "
+    'its audience. To publish them, choose where under "When final minutes '
+    'are approved, publish to" on the meeting.'
 )
 
 

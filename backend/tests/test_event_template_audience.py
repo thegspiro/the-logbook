@@ -391,6 +391,40 @@ class TestEditingATemplate:
         assert response.status_code == 400, response.text
 
 
+class TestWhereItsMinutesPublish:
+    """The template carries where a private meeting's final minutes publish,
+    so every meeting made from it opens with the department's choice."""
+
+    async def test_a_new_template_keeps_them_with_the_audience(
+        self, bench: _Bench
+    ) -> None:
+        response = await bench.create(is_restricted=True)
+        assert response.status_code == 201, response.text
+        assert response.json()["minutes_publish_target"] == "none"
+
+    async def test_the_choice_is_kept_and_can_change(self, bench: _Bench) -> None:
+        created = await bench.create(is_restricted=True, minutes_publish_target="both")
+        assert created.status_code == 201, created.text
+        assert created.json()["minutes_publish_target"] == "both"
+        template_id = created.json()["id"]
+
+        response = await bench.patch(template_id, {"minutes_publish_target": "library"})
+
+        assert response.status_code == 200, response.text
+        assert (await bench.stored(template_id)).minutes_publish_target == "library"
+
+    async def test_it_cannot_be_cleared(self, bench: _Bench) -> None:
+        created = await bench.create(is_restricted=True)
+        response = await bench.patch(
+            created.json()["id"], {"minutes_publish_target": None}
+        )
+        assert response.status_code == 400, response.text
+
+    async def test_an_unknown_place_is_refused(self, bench: _Bench) -> None:
+        response = await bench.create(minutes_publish_target="everyone")
+        assert response.status_code == 422, response.text
+
+
 # The event settings a template left out until 2026-12-24: an event made from
 # it opened without them. Same bench, unrelated to the audience above.
 SETTINGS = {

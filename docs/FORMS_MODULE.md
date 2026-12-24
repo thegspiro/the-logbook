@@ -247,8 +247,9 @@ When an internal form has an **Inventory** integration:
 - The assignee must hold a current account status (`ACTIVE_ACCOUNT_STATUSES`)
   and not be deleted _(2026-11-27)_; otherwise the result is "Assigned member
   is not a current member of this organization"
-- It is an inventory write that needs no `inventory.*` permission from the
-  submitter (FORM2-9, open for the owner)
+- It is an inventory write that needs no `inventory.*` permission, so the form
+  must be signed-in only; an older submission nobody signed in for cannot be
+  reprocessed either _(2026-12-22, FORM2-9)_
 
 ### Event Request and Event Registration
 
@@ -332,8 +333,9 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
    characters. A stored pattern that predates the check is skipped with a
    logged warning naming the field id. The in-app renderer tests
    `^(?:pattern)$` against the untrimmed answer on blur and submit; the public
-   page is not sent the pattern, so there it is checked only on submit. There
-   is no time limit on the match (FORM2-37, open)
+   page is not sent the pattern, so there it is checked only on submit. Each match
+   runs in a separate process that is stopped after two seconds, and the answer
+   is then refused with "We couldn't check this answer" _(2026-12-22, FORM2-37)_
 7. **Required fields need a real answer**: A field marked required is only
    satisfied by a non-empty value — an empty or whitespace-only text entry, or a
    multi-select with nothing chosen, is rejected as missing (not merely the key

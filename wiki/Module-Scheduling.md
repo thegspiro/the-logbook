@@ -299,9 +299,7 @@ dropped on save.
   member in a marked seat, under Warn or Block; it is empty while Off. The
   panel fetches it only with the permission and the module on, and says so
   when it fails to load.
-- **Open** (`docs/KNOWN_LIMITATIONS.md`): the signup picker, calendar and Open
-  Shifts still offer a marked seat to a member the gate will refuse
-  (SCH2-74); a training seat is never checked (SCH2-73); Warn tells nobody at
+- **Open** (`docs/KNOWN_LIMITATIONS.md`): Warn tells nobody at
   the moment of assignment; the position editor shows the refusal without the
   override.
 
@@ -633,8 +631,10 @@ _(2026-11-21, #4531)_.
   and a seat with no card has no trainer rule. The card is needed as well as
   the seat's own qualification. With the trainer seated, the officer is
   offered **Make … the evaluator for …'s report** when that trainer could file
-  the report. A trainee keeps their training seats if the enrollment later
-  ends (SCH2-70, an open owner decision in `docs/KNOWN_LIMITATIONS.md`).
+  the report. When the enrollment
+  ends, the trainee's future training seats are released, unless another active
+  program trains them for that seat, and the shift's officer and the trainee are
+  told _(2026-12-22, SCH2-70)_.
 - **Writing an apparatus NFC tag** from the panel needs
   `apparatus.manage_nfc_tags`.
 
@@ -969,8 +969,9 @@ given hours manually.
 
 ### Scoring, review and credit
 
-- **1–5 skill scores** with inline labels: 1 = Needs work, 2 = Developing,
-  3 = Competent, 4 = Proficient, 5 = Excellent. Scores flow into
+- **1–5 skill scores** with inline labels: 1 = Unsatisfactory, 2 = Developing,
+  3 = Competent, 4 = Proficient, 5 = Exemplary, or the names the department set
+  in its rating scale. Scores flow into
   `SkillCheckoff` records and competency score history; a score outside 1–5 is
   a `422`.
 - **Drafts** do not credit training; neither does `pending_review`. Credit
@@ -1334,9 +1335,8 @@ forwards to the section's route.
 
 ### Dashboard staffing widgets
 
-Seven tiles for `scheduling.manage` — Today's Staffing, Future Coverage Gaps,
-Open Slots, Pending Changes, Incomplete Closeouts, Workload Balance, Special
-Operations — each linking into the schedule already filtered to what it
+Six tiles for `scheduling.manage` — Today's Staffing, Future Coverage Gaps,
+Open Slots, Pending Changes, Incomplete Closeouts, Workload Balance — each linking into the schedule already filtered to what it
 counted. Each tile keeps its own horizon and filters, stored per member
 (`/scheduling/dashboard/widget-preferences`).
 
@@ -1577,8 +1577,8 @@ day on the shared scheduling clock tick.
 
 ## What the 2026-11-26 scheduling review changed
 
-_(Merged 2026-11-27, app-review B19 pass 6.)_ Nine open decisions from the same
-pass are in
+_(Merged 2026-11-27, app-review B19 pass 6.)_ The nine owner decisions from
+the same pass, all built since, are in
 [`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)
 under "Scheduling — Decisions From App Review B19 Pass 6".
 
@@ -1598,9 +1598,8 @@ and Cancel on Requests are each sent once on a double tap.
 
 **Time off.** Approving time off skips finalized shifts: the seat and its
 credited hours stay. _(2026-12-16, #5354)_ It also skips every shift dated
-before the department's today, finalized or not. A shift today, even one
-already started, still loses the seat (SCH2-6; the owner decided only shifts
-not yet started are touched).
+before the department's today, finalized or not. A shift today that has already started
+keeps its seat too _(2026-12-22, SCH2-6)_.
 
 **Check-out.** Member check-out locks the shift and the attendance row, so two
 check-outs at once, or a check-out racing finalize, write one result.
@@ -1631,8 +1630,8 @@ reload.
 
 ## What the 2026-12-01 scheduling review changed
 
-_(Merged 2026-12-02, app-review B19 pass 7.)_ Six open decisions from the same
-pass (SCH2-39 to SCH2-44) are in
+_(Merged 2026-12-02, app-review B19 pass 7.)_ The six owner decisions from the same
+pass (SCH2-39 to SCH2-44), all built since, are in
 [`docs/KNOWN_LIMITATIONS.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md)
 under "Scheduling — Decisions From App Review B19 Pass 7".
 

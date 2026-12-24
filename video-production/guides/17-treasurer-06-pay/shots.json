@@ -39,7 +39,7 @@
     },
     {
       "id": "difference",
-      "say": "The request then shows the difference from what was approved."
+      "say": "The request then shows the difference from what was approved. If the bill comes in more than ten percent over, it isn't paid yet. It goes back for approval at the new amount."
     },
     {
       "id": "check",

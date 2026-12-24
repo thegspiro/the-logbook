@@ -49,8 +49,8 @@ hero photographs: the owner chose fixed sections with switches.
   `limit`/`offset` paging. A place picked from the department's locations
   is now published by its name on all three; before, only the free-text
   **Other** box was read, so an open house at a station showed no place.
-  Owner decision 2026-12-16 (PP2-11), not yet built: a public event stays
-  listed until it ends, not until it starts.
+  A public event stays listed until it ends, not until it
+  starts _(2026-12-22, PP2-11)_.
 - **News** lists published posts newest first, ten to a page, each with a page
   of its own at `/news/<address>`. The home page shows the latest three.
 - **Join us** shows the department's join text and, optionally, a button to a
@@ -175,9 +175,8 @@ audited (which fields changed, not the text).
   `/news/feed.xml`, once **Website address** is set. The News page links to
   it.
 - No pictures or formatting.
-- The screen lists only the 50 most recently written posts, with no paging
-  (`docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-16 to add a
-  **Load more** control, not yet built).
+- The screen lists the 50 most recently written posts, and **Load more** brings
+  the older ones _(2026-12-22)_.
 - Creating, editing and deleting are audited by post id, address and state,
   not the text.
 

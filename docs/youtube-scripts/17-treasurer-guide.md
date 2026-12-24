@@ -295,7 +295,7 @@ Person" in Script 4 covers the second approver from the chief's side.]**
 
 > "Before you can mark it paid, there has to be a receipt or an invoice attached. No paper, no payment."
 
-> "Now look at Amount paid. It starts with the estimate, because that's all it knows. Change it to what the invoice actually says. This is the number that hits your budget and your reports, so this is the moment to get it right. The request then shows the difference from what was approved."
+> "Now look at Amount paid. It starts with the estimate, because that's all it knows. Change it to what the invoice actually says. This is the number that hits your budget and your reports, so this is the moment to get it right. The request then shows the difference from what was approved. If the bill comes in more than ten percent over, it isn't paid yet. It goes back for approval at the new amount."
 
 **[CALLOUT: "Type the invoice amount, not the estimate"]**
 
@@ -425,9 +425,9 @@ amendment.]**
 
 **[SCREEN: Select the schedule. Generate dues. The member list appears.]**
 
-> "Here's the step people miss. Creating the schedule doesn't bill anybody. Select it, and choose Generate dues. Now every member has a balance, and can see it under My Dues."
+> "Here's the step people miss. Creating the schedule doesn't bill anybody. Select it, choose Generate dues, and check the period it's billing. Now every member has a balance, and can see it under My Dues."
 
-> "If somebody joins in March, press it again. It adds the new people and leaves everyone else alone. But the next round doesn't come around by itself. When it's time to bill again, that's on you."
+> "If somebody joins in March, bill the same period again. It adds the new people and leaves everyone else alone. But the next period doesn't bill itself. When it comes around, that's on you."
 
 **[CALLOUT: "Create it, then Generate dues"]**
 
@@ -608,7 +608,9 @@ whole export today and is due to be renamed, so do not film it.]**
 
 > "When you think you're done, choose Lock. It doesn't lock yet. It shows you what's still open, like the check that was never issued, or the request nobody decided. Go finish those."
 
-> "Two kinds of things won't stop you, so check them yourself. An approved reimbursement request can't be paid once the year is locked, so pay it or cancel it first. And cash advances that are still out are listed, but they won't hold up the lock. Go get those receipts."
+> "An approved reimbursement request stops you too, because nothing in a locked year can be paid. Pay what's left on it, or cancel it if the member no longer needs it."
+
+> "One thing won't stop you, so check it yourself. Cash advances that are still out are listed, but they won't hold up the lock. Go get those receipts."
 
 **[CALLOUT: "Pay or cancel approved reimbursements before you lock"]**
 

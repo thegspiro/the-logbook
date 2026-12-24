@@ -94,7 +94,11 @@ def _patch(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> Any:
         return [goal_view(c) for c in _listed(campaigns)]
 
     async def goal(
-        _db: Any, _org: str, _modules: Iterable[str], slug: str
+        _db: Any,
+        _org: str,
+        _modules: Iterable[str],
+        slug: str,
+        _names_version: Optional[str] = None,
     ) -> Optional[dict[str, Any]]:
         match = [c for c in _listed(campaigns) if c.public_slug == slug]
         return goal_view(match[0]) if match else None

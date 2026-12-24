@@ -680,6 +680,7 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
         is_restricted=event.is_restricted,
         attendance_mode=event.attendance_mode,
         virtual_meeting_url=event.virtual_meeting_url,
+        minutes_publish_target=event.minutes_publish_target,
         audience_position_ids=audience.get("audience_position_ids", []),
         audience_added_member_ids=audience.get("audience_added_member_ids", []),
         audience_removed_member_ids=audience.get("audience_removed_member_ids", []),

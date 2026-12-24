@@ -169,10 +169,9 @@ POST   /api/v1/scheduling/apparatus/{id}/reactivate  # Bring a deactivated one b
   that changes something, and a save that removes a seat members have asked
   for first lists who is waiting (**Decline the requests for the removed
   seats?**), going ahead only on **Remove and decline**; **Go back** returns
-  to the dialog. Claiming or releasing a seat still writes no audit row (AP2-30
-  in `docs/KNOWN_LIMITATIONS.md`; the owner decided on 2026-12-15 that every
-  seat change, self sign-ups and releases included, is audited, not yet
-  built).
+  to the dialog. Every seat change is
+  audited, self sign-ups and releases included _(2026-12-22, AP2-30)_; moving a
+  member writes a row for each seat.
 - **Field errors and the single-save rule** _(2026-11-20, forms batch 23)_.
   The add / edit form and the Documents tab's upload form use `FormField`, with
   an `ErrorSummary` on the form. Adding refuses until every flagged box is
@@ -222,10 +221,8 @@ POST   /api/v1/scheduling/apparatus/{id}/reactivate  # Bring a deactivated one b
     records says they no longer exist (AP2-46).
   - AP2-49 is built _(2026-12-22)_: the report-config routes are gone, and
     _(2026-12-23)_ so is their table. So is AP2-51: the label preview returns each label's record id and the print page
-    pairs by it. AP2-50 (maintenance records and component notes hard-deleted
-    with no audit row) is in
-    `docs/KNOWN_LIMITATIONS.md` → "Apparatus — Decisions From App Review B2
-    Pass 9".
+    pairs by it. Deleting a maintenance record
+    or a component note writes an audit row _(2026-12-22, AP2-50)_.
 - **The edit page never saves one vehicle's form onto another** _(AP2-9)_. The
   store drops a fetched record whose id is not the one in the URL, and the
   detail and edit pages wait for a matching record, so a failed fetch no

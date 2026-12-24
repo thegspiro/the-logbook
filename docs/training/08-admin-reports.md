@@ -149,27 +149,29 @@ so you can gather them first.
 
 ![Setup Prerequisites — the two lists: what setup requires, and what it will ask for but can skip](./images/20-01-onboarding-prepare.png)
 
-Eleven steps follow. **Only the first two are required.** The progress strip
+Twelve steps follow. **Only the first three are required.** The progress strip
 marks the optional ones from the start.
 
 | #   | Step                  | Required?    |
 | --- | --------------------- | ------------ |
 | 1   | Organization Setup    | **Required** |
 | 2   | Administrator Account | **Required** |
-| 3   | Modules               | Optional     |
-| 4   | Ranks & Positions     | Optional     |
-| 5   | Stations              | Optional     |
-| 6   | Apparatus             | Optional     |
-| 7   | IT & Backup Contacts  | Optional     |
-| 8   | Email                 | Optional     |
-| 9   | File Storage          | Optional     |
-| 10  | Sign-In Method        | Optional     |
-| 11  | Navigation Layout     | Optional     |
+| 3   | Encryption Key        | **Required** |
+| 4   | Modules               | Optional     |
+| 5   | Ranks & Positions     | Optional     |
+| 6   | Stations              | Optional     |
+| 7   | Apparatus             | Optional     |
+| 8   | IT & Backup Contacts  | Optional     |
+| 9   | Email                 | Optional     |
+| 10  | File Storage          | Optional     |
+| 11  | Sign-In Method        | Optional     |
+| 12  | Navigation Layout     | Optional     |
 
 The order is deliberate:
 
 1. **Who you are** comes second, so everything after it belongs to a real,
-   signed-in account.
+   signed-in account. **The encryption key** follows, because setup cannot
+   finish until that account confirms it is stored safely.
 2. **What the department uses** comes next — modules, ranks, stations,
    apparatus.
 3. **Outside services** come last — email, file storage, sign-in. These are the
@@ -177,35 +179,45 @@ The order is deliberate:
 
 ![The setup progress strip on step 3 — Step 3 of 11: Modules, with steps 1 and 2 ticked and the optional steps marked](./images/20-02-onboarding-progress-order.png)
 
+#### The encryption key (step 3)
+
+Documents, attachments and sensitive fields are stored encrypted, with a key
+kept only on the server. If the server is lost and nobody kept the key, none of
+them can be read again, from any backup. Ask whoever runs the server to keep a
+copy of `ENCRYPTION_KEY` and `ENCRYPTION_SALT` somewhere else, such as a
+password manager, and not in the same place as the backups. Then tick the box
+and select **Confirm and Continue**. This step cannot be skipped. The page
+shows the key's fingerprint, never the key.
+
 #### Three settings worth answering during setup
 
 **How you number members (step 1).** Automatic numbering only numbers members
 created **after** it is switched on. The wizard creates your administrator in
-step 2 and your IT team in step 7. If you switch numbering on later, those
+step 2 and your IT team in step 8. If you switch numbering on later, those
 first accounts have no number, and a roster import starts at the number they
 should have had.
 
 ![Step 1's member-numbering block — the switch on, a prefix of FD- and numbering starting at 100](./images/20-08-onboarding-member-numbering.png)
 
-**Your rank ladder (step 4).** Rename ranks to your own words, reorder them,
+**Your rank ladder (step 5).** Rename ranks to your own words, reorder them,
 remove ranks you do not have, add your own, and set which shift seats each rank
 can fill — including a seat your department invented.
 
-![Step 4's rank ladder — each rank with the shift seats it may fill, an Edit control per rank, and Add Rank](./images/20-03-onboarding-rank-ladder.png)
+![Step 5's rank ladder — each rank with the shift seats it may fill, an Edit control per rank, and Add Rank](./images/20-03-onboarding-rank-ladder.png)
 
-**Your membership tier ladder (step 4).** This is the same editor as **Members
+**Your membership tier ladder (step 5).** This is the same editor as **Members
 Administration → Settings → Membership Tiers**.
 
-![Step 4's tier ladder with Active Member open — can vote, can hold office, the attendance threshold, and the automatic-advancement switch](./images/20-09-onboarding-tier-rights.png)
+![Step 5's tier ladder with Active Member open — can vote, can hold office, the attendance threshold, and the automatic-advancement switch](./images/20-09-onboarding-tier-rights.png)
 
-Step 4's position permissions **show rows only for the modules you turned on in
-step 3**. That is why Modules comes first. **Show all modules** shows the rest.
+Step 5's position permissions **show rows only for the modules you turned on in
+step 4**. That is why Modules comes first. **Show all modules** shows the rest.
 Every box grants a real permission, and unticking one on a built-in position
 removes it.
 
-![Step 4's permission rows for Chief, with 13 unenabled modules hidden and a Show all modules control](./images/20-10-onboarding-permission-rows.png)
+![Step 5's permission rows for Chief, with 13 unenabled modules hidden and a Show all modules control](./images/20-10-onboarding-permission-rows.png)
 
-> **What step 4 will not save.**
+> **What step 5 will not save.**
 >
 > - A built-in position keeps the rank order the system gives it.
 > - A custom position you add is always ranked below the IT Manager (the
@@ -220,7 +232,7 @@ removes it.
 >
 > A refused save names the position, and nothing from that save is stored.
 
-**Keep IT & Backup Contacts current (step 7).** Everyone listed is emailed
+**Keep IT & Backup Contacts current (step 8).** Everyone listed is emailed
 whenever a member asks for a password reset. After setup, open **Organization
 Settings → IT & Backup Contacts** to add, change or remove them, then **Save**
 _(2026-12-22)_. Remove anyone who has left. Adding someone there does not give
@@ -231,7 +243,7 @@ phone below the list are kept on record only; nothing is sent to them.
 **Credentials already saved**. **Keep saved credentials** moves on and changes
 nothing; **Replace them** opens the form _(2026-12-22)_.
 
-**Testing an email server (step 8).** When you test **SMTP (any provider)** and
+**Testing an email server (step 9).** When you test **SMTP (any provider)** and
 no mail server answers — a wrong address, a closed port, a server that does not
 exist, or something that is not a mail server — the wizard gives one message:
 _Could not reach an SMTP server with these settings_, with the port and
@@ -546,7 +558,7 @@ for each member type in **Election Settings → Voter Eligibility**. See
 > reads **Check this ladder against your bylaws**. The built-in tiers are a
 > common arrangement, not a recommendation.
 
-It is the same editor the setup wizard shows at step 4, so a department that
+It is the same editor the setup wizard shows at step 5, so a department that
 set its ladder during setup sees its own answers here.
 
 ![The Membership Tiers section — the tier ladder and what each tier confers](./images/08-80-members-settings-tiers.png)
@@ -1753,11 +1765,9 @@ _(2026-11-28)_; before, a stand-in file with no data was saved.
 
 _(2026-11-28)_ If the figures cannot be loaded, or you do not hold
 **analytics.view**, the page says why (or _"Could not load analytics."_) with
-**Retry**. It used to show zeros, which read as "no scans". An officer who
-manages events but lacks **analytics.view** still sees the **QR Code
-Analytics** tab in Events administration, and gets this message there. The
-owner decided on 2026-12-16 that the tab will be hidden without
-**analytics.view** (RPT2-35); that is not built yet.
+**Retry**. It used to show zeros, which read as "no scans". The
+**QR Code Analytics** tab in Events administration is shown only to officers
+who hold **analytics.view** _(2026-12-22)_.
 
 The figures refresh every ten seconds. _(2026-12-03)_ If a refresh fails
 after the figures have loaded, they stay on screen with a note: _"The figures
@@ -2331,10 +2341,8 @@ has no **Preview** button; see it on the website, or in **Preview website**.
   own. The home page shows the latest three.
 - Posts have no pictures and no formatting. _(Corrected 2026-12-09: a post can
   now be given a time to appear; see above.)_
-- **Website News lists only the 50 most recently written posts.** Past that,
-  the older ones cannot be opened from the screen
-  (see [Known limitations](../KNOWN_LIMITATIONS.md)). The owner decided on
-  2026-12-16 to add a **Load more** control; it is not built yet.
+- **Website News lists the 50 most recently written posts first.** Select **Load
+  more** for the older ones _(2026-12-22)_.
 
 #### The website's address _(2026-11-30)_
 

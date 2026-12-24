@@ -765,6 +765,7 @@ export const useEventFormModel = ({
       // Left out, an edit keeps the stored restriction and audience; the
       // server refuses a change from anyone without events.manage.
       delete submitData.is_restricted;
+      delete submitData.minutes_publish_target;
       delete submitData.audience_position_ids;
       delete submitData.audience_added_member_ids;
       delete submitData.audience_removed_member_ids;

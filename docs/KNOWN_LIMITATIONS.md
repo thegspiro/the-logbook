@@ -1293,6 +1293,12 @@ guides describe each as it is. Each was read from the code, not run.
   posts or emails already sent (only calendar sync deletes). **Owner check:**
   confirm both are intended for now.
   ✅ **Owner decision 2026-12-22: both confirmed as intended for now.**
+  ✅ **Resolved 2026-12-24 for minutes:** a restricted meeting (and its
+  template) now chooses where its final minutes publish: nowhere (the
+  default, still refused), the members' library, the public page or both
+  (`minutes_publish_target`; see "Where its minutes publish" in
+  `wiki/Module-Events.md`). Only the published copy opens; the minutes stay
+  with the audience.
 - **Training records from a restricted meeting show "Private meeting" on the
   main screens only** (2026-12-23). The records list and an edit of a record,
   the Training Summary and Certification Expiration reports, the incomplete
@@ -12991,8 +12997,7 @@ started, or leave this to the officer.
 
 **Partly built 2026-12-16 (#5354, SCH2-91):** a shift dated before the
 department's today is no longer touched, finalized or not. A shift dated
-today that has already started still loses the seat; that last part of the
-decision is still to build.
+today that has already started keeps the seat too, since 2026-12-22.
 
 ### SCH2-7 — Two claims at once can double-book a member
 

@@ -684,6 +684,12 @@ export interface MinutesPublishingStatus {
   public_replaced_version: number | null;
   public_under_correction: boolean;
   public_copy_id: string | null;
+  /**
+   * Minutes of a private meeting: where that meeting lets the published copy
+   * be read beyond its audience. Empty keeps it with the audience; null (or
+   * absent, from an older server) for any other minutes.
+   */
+  private_meeting_places?: Array<'library' | 'public'> | null;
 }
 
 /** What publishing did, so the screen can say posted or not posted. */

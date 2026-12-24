@@ -11,6 +11,7 @@ import type {
   AttendanceMode,
   EventTemplate,
   EventTemplateCreate,
+  MinutesPublishTarget,
   OutreachRole,
   RSVPStatus,
   StaffingRoleNeed,
@@ -32,6 +33,7 @@ import { firstRefused, saveExceptRefused } from '../utils/saveExceptRefused';
 import { useTrainingLinkageData } from '../hooks/useTrainingLinkageData';
 import { useAudiencePositions } from '../hooks/useAudiencePositions';
 import { useTemplateEventChoices } from '../hooks/useTemplateEventChoices';
+import { MinutesPublishTargetField } from './event-form/MinutesPublishTargetField';
 import {
   TEMPLATE_MEETING_LINK_ID,
   TEMPLATE_POSITION_FIRST_ID,
@@ -433,6 +435,9 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
   );
   const [attendanceMode, setAttendanceMode] = useState<AttendanceMode>(initialData?.attendance_mode || 'in_person');
   const [meetingLink, setMeetingLink] = useState(initialData?.virtual_meeting_url || '');
+  const [minutesTarget, setMinutesTarget] = useState<MinutesPublishTarget>(
+    initialData?.is_restricted ? initialData.minutes_publish_target || 'none' : 'none'
+  );
   const audiencePositions = useAudiencePositions(isRestricted);
   const isVirtual = attendanceMode === 'virtual';
 
@@ -552,6 +557,9 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
       guest_check_in_creates_prospect: guestsBecomeProspects,
       is_restricted: isRestricted,
       attendance_mode: attendanceMode,
+      // Only a restricted meeting's minutes are held back; an open template
+      // keeps the default, so the choice does not return with the switch.
+      minutes_publish_target: isRestricted ? minutesTarget : 'none',
     };
 
     // A create omits blank optional fields; an edit sends them as null, because
@@ -820,6 +828,13 @@ export const EventTemplateForm: React.FC<EventTemplateFormProps> = ({
         inputClass={inputClass}
         checkboxClass={checkboxClass}
       />
+      {isRestricted && (
+        <MinutesPublishTargetField
+          id="template-minutes-publish-target"
+          value={minutesTarget}
+          onChange={setMinutesTarget}
+        />
+      )}
 
       {/* Default Event Values */}
       <div className="space-y-4">

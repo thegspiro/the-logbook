@@ -174,7 +174,8 @@ month.]**
 
 **Length:** 90 seconds
 **Extracted From:** Script 4, Chapter 3
-**Produced:** 2026-11-18, `video-production/shorts/8d-qr-check-in` (phone)
+**Produced:** 2026-11-18, filmed again 2026-12-24,
+`video-production/shorts/8d-qr-check-in` (phone)
 
 ---
 
@@ -194,15 +195,16 @@ event is running", "Window - Opens before the start, closes after the end".
 > "Every event gets its own check-in QR code. There's nothing to switch on. In
 > Check-In Settings, pick the Check-In Window: Flexible, Strict, or Window."
 
-> "Save the event. The QR code is ready straight away."
+> "Save the event, and open its QR code from the More menu."
 
 **[SCREEN: The event's QR code page. NEVER a scannable code — the capture
 swaps in a decoy pattern (`decoyQr`).]**
 
-**[PRODUCTION NOTE — 2026-12-22. The code changes every minute and **Print QR
-Code** is gone. The recorded line offering a print is wrong: re-voice it.]**
+**[PRODUCTION NOTE — 2026-12-24. Re-voiced and filmed again: the code changes
+every minute and **Print QR Code** is gone (2026-12-22).]**
 
-> "Leave this page open on a tablet at the door. The code changes every minute."
+> "Leave this page open on a tablet at the door. The code changes every minute,
+> so a photo of it from last week won't work."
 
 **[SCREEN: A member's phone: sign in if needed, tap **Check In to This Event**,
 then **You're Checked In**]**
@@ -4201,7 +4203,8 @@ told which orders to refund or settle first."]**
 **[0:27 — SCREEN: **Cancel window**; "Winter hoodie orders cancelled".]**
 
 > "Then choose Cancel window. Every open order is cancelled, and each member
-> is emailed. Fulfilled orders stay as they are."
+> is told, by email too if order updates are on. Fulfilled orders stay as they
+> are."
 
 **[0:35 — SCREEN: The row reads **Cancelled**, 0 orders, with only **Tally**
 and **Edit** left.]**

@@ -225,7 +225,7 @@ test('capture 17-treasurer-08-amendments', async ({ page }) => {
       async () => {
         await tap(page, approve);
         await tap(page, dialog.getByRole('button', { name: 'Approve', exact: true }));
-        await expect(main.getByText('Nothing is waiting on you.')).toBeVisible();
+        await expect(main.getByText('No approval step is waiting on you.')).toBeVisible();
       },
       async () => {
         clock = '2026-10-30T15:00:00Z';

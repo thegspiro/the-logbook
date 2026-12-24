@@ -71,6 +71,7 @@ export function templateToInitialData(template: EventTemplate, tz: string): Part
     audience_position_ids: template.is_restricted ? [...(template.audience_position_ids ?? [])] : [],
     attendance_mode: template.attendance_mode || 'in_person',
     virtual_meeting_url: template.virtual_meeting_url || undefined,
+    minutes_publish_target: template.is_restricted ? template.minutes_publish_target || 'none' : 'none',
   };
 }
 

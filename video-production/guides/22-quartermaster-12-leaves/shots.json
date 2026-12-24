@@ -45,7 +45,7 @@
     {
       "id": "differ",
       "section": "Written off or waived",
-      "say": "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and the reminders may keep going out."
+      "say": "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and it still shows up as theirs."
     },
     {
       "id": "never",

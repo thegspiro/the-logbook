@@ -152,6 +152,13 @@ export function recordedGuide(
     const ring = async (target: Locator | null) => {
       await page.evaluate(() => document.querySelectorAll('[data-video-ring]').forEach((r) => r.remove()));
       if (!target) return;
+      // A long smooth scroll inside a dialog can still be going, and the ring
+      // would be drawn where the target was, around whatever stops there.
+      const at = () => target.evaluate((el) => el.getBoundingClientRect().y);
+      for (let was = NaN, now = await at(), n = 0; was !== now && n < 30; n++) {
+        await page.waitForTimeout(100);
+        [was, now] = [now, await at()];
+      }
       await target.evaluate((el) => {
         const b = el.getBoundingClientRect();
         const r = document.createElement('div');

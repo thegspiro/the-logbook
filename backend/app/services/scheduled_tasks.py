@@ -8476,6 +8476,7 @@ ROLLING_OCCURRENCE_FIELDS = (
     "is_restricted",
     "attendance_mode",
     "virtual_meeting_url",
+    "minutes_publish_target",
 )
 
 
