@@ -25,6 +25,24 @@ pass 21): 0 fixed, 2 new findings flagged (EV-34, EV-35). Row 16 is already
 ✅ in the table below (set by this PR's own commit). Subscribed to PR
 activity.
 
+**Watchdog tend (2026-12-24, ~11:21 UTC):** a `check_run.completed` event
+reported `CI Success: failure` on `a24c554d`, this PR's first commit — not a
+real failure. That commit was superseded by `8008a72c` (pushed ~62s later,
+recording this PR's number in this row), which cancelled the in-flight run;
+every other job on `a24c554d` shows `cancelled`, not `failure`. Explained in
+a PR comment rather than re-litigated here. The current head's (`8008a72c`)
+own CI run finished fully green shortly after (`CI Success: success`, every
+job `success` or correctly `skipped` since this PR touches only
+`docs/security-review/` and `docs/KNOWN_LIMITATIONS.md`), `mergeable_state:
+clean`, zero unresolved review threads (the only PR comments are the
+`chatgpt-codex-connector[bot]` repeating its own usage-quota failure — not a
+finding, matching this file's long-standing note about that bot). Attempted
+to arm auto-merge (`gh api .../pulls/5796/ccr/auto_merge -X PUT -f
+merge_method=squash`); denied by this session's own auto-mode permission
+classifier ("Destructive or Unwanted Actions"), not by GitHub. Per the
+skill's own instruction, not retrying. **PR #5796 is fully green and needs
+a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 15, Scheduling, pass 21,
 PR #5791, merged docs-only, nothing recordable), preserved for history</summary>
