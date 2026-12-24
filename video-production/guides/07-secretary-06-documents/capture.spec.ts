@@ -815,7 +815,7 @@ test('capture 07-secretary-06-documents', async ({ page }) => {
         await create.waitFor({ state: 'detached' });
         const card = folderCard(NEW_FOLDER.name);
         await card.waitFor();
-        await expect(card).toContainText('Specific roles only');
+        await expect(card).toContainText('Specific positions only');
         await centre(page, card);
         await page.waitForTimeout(900);
         await tap(page, card);

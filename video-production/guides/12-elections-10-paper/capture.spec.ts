@@ -731,7 +731,9 @@ interface RecordBody {
 
 /** record_manual_ballots' guards, in the server's order, for single-choice offices. */
 function recordPaper(route: Route, request: Request) {
-  const body = request.postDataJSON() as RecordBody;
+  // The key only stops one batch being recorded twice; the guide compares the counts.
+  const { client_batch_key: batchKey, ...body } = request.postDataJSON() as RecordBody & { client_batch_key: string };
+  expect(batchKey).not.toBe('');
   state.records.push(body);
   const largest = Math.max(...body.entries.map((e) => e.count));
   if (body.ballots_cast !== undefined && body.ballots_cast < largest) {

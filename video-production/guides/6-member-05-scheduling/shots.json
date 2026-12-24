@@ -27,7 +27,8 @@
     },
     {
       "id": "grey",
-      "say": "Grey with just a headcount means nobody set how many people the shift needs. It isn't short, and you can still join it."
+      "say": "Grey with just a headcount means nobody set how many people the shift needs. It isn't short, and you can still join it.",
+      "speak": "Grey, with just a head count, means nobody set how many people the shift needs. It isn't short, and you can still join it."
     },
     {
       "id": "day",
@@ -85,7 +86,7 @@
     },
     {
       "id": "submit",
-      "say": "Submit the request. An exchange goes to an officer who isn't part of the swap, and anything unanswered closes the day before the shift."
+      "say": "Submit the request. In an exchange, the other member has to accept first. Then it goes to an officer who isn't part of the swap, and anything unanswered closes the day before the shift."
     },
     {
       "id": "subscribe",

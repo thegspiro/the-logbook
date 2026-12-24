@@ -27,7 +27,7 @@
     },
     {
       "id": "all",
-      "say": "That is everyone active in this department. For a training session or a business meeting, anyone on leave that day is skipped, unless they answered anyway."
+      "say": "That is everyone active in this department, except anyone who answered Not Going. For a training session or a business meeting, anyone on leave that day is skipped too, unless they answered Going or Maybe anyway."
     },
     {
       "id": "choose",

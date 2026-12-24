@@ -18,7 +18,8 @@
     {
       "id": "intro",
       "section": "Introduction",
-      "say": "The Logbook is a free, open-source intranet for fire departments and emergency services. Events, training records, scheduling, members, elections and documents, in one place, on a server you choose. This series shows how to install it."
+      "say": "The Logbook is a free, open-source intranet for fire departments and emergency services. Events, training records, scheduling, members, elections and documents, in one place, on a server you choose. This series shows how to install it.",
+      "speak": "The [[lˈɒɡ bˌʊk]] is a free, open-source intranet for fire departments and emergency services. Events, training records, scheduling, members, elections and documents, in one place, on a server you choose. This series shows how to install it."
     },
     {
       "id": "stack",
@@ -60,7 +61,8 @@
     },
     {
       "id": "steps",
-      "say": "Then it checks your system, installs anything missing, and downloads The Logbook into the folder. It writes a settings file with freshly generated passwords and keys, readable only by you. Finally it builds and starts everything, and brings the database up to date."
+      "say": "Then it checks your system, installs anything missing, and downloads The Logbook into the folder. It writes a settings file with freshly generated passwords and keys, readable only by you. Finally it builds and starts everything, and brings the database up to date.",
+      "speak": "Then it checks your system, installs anything missing, and downloads The [[lˈɒɡ bˌʊk]] into the folder. It writes a settings file with freshly generated passwords and keys, readable only by you. Finally it builds and starts everything, and brings the database up to date."
     },
     {
       "id": "first-run",
@@ -86,11 +88,12 @@
     },
     {
       "id": "minimal",
-      "say": "Minimal does less than its name suggests. It writes smaller database and cache settings, but the production setup doesn't read them, and the low-memory Compose file is not applied. So it needs the same memory as standard. Add that Compose file yourself, and a machine with three gigabytes or more can run it."
+      "say": "Minimal does less than its name suggests. It gives the database less memory, but the low-memory Compose file is not applied, and the malware scanner is unchanged. So plan for the same memory as standard. Add that Compose file yourself, and a machine with three gigabytes or more can run it."
     },
     {
       "id": "full",
-      "say": "Full writes larger settings, and also starts two extra services, a search engine and a file store. Neither is needed to run The Logbook, so most departments should stay on standard."
+      "say": "Full writes larger settings, and also starts two extra services, a search engine and a file store. Neither is needed to run The Logbook, so most departments should stay on standard.",
+      "speak": "Full writes larger settings, and also starts two extra services, a search engine and a file store. Neither is needed to run The [[lˈɒɡ bˌʊk, ]] so most departments should stay on standard."
     },
     {
       "id": "outro",

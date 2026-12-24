@@ -483,7 +483,7 @@ const IMPORTS = [
     { member_class: 'operational', member_status: 'regular' },
     {
       emergency_contacts: contact('Alex Reyes', 'Parent', '(217) 555-0132'),
-      rank: 'Firefighter',
+      rank: 'firefighter',
       station: HEADQUARTERS,
     }
   ),
@@ -497,7 +497,7 @@ const IMPORTS = [
     { member_class: 'operational', member_status: 'regular' },
     {
       emergency_contacts: contact('Robin Morgan', 'Spouse', '(217) 555-0134'),
-      rank: 'Captain',
+      rank: 'captain',
       station: HEADQUARTERS,
       role_ids: [TRAINING.id],
     }
@@ -512,7 +512,7 @@ const IMPORTS = [
     { member_class: 'operational', member_status: 'probationary' },
     {
       emergency_contacts: contact('Quinn Park', 'Sibling', '(217) 555-0138'),
-      rank: 'Firefighter',
+      rank: 'firefighter',
       station: MAPLE_RIDGE,
     }
   ),
@@ -902,8 +902,8 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await card('Personal Information').waitFor();
       await settle(page);
       await expect(pageTab('Add & Import', 'Add Member')).toHaveAttribute('aria-selected', 'true');
-      // No automatic numbering, so the number is required.
-      await expect(field('add-membershipNumber')).toHaveAttribute('aria-required', 'true');
+      // No automatic numbering, so a blank number stays blank.
+      await expect(main.getByText('Optional. The department does not number members automatically')).toBeVisible();
       await expect(field('add-membershipNumber')).toHaveAttribute('placeholder', 'FF-001');
       await tap(page, field('add-firstName'));
       await field('add-firstName').pressSequentially(MORGAN.first, { delay: 90 });
@@ -1038,14 +1038,14 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await (await chooser).setFiles({ name: 'oakville-roster.csv', mimeType: 'text/csv', buffer: Buffer.from(CSV) });
       const preview = main.getByRole('heading', { name: 'Step 2: Preview Data' });
       await preview.waitFor();
-      await expect(main.getByText('Showing the first 4 of 4 members that will be imported')).toBeVisible();
+      await expect(main.getByText('Showing the 4 members that will be imported')).toBeVisible();
       const names = main.locator('td[data-label="Name"]');
       await expect(names).toHaveText(['Jordan Reyes', 'Casey Morgan', 'Riley Park', 'Sam Okafor']);
       await centre(page, preview);
     });
 
     await shot('problems', async () => {
-      const heading = main.getByText('3 row(s) will not be imported', { exact: true });
+      const heading = main.getByText('3 rows will not be imported', { exact: true });
       await expect(heading).toBeVisible();
       await expect(main.getByText(/This is the template's example row/)).toBeVisible();
       await expect(main.getByText('joinDate "13/45/2019" is not a recognized date', { exact: false })).toBeVisible();

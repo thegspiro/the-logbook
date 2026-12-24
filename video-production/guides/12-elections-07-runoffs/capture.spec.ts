@@ -1319,11 +1319,11 @@ test('capture 12-elections-07-runoffs', async ({ page }) => {
         await expect
           .poll(() => state.sends)
           .toEqual([{ message: MESSAGE, include_ballot_link: true, send_eligibility_summary: true }]);
-        await expect(toast('Ballots sent to 9 voter(s), 2 skipped (see banner below)')).toBeVisible({
+        await expect(toast('Ballots sent to 9 voters, 2 skipped (see banner below)')).toBeVisible({
           timeout: 15_000,
         });
         await modal.waitFor({ state: 'detached' });
-        const banner = main.getByText('2 member(s) skipped when sending ballots');
+        const banner = main.getByText('2 members skipped when sending ballots');
         await banner.waitFor();
         await centre(page, banner);
       },

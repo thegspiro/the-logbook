@@ -27,8 +27,8 @@
     {
       "id": "add-open",
       "section": "Adding one member",
-      "say": "Add Member, at the top right, opens the form. First and last name are required. Oakville numbers members by hand, so Membership Number is required too. Turn on automatic numbering under Settings, Membership IDs, and it can be left blank.",
-      "speak": "Add Member, at the top right, opens the form. First and last name are required. Oakville numbers members by hand, so Membership Number is required too. Turn on automatic numbering under Settings, Membership I.D.s, and it can be left blank."
+      "say": "Add Member, at the top right, opens the form. First and last name are required. Oakville numbers members by hand, so Membership Number is theirs to fill in, and it can be left blank. To have numbers given out for you, turn on automatic numbering under Settings, Membership IDs.",
+      "speak": "Add Member, at the top right, opens the form. First and last name are required. Oakville numbers members by hand, so Membership Number is theirs to fill in, and it can be left blank. To have numbers given out for you, turn on automatic numbering under Settings, Membership I.D.s."
     },
     {
       "id": "contact",

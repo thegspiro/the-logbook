@@ -329,7 +329,7 @@ test('capture 05-officer-01-dashboard', async ({ page }) => {
 
   const queue = main.getByRole('navigation', { name: 'Compliance queue' });
   const detailName = (p: Person) => main.getByRole('heading', { level: 3, name: filed(p) });
-  const filterChip = main.getByText('Non-compliant + at risk only');
+  const filterChip = main.getByText('Only members with something open');
 
   await recordShots(page, '05-officer-01-dashboard', async (shot) => {
     await shot('compliance', async () => {

@@ -21,7 +21,7 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * install shows at its public address, with every API read mocked.
  *
  * Followed as the repository has it, not as the script wrote it:
- * - `.env.example` has about 40 settings and `.env.example.full` nearly 200
+ * - `.env.example` has about 40 settings and `.env.example.full` about 160
  *   (wiki/Deployment-Docker.md:215-216: "About 40", "About 180"; 38 and 195
  *   uncommented assignments by count), not "about thirty" and "over a hundred".
  * - The secrets are generated with the six commands in .env.example's own
@@ -209,7 +209,7 @@ const TEMPLATES: Card = {
     { label: 'Short', text: '`.env.example`: about 40 settings, enough for most departments' },
     {
       label: 'Full',
-      text: '`.env.example.full`: nearly 200, adding single sign-on, text messages, storage and security tuning',
+      text: '`.env.example.full`: about 160, adding single sign-on, text messages, storage and security tuning',
     },
   ],
   code: ['cp .env.example .env'],

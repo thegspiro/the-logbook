@@ -952,7 +952,8 @@ test('capture 12-elections-09-nominations', async ({ page }) => {
   const settingsSections = main.getByRole('navigation', { name: 'Election settings sections' });
   const sections = main.getByRole('navigation', { name: 'Election sections' });
   const section = (name: string) => sections.getByRole('link', { name: new RegExp(`^${name}`) });
-  const toast = (text: string) => page.getByRole('status').filter({ hasText: text }).first();
+  const toast = (text: string) =>
+    page.getByRole('status').or(page.getByRole('alert')).filter({ hasText: text }).first();
   const button = (name: string) => main.getByRole('button', { name, exact: true });
   const progress = main.getByRole('list', { name: 'Election progress' });
   const form = main.locator('form').filter({ has: page.getByRole('heading', { name: 'Submit a Nomination' }) });

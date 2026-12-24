@@ -1,4 +1,4 @@
-import { test, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, offCamera, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
@@ -450,8 +450,8 @@ test('capture 10-pipelines-03-pace', async ({ page }) => {
       await page.waitForTimeout(1200);
       await tap(page, page.getByRole('dialog').getByRole('button', { name: 'RSVP', exact: true }));
       await page.getByRole('dialog').waitFor({ state: 'hidden' });
-      if (JSON.stringify(state.rsvpCalls) !== JSON.stringify(['none', 'true']))
-        throw new Error(`rsvp calls ${JSON.stringify(state.rsvpCalls)}`);
+      // The dialog closes before the second request goes out.
+      await expect.poll(() => state.rsvpCalls).toEqual(['none', 'true']);
       await page.waitForTimeout(800);
     });
     await shot('advance', async () => {

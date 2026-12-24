@@ -473,6 +473,7 @@ const qrData = () => ({
   timezone: ZONE,
   user_checked_in_at: checkedInAt(AVERY),
   allow_guest_check_in: false,
+  check_in_code: 'decoy-check-in-code',
 });
 
 /** FinalizeAttendanceResult for a training event that credits every member checked in. */

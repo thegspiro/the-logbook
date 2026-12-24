@@ -207,11 +207,11 @@ test('capture 05-officer-06-sign-off', async ({ page }) => {
       }
       const done = page.getByText('Training credit recorded for 8 members');
       await done.waitFor();
+      await holdToast(page, done);
       await page.waitForURL(`**/events/${ID}`);
       await card.getByText(/^Approved /).waitFor();
       await settle(page);
       await centre(page, card.getByText(/^Approved /));
-      await holdToast(page, done);
     });
     await shot('outro', async () => {
       await page.mouse.move(SCREEN.width - 8, SCREEN.height - 8);

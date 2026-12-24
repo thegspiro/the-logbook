@@ -190,7 +190,7 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
   const main = page.getByRole('main');
   const dialog = page.getByRole('dialog');
   const row = (label: string) => main.getByRole('row').filter({ hasText: label });
-  await expect(main.getByRole('heading', { name: 'Budget requests', level: 1 })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Finance Administration', level: 1 })).toBeVisible();
   await expect(main.getByText('Owners can still change requests')).toBeVisible();
   await expect(row('Training · Department')).toBeVisible();
   await settle(page);
@@ -246,7 +246,7 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
     });
 
     await shot('outro', async () => {
-      await centre(page, main.getByRole('heading', { name: 'Budget requests', level: 1 }));
+      await centre(page, main.getByRole('heading', { name: 'Finance Administration', level: 1 }));
       await settle(page);
     });
   });

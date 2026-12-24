@@ -605,9 +605,7 @@ test('capture 04-chief-22-evaluations', async ({ page }) => {
       await shot('drafted', async () => {
         await tap(page, dialog.getByRole('button', { name: 'Draft 10 evaluations' }));
         await expect(
-          dialog.getByText(
-            'Drafted 10 evaluations. Each member and evaluator has been emailed that their part is open.'
-          )
+          dialog.getByText('Drafted 10 evaluations. Everyone whose part is open now has been emailed.')
         ).toBeVisible();
         expect(state.bulkBody).toEqual({
           period_id: PERIOD.id,

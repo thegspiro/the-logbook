@@ -693,7 +693,8 @@ test('capture 04-chief-15-pipeline-decisions', async ({ page }) => {
   const main = page.getByRole('main');
   const column = (name: string) => main.getByRole('group', { name: `${name} stage` });
   const drawerOf = (a: Applicant) => page.getByRole('dialog').filter({ hasText: fullName(a) });
-  const toast = (text: string | RegExp) => page.getByRole('status').filter({ hasText: text }).first();
+  const toast = (text: string | RegExp) =>
+    page.getByRole('status').or(page.getByRole('alert')).filter({ hasText: text }).first();
 
   const openDrawer = async (a: Applicant) => {
     const card = main.getByText(fullName(a), { exact: true }).first();

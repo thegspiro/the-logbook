@@ -23,7 +23,8 @@
     {
       "id": "ladder",
       "section": "Membership ladder",
-      "say": "First, the membership ladder: the stages a member moves through. A new department starts from the ladder The Logbook ships. Probationary, then Active Member at one year of service, Senior Member at ten, and Life Member at twenty."
+      "say": "First, the membership ladder: the stages a member moves through. A new department starts from the ladder The Logbook ships. Probationary, then Active Member at one year of service, Senior Member at ten, and Life Member at twenty.",
+      "speak": "First, the membership ladder: the stages a member moves through. A new department starts from the ladder The [[lˈɒɡ bˌʊk]] ships. Probationary, then Active Member at one year of service, Senior Member at ten, and Life Member at twenty."
     },
     {
       "id": "rename",
@@ -64,7 +65,7 @@
     },
     {
       "id": "rank-vs-position",
-      "say": "Notice the new rank's badge: No default permissions. A rank sets where someone sits and which seats they can fill. Most of what they can do comes from their positions. The built-in ranks are the exception: each carries permissions a member keeps whatever their position, so limiting a position doesn't limit a chief."
+      "say": "Notice the new rank's badge: No default permissions. A rank sets where someone sits and which seats they can fill. Most of what they can do comes from their positions. The built-in ranks are the exception: each has a position of the same name, and what you set there applies to everyone holding that rank."
     },
     {
       "id": "positions",
@@ -73,7 +74,8 @@
     },
     {
       "id": "permissions",
-      "say": "Select a position to see a View and a Manage switch for each module, set to exactly what The Logbook gives it. The Chief manages almost everything here. A Firefighter can view most of it, and manage none. Only modules you turned on get a row, and Show all modules brings back the rest."
+      "say": "Select a position to see a View and a Manage switch for each module, set to exactly what The Logbook gives it. The Chief manages almost everything here. A Firefighter can view most of it, and manage none. Only modules you turned on get a row, and Show all modules brings back the rest.",
+      "speak": "Select a position to see a View and a Manage switch for each module, set to exactly what The [[lˈɒɡ bˌʊk]] gives it. The Chief manages almost everything here. A Firefighter can view most of it, and manage none. Only modules you turned on get a row, and Show all modules brings back the rest."
     },
     {
       "id": "lieutenant",

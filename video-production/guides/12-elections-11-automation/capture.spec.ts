@@ -1444,7 +1444,7 @@ test('capture 12-elections-11-automation', async ({ page }) => {
       // The Results & Publishing panel fills in after the Overview, and the
       // Lifecycle buttons move as it does; a press measured before then lands
       // on Delete Election instead.
-      await expect(main.getByText('8 vote(s) cast · 80.0% turnout', { exact: true })).toBeVisible();
+      await expect(main.getByText('8 votes cast · 80.0% turnout', { exact: true })).toBeVisible();
       await settle(page);
       await tap(page, button('Merge Write-Ins'));
       await merge.waitFor();
