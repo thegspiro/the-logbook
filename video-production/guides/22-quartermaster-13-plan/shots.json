@@ -44,13 +44,13 @@
     },
     {
       "id": "issue",
-      "section": "Press it once",
+      "section": "Press the button",
       "say": "From here you can issue what's on the shelf to everybody on the list, one each. You can also create the reorder requests for the rest.",
       "speak": "From here you can issue what's on the shelf to everybody on the list, one each. You can also create the re-order requests for the rest."
     },
     {
       "id": "once",
-      "say": "Please press each of those one time. If you do it again, it can happen again: a second jacket on somebody's record, or a second order. If you're not sure it worked, go look before you press."
+      "say": "Worried that you pressed one twice? Anybody with a jacket still signed out to them gets skipped. And anything already on order comes off the next order. Still, take a look at the list before you press."
     }
   ]
 }

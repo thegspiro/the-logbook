@@ -595,15 +595,11 @@ saying so (fixed 2026-12-06, #4998); and a retired category cannot be reactivate
 
 ## Shared computers, compliance totals and the other writers _(2026-12-01)_
 
-App-review B15 pass 7. Three decisions from the same pass (AH2-27 to
-AH2-29, decided by the owner on 2026-12-16 and not yet built: flag a row
-over 1,000 hours and refuse one over 10,000; `event_type` limited to the
-department's event types; 5,000 characters on the free-text fields) are in
-`docs/KNOWN_LIMITATIONS.md`. Until built, the historical import has no
-ceiling on a row's hours (`1e7` writes one approved entry of 600,000,000
-minutes), an event-hour mapping's `event_type` is not checked (a typo never
-matches, 51 characters is a 500), and the free-text fields have no length
-limit (over 64 KB is a 500).
+App-review B15 pass 7. Three owner decisions from the same pass were built on 2026-12-22 (AH2-27 to
+AH2-29, #5582): the historical import asks the importer to confirm a row over
+1,000 hours and refuses one over 10,000; an event-hour mapping's `event_type`
+must be one of the department's event types; and the free-text fields take up
+to 5,000 characters.
 
 - **Sign-out clears the store.** `adminHoursStore.reset()` registers with
   `registerSessionReset` (`utils/sessionReset.ts`) when the module loads, and

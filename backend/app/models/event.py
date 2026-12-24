@@ -66,6 +66,24 @@ class AttendeeVisibility(str, Enum):
     MEMBERS = "members"
 
 
+class MinutesPublishTarget(str, Enum):
+    """Where a restricted meeting's final minutes may be read beyond its
+    audience once they are published (owner decision, 2026-12-19: the
+    department chooses). Stored as a string, as ``AttendanceMode`` is.
+
+    ``none`` keeps the published copy with the audience; ``library`` lets every
+    member read the copy filed in Documents; ``public`` lets the public minutes
+    page serve it; ``both`` does both. Only the published copy is opened up:
+    the working minutes, drafts, revisions and closed sessions stay with the
+    audience whatever this says. An event that is not restricted ignores it.
+    """
+
+    NONE = "none"
+    LIBRARY = "library"
+    PUBLIC = "public"
+    BOTH = "both"
+
+
 class AttendanceMode(str, Enum):
     """How members attend an event: in a room, by a meeting link, or both.
 
@@ -303,6 +321,15 @@ class Event(Base):
     )
     virtual_meeting_url: Mapped[Optional[str]] = mapped_column(
         String(500), nullable=True
+    )
+    # MinutesPublishTarget: who besides the audience reads the published
+    # minutes of a restricted meeting. Read when the copy is read, so changing
+    # it takes a copy down or puts it up at once.
+    minutes_publish_target: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=MinutesPublishTarget.NONE.value,
+        server_default=MinutesPublishTarget.NONE.value,
     )
 
     # Attendance settings
@@ -867,6 +894,12 @@ class EventTemplate(Base):
     # A standing meeting's link. Templates are read by events managers only.
     virtual_meeting_url: Mapped[Optional[str]] = mapped_column(
         String(500), nullable=True
+    )
+    minutes_publish_target: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default=MinutesPublishTarget.NONE.value,
+        server_default=MinutesPublishTarget.NONE.value,
     )
 
     # The rest of what an event made from the template opens with, each in the

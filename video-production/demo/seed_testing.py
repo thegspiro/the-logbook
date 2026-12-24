@@ -466,7 +466,9 @@ class Seeder:
         about = self.catalog[course]
         months = about.get("expiration_months")
         done = ago(days)
-        return self.officer.post(
+        # Nobody may enter their own training, the training officer included.
+        by = self.api if who == OFFICER else self.officer
+        return by.post(
             "/training/records",
             {
                 "user_id": self.users[who],

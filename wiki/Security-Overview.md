@@ -235,10 +235,10 @@ deployment-wide rather than per-organization:
   worker; a revoke clears it (`invalidate_ip_exception_cache()`, published to
   the other workers through `geoip_sync`). The cost the owner accepted:
   with no tenant context, one department's exception admits that address for
-  every request. An exception is not tied to the member's status, so it keeps
-  working after they leave until it lapses or is revoked (SEC7-7; owner
-  decision 2026-12-15, not yet built: refuse approval for a member who is not
-  current and revoke on leaving; the allow decision is unchanged);
+  every request. A member's exceptions are revoked, and
+  their pending requests rejected, when they leave (dropped, retired, archived
+  or deleted), and one is not approved for a member who is not current
+  _(2026-12-22, SEC7-7)_;
   sign-in is still required
 - **Lapsed approvals read as expired** _(2026-12-01, SEC7-F3)_. Exception
   responses carry `effective_status`, computed from `valid_until` by the same
@@ -689,7 +689,7 @@ The Logbook supports public-facing forms that can be accessed without authentica
 - **Phone fields**: Character whitelist (digits, +, -, parentheses, spaces only)
 - **Number fields**: Range validation against configured min/max values
 - **Select/Radio/Checkbox fields**: Values validated against the form's allowed options (prevents arbitrary value injection)
-- **Regex patterns**: Optional custom validation patterns per field, matched against the whole answer. The match has no time limit and runs on the request's event loop, so an admin-written pattern with nested repetition (`(a+)+$`) lets one public submission stall every request on that worker; the submit rate limit does not help, since the cost is inside one request. Raised to MED on 2026-12-04; owner decision 2026-12-16, not yet built: run each match off the event loop with a time limit, refusing the answer with "we couldn't check this answer" on timeout (FORM2-37 in `docs/KNOWN_LIMITATIONS.md`)
+- **Regex patterns**: Optional custom validation patterns per field, matched against the whole answer. Each match runs in a separate process that is stopped after two seconds, and the answer is refused with "We couldn't check this answer", so a pattern with nested repetition (`(a+)+$`) cannot stall the other requests on that worker _(2026-12-22, FORM2-37)_
 
 #### Rate Limiting
 

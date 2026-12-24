@@ -76,6 +76,7 @@ describe('templateToInitialData', () => {
         audience_position_ids: ['pos-trustee'],
         attendance_mode: 'hybrid',
         virtual_meeting_url: 'https://meet.example.org/board',
+        minutes_publish_target: 'library',
       }),
       'UTC'
     );
@@ -85,6 +86,7 @@ describe('templateToInitialData', () => {
         audience_position_ids: ['pos-trustee'],
         attendance_mode: 'hybrid',
         virtual_meeting_url: 'https://meet.example.org/board',
+        minutes_publish_target: 'library',
       })
     );
   });
@@ -92,7 +94,12 @@ describe('templateToInitialData', () => {
   it('opens an older template as an open, in-person meeting', () => {
     const data = templateToInitialData(template(), 'UTC');
     expect(data).toEqual(
-      expect.objectContaining({ is_restricted: false, audience_position_ids: [], attendance_mode: 'in_person' })
+      expect.objectContaining({
+        is_restricted: false,
+        audience_position_ids: [],
+        attendance_mode: 'in_person',
+        minutes_publish_target: 'none',
+      })
     );
     expect(data.virtual_meeting_url).toBeUndefined();
   });

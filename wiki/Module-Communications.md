@@ -1089,11 +1089,10 @@ notification no longer reads as read on one tab and unread on the next.
 - **Signing out clears the unread badge**, so on a shared station device the
   next member does not see the previous member's count while theirs loads.
 
-Still open, in `docs/KNOWN_LIMITATIONS.md`: skills-test results (for example
-"Failed (62%)") and a void reason appear in the push text on the lock screen
-(NOTIF2-22; owner decision 2026-12-16: generic push text, the detail stays
-in-app, not yet built), and one failing event can make the reminder task email an
-organization's event reminders again on its next run (NOTIF2-27).
+Skills-test results and void reasons stay in the app: the push text on the lock
+screen is generic _(2026-12-22, NOTIF2-22)_. The event-reminder task saves its
+work after each event, so a failure can repeat at most one event's reminders
+_(2026-12-06, NOTIF2-27)_.
 
 ## Long notification lists could skip a notification while you paged _(2026-09-05)_
 

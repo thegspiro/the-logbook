@@ -5,6 +5,7 @@ import { checkboxClass, labelClass, selectClass } from '../eventFormConstants';
 import type { EventFormModel } from '../useEventFormModel';
 import type { OrganizerOption } from '../../../hooks/useOrganizerOptions';
 import { useAudienceChoices } from '../../../hooks/useAudiencePositions';
+import { MinutesPublishTargetField } from '../MinutesPublishTargetField';
 
 interface AudienceSectionProps {
   model: Pick<
@@ -219,6 +220,11 @@ export const AudienceSection: React.FC<AudienceSectionProps> = ({ model, rule = 
                 No one is invited yet, so only the organizers and event managers will see this meeting.
               </p>
             )}
+            <MinutesPublishTargetField
+              id="event-minutes-publish-target"
+              value={formData.minutes_publish_target ?? 'none'}
+              onChange={(target) => update({ minutes_publish_target: target })}
+            />
           </div>
         )}
       </section>

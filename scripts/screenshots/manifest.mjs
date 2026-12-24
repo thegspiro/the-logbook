@@ -14948,7 +14948,7 @@ export const SHOTS = [
       await page.waitForTimeout(400);
     },
     expect: "No character three times in a row",
-    // "No runs like 123 or abc" is a requirement line, not an empty page.
+    // "No runs like 123, abc or qwerty" is a requirement line, not an empty page.
     allowEmptyState: true,
     fullPage: true,
   },
@@ -15250,7 +15250,7 @@ export const SHOTS = [
     line: 161,
     anchor:
       "Step 4 with the rank ladder editor open — a renamed rank, a reordered",
-    alt: "Step 4's rank ladder — each rank with the shift seats it may fill, an Edit control per rank, and Add Rank",
+    alt: "Step 5's rank ladder — each rank with the shift seats it may fill, an Edit control per rank, and Add Rank",
     route: "/onboarding/positions",
     // Same session requirement as 20-02; a fresh browser here is redirected to
     // /onboarding/start.
@@ -15275,8 +15275,8 @@ export const SHOTS = [
     doc: "08-admin-reports.md",
     line: 166,
     anchor:
-      "Step 4's membership tier ladder with one tier's rights open — the voting,",
-    alt: "Step 4's tier ladder with Active Member open — can vote, can hold office, the attendance threshold, and the automatic-advancement switch",
+      "Step 5's membership tier ladder with one tier's rights open — the voting,",
+    alt: "Step 5's tier ladder with Active Member open — can vote, can hold office, the attendance threshold, and the automatic-advancement switch",
     route: "/onboarding/positions",
     // Active Member deliberately, not the first tier: Probationary's rights
     // are all off at the shipped defaults, which photographs as a blank form.
@@ -15289,8 +15289,8 @@ export const SHOTS = [
     doc: "08-admin-reports.md",
     line: 173,
     anchor:
-      "Step 4's permission rows for any position other than IT Manager, against a",
-    alt: "Step 4's permission rows for Chief, with 13 unenabled modules hidden and a Show all modules control",
+      "Step 5's permission rows for any position other than IT Manager, against a",
+    alt: "Step 5's permission rows for Chief, with 13 unenabled modules hidden and a Show all modules control",
     route: "/onboarding/positions",
     // Depends on the Modules step having run. `visibleCategoryIds` fails OPEN
     // on an empty answer -- every module shown, nothing hidden, no notice --
@@ -16851,11 +16851,11 @@ export const SHOTS = [
     line: 924,
     anchor:
       "As an administrator (members.manage) at /members/admin, Member Management tab: a demo member's Reset Password dialog",
-    alt: "Reset Password for a member with a weak password typed (masked): the Password rules list ticks the length and character rules and leaves No runs like 123 or abc unmet",
+    alt: "Reset Password for a member with a weak password typed (masked): the Password rules list ticks the length and character rules and leaves No runs like 123, abc or qwerty unmet",
     route: "/members/admin",
-    expect: "No runs like 123 or abc",
+    expect: "No runs like 123, abc or qwerty",
     allowEmptyState:
-      '"No runs like 123 or abc" is one of the password rules, not an empty list.',
+      '"No runs like 123, abc or qwerty" is one of the password rules, not an empty list.',
     prepare: async (page) => {
       // Reset Password is in the row's More actions menu now, not a button
       // on the row.

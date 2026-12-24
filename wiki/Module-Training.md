@@ -1509,15 +1509,16 @@ Officers assign a 1–5 score to each observed skill (`SkillObservation.score`,
 `Field(ge=1, le=5)` — out-of-range values are a 422). Scores flow through to
 `SkillCheckoff` records, feeding the competency score history.
 
-| Score | Label      |
-| ----- | ---------- |
-| 1     | Needs work |
-| 2     | Developing |
-| 3     | Competent  |
-| 4     | Proficient |
-| 5     | Excellent  |
+| Score | Label          |
+| ----- | -------------- |
+| 1     | Unsatisfactory |
+| 2     | Developing     |
+| 3     | Competent      |
+| 4     | Proficient     |
+| 5     | Exemplary      |
 
-Labels appear as tooltips on score buttons and inline text in display views,
+A department that set its own names in the Shift Reports rating scale sees
+those instead. Labels appear as tooltips on score buttons and inline text in display views,
 in `ShiftReportPage` and `ShiftReportsTab`.
 
 ### Rating scale
@@ -2227,10 +2228,10 @@ template may have left since.
   active requirement would credit goes to review even under auto-approve; My
   Training shows the newest certificate per course and the server leaves voided
   records out.
-- **Decided, not yet built** (TR2-8, in `docs/KNOWN_LIMITATIONS.md` →
-  "Training — Decisions From App Review B18 Pass 6"): require a second officer
-  for an officer's own created, imported or edited record (qualifications
-  included).
+- **An officer's own records need a second officer** _(2026-12-22, TR2-8)_:
+  creating, importing or editing one's own training record is refused,
+  qualifications included. In a group entry or an import, the officer's own rows
+  are left out and named. Voiding one's own record is still allowed.
 
 ## Certification expiry on the matrix, its CSV and printout _(2026-11-23)_
 

@@ -74,7 +74,8 @@ inventoryGuide(
         await tap(page, page.getByRole('button', { name: 'Decrease lot AB-0588' }));
         await settle(page);
       },
-      () => hub('/inventory/admin/not-seen', page.getByRole('heading', { name: 'Items Not Seen', level: 2 }))
+      () =>
+        hub('/inventory/admin/not-seen', page.getByRole('heading', { name: 'Items Not Seen', level: 2, exact: true }))
     );
     await shot(
       'unseen',
@@ -101,6 +102,10 @@ inventoryGuide(
       await call('PUT', `/inventory/storage-areas/${area.id}/audit-schedule`, { audit_frequency });
     }
     const { items } = await call<{ items: { id: string }[] }>('GET', '/inventory/items?search=AA%20Batteries');
-    await call('POST', `/inventory/items/${items[0]?.id ?? ''}/lots`, { lot_number: 'AB-0588', quantity: 6 });
+    await call('POST', `/inventory/items/${items[0]?.id ?? ''}/lots`, {
+      lot_number: 'AB-0588',
+      quantity: 6,
+      idempotency_key: 'episode-8-batteries',
+    });
   }
 );

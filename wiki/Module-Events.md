@@ -300,6 +300,36 @@ or draft meeting hold no room and show nothing. `events.manage` holders see
 the meeting itself instead. There is no separate room-schedule page; the room
 tablet display leaves restricted meetings out.
 
+### Where its minutes publish
+
+_(2026-12-24)_ A restricted event, and a template, carry **When final minutes
+are approved, publish to** (`minutes_publish_target`), shown under **Who Can
+See It** once the event is restricted. The department chooses (owner decision,
+2026-12-19):
+
+| Choice                                  | Value     | Who besides the audience reads the published copy    |
+| --------------------------------------- | --------- | ---------------------------------------------------- |
+| Nowhere: they stay with the audience    | `none`    | Nobody. Publishing is refused. The default           |
+| The members' document library           | `library` | Every member who can open the Meeting Minutes folder |
+| The public minutes page                 | `public`  | The public page, when public posting is on           |
+| The library and the public minutes page | `both`    | Both of the above                                    |
+
+Only the published copy opens. The minutes themselves, their drafts,
+revisions, attachments read from the minutes, action items and closed sessions
+stay with the audience whatever the choice, and the copies leave closed
+sessions out as they always have. Publishing files the library copy whenever
+it is allowed at all, so with **The public minutes page** the Documents copy
+is still filed but only the audience can open it there. The files a library
+copy lists open with the copy.
+
+The choice is read every time a copy is read, not when it was published:
+switching a meeting back to **Nowhere** takes its library and public copies
+away from everyone outside the audience at once, and switching it on again
+brings them back. Minutes that belong to two restricted meetings (one through
+the minutes' own event, one through their meeting record) open only where both
+meetings allow. Like the audience, only an `events.manage` holder can change
+it. The Publishing note on the minutes says where the meeting publishes.
+
 **Refused on a restricted event** (400):
 
 - A request to be excused: "This business meeting is restricted to an
@@ -311,9 +341,11 @@ tablet display leaves restricted meetings out.
 - Seating a member outside the audience on an apparatus night: "That member is
   not in this meeting's audience. Add them to it first." Seat calls (**Email
   members**) leave restricted nights out.
-- Publishing its minutes: "Minutes of a restricted meeting cannot be published
-  yet: the library and public copies are read by members outside its
-  audience."
+- Publishing its minutes while **When final minutes are approved, publish to**
+  is **Nowhere**: "These are a private meeting's minutes, and the meeting keeps
+  them with its audience. To publish them, choose where under "When final
+  minutes are approved, publish to" on the meeting." See
+  [Where its minutes publish](#where-its-minutes-publish).
 - Deleting it (alone or in a series) while a meeting record, minutes,
   attendance waiver request, cohort class or attachment folder is linked:
   "This private meeting still has a meeting record, minutes, attendance waiver
@@ -1772,8 +1804,9 @@ _(2026-12-16, #5320, EV2-93)_ `location_id` is watched as well as the typed
 `location` (`CHANGES_MEMBERS_ARE_TOLD_OF` in `endpoints/events.py`), so a
 move made with the location picker is a change; the changed fields are named
 in a fixed order ("title, start time, end time, location"), and no notice is
-sent while the event is a draft. A series edit (`update-future`) still sends
-nothing (EV2-94, open).
+sent while the event is a draft. A series edit (`update-future`) sends
+one bell entry and one email per member, naming the dates they answered for
+_(2026-12-22, EV2-94)_.
 Cancellation, postponement and change notices reach current members only
 (active or probationary, `EventService.current_member_ids`, 2026-11-30); a
 member who has left gets neither the bell entry nor the email. Both

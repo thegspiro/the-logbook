@@ -302,7 +302,53 @@ describe('EventForm audience and attendance mode', () => {
       expect('audience_position_ids' in data).toBe(false);
       expect('audience_added_member_ids' in data).toBe(false);
       expect('audience_removed_member_ids' in data).toBe(false);
+      expect('minutes_publish_target' in data).toBe(false);
       expect(apiModule.eventService.getFallbackPositionOptions).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('where the final minutes publish', () => {
+    const publishTo = () => screen.getByLabelText('When final minutes are approved, publish to');
+
+    it('is offered only for a private meeting, keeping them with the audience by default', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventForm onSubmit={onSubmit} onCancel={onCancel} />);
+      expect(screen.queryByLabelText('When final minutes are approved, publish to')).not.toBeInTheDocument();
+
+      await user.click(screen.getByLabelText(/only invited members/i));
+
+      expect(publishTo()).toHaveValue('none');
+    });
+
+    it('sends the place chosen', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventForm onSubmit={onSubmit} onCancel={onCancel} />);
+      await fillRequired(user);
+      await user.click(screen.getByLabelText(/only invited members/i));
+      await user.selectOptions(publishTo(), 'library');
+      await user.click(screen.getByRole('button', { name: /create event/i }));
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(submitted(onSubmit)).toMatchObject({ is_restricted: true, minutes_publish_target: 'library' });
+    });
+
+    it('opens an edit on the place saved', async () => {
+      renderWithRouter(
+        <EventForm
+          onSubmit={onSubmit}
+          onCancel={onCancel}
+          editingEventId="evt-1"
+          initialData={{
+            title: 'Board meeting',
+            start_datetime: '2026-04-01T23:00:00Z',
+            end_datetime: '2026-04-02T01:00:00Z',
+            is_restricted: true,
+            minutes_publish_target: 'both',
+          }}
+        />
+      );
+
+      expect(publishTo()).toHaveValue('both');
     });
   });
 

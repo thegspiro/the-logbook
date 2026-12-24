@@ -682,10 +682,9 @@ Logbook shrinks large photos to fit 512 × 512 pixels.
 To take a photo away, select the small **×** (**Remove photo**) on the corner
 of the picture.
 
-> **Check it yourself (ORU2-36, open).** "Anyone's" includes members more
-> senior than the officer: an officer who can manage members can replace or
-> remove the Chief's or an administrator's photo, though other edits to such a
-> member are refused.
+> **"Anyone's" has one limit** _(2026-12-22)_. As with other edits, an officer
+> cannot replace or remove the photo of a member whose permissions go beyond
+> their own, such as the Chief or an administrator.
 
 ### Member Self-Edit
 
@@ -1348,7 +1347,7 @@ dropped members."
 > access every member needs, so it can only be removed from an archived
 > member."
 
-![Reset Password for a member with a weak password typed (masked): the Password rules list ticks the length and character rules and leaves No runs like 123 or abc unmet](./images/01-48-reset-password-rules.png)
+![Reset Password for a member with a weak password typed (masked): the Password rules list ticks the length and character rules and leaves No runs like 123, abc or qwerty unmet](./images/01-48-reset-password-rules.png)
 
 ---
 
@@ -1620,11 +1619,9 @@ reactivates the member while you are anonymizing them, the anonymize waits
 for that change, sees the member is current again, and is refused. Before,
 both could go through, and a current member was erased for good.
 
-> **Check it yourself (ORU2-35, open).** Anonymizing does not reach the
-> member's [audit history](#member-audit-history). Its entries still show
-> their old username, email and changed addresses to officers who can manage
-> members. If a request to erase someone's details must cover that too, raise
-> it with your administrator.
+**The member's [audit history](#member-audit-history) hides their details too**
+_(2026-12-22)_. The entries stay, but the details each one recorded, such as an
+old username, email or address, are no longer shown.
 
 ![The Anonymize Member dialog for an archived former member: the warning, what is removed, what is kept under Former Member, and the typed confirmation with Anonymize still disabled](./images/01-49-anonymize-member.png)
 

@@ -630,8 +630,8 @@ Next year is built in a **draft** fiscal year, which moves through stages on
    year is switched mid-load.
 2. **Start leadership review.** Owners can no longer change requests;
    `finance.budget_review` holders may **Change amount** on a decided request,
-   with a note. The review's **Approved** total counts only the Treasurer's
-   amounts, not leadership's (FIN2-35). Nobody can change a request they submitted or whose line they own.
+   with a note. The review's **Approved** total uses leadership's
+   amount where one is set, otherwise the Treasurer's _(2026-12-22, FIN2-35)_. Nobody can change a request they submitted or whose line they own.
    The line's owners and the member who submitted it are emailed the old and
    new amount and the note.
 3. **Send to the board.** Nothing can change while it is before the board.

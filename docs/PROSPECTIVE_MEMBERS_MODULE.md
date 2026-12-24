@@ -1554,10 +1554,9 @@ window, and they are gated differently on purpose.
   token-guarded; `InterviewPage` renders only the applicant in its URL and
   shows the store's error when that applicant cannot load.
 
-Still open for the owner, in `docs/KNOWN_LIMITATIONS.md` → "Membership
-Pipeline — Decisions From App Review B9 Pass 6": MP2-14 (login email before
-the commit). MP2-19, MP2-20 and MP2-23 from the same list were built in
-#5568.
+The four owner decisions from that pass are built: MP2-19, MP2-20 and MP2-23
+(#5568), and MP2-14 (#5570), which emails a set-password link once the
+conversion is saved, never a password. The link works once, for seven days.
 
 **Why `election_vote` binds the coordinator.** A ballot result is a decision the
 department has already made, recorded by the Elections module — a coordinator

@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 import { settle, tap } from './recorder';
 import { recordedGuide, type Call, type Recorded } from './recorded';
@@ -15,9 +15,6 @@ export const OFFICER = 'rcastillo';
 export const RECRUIT = 'tmarsh';
 /** Engineer Walt Brennan, an ordinary member who examines on a phone. */
 export const EXAMINER = 'wbrennan';
-
-/** Seconds a tap takes to land, while a running stopwatch counts on. */
-const TAP = 1;
 
 export interface Testing extends Recorded {
   /** Load a page of Training Administration scrolled past its area cards, to `heading`. Off camera. */
@@ -81,8 +78,16 @@ export function testingGuide(
           await settle(page);
         },
         runTo: async (label, seconds) => {
-          const [, minutes = '0', rest = '0'] = /(\d+):(\d\d)/.exec(await step(page, label).innerText()) ?? [];
-          await on.later(seconds - TAP - (Number(minutes) * 60 + Number(rest)));
+          const reading = async () => {
+            const [, minutes = '0', rest = '0'] = /(\d+):(\d\d)/.exec(await step(page, label).innerText()) ?? [];
+            return Number(minutes) * 60 + Number(rest);
+          };
+          await on.later(seconds - 2 - (await reading()));
+          // A jump leaves the stopwatch anywhere within its second, and the tap
+          // that stops it takes about one second to land. Half a second after a
+          // tick, that is the middle of the second wanted, not its edge.
+          await expect.poll(reading, { intervals: [50] }).toBe(seconds - 1);
+          await page.waitForTimeout(500);
         },
         mark: (label, button) => tap(page, step(page, label).getByRole('button', { name: button, exact: true })),
       });

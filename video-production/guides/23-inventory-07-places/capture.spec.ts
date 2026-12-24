@@ -73,7 +73,7 @@ inventoryGuide(
       () => find('Thermal')
     );
     await shot('found', async () => {
-      await tap(page, page.getByRole('link', { name: 'Thermal Camera 2' }));
+      await tap(page, page.getByRole('link', { name: 'Thermal Camera 2', exact: true }));
       const area = page.getByText('Storage Area', { exact: true });
       await area.waitFor();
       await settle(page);

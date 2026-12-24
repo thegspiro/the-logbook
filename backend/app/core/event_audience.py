@@ -48,6 +48,7 @@ from app.models.event import (
     Event,
     EventAudienceEntry,
     EventRSVP,
+    MinutesPublishTarget,
     RSVPStatus,
 )
 from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
@@ -288,6 +289,81 @@ def public_minutes_clause(minutes_id: Any) -> ColumnElement[bool]:
     return ~exists().where(minutes.id == minutes_id, restricted)
 
 
+#: Where each ``MinutesPublishTarget`` lets a restricted meeting's published
+#: minutes be read beyond its audience.
+LIBRARY, PUBLIC = "library", "public"
+PUBLISH_PLACES: dict[str, frozenset[str]] = {
+    MinutesPublishTarget.NONE.value: frozenset(),
+    MinutesPublishTarget.LIBRARY.value: frozenset({LIBRARY}),
+    MinutesPublishTarget.PUBLIC.value: frozenset({PUBLIC}),
+    MinutesPublishTarget.BOTH.value: frozenset({LIBRARY, PUBLIC}),
+}
+
+
+def publish_places(events: Sequence[Any]) -> frozenset[str]:
+    """Where minutes belonging to every one of ``events`` (their restricted
+    events) may be read beyond the audience. Minutes can belong to two
+    meetings, a direct event and a meeting record's, and then only a place
+    both open counts: one meeting's choice cannot publish the other's."""
+    places = frozenset({LIBRARY, PUBLIC})
+    for evt in events:
+        places &= PUBLISH_PLACES.get(evt.minutes_publish_target, frozenset())
+    return places
+
+
+#: The targets that keep each place closed to everyone outside the audience.
+_CLOSED_TO = {
+    place: tuple(t for t, places in PUBLISH_PLACES.items() if place not in places)
+    for place in (LIBRARY, PUBLIC)
+}
+
+
+def _published_beyond_audience(
+    minutes_id: Any, closed: Sequence[str]
+) -> ColumnElement[bool]:
+    minutes = MeetingMinutes.__table__.alias()
+    meeting = Meeting.__table__.alias()
+    direct, via_meeting = Event.__table__.alias(), Event.__table__.alias()
+    holds_back = or_(
+        exists().where(
+            direct.c.id == minutes.c.event_id,
+            direct.c.is_restricted.is_(True),
+            direct.c.minutes_publish_target.in_(closed),
+        ),
+        exists().where(
+            meeting.c.id == minutes.c.meeting_id,
+            via_meeting.c.id == meeting.c.event_id,
+            via_meeting.c.is_restricted.is_(True),
+            via_meeting.c.minutes_publish_target.in_(closed),
+        ),
+    )
+    return exists().where(minutes.c.id == minutes_id, ~holds_back)
+
+
+def minutes_open_in_library(minutes_id: Any) -> ColumnElement[bool]:
+    """Minutes ``minutes_id`` exist and their library copy may be read by any
+    member: no restricted event they belong to, directly or through their
+    meeting record, keeps the library closed. Minutes of no restricted event
+    qualify.
+
+    Only the published copy is opened by this: the minutes themselves, their
+    revisions and closed sessions stay with the audience. Read at every read,
+    so a meeting switched back to ``none`` takes its copy down at once.
+
+    Bare tables, as in :func:`not_from_restricted_event`: under a viewer the
+    session rule would hide the very event and minutes this checks. And no
+    place argument: inside a ``with_loader_criteria`` lambda SQLAlchemy wraps
+    the values passed to a call to track them, so a Python test on one would
+    not see the value.
+    """
+    return _published_beyond_audience(minutes_id, _CLOSED_TO[LIBRARY])
+
+
+def minutes_open_on_public_page(minutes_id: Any) -> ColumnElement[bool]:
+    """As :func:`minutes_open_in_library`, for the public minutes page."""
+    return _published_beyond_audience(minutes_id, _CLOSED_TO[PUBLIC])
+
+
 #: Rows read on their own that carry a meeting record's or a set of minutes'
 #: deliberation: action items, attendance, motions, revisions, signatures,
 #: closed-session notes and the published copies.
@@ -524,7 +600,8 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
             include_aliases=True,
         ),
         # The library copy of published minutes is a Document pointing back
-        # at them by source_id.
+        # at them by source_id. A restricted meeting that publishes its
+        # minutes to the library opens this copy, and only it, to everyone.
         with_loader_criteria(
             Document,
             lambda cls: and_(
@@ -532,6 +609,7 @@ def _apply_audience_rule(state: ORMExecuteState) -> None:
                     cls.source_type.is_(None),
                     cls.source_type != MINUTES_SOURCE,
                     linked_minutes_visible(cls.source_id, user_id),
+                    minutes_open_in_library(cls.source_id),
                 ),
                 ~in_hidden_event_folder(cls.folder_id, user_id),
             ),

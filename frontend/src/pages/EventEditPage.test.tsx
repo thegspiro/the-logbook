@@ -496,6 +496,7 @@ describe('EventEditPage', () => {
       require_checkout: false,
       is_restricted: false,
       attendance_mode: 'in_person',
+      minutes_publish_target: 'none',
       audience_position_ids: [],
       audience_added_member_ids: [],
       audience_removed_member_ids: [],

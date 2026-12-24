@@ -95,8 +95,10 @@ The audience is resolved at publish and again only when an edit changes the
 **stored** audience (`_stored_audience` compared before and after,
 2026-11-28). The edit form sends every targeting field on every save, and key
 presence used to count as a change, so a text fix re-resolved the audience
-against the current roster. Whether a published audience should follow the
-roster is MSG2-14 (open).
+against the current roster. _(2026-12-22, MSG2-14)_ A standing notice, one marked
+**Keep in inbox after it is read**, follows the roster instead: it is read
+again every 15 minutes. Every other message keeps the audience it was published
+to.
 
 ## Delivery & escalation
 
