@@ -6,9 +6,13 @@ import { renderWithRouter } from '../../test/utils';
 import { ShiftDetailPanel } from './ShiftDetailPanel';
 import { schedulingService } from '../../modules/scheduling/services/api';
 import { equipmentCheckService } from '@/modules/inventory/services/equipmentCheckApi';
+import { getTodayLocalDate } from '../../utils/dateFormatting';
 
 const HOUR = 3_600_000;
-const today = () => new Date().toISOString().slice(0, 10);
+const DEPARTMENT_TZ = 'America/New_York';
+// The panel compares a shift's date with the department's today. The UTC date is
+// already tomorrow in the evening there, which made a running shift a future one.
+const today = () => getTodayLocalDate(DEPARTMENT_TZ);
 
 const shift = (over: Record<string, unknown> = {}) => ({
   id: 'shift-1',
