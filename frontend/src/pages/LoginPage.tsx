@@ -688,7 +688,7 @@ export const LoginPage: React.FC = () => {
             <div className="text-sm">
               <a
                 href="/forgot-password"
-                className="focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center rounded-sm px-1 font-medium text-red-600 hover:text-red-700 focus:ring-2 focus:outline-hidden dark:hover:text-red-500"
+                className="text-theme-text-secondary hover:text-theme-text-primary focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center rounded-sm px-1 font-medium underline focus:ring-2 focus:outline-hidden"
               >
                 Forgot your password?
               </a>
@@ -749,16 +749,15 @@ export const LoginPage: React.FC = () => {
           {/* OAuth login options */}
           {hasOAuthEnabled && (
             <>
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="border-theme-input-border w-full border-t" />
-                </div>
-                <div className="relative flex justify-center text-sm">
-                  <span className="bg-theme-surface-secondary text-theme-text-muted px-2">Or continue with</span>
-                </div>
+              {/* A rule on each side, not one behind the label: the page is a
+                  gradient, so no label background can hide a line passing under it. */}
+              <div className="flex items-center gap-3 text-sm">
+                <div className="border-theme-input-border flex-1 border-t" aria-hidden="true" />
+                <span className="text-theme-text-muted">Or continue with</span>
+                <div className="border-theme-input-border flex-1 border-t" aria-hidden="true" />
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3">
                 {oauthConfig.googleEnabled && (
                   <button
                     type="button"
