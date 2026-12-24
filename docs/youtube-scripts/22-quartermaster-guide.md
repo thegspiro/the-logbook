@@ -248,7 +248,7 @@ Episode 13 shows it.]**
 
 **[SCREEN: Pick the item on each line. Tick Optional on the winter hat. Create Kit.]**
 
-> "Two tips. Pick an actual item from the catalog on every line. A line with only a category can't hand anything out. And tick Optional for the nice-to-haves, so a missing winter hat doesn't stop the whole kit."
+> "Two tips. Pick an actual item from the catalog on every line you can. A line with only a name will ask you for the item every time you hand the kit out. And tick Optional for the nice-to-haves, so a missing winter hat doesn't stop the whole kit."
 
 ### HAND IT OUT (0:45 – 1:10)
 
@@ -256,18 +256,18 @@ Episode 13 shows it.]**
 
 > "When a recruit's in front of you, press Issue and choose their name. Now look at the review. It shows the size it picked for each line. If there's no size on file, choose one right there."
 
-> "If a line says it's not linked to a catalog item, the kit skips it. Hand that one out yourself. Then press Issue. If a required piece is out of stock, nothing goes out, and it tells you why. Fix that line and press it again."
+> "If a line doesn't name an item, you pick one here. This flashlight has its own number, so pick the one in your hand. The kit won't go out until you do. Then press Issue. If a required piece is out of stock, nothing goes out, and it tells you why. Fix that line and press it again."
 
 ### CHECK THE BAG (1:10 – 1:25)
 
-**[SCREEN: The review line "Not linked to a catalog item — hand it out separately." Then the member's record with the new gear on it.]**
+**[SCREEN: The review line "Item for Flashlight", with one chosen from the list. Then the member's record with the new gear on it.]**
 
 > "Then open their record and check it against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
 
 **[CALLOUT: "A kit goes out together. It comes back one piece at a time."]**
 
-**[PRODUCTION NOTE — 2026-12-21. A kit that includes a required line with no catalog item
-still reports success for the lines it issued, so keep the closing check in the edit.
+**[PRODUCTION NOTE — 2026-12-24. A line that names no item has to have one picked before the
+kit can go out; an optional line left without one is not handed out.
 There is no "return the whole kit" action. A pool line that would put the member over
 their allowance stops the kit, and the kit has no override. Deactivate a kit that is no
 longer used.]**
@@ -292,9 +292,9 @@ longer used.]**
 
 ### THREE ANSWERS (0:30 – 1:00)
 
-**[SCREEN: The three buttons: Deny, Approve for later fulfillment, Approve & fulfill now.]**
+**[SCREEN: The three buttons: Decline, Approve for later fulfillment, Approve & fulfill now.]**
 
-> "You've got three answers. If it's on the shelf, press Approve and fulfill now. If the answer's yes but you don't have it, press Approve for later. And if it's no, press Deny."
+> "You've got three answers. If it's on the shelf, press Approve and fulfill now. If the answer's yes but you don't have it, press Approve for later. And if it's no, press Decline."
 
 > "Whatever you write in Review Notes, the member will see. So if it's a no, say why. 'You got two pairs in March' is a lot easier to hear than nothing."
 
@@ -506,11 +506,13 @@ way are kept out of issuable stock.]**
 
 ### WHEN THE MEMBER PAYS (0:30 – 1:05)
 
-**[SCREEN: A pool item's return notice, Safety follow-up: Charge review. Then Requests & Approvals → Charges. One Pending row. Point at Charge and Waive.]**
+**[SCREEN: A pool item's return notice, Safety follow-up: Charge review. Then Requests & Approvals → Charges. One Pending row. Point at Charge and Waive. Apply the charge and point at Reverse charge.]**
 
 > "Does your department charge for gear that was misused? For counted items, like shirts, choose Charge review. It then shows up on the Charges page."
 
-> "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing. Read it twice. Once you've decided, you can't change it on that page."
+> "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing."
+
+> "If you charge somebody by mistake, press Reverse charge, and say why. It goes back to waiting for a decision. A waive can't be undone on that page, so read that one twice."
 
 > "Know this too. The Logbook writes the charge down. It doesn't send a bill, and it doesn't take the money. Tell your treasurer."
 
@@ -536,8 +538,8 @@ no way to start a charge for an individually tracked item, or for a loss with no
 returned; handle those outside the application. The
 application has no "lost" outcome for a loan, so the check-in still asks for a condition;
 the note is what records the loss. The other follow-up choices are
-Maintenance and, for tracked items, Write-off review. Reversing an applied charge is
-decided but not built, so re-check this shot before filming.]**
+Maintenance and, for tracked items, Write-off review. An applied charge can be
+reversed with a reason; a waived one has no button to undo it.]**
 
 ---
 
@@ -625,18 +627,19 @@ count toward the return reminders.]**
 
 > "Download the PDF for the budget meeting. And save the plan, so next year you can press one button instead of starting over."
 
-### PRESS IT ONCE (1:15 – 1:40)
+### PRESS THE BUTTON (1:15 – 1:40)
 
 **[SCREEN: Issue on-hand stock → the confirmation → Issue items. Then hover over Create reorder requests.]**
 
 > "From here you can issue what's on the shelf to everybody on the list, one each. You can also create the reorder requests for the rest."
 
-> "Please press each of those one time. If you do it again, it can happen again: a second jacket on somebody's record, or a second order. If you're not sure it worked, go look before you press."
+> "Worried that you pressed one twice? Anybody with a jacket still signed out to them gets skipped. And anything already on order comes off the next order. Still, take a look at the list before you press."
 
 **[PRODUCTION NOTE — 2026-12-21. Create reorder requests runs with no confirmation step.
 Issue on-hand stock asks first, gives one each, and skips members with no size on file,
-no stock in their size, or an allowance already used up. Repeating either action repeats
-its effect; a fix is decided but not built, so re-check the last section before filming.]**
+no stock in their size, or an allowance already used up. Since 2026-12-22 a second
+run skips members who hold an open issue in the category, and counts open reorders as
+stock on the way.]**
 
 ---
 

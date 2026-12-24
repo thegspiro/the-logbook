@@ -77,13 +77,17 @@ quartermasterGuide(
       await beat(3);
       await ring(dialog.getByText(/waive the charge instead/));
     });
+    await shot('fix', async () => {
+      await tap(page, dialog.getByRole('button', { name: 'Apply Charge' }));
+      await dialog.waitFor({ state: 'hidden' });
+      await settle(page);
+      await ring(row.getByRole('button', { name: 'Reverse charge' }));
+    });
     await shot(
       'bill',
       async () => {
-        await tap(page, dialog.getByRole('button', { name: 'Apply Charge' }));
-        await dialog.waitFor({ state: 'hidden' });
-        await settle(page);
         await ring(row);
+        await beat(1);
       },
       () => item('Flashlight 5')
     );

@@ -31,7 +31,7 @@
     {
       "id": "answers",
       "section": "Three answers",
-      "say": "You've got three answers. If it's on the shelf, press Approve and fulfill now. If the answer's yes but you don't have it, press Approve for later. And if it's no, press Deny."
+      "say": "You've got three answers. If it's on the shelf, press Approve and fulfill now. If the answer's yes but you don't have it, press Approve for later. And if it's no, press Decline."
     },
     {
       "id": "notes",

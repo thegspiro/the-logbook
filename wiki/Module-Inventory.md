@@ -506,7 +506,7 @@ Review and fulfilment:
 - Both sides show one status vocabulary, `EQUIPMENT_REQUEST_STATUS_LABELS`:
   pending → **Pending**, approved → **Approved**, denied →
   **Declined**, fulfilled → **Issued**. The quartermaster's review button
-  reads **Deny**. Filter values sent to the API use the
+  reads **Decline**. Filter values sent to the API use the
   stored values. The member's request list shows `review_notes`
   ("Quartermaster: …").
 

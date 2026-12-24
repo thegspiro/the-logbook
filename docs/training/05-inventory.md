@@ -4615,7 +4615,7 @@ have moved, been renamed or work differently.
   same words.
 - **Gear request statuses** read **Pending**, **Approved**, **Declined** and
   **Issued** (they were Pending, Approved, Denied and Fulfilled). The review
-  button is **Deny**.
+  button is **Decline**.
 - **The members page** is headed **Member Equipment**.
 - **The browser-print button on shared label pages** reads **Print in
   browser**, and the test button reads **Download test label**.
