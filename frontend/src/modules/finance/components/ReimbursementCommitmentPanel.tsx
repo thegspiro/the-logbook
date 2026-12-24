@@ -10,7 +10,7 @@
 import React, { useId } from 'react';
 import { formatCalendarDate, formatDateTime } from '@/utils/dateFormatting';
 import type { ReimbursementStoredCommitment } from '../types';
-import { commitmentSummary } from '../utils/commitmentSummary';
+import { commitmentSummary, repaymentSummary } from '../utils/commitmentSummary';
 
 interface AgreeProps {
   terms: ReimbursementStoredCommitment;
@@ -36,6 +36,7 @@ export const CommitmentAgreement: React.FC<AgreeProps> = ({
         Service commitment
       </h2>
       <p className="text-theme-text-primary mt-1 text-sm">{commitmentSummary(terms)}.</p>
+      <p className="text-theme-text-primary mt-1 text-sm">{repaymentSummary(terms)}</p>
       <blockquote className="border-theme-surface-border text-theme-text-primary mt-2 border-l-4 pl-3 text-sm whitespace-pre-line">
         {terms.text}
       </blockquote>
@@ -63,11 +64,13 @@ interface AgreedProps {
   acceptedAt?: string | null | undefined;
   startsOn?: string | null | undefined;
   endsOn?: string | null | undefined;
+  /** The day the member left during the months, which ends them. */
+  leftOn?: string | null | undefined;
   tz: string;
 }
 
 /** The terms a submitted request carries, and where its months stand. */
-export const CommitmentAgreed: React.FC<AgreedProps> = ({ terms, acceptedAt, startsOn, endsOn, tz }) => {
+export const CommitmentAgreed: React.FC<AgreedProps> = ({ terms, acceptedAt, startsOn, endsOn, leftOn, tz }) => {
   const id = useId();
   return (
     <section className="border-theme-surface-border mt-4 border-t pt-4" aria-labelledby={`${id}-heading`}>
@@ -77,7 +80,10 @@ export const CommitmentAgreed: React.FC<AgreedProps> = ({ terms, acceptedAt, sta
       <p className="text-theme-text-primary mt-1 text-sm">
         {commitmentSummary(terms)}.{acceptedAt && <> Agreed {formatDateTime(acceptedAt, tz)}.</>}
       </p>
-      {startsOn && endsOn ? (
+      <p className="text-theme-text-primary mt-1 text-sm">{repaymentSummary(terms)}</p>
+      {leftOn ? (
+        <p className="text-theme-text-primary mt-1 text-sm">The member left on {formatCalendarDate(leftOn)}.</p>
+      ) : startsOn && endsOn ? (
         <p className="text-theme-text-primary mt-1 text-sm">
           Runs from {formatCalendarDate(startsOn)} to {formatCalendarDate(endsOn)}.
         </p>

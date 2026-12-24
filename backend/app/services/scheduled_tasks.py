@@ -183,6 +183,9 @@ Recommended crontab (add to host or container cron):
 
 # Daily at 8:30 AM — lapse reimbursement requests past their completion deadline; remind members 14 days before it
 30 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=reimbursement_request_deadlines
+
+# Daily at 8:40 AM — record members who left during a reimbursement service commitment; email the finance office what they owe
+40 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=reimbursement_commitment_departures
 -----------------------------------------------------
 """
 
@@ -575,6 +578,18 @@ SCHEDULE = {
         "frequency": "daily",
         "recommended_time": "08:30",
         "cron": "30 8 * * *",
+    },
+    "reimbursement_commitment_departures": {
+        "description": (
+            "Record each member who left (dropped, retired or archived) "
+            "during the service commitment on a reimbursement request: close "
+            "the request, release what it still holds, work out what they owe "
+            "back by the type's repayment rule, and email the finance office "
+            "(once per request — safe to run more than once a day)"
+        ),
+        "frequency": "daily",
+        "recommended_time": "08:40",
+        "cron": "40 8 * * *",
     },
     "advance_statements": {
         "description": (
@@ -9586,6 +9601,17 @@ async def run_reimbursement_request_deadlines(db: AsyncSession) -> Dict[str, Any
     return await _for_each_org(db, "reimbursement_request_deadlines", run_for_org)
 
 
+async def run_reimbursement_commitment_departures(db: AsyncSession) -> Dict[str, Any]:
+    """Record members who left during a reimbursement service commitment.
+
+    Email only (CLAUDE.md pitfall #18). Why a second run changes nothing is
+    in ``reimbursement_request_repayment.run_for_org``.
+    """
+    from app.services.reimbursement_request_repayment import run_for_org
+
+    return await _for_each_org(db, "reimbursement_commitment_departures", run_for_org)
+
+
 async def run_advance_statements(db: AsyncSession) -> Dict[str, Any]:
     """Email quarterly statements for cash advances on the periodic method.
 
@@ -10339,6 +10365,7 @@ TASK_RUNNERS = {
     "grant_reminders": run_grant_reminders,
     "advance_statements": run_advance_statements,
     "reimbursement_request_deadlines": run_reimbursement_request_deadlines,
+    "reimbursement_commitment_departures": run_reimbursement_commitment_departures,
 }
 
 # Interval (in seconds) at which each task auto-runs in the in-process
@@ -10504,6 +10531,9 @@ TASK_INTERVALS_SECONDS: Dict[str, int] = {
     # Daily; a lapsed request is no longer approved, and a reminder records
     # the deadline it was sent for (reimbursement_request_expiry).
     "reimbursement_request_deadlines": 86400,
+    # Daily; a recorded departure sets member_left_on, which the next run
+    # skips (reimbursement_request_repayment).
+    "reimbursement_commitment_departures": 86400,
     # Weekly
     "struggling_member_check": 604800,
     "enrollment_deadline_warnings": 86400,

@@ -48,6 +48,7 @@ import {
   type ApprovalChain,
   type BudgetCategory,
   type ReimbursementCommitmentStart,
+  type ReimbursementRepaymentRule,
   type ReimbursementGatesPayload,
   type ReimbursementRequestTypeRecord,
   type ReimbursementStoredGates,
@@ -104,6 +105,13 @@ interface StatusGateDraft {
 /** Bounds the backend holds too (schemas/reimbursement_request.py). */
 const MAX_COMMITMENT_MONTHS = 120;
 const COMMITMENT_TEXT_MAX = 5000;
+const MAX_REPAYMENT_TIERS = 12;
+const PERCENT_PATTERN = /^\d{1,3}(\.\d{1,2})?$/;
+
+interface TierDraft {
+  throughMonth: string;
+  percent: string;
+}
 
 interface CommitmentDraft {
   on: boolean;
@@ -111,10 +119,32 @@ interface CommitmentDraft {
   startsFrom: ReimbursementCommitmentStart;
   startQuestion: string;
   text: string;
+  repayment: ReimbursementRepaymentRule;
+  tiers: TierDraft[];
 }
 
 const startOf = (value: string): ReimbursementCommitmentStart =>
   value === 'course_end' || value === 'certification' ? value : 'last_payout';
+
+const repaymentOf = (value: string | undefined): ReimbursementRepaymentRule =>
+  value === 'prorated' || value === 'tiers' ? value : 'full';
+
+/** Why the tiers cannot be saved, or null. The backend holds the same rules. */
+function tierProblem(tiers: TierDraft[], months: number): string | null {
+  if (tiers.length === 0) return 'Add at least one repayment tier.';
+  let previous = 0;
+  for (const tier of tiers) {
+    const through = tier.throughMonth.trim();
+    const percent = tier.percent.trim();
+    if (!/^\d+$/.test(through) || Number(through) < 1) return 'Give each tier the month it ends in, such as 12.';
+    if (!PERCENT_PATTERN.test(percent) || Number(percent) > 100)
+      return 'Give each tier a percent from 0 to 100, such as 50.';
+    if (Number(through) <= previous) return 'Each repayment tier must end later than the one before it.';
+    previous = Number(through);
+  }
+  if (previous > months) return 'The last repayment tier cannot end after the commitment does.';
+  return null;
+}
 
 type NumberGate = 'minMembershipMonths' | 'maxPerRequest' | 'maxPerMemberPerYear' | 'maxRequestsPerYear';
 
@@ -311,6 +341,11 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
     startsFrom: storedCommitment?.starts_from ?? 'last_payout',
     startQuestion: storedCommitment?.start_question ?? '',
     text: storedCommitment?.text ?? '',
+    repayment: repaymentOf(storedCommitment?.repayment),
+    tiers: (storedCommitment?.tiers ?? []).map((t) => ({
+      throughMonth: String(t.through_month),
+      percent: String(Number(t.percent)),
+    })),
   });
   const [statusGate, setStatusGate] = useState<StatusGateDraft>({
     on: Boolean(statusStored),
@@ -389,6 +424,10 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
         !dateQuestions.includes(commitment.startQuestion.trim().toLowerCase())
       )
         next.commitment = 'Choose the date question whose answer starts the commitment.';
+      else if (commitment.repayment === 'tiers') {
+        const problem = tierProblem(commitment.tiers, Number(monthsText));
+        if (problem) next.commitment = problem;
+      }
     }
     if (vendorList.length > MAX_VENDORS) next.vendors = `List up to ${String(MAX_VENDORS)} vendors.`;
     else if (vendorList.some((v) => v.length > VENDOR_MAX)) next.vendors = 'Keep each vendor to 300 characters.';
@@ -478,6 +517,14 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
             startsFrom: commitment.startsFrom,
             startQuestion: commitment.startsFrom === 'certification' ? commitment.startQuestion.trim() : null,
             text: commitment.text.trim(),
+            repayment: commitment.repayment,
+            tiers:
+              commitment.repayment === 'tiers'
+                ? commitment.tiers.map((t) => ({
+                    throughMonth: Number(t.throughMonth.trim()),
+                    percent: Number(t.percent.trim()).toFixed(2),
+                  }))
+                : null,
           }
         : null,
     };
@@ -1092,6 +1139,104 @@ export const ReimbursementTypeDialog: React.FC<Props> = ({
                   }}
                   className="form-input"
                 />
+              </div>
+              <div className="space-y-2">
+                <div>
+                  <label htmlFor={`${uid}-commitment-repayment`} className="form-label">
+                    If they leave during the months, they repay
+                  </label>
+                  <select
+                    id={`${uid}-commitment-repayment`}
+                    value={commitment.repayment}
+                    onChange={(e) => {
+                      touch();
+                      const repayment = repaymentOf(e.target.value);
+                      setCommitment((c) => ({
+                        ...c,
+                        repayment,
+                        tiers:
+                          repayment === 'tiers' && c.tiers.length === 0 ? [{ throughMonth: '', percent: '' }] : c.tiers,
+                      }));
+                    }}
+                    className="form-input"
+                  >
+                    <option value="full">Everything paid</option>
+                    <option value="prorated">A share for the whole months left</option>
+                    <option value="tiers">A percent by when they leave</option>
+                  </select>
+                </div>
+                <p className="text-theme-text-secondary text-xs">
+                  Leaving before the months start repays everything paid so far, and leaving after they end repays
+                  nothing. The finance office can waive what is owed, with a reason.
+                </p>
+                {commitment.repayment === 'tiers' && (
+                  <div className="space-y-2">
+                    {commitment.tiers.map((tier, index) => (
+                      <div key={index} className="flex flex-wrap items-center gap-2 text-sm">
+                        <label htmlFor={`${uid}-tier-month-${String(index)}`} className="text-theme-text-primary">
+                          Leaving before the end of month
+                        </label>
+                        <input
+                          id={`${uid}-tier-month-${String(index)}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={tier.throughMonth}
+                          onChange={(e) => {
+                            touch();
+                            setCommitment((c) => ({
+                              ...c,
+                              tiers: c.tiers.map((t, i) => (i === index ? { ...t, throughMonth: e.target.value } : t)),
+                            }));
+                          }}
+                          className="form-input w-20"
+                        />
+                        <label htmlFor={`${uid}-tier-percent-${String(index)}`} className="text-theme-text-primary">
+                          repays
+                        </label>
+                        <input
+                          id={`${uid}-tier-percent-${String(index)}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={tier.percent}
+                          onChange={(e) => {
+                            touch();
+                            setCommitment((c) => ({
+                              ...c,
+                              tiers: c.tiers.map((t, i) => (i === index ? { ...t, percent: e.target.value } : t)),
+                            }));
+                          }}
+                          className="form-input w-20"
+                        />
+                        <span className="text-theme-text-primary">%</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            touch();
+                            setCommitment((c) => ({ ...c, tiers: c.tiers.filter((_, i) => i !== index) }));
+                          }}
+                          className="btn-icon text-theme-text-secondary hover:text-theme-text-primary"
+                          aria-label={`Remove repayment tier ${String(index + 1)}`}
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
+                    ))}
+                    <p className="text-theme-text-secondary text-xs">Months after the last tier repay nothing.</p>
+                    {commitment.tiers.length < MAX_REPAYMENT_TIERS && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          touch();
+                          setCommitment((c) => ({ ...c, tiers: [...c.tiers, { throughMonth: '', percent: '' }] }));
+                        }}
+                        className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" />
+                        Add a tier
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           )}

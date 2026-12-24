@@ -434,6 +434,26 @@ department set and the record of which reminders were sent.
   session. The header of `backend/app/services/scheduled_tasks.py` does not
   list this task yet.
 
+### Reimbursement request repayments (2026-12-24)
+
+Nothing blocks a restart.
+
+- **Migration `1c5c29f79f15`** adds nullable `member_left_on`,
+  `repayment_due` and `repayment_settled_at` to `reimbursement_requests`,
+  `member_left` to the request status, and the
+  `reimbursement_request_repayments` table, with no backfill. Nothing already
+  filed changes until the daily task below runs.
+- **A new daily task**, `reimbursement_commitment_departures`, runs at 08:40
+  department time. On its first run it records every member who already left
+  (dropped, retired or archived) during a commitment, closes those requests
+  and emails the finance office what each owes. A deployment that drives
+  tasks from cron adds
+  `40 8 * * * curl -s -X POST http://localhost:3001/api/v1/scheduled/run-task?task=reimbursement_commitment_departures`
+  (with a System Owner session, as for the other tasks).
+- **Downgrade refuses once a departure or repayment is recorded.** The
+  previous release has no status or table for them. Restore the backup taken
+  before the upgrade instead.
+
 ### Reimbursement request service commitments (2026-12-23)
 
 Nothing blocks a restart.

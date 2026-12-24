@@ -21,7 +21,7 @@ import { formatCurrency } from '@/utils/currencyFormatting';
 import { approvalChainService, budgetCategoryService } from '../services/api';
 import { reimbursementTypeService } from '../services/reimbursementApi';
 import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
-import { commitmentSummary } from '../utils/commitmentSummary';
+import { commitmentSummary, repaymentSummary } from '../utils/commitmentSummary';
 import type { ApprovalChain, BudgetCategory, ReimbursementRequestTypeRecord, ReimbursementStoredGates } from '../types';
 
 type DialogState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; type: ReimbursementRequestTypeRecord };
@@ -240,7 +240,9 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
                   {type.serviceCommitment && (
                     <div>
                       <dt className="inline">Service commitment: </dt>
-                      <dd className="text-theme-text-primary inline">{commitmentSummary(type.serviceCommitment)}</dd>
+                      <dd className="text-theme-text-primary inline">
+                        {commitmentSummary(type.serviceCommitment)}. {repaymentSummary(type.serviceCommitment)}
+                      </dd>
                     </div>
                   )}
                 </dl>

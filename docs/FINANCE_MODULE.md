@@ -1172,7 +1172,8 @@ school, say). Five planned changes: the first covered request types, filing
 and approval; the second (2026-12-18) the budget hold; the third, in parts,
 the completion claim (2026-12-18), payouts (2026-12-19) and expiry
 (2026-12-19), and the service commitment, in parts: the terms and the
-member's agreement (2026-12-23). Repayment on leaving early is not built.
+member's agreement (2026-12-23), then repayment on leaving early
+(2026-12-24).
 
 - **Models** (`app/models/reimbursement_request.py`, migration
   `5999bec5c672`, three new tables): `ReimbursementRequestType` (name unique
@@ -1351,7 +1352,7 @@ either}]`, up to ten, with unique labels and shares adding up to exactly 100. A 
 - **Service commitment** (`app/services/reimbursement_request_commitment.py`,
   migration `dc096694675f`; owner decisions 2026-12-16). A type's
   `service_commitment` (null: none) is `{months, starts_from, start_question,
-text}`; `starts_from` is `last_payout` (the default), `course_end` or
+text, repayment, tiers}`; `starts_from` is `last_payout` (the default), `course_end` or
   `certification`, which names a date question the type asks. Saving a type
   refuses a certification start whose question it does not ask, or asks with
   another kind of answer.
@@ -1366,10 +1367,48 @@ text}`; `starts_from` is `last_payout` (the default), `course_end` or
     date once approved, or the verified claim's answer to the named
     question. The end is the start plus the months (the month's last day
     when it is shorter). A cancelled, denied or lapsed request has none.
-  - Not built yet: what happens when a member leaves before the end
-    (repayment due, recording repayments and waivers).
-  - Downgrade refuses once any member has agreed to a commitment (see
-    `docs/UPGRADING.md`).
+  - **Repayment rule** (`repayment`, one per type): `full` (the default;
+    terms agreed before the rule existed read as it), `prorated` (the share
+    for the whole months left) or `tiers`: up to 12 `{through_month,
+percent}`, each ending later than the last, the last within the
+    months; leaving before the end of a tier's month repays its percent,
+    after the last tier nothing.
+  - **Leaving** (`app/services/reimbursement_request_repayment.py`,
+    migration `1c5c29f79f15`; owner decisions 2026-12-16 and 2026-12-24).
+    The daily `reimbursement_commitment_departures` task (08:40 department
+    time) finds approved or paid requests with a commitment whose member's
+    status is dropped (voluntary or involuntary), retired or archived. Leave
+    and suspension trigger nothing. The day they left is the department-time
+    date of `users.status_changed_at`. It records `member_left_on` and
+    `repayment_due`, worked out on what was **paid**, never the approved
+    total: everything paid if they left before the months started (2026-12-24),
+    the rule's share during them, nothing once they ended. A request whose
+    months had not ended becomes `member_left`: unpaid stages are dropped,
+    what was still held is released and `budget_held_at` cleared. One whose
+    months had ended keeps its status and stages. A request with a submitted
+    payment under way, or held in a locked year with stages unpaid, waits for
+    the next run. Each departure commits in its own savepoint and then emails
+    the `finance.manage` holders (`FINANCE_DUTIES`, not the member, email
+    only) when something is owed or stages were dropped. `member_left_on`
+    makes a second run a no-op.
+  - **Settling**: `POST /finance/reimbursement-requests/{id}/repayments`
+    (`finance.manage`, not on your own request, audited as
+    `finance.reimbursement_repayment_recorded` / `_waived`) takes
+    `{kind: repaid|waived, amount, receivedOn, method, reference, note,
+expectedOutstanding}`. A repayment needs an amount no more than what is
+    owed and a day not after today; a waiver needs a reason and covers the
+    rest. `expectedOutstanding` must equal what is owed now, so a second tap
+    is refused. Rows go to `reimbursement_request_repayments`;
+    `repayment_settled_at` is set once nothing is owed. The detail view adds
+    `repayment_outstanding`, `repayments` and `can_record_repayment`.
+  - A `member_left` request counts like a lapsed one: its paid part in the
+    yearly gates, its stages on the page, and a voided check on a member's
+    report for one of its stages cancels the report. Repayments are not in
+    the QuickBooks export, and a void of a paid stage after the departure
+    does not lower `repayment_due`.
+  - Downgrade of `dc096694675f` refuses once any member has agreed to a
+    commitment, and of `1c5c29f79f15` once a departure or repayment is
+    recorded (see `docs/UPGRADING.md`).
 - **Endpoints** (`api/v1/endpoints/reimbursement_requests.py`):
   `GET /finance/reimbursement-types` (`finance.request`, `.view` or
   `.manage`), `POST`/`PUT`/`DELETE` (`finance.manage`; delete is 409 while

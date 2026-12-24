@@ -61,6 +61,8 @@ def _stored(**overrides):
         "starts_from": "last_payout",
         "start_question": None,
         "text": TEXT,
+        "repayment": "full",
+        "tiers": None,
         **overrides,
     }
 

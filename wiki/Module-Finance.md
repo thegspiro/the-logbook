@@ -533,7 +533,17 @@ school tuition, say. Numbered `RR-2026-0001`.
   member ticks **I agree to this service commitment.** before submitting, and
   only the member can submit such a request. The request keeps the words it
   was agreed to and shows the dates it runs between once it has started.
-  Repayment on leaving early is not built yet.
+  Each type says what leaving during the months repays of what was paid:
+  **Everything paid**, **A share for the whole months left**, or **A percent
+  by when they leave** (tiers). Leaving before the months start repays
+  everything paid so far; after they end, nothing.
+- **Leaving early:** each morning, a member whose status became dropped,
+  retired or archived during a commitment has the request closed (**Closed:
+  member left**): unpaid stages are cancelled and what was set aside is
+  released. The finance office is emailed what is owed, and on the request's
+  **Repayment** section uses **Record a repayment** or **Waive the rest**
+  (with a reason) until nothing is owed. Leave and suspension change
+  nothing.
 - **Approval** uses the same engine as the other requests: chains with
   **Applies To** Reimbursement Requests, the second-approver rule, emailed
   approval links, the **Approvals** queue. The page shows the member's other

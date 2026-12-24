@@ -37,6 +37,7 @@ import { ApprovalRoutePreview } from '../components/ApprovalRoutePreview';
 import { ApprovalStepActions } from '../components/ApprovalStepActions';
 import { ReimbursementCompletionPanel } from '../components/ReimbursementCompletionPanel';
 import { ReimbursementPayoutsPanel } from '../components/ReimbursementPayoutsPanel';
+import { ReimbursementRepaymentPanel } from '../components/ReimbursementRepaymentPanel';
 import { CommitmentAgreed, CommitmentAgreement } from '../components/ReimbursementCommitmentPanel';
 import { Skeleton } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
@@ -388,6 +389,7 @@ const ReimbursementRequestDetailPage: React.FC = () => {
             acceptedAt={r.commitmentAcceptedAt}
             startsOn={r.commitmentStartsOn}
             endsOn={r.commitmentEndsOn}
+            leftOn={r.memberLeftOn}
             tz={tz}
           />
         )}
@@ -541,6 +543,8 @@ const ReimbursementRequestDetailPage: React.FC = () => {
       <ReimbursementCompletionPanel key={`${r.id}-${r.updatedAt}`} request={r} onChanged={setRequest} />
 
       <ReimbursementPayoutsPanel request={r} />
+
+      <ReimbursementRepaymentPanel key={`${r.id}-repayment-${r.updatedAt}`} request={r} onChanged={setRequest} />
 
       {r.otherRequestsThisYear.length > 0 && (
         <section className="card p-6" aria-labelledby="rr-others-heading">

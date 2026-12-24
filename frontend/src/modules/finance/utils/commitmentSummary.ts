@@ -9,3 +9,22 @@ export function commitmentSummary(terms: ReimbursementStoredCommitment): string 
   }
   return `${months} from the day the last payment is made`;
 }
+
+/**
+ * What leaving early repays, in a sentence, as the backend works it out
+ * (reimbursement_request_repayment.amount_owed). Terms agreed before the
+ * repayment rules existed carry none and are read as `full`, as there.
+ */
+export function repaymentSummary(terms: ReimbursementStoredCommitment): string {
+  const before = 'Leaving before the months start repays everything paid so far';
+  if (terms.repayment === 'prorated') {
+    return `${before}; leaving during them repays the share of it for the whole months left.`;
+  }
+  if (terms.repayment === 'tiers') {
+    const tiers = (terms.tiers ?? [])
+      .map((t) => `${String(Number(t.percent))}% before the end of month ${String(t.through_month)}`)
+      .join(', ');
+    return `${before}; leaving during them repays ${tiers}, and nothing after that.`;
+  }
+  return `${before} or during them.`;
+}
