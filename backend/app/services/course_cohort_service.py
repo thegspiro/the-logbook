@@ -85,6 +85,7 @@ from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 from app.utils.scheduling_dates import (
     DEFAULT_TIMEZONE,
+    class_length_minutes,
     resolve_class_datetimes,
     us_federal_holidays_between,
 )
@@ -377,7 +378,13 @@ class CourseCohortService:
                 roll_warning = None
                 start_utc = override.scheduled_start
                 end_utc = override.scheduled_end or (
-                    start_utc + timedelta(minutes=course_class.duration_minutes or 60)
+                    start_utc
+                    + timedelta(
+                        minutes=class_length_minutes(
+                            course_class.duration_minutes,
+                            request.default_duration_minutes,
+                        )
+                    )
                 )
 
             class_warnings: List[str] = []
@@ -561,7 +568,12 @@ class CourseCohortService:
             if override and override.scheduled_start:
                 start_utc = override.scheduled_start
                 end_utc = override.scheduled_end or (
-                    start_utc + timedelta(minutes=course_class.duration_minutes or 60)
+                    start_utc
+                    + timedelta(
+                        minutes=class_length_minutes(
+                            course_class.duration_minutes, data.default_duration_minutes
+                        )
+                    )
                 )
 
             instructor_id = course_class.instructor_id

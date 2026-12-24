@@ -42,11 +42,18 @@ MAX_PAYOUT_STAGES = 10
 # reach: a bound on the input, not a business rule; no course runs this long.
 MAX_WINDOW_DAYS = 730
 MAX_MONEY = Decimal("9999999999.99")
+# A bound on the input: ten years is longer than any department asks a
+# member to stay for a course it paid for.
+MAX_COMMITMENT_MONTHS = 120
 
 GateMode = Literal["block", "warn"]
 CompletionKind = Literal["yes_no", "number", "date"]
 PayoutAfterValue = Literal["approval", "completion"]
 PayoutPayeeValue = Literal["member", "vendor", "either"]
+# Where a service commitment's months count from: the day the last stage is
+# paid, the course end date, or a date the member answers on the completion
+# claim (a certification date) once the claim is verified.
+CommitmentStart = Literal["last_payout", "course_end", "certification"]
 
 
 def _clean_label(value: str) -> str:
@@ -122,6 +129,41 @@ class PayoutStageDefinition(BaseModel):
     payee: PayoutPayeeValue = "either"
 
     _label = field_validator("label")(_clean_label)
+
+
+class ServiceCommitmentDefinition(BaseModel):
+    """How long a member must stay once the request is settled, and the words
+    they agree to when they submit it."""
+
+    model_config = _REQUEST_CONFIG
+
+    months: int = Field(..., ge=1, le=MAX_COMMITMENT_MONTHS)
+    starts_from: CommitmentStart = "last_payout"
+    # The label of the date question whose answer starts the months; only
+    # with starts_from "certification".
+    start_question: Optional[str] = Field(None, max_length=200)
+    text: str = Field(..., min_length=1, max_length=5000)
+
+    @field_validator("text")
+    @classmethod
+    def _text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Enter the commitment the member agrees to")
+        return value
+
+    @model_validator(mode="after")
+    def _question_when_certification(self):
+        question = (self.start_question or "").strip() or None
+        if self.starts_from == "certification":
+            if question is None:
+                raise ValueError(
+                    "Choose the date question whose answer starts the commitment"
+                )
+            self.start_question = _clean_label(question)
+        else:
+            self.start_question = None
+        return self
 
 
 class StatusGate(BaseModel):
@@ -208,6 +250,8 @@ class _TypeFields(BaseModel):
     # Days after the course end date to send the completion claim; null
     # means an approval of this type never lapses.
     completion_window_days: Optional[int] = Field(None, ge=1, le=MAX_WINDOW_DAYS)
+    # Null: the type asks for no commitment.
+    service_commitment: Optional[ServiceCommitmentDefinition] = None
 
     @field_validator("preferred_vendors")
     @classmethod
@@ -297,6 +341,7 @@ class ReimbursementTypeResponse(UTCResponseBase):
     completion_questions: list[dict] = []
     payout_stages: list[dict] = []
     completion_window_days: Optional[int] = None
+    service_commitment: Optional[dict] = None
     request_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -411,6 +456,17 @@ class CompletionReturn(CompletionDecision):
     reason: str = Field(..., min_length=1, max_length=2000)
 
     _reason = field_validator("reason")(_clean_label)
+
+
+class SubmitRequest(BaseModel):
+    """What the member confirms when they submit."""
+
+    model_config = _REQUEST_CONFIG
+
+    # The commitment text exactly as the member was shown it. Required when
+    # the type asks for a commitment, and refused if the type's text has
+    # changed since, so nobody is held to words they did not read.
+    accepted_commitment: Optional[str] = Field(None, max_length=5000)
 
 
 class CompletionDeadlineExtension(BaseModel):
@@ -553,9 +609,18 @@ class ReimbursementRequestResponse(UTCResponseBase):
     completion_due_extended_at: Optional[datetime] = None
     completion_due_extension_reason: Optional[str] = None
     expired_at: Optional[datetime] = None
+    # The terms the member accepted at submission; None when there were none.
+    commitment: Optional[dict] = None
+    commitment_accepted_at: Optional[datetime] = None
+    # When the commitment's months began and when they end, once the event it
+    # counts from has happened; None until then.
+    commitment_starts_on: Optional[date] = None
+    commitment_ends_on: Optional[date] = None
     created_at: datetime
     updated_at: datetime
     # Detail responses only.
+    # The type's commitment as it stands, for a draft's submit step.
+    service_commitment: Optional[dict] = None
     attachments: list[ReimbursementAttachmentResponse] = []
     missing_documents: list[str] = []
     retired_cost_lines: list[str] = []

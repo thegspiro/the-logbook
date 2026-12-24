@@ -122,7 +122,9 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
                 "late_fee_amount": pending_fee,
                 "late_fee_after": fee_after,
                 "waive_reason": (
-                    dues.waive_reason if status == DuesStatus.WAIVED else None
+                    dues.waive_reason
+                    if status in (DuesStatus.WAIVED, DuesStatus.EXEMPT)
+                    else None
                 ),
                 "payments": [
                     {

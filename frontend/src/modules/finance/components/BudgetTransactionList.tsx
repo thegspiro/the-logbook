@@ -110,9 +110,14 @@ export const BudgetTransactionList: React.FC<BudgetTransactionListProps> = ({
   let body: React.ReactNode;
   if (error) {
     body = (
-      <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-        {error}
-      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          {error}
+        </p>
+        <button type="button" className="btn-secondary btn-sm" disabled={loading} onClick={() => void load()}>
+          Try again
+        </button>
+      </div>
     );
   } else if (loading && rows.length === 0) {
     body = <Skeleton className="h-10 w-full" />;
@@ -123,7 +128,7 @@ export const BudgetTransactionList: React.FC<BudgetTransactionListProps> = ({
         headingLevel={4}
         icon={FileText}
         title="No transactions yet"
-        description="Approved purchase requests, issued checks and paid expense reports charged to this line appear here."
+        description="Purchase requests, check requests, expense reports and reimbursement requests charged to this line appear here once they are approved."
       />
     );
   } else {

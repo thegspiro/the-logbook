@@ -14,7 +14,7 @@ import { SkeletonPage } from '@/components/ux/Skeleton';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { formatDate } from '@/utils/dateFormatting';
 import { useTimezone } from '@/hooks/useTimezone';
-import { formatCurrencyWhole } from '@/utils/currencyFormatting';
+import { formatCurrency } from '@/utils/currencyFormatting';
 import { PurchaseRequestStatus, PURCHASE_REQUEST_STATUS_COLORS } from '../types';
 import { Breadcrumbs } from '@/components/ux/Breadcrumbs';
 
@@ -278,7 +278,7 @@ const PurchaseRequestsPage: React.FC = () => {
                       data-label="Amount"
                       className="text-theme-text-primary px-4 py-3 text-right text-sm font-semibold whitespace-nowrap"
                     >
-                      {formatCurrencyWhole(pr.estimatedAmount)}
+                      {formatCurrency(pr.estimatedAmount)}
                     </td>
                     <td data-label="Priority" className="px-4 py-3 whitespace-nowrap">
                       <span

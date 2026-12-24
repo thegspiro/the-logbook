@@ -166,10 +166,18 @@ export const WindowFormModal: React.FC<WindowFormModalProps> = ({ isOpen, window
 
     const offerings: WindowOfferingInput[] = form.includeAllProducts
       ? []
-      : selectedProducts.map((productId, index) => ({
-          productId,
-          sortOrder: index,
-        }));
+      : selectedProducts.map((productId, index) => {
+          // The save replaces the whole list, and this form has no boxes for a
+          // price or limit set on an offering, so they are carried through.
+          const stored = window?.offerings.find((o) => o.productId === productId);
+          return {
+            productId,
+            ...(stored?.priceOverride != null ? { priceOverride: Number(stored.priceOverride) } : {}),
+            ...(stored?.quantityLimit != null ? { quantityLimit: stored.quantityLimit } : {}),
+            ...(stored?.maxPerMember != null ? { maxPerMember: stored.maxPerMember } : {}),
+            sortOrder: index,
+          };
+        });
 
     // A cleared box must reach the PUT as null — the update endpoint treats an
     // omitted key as "keep". A cleared open/close time is safe to send: the

@@ -27,6 +27,7 @@ vi.mock('react-hot-toast', () => ({
 // The Assigned To picker loads the roster; these tests are not about it.
 vi.mock('@/services/api', () => ({ userService: { getUsers: () => Promise.resolve([]) } }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import GrantApplicationFormPage from './GrantApplicationFormPage';
 
 const stored = {
@@ -44,10 +45,12 @@ const stored = {
 function renderEdit() {
   render(
     <MemoryRouter initialEntries={['/grants/applications/app-1/edit']}>
-      <Routes>
-        <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
-        <Route path="/grants/applications/:id" element={<div>detail</div>} />
-      </Routes>
+      <ConfirmProvider>
+        <Routes>
+          <Route path="/grants/applications/:id/edit" element={<GrantApplicationFormPage />} />
+          <Route path="/grants/applications/:id" element={<div>detail</div>} />
+        </Routes>
+      </ConfirmProvider>
     </MemoryRouter>
   );
 }

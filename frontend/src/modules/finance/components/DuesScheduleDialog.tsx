@@ -398,7 +398,13 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               />
             )}
           </FormField>
-          <FormField id={FIELD_IDS.frequency} label="Frequency" required error={errors.frequency}>
+          <FormField
+            id={FIELD_IDS.frequency}
+            label="Frequency"
+            required
+            error={errors.frequency}
+            hint="How often members owe it. Generate dues once each period; it is fixed once members have been billed."
+          >
             {(field) => (
               <select
                 {...field}
@@ -419,7 +425,13 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
           </FormField>
         </div>
 
-        <FormField id={FIELD_IDS.dueDate} label="Due date" required error={errors.dueDate}>
+        <FormField
+          id={FIELD_IDS.dueDate}
+          label="Due date"
+          required
+          error={errors.dueDate}
+          hint="When the first period is due. Later periods fall due on the same day of the month."
+        >
           {(field) => (
             <input
               {...field}
@@ -649,7 +661,7 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               }}
             />
             <span className="text-theme-text-primary">
-              Active — inactive schedules are hidden from the schedule list; their dues records stay.
+              Active — an inactive schedule is listed last and bills nobody; its dues records stay.
             </span>
           </label>
         )}

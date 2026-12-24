@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, NoReturn, Optional, Union
+from zoneinfo import ZoneInfo
 
 from loguru import logger
 from sqlalchemy import (
@@ -91,6 +92,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestPayout,
     ReimbursementRequestStatus,
+    ReimbursementRequestType,
 )
 from app.models.user import Organization, Position, User
 from app.services.cash_advances import (
@@ -103,6 +105,11 @@ from app.services.cash_advances import (
     is_accounted_for,
     lock_advance,
     statement_due_date,
+)
+from app.services.dues_periods import (
+    DuesPeriod,
+    offered_periods,
+    suggested_period,
 )
 from app.services.dues_terms import dues_cutoff
 from app.services.expense_mileage import (
@@ -216,6 +223,7 @@ from app.utils.finance_settings import (
     advance_accounts,
     dues_default_accounts,
     load_finance_settings,
+    screening_cost_category_in,
 )
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
@@ -552,6 +560,11 @@ def _refuse_backwards_year(start: Optional[datetime], end: Optional[datetime]) -
         raise ValueError("A fiscal year's end date cannot be before its start date.")
 
 
+def _as_utc(value: datetime) -> datetime:
+    # MySQL hands DateTime(timezone=True) back naive; the column is UTC.
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
 def waived_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal:
     """What a waiver actually forgave: the part of the dues not already paid.
 
@@ -563,6 +576,25 @@ def waived_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal
     if status != DuesStatus.WAIVED:
         return Decimal("0.00")
     return max(Decimal(amount_due) - Decimal(amount_paid), Decimal("0.00"))
+
+
+def expected_portion(amount_due: Decimal, amount_paid: Decimal, status) -> Decimal:
+    """What the department expects to have collected on one dues record.
+
+    An exempt member was never meant to pay, so only what they paid before the
+    exemption counts: leaving the rest in would report money as outstanding
+    that nobody owes. A waiver is different (``waived_portion``): the money was
+    owed and then forgiven, so it stays expected and is reported as waived.
+    """
+    return Decimal(amount_paid if status == DuesStatus.EXEMPT else amount_due)
+
+
+def expected_dues_amount() -> Any:
+    """SQL form of ``expected_portion``, for a total summed in the database."""
+    return case(
+        (MemberDues.status == DuesStatus.EXEMPT, MemberDues.amount_paid),
+        else_=MemberDues.amount_due,
+    )
 
 
 def effective_dues_status(
@@ -1185,6 +1217,9 @@ class FinanceService:
         # Set by record_dues_payment when the reference was already recorded,
         # so the endpoint does not audit a payment that was not made.
         self.dues_payment_was_duplicate = False
+        # Set by generate_member_dues: how many of the new records carried an
+        # exemption over, so the screen does not call those members billed.
+        self.dues_generated_exempt = 0
 
     def take_approval_notices(self) -> list[ApprovalNotice]:
         """The queued approval emails, emptying the queue."""
@@ -2113,9 +2148,25 @@ class FinanceService:
         naming the category would fall to NULL, which ``pick_approval_chain``
         reads as "any category": a category-specific chain would silently
         start routing every request in the department. A proposal for a new
-        line would lose the category it asked for.
+        line would lose the category it asked for. A sub-category would become
+        a top-level one and lose the restriction, owner and accounts it
+        inherits; a reimbursement type would start accepting any budget line;
+        and the screening-cost forecast would lose the category it plans in.
         """
+        settings = await self.db.scalar(
+            select(Organization.settings).where(Organization.id == org_id)
+        )
+        if screening_cost_category_in(settings) == str(cat_id):
+            return True
         references = (
+            select(BudgetCategory.id).where(
+                BudgetCategory.parent_category_id == cat_id,
+                BudgetCategory.organization_id == org_id,
+            ),
+            select(ReimbursementRequestType.id).where(
+                ReimbursementRequestType.budget_category_id == cat_id,
+                ReimbursementRequestType.organization_id == org_id,
+            ),
             select(Budget.id).where(
                 Budget.category_id == cat_id, Budget.organization_id == org_id
             ),
@@ -2323,6 +2374,7 @@ class FinanceService:
                 if isinstance(fiscal_year_status, FiscalYearStatus)
                 else fiscal_year_status
             ),
+            fiscal_year_locked=bool(row.fiscal_year_locked),
             station_name=row.station_name,
             owner_position_name=row.line_owner_name,
             effective_owner_position_id=effective_id,
@@ -7947,6 +7999,9 @@ class FinanceService:
             await assert_may_charge(
                 self.db, org_id, requester_id, kwargs.get("budget_id")
             )
+            await self._assert_budget_open_for_new_charges(
+                org_id, [kwargs.get("budget_id")]
+            )
         await self._settle_edited_trip_log(item, kwargs, org_id)
         apply_updates(item, kwargs)
         await self.db.flush()
@@ -9967,6 +10022,18 @@ class FinanceService:
             kwargs["applies_to_membership_types"] = clean_membership_types(
                 kwargs["applies_to_membership_types"]
             )
+        new_frequency = kwargs.get("frequency")
+        if (
+            new_frequency is not None
+            and new_frequency != schedule.frequency
+            and await self._dues_billed_locked(schedule_id, org_id)
+        ):
+            # A year and a quarter of it are different billing periods, so the
+            # months already billed could be billed a second time.
+            raise ValueError(
+                "The frequency cannot change once members have been billed under "
+                "this schedule. Create a new schedule instead."
+            )
         apply_updates(schedule, kwargs)
         # Saving a schedule from before the 2026-11-01 decision puts its
         # stored terms into effect: the edit form now shows them, so the
@@ -10009,11 +10076,90 @@ class FinanceService:
         if problem:
             raise ValueError(problem)
 
-    async def generate_member_dues(self, schedule_id: str, org_id: str) -> int:
+    async def _dues_billed_locked(self, schedule_id: str, org_id: str) -> bool:
+        """Whether anyone has been billed under the schedule. Takes the lock
+        ``generate_member_dues`` takes, so the answer holds until the caller
+        commits."""
+        await self.db.execute(
+            select(DuesSchedule.id)
+            .where(
+                DuesSchedule.id == schedule_id,
+                DuesSchedule.organization_id == org_id,
+            )
+            .with_for_update()
+        )
+        billed = await self.db.scalar(
+            select(MemberDues.id)
+            .where(
+                MemberDues.dues_schedule_id == schedule_id,
+                MemberDues.organization_id == org_id,
+            )
+            .limit(1)
+            .with_for_update()
+        )
+        return billed is not None
+
+    async def _dues_period_options(
+        self, schedule: DuesSchedule, org_id: str, billed: Iterable[str]
+    ) -> tuple[list[DuesPeriod], date, ZoneInfo]:
+        """The periods this schedule may bill now (``dues_periods``), less any
+        falling due outside its fiscal year."""
+        from app.services.dues_terms import due_date_outside_year, terms_apply
+
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        today = local_date(datetime.now(timezone.utc), tz)
+        periods = offered_periods(schedule, billed, today, tz)
+        if terms_apply(schedule) and schedule.fiscal_year_id:
+            year = await self.get_fiscal_year(schedule.fiscal_year_id, org_id)
+            if year is not None:
+                periods = [
+                    p
+                    for p in periods
+                    if due_date_outside_year(p.due_date, year, tz) is None
+                ]
+        return periods, today, tz
+
+    async def dues_periods(self, schedule_id: str, org_id: str) -> list[dict]:
+        """The periods a treasurer can bill, with how many members each has
+        billed and which one the billing dialog should open on."""
+        schedule = await self.get_dues_schedule(schedule_id, org_id)
+        if not schedule:
+            raise ValueError("Dues schedule not found")
+        counts = {
+            period: members
+            for period, members in (
+                await self.db.execute(
+                    select(MemberDues.billing_period, func.count(MemberDues.id))
+                    .where(MemberDues.dues_schedule_id == schedule_id)
+                    .group_by(MemberDues.billing_period)
+                )
+            ).all()
+        }
+        periods, today, tz = await self._dues_period_options(schedule, org_id, counts)
+        suggested = suggested_period(periods, counts, today, tz)
+        return [
+            {
+                "key": p.key,
+                "label": p.label,
+                "due_date": p.due_date,
+                "members_billed": counts.get(p.key, 0),
+                "suggested": p == suggested,
+            }
+            for p in periods
+        ]
+
+    async def generate_member_dues(
+        self, schedule_id: str, org_id: str, period: Optional[str] = None
+    ) -> int:
         """Bulk-create member_dues records for every member the schedule bills.
 
         Every active member, unless the schedule's terms are in effect and
-        name membership types (``dues_terms.bills_member``).
+        name membership types (``dues_terms.bills_member``), once per billing
+        period. With no ``period`` named it runs the last one billed again, or
+        the first: a repeated call never moves on to the next by itself.
+
+        A member exempt in the period before starts this one exempt too, for
+        the same reason, until a treasurer removes it.
         """
         from app.services.dues_terms import bills_member
 
@@ -10030,44 +10176,78 @@ class FinanceService:
         result = await self.db.execute(query)
         users = list(result.scalars().all())
 
-        # A schedule entered with a due date already past bills its members as
-        # overdue straight away. Left PENDING, they read "Pending" until the
-        # daily run_mark_overdue_dues, so a treasurer generating last spring's
-        # dues saw nobody behind and the Overdue filter came back empty (W66).
-        due = schedule.due_date
-        if due is not None and due.tzinfo is None:
-            due = due.replace(tzinfo=timezone.utc)
-        initial_status = (
-            DuesStatus.OVERDUE
-            if due is not None and due < await dues_cutoff(self.db, org_id)
-            else DuesStatus.PENDING
-        )
-
         # Two runs at once each found nobody billed and both inserted, billing
         # every member twice (app-review FIN6-2). The schedule row serializes
         # the runs, and the billed set is a locking read so the second run
         # sees the first's rows rather than its older snapshot (pitfall 27).
-        await self.db.execute(
-            select(DuesSchedule.id)
+        # Re-read under the lock: a save landing meanwhile may have moved its
+        # due date or retired it.
+        schedule = await self.db.scalar(
+            select(DuesSchedule)
             .where(
                 DuesSchedule.id == schedule_id,
                 DuesSchedule.organization_id == org_id,
             )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
-        already_billed = set(
-            (
-                await self.db.execute(
-                    select(MemberDues.user_id)
-                    .where(MemberDues.dues_schedule_id == schedule_id)
-                    .with_for_update()
-                )
+        # The Dues screen turns the button off for these; a page left open
+        # since the schedule was retired still has it on.
+        if schedule is None or not schedule.is_active:
+            raise ValueError(
+                "This dues schedule is inactive. Make it active to generate dues from it."
             )
-            .scalars()
-            .all()
+        stored = (
+            await self.db.execute(
+                select(
+                    MemberDues.user_id,
+                    MemberDues.billing_period,
+                    MemberDues.due_date,
+                    MemberDues.status,
+                    MemberDues.waived_by,
+                    MemberDues.waived_at,
+                    MemberDues.waive_reason,
+                )
+                .where(MemberDues.dues_schedule_id == schedule_id)
+                .order_by(MemberDues.due_date)
+                .with_for_update()
+            )
+        ).all()
+
+        billed_periods = {row.billing_period for row in stored}
+        periods, _, _ = await self._dues_period_options(
+            schedule, org_id, billed_periods
+        )
+        if period is None:
+            done = [p for p in periods if p.key in billed_periods]
+            chosen = done[-1] if done else next(iter(periods), None)
+        else:
+            chosen = next((p for p in periods if p.key == period), None)
+        if chosen is None:
+            raise ValueError(
+                "That is not a period this schedule can bill now. Reload the page "
+                "and choose one of those offered."
+            )
+
+        # A period whose due date has already passed bills its members as
+        # overdue straight away. Left PENDING, they read "Pending" until the
+        # daily run_mark_overdue_dues, so a treasurer generating last spring's
+        # dues saw nobody behind and the Overdue filter came back empty (W66).
+        due = _as_utc(chosen.due_date)
+        initial_status = (
+            DuesStatus.OVERDUE
+            if due < await dues_cutoff(self.db, org_id)
+            else DuesStatus.PENDING
         )
 
+        already_billed = {
+            row.user_id for row in stored if row.billing_period == chosen.key
+        }
+        # Oldest first, so the period before this one is the one that is kept.
+        before = {row.user_id: row for row in stored if _as_utc(row.due_date) < due}
+
         count = 0
+        self.dues_generated_exempt = 0
         for user in users:
             if not bills_member(schedule, user):
                 continue
@@ -10078,10 +10258,18 @@ class FinanceService:
                 organization_id=org_id,
                 dues_schedule_id=schedule_id,
                 user_id=user.id,
+                billing_period=chosen.key,
                 amount_due=schedule.amount,
-                due_date=schedule.due_date,
+                due_date=due,
                 status=initial_status,
             )
+            previous = before.get(user.id)
+            if previous is not None and previous.status == DuesStatus.EXEMPT:
+                dues.status = DuesStatus.EXEMPT
+                dues.waived_by = previous.waived_by
+                dues.waived_at = previous.waived_at
+                dues.waive_reason = previous.waive_reason
+                self.dues_generated_exempt += 1
             self.db.add(dues)
             count += 1
 
@@ -10391,22 +10579,13 @@ class FinanceService:
         waived_by: str,
         reason: str,
     ) -> MemberDues:
-        # Locked like the payment path it races with, so two officers waiving
-        # together serialize and the second sees the first's waiver.
-        result = await self.db.execute(
-            select(MemberDues)
-            .where(
-                MemberDues.id == dues_id,
-                MemberDues.organization_id == org_id,
-            )
-            .with_for_update()
-        )
-        dues: MemberDues | None = result.scalar_one_or_none()
-        if not dues:
-            raise ValueError("Member dues record not found")
-        # SoD (FIN-4): a member must not waive their own dues.
-        assert_different_person(waived_by, dues.user_id, action="waive", record="dues")
+        dues = await self._dues_to_excuse(dues_id, org_id, waived_by, "waive")
 
+        if dues.status == DuesStatus.EXEMPT:
+            raise ValueError(
+                "These dues are exempt, so there is nothing to waive. "
+                "Remove the exemption first."
+            )
         # A repeat would replace who granted the waiver, when and why with the
         # second caller's; reversing it first (unwaive_dues) is the way to
         # re-record one.
@@ -10450,6 +10629,85 @@ class FinanceService:
         may contain sensitive personal information and must remain eligible for
         the application's privacy scrubbing guarantees.
         """
+        return await self._dues_owed_again(
+            dues_id,
+            org_id,
+            DuesStatus.WAIVED,
+            "These dues are not waived, so there is nothing to reverse.",
+        )
+
+    async def exempt_dues(
+        self,
+        dues_id: str,
+        org_id: str,
+        exempted_by: str,
+        reason: str,
+    ) -> MemberDues:
+        """Mark one member's dues exempt (owner decision 2026-12-23).
+
+        Who, when and why are kept in the ``waived_*`` columns: a record is
+        waived or exempt, never both, and the status says which.
+        """
+        dues = await self._dues_to_excuse(dues_id, org_id, exempted_by, "exempt")
+        if dues.status == DuesStatus.EXEMPT:
+            raise ValueError("These dues are already exempt.")
+        if dues.status == DuesStatus.WAIVED:
+            raise ValueError("These dues are waived. Reverse the waiver first.")
+        if dues.amount_paid >= dues.amount_due:
+            raise ValueError(
+                "These dues are paid in full, so there is nothing to exempt."
+            )
+
+        dues.status = DuesStatus.EXEMPT
+        dues.waived_by = exempted_by
+        dues.waived_at = datetime.now(timezone.utc)
+        dues.waive_reason = reason
+
+        await self.db.flush()
+        await self.db.refresh(dues, ["updated_at"])
+        return dues
+
+    async def unexempt_dues(self, dues_id: str, org_id: str) -> MemberDues:
+        """Remove an exemption: the dues are owed again, less what was paid.
+
+        The reason for the exemption is erased, for the privacy reason
+        ``unwaive_dues`` gives.
+        """
+        return await self._dues_owed_again(
+            dues_id,
+            org_id,
+            DuesStatus.EXEMPT,
+            "These dues are not exempt, so there is no exemption to remove.",
+        )
+
+    async def _dues_to_excuse(
+        self, dues_id: str, org_id: str, actor_id: str, action: str
+    ) -> MemberDues:
+        """The dues an officer is about to waive or exempt.
+
+        Locked like the payment path both race with, so two officers acting
+        together serialize and the second sees what the first did.
+        """
+        result = await self.db.execute(
+            select(MemberDues)
+            .where(
+                MemberDues.id == dues_id,
+                MemberDues.organization_id == org_id,
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        dues: MemberDues | None = result.scalar_one_or_none()
+        if not dues:
+            raise ValueError("Member dues record not found")
+        # SoD (FIN-4): nobody excuses their own dues.
+        assert_different_person(actor_id, dues.user_id, action=action, record="dues")
+        return dues
+
+    async def _dues_owed_again(
+        self, dues_id: str, org_id: str, expected: DuesStatus, refusal: str
+    ) -> MemberDues:
+        """Take dues out of WAIVED or EXEMPT, to what their ledger says."""
         result = await self.db.execute(
             select(MemberDues)
             .where(
@@ -10466,10 +10724,8 @@ class FinanceService:
         if not dues:
             raise ValueError("Member dues record not found")
 
-        if dues.status != DuesStatus.WAIVED:
-            raise ValueError(
-                "These dues are not waived, so there is nothing to reverse."
-            )
+        if dues.status != expected:
+            raise ValueError(refusal)
 
         dues.waived_by = None
         dues.waived_at = None
@@ -10499,7 +10755,10 @@ class FinanceService:
         all_dues = list(result.scalars().all())
 
         cutoff = await dues_cutoff(self.db, org_id)
-        total_expected = sum((d.amount_due for d in all_dues), Decimal("0.00"))
+        total_expected = sum(
+            (expected_portion(d.amount_due, d.amount_paid, d.status) for d in all_dues),
+            Decimal("0.00"),
+        )
         total_collected = sum((d.amount_paid for d in all_dues), Decimal("0.00"))
         total_waived = sum(
             (waived_portion(d.amount_due, d.amount_paid, d.status) for d in all_dues),
@@ -12468,7 +12727,6 @@ class FinanceService:
             "pending_check_requests": pending_cr,
             "pending_reimbursement_requests": pending_rr,
             "dues_collection_rate": dues_summary.get("collection_rate", 0),
-            "recent_transactions": [],
         }
 
     # ========================================

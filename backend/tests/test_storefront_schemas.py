@@ -238,3 +238,30 @@ class TestSettingsValidation:
             "cash_app",
             "zelle",
         ]
+
+
+class TestSettingsThatWouldFailSilently:
+    """Each was saved as typed and then dropped where it was used, so the pay
+    button or the notice disappeared with nothing said."""
+
+    @pytest.mark.parametrize(
+        ("field", "value"),
+        [
+            ("venmo_handle", "station 5!"),
+            ("paypal_me_url", "https://example.com/pay"),
+            ("notify_emails", ["quartermaster@example.org", "not an address"]),
+        ],
+    )
+    def test_an_unusable_value_is_refused(self, field, value):
+        with pytest.raises(ValidationError):
+            StoreSettingsUpdate(**{field: value})
+
+    def test_usable_values_are_kept(self):
+        update = StoreSettingsUpdate(
+            venmo_handle="@station-5",
+            paypal_me_url="paypal.me/station5",
+            notify_emails=[" quartermaster@example.org ", ""],
+        )
+        assert update.venmo_handle == "station-5"
+        assert update.paypal_me_url == "https://paypal.me/station5"
+        assert update.notify_emails == ["quartermaster@example.org"]

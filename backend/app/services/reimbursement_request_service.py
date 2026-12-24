@@ -68,6 +68,10 @@ from app.services.reimbursement_request_budget import (
     release_hold,
     settle_line,
 )
+from app.services.reimbursement_request_commitment import (
+    accept_commitment,
+    check_commitment_question,
+)
 from app.services.reimbursement_request_completion import (
     awaiting_verification,
     may_review_claim,
@@ -339,6 +343,12 @@ class ReimbursementRequestService:
             data["payout_stages"] = [
                 stage.model_dump(mode="json") for stage in (payload.payout_stages or [])
             ]
+        if "service_commitment" in data:
+            data["service_commitment"] = (
+                payload.service_commitment.model_dump()
+                if payload.service_commitment
+                else None
+            )
         return data
 
     async def create_type(
@@ -349,6 +359,9 @@ class ReimbursementRequestService:
         await self._validate_type_refs(org_id, data)
         if await self._name_taken(org_id, payload.name):
             raise ValueError("A request type with this name already exists")
+        check_commitment_question(
+            data.get("service_commitment"), data.get("completion_questions") or []
+        )
         request_type = ReimbursementRequestType(
             organization_id=org_id,
             created_by=created_by,
@@ -383,6 +396,12 @@ class ReimbursementRequestService:
         if data.get("name") and await self._name_taken(org_id, data["name"], type_id):
             raise ValueError("A request type with this name already exists")
         await self._validate_type_refs(org_id, data)
+        # Either half may change alone: the commitment, or the question it
+        # counts from.
+        check_commitment_question(
+            data.get("service_commitment", request_type.service_commitment),
+            data.get("completion_questions", request_type.completion_questions) or [],
+        )
         apply_updates(request_type, data, skip={"organization_id", "id"})
         await self.db.flush()
         updated = await self.get_type(type_id, org_id)
@@ -741,7 +760,13 @@ class ReimbursementRequestService:
         )
 
     async def submit_request(
-        self, request_id: str, org_id: str, *, requester_scope: Optional[str]
+        self,
+        request_id: str,
+        org_id: str,
+        *,
+        requester_scope: Optional[str],
+        submitted_by: str,
+        accepted_commitment: Optional[str] = None,
     ) -> ReimbursementRequest:
         # Read unlocked to learn the type, then lock the type before the
         # request: every submission of this type queues on the type's row,
@@ -804,6 +829,13 @@ class ReimbursementRequestService:
         )
         await self.finance._assert_budget_open_for_new_charges(
             org_id, [request.budget_id]
+        )
+        # Last of the checks, so nothing is stamped on a refused submit.
+        accept_commitment(
+            request,
+            request_type,
+            submitted_by=submitted_by,
+            accepted_text=accepted_commitment,
         )
         request.gate_warnings = [r.as_dict() for r in results]
         request.submitted_at = datetime.now(timezone.utc)

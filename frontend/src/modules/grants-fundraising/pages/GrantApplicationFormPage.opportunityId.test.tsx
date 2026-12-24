@@ -29,6 +29,7 @@ vi.mock('react-hot-toast', () => ({
 // The Assigned To picker loads the roster; these tests are not about it.
 vi.mock('@/services/api', () => ({ userService: { getUsers: () => Promise.resolve([]) } }));
 
+import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import GrantApplicationFormPage from './GrantApplicationFormPage';
 
 const opportunity: GrantOpportunity = {
@@ -81,7 +82,9 @@ describe('GrantApplicationFormPage — opportunityId from the URL', () => {
   it('seeds opportunityId from ?opportunity_id= when creating a new application', async () => {
     render(
       <MemoryRouter initialEntries={['/grants/applications/new?opportunity_id=opp-123']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -92,7 +95,9 @@ describe('GrantApplicationFormPage — opportunityId from the URL', () => {
   it('leaves opportunityId blank when no opportunity_id is in the URL', async () => {
     render(
       <MemoryRouter initialEntries={['/grants/applications/new']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -107,7 +112,9 @@ describe('GrantApplicationFormPage — opportunityId from the URL', () => {
 
     render(
       <MemoryRouter initialEntries={['/grants/applications/new?opportunity_id=opp-123']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
 
@@ -126,7 +133,9 @@ describe('GrantApplicationFormPage — opportunityId from the URL', () => {
 
     render(
       <MemoryRouter initialEntries={['/grants/applications/new?opportunity_id=opp-gone']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
     await waitFor(() => expect(mockGetOpportunity).toHaveBeenCalledWith('opp-gone'));
@@ -144,7 +153,9 @@ describe('GrantApplicationFormPage — opportunityId from the URL', () => {
 
     render(
       <MemoryRouter initialEntries={['/grants/applications/new?opportunity_id=opp-123']}>
-        <GrantApplicationFormPage />
+        <ConfirmProvider>
+          <GrantApplicationFormPage />
+        </ConfirmProvider>
       </MemoryRouter>
     );
     await waitFor(() => expect(mockGetOpportunity).toHaveBeenCalledWith('opp-123'));

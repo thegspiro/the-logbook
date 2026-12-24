@@ -122,6 +122,8 @@ class TestAddClass:
         assert created.instructor == "Capt. Ruiz"
         assert created.sequence == 1
         assert created.day_offset == 2
+        # No length given: left for the cohort's default rather than set to 60.
+        assert created.duration_minutes is None
         assert db.commit.await_count == 1
 
     async def test_explicit_values_win_over_course_defaults(self):

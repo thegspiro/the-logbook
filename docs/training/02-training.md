@@ -1016,7 +1016,9 @@ There are two pieces:
      Safety". Sections become phases if you generate a pipeline.
    - **Day** — how many days after the course start this class happens. Day 1
      is the first day.
-   - **Start time** and **Duration**.
+   - **Start time** and **Duration**. Either may be left blank; the class then
+     takes the default start time or class length you give the cohort when you
+     generate it.
    - **Credit hours** _(optional)_ — defaults to the library course's hours.
    - **Room** _(optional)_ — only for a class that always meets somewhere
      else, such as live fire at the burn tower. Every cohort books this room

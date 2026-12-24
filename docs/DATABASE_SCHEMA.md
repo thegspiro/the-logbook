@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**479 tables · 7261 columns · 1584 foreign keys**
+**478 tables · 7242 columns · 1583 foreign keys**
 
 ---
 
@@ -88,7 +88,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`apparatus_nfpa_compliance`](#apparatus_nfpa_compliance) | `ApparatusNFPACompliance` | 15 | NFPA compliance tracking for apparatus |
 | [`apparatus_operators`](#apparatus_operators) | `ApparatusOperator` | 21 | Tracks which personnel are certified/qualified to operate apparatus |
 | [`apparatus_photos`](#apparatus_photos) | `ApparatusPhoto` | 15 | Photos associated with apparatus |
-| [`apparatus_report_configs`](#apparatus_report_configs) | `ApparatusReportConfig` | 26 | Configuration for scheduled and custom apparatus reports |
 | [`apparatus_service_providers`](#apparatus_service_providers) | `ApparatusServiceProvider` | 28 | Service providers (companies or individuals) who perform maintenance, |
 | [`apparatus_status_history`](#apparatus_status_history) | `ApparatusStatusHistory` | 9 | History of status changes for apparatus |
 | [`apparatus_statuses`](#apparatus_statuses) | `ApparatusStatus` | 17 | Apparatus Status model for tracking vehicle availability |
@@ -354,7 +353,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`finance_qb_chart_accounts`](#finance_qb_chart_accounts) | `QuickBooksChartAccount` | 6 | One account of the department's QuickBooks chart of accounts, as the |
 | [`fiscal_years`](#fiscal_years) | `FiscalYear` | 21 | Fiscal year definition for the organization |
 | [`grant_cover_approvals`](#grant_cover_approvals) | `GrantCoverApproval` | 11 | The owner's decision on using a department line to cover a grant overrun. |
-| [`member_dues`](#member_dues) | `MemberDues` | 20 | Individual member dues payment record |
+| [`member_dues`](#member_dues) | `MemberDues` | 21 | Individual member dues payment record |
 | [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 38 | Purchase request submitted by a member |
 | [`quickbooks_connections`](#quickbooks_connections) | `QuickBooksConnection` | 18 | A department's connection to its QuickBooks Online company. |
 | [`quickbooks_postings`](#quickbooks_postings) | `QuickBooksPosting` | 18 | One payment's journey to QuickBooks Online as a Purchase. |
@@ -810,8 +809,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 7 | A file attached to a reimbursement request, under one of its type's |
 | [`reimbursement_request_payouts`](#reimbursement_request_payouts) | `ReimbursementRequestPayout` | 10 | One stage of how an approved request is paid, set out from its type's |
-| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 17 | A kind of reimbursement a department pre-approves, and its rules. |
-| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 41 | A member's request to be paid back for something they have yet to buy. |
+| [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 18 | A kind of reimbursement a department pre-approves, and its rules. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 44 | A member's request to be paid back for something they have yet to buy. |
 
 ### Scheduling_Module_Config
 
@@ -987,7 +986,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`training_effectiveness_evaluations`](#training_effectiveness_evaluations) | `TrainingEffectivenessEvaluation` | 20 | Training Effectiveness Evaluation model |
 | [`training_module_configs`](#training_module_configs) | `TrainingModuleConfig` | 50 | Training Module Configuration model |
 | [`training_programs`](#training_programs) | `TrainingProgram` | 24 | Training Program model |
-| [`training_records`](#training_records) | `TrainingRecord` | 49 | Training Record model |
+| [`training_records`](#training_records) | `TrainingRecord` | 51 | Training Record model |
 | [`training_requirement_overrides`](#training_requirement_overrides) | `TrainingRequirementOverride` | 11 | A Chief's ruling that a member meets a requirement over a period. |
 | [`training_requirements`](#training_requirements) | `TrainingRequirement` | 54 | Training Requirement model |
 | [`training_session_requirements`](#training_session_requirements) | `TrainingSessionRequirement` | 5 | A session that counts toward a SESSION_ATTENDANCE requirement. |
@@ -1707,47 +1706,6 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `idx_apparatus_photos_is_primary` (`apparatus_id`, `is_primary`)
 - `ix_apparatus_photos_document_id` (`document_id`)
 - `ix_apparatus_photos_organization_id` (`organization_id`)
-
-### `apparatus_report_configs`
-
-**ApparatusReportConfig** · `app/models/apparatus.py`
-
-> Configuration for scheduled and custom apparatus reports
-
-| Column | Type | Null | Key | Default | References |
-|---|---|---|---|---|---|
-| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
-| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
-| `name` | VARCHAR(200) | no |  |  |  |
-| `description` | TEXT | yes |  |  |  |
-| `report_type` | VARCHAR(50) | no |  |  |  |
-| `is_scheduled` | BOOL | no | IDX | `0` |  |
-| `schedule_frequency` | VARCHAR(50) | yes |  |  |  |
-| `schedule_day` | INTEGER | yes |  |  |  |
-| `next_run_date` | DATETIME | yes | IDX |  |  |
-| `last_run_date` | DATETIME | yes |  |  |  |
-| `data_range_type` | VARCHAR(50) | yes |  |  |  |
-| `data_range_days` | INTEGER | yes |  |  |  |
-| `include_apparatus_ids` | JSON | yes |  |  |  |
-| `include_type_ids` | JSON | yes |  |  |  |
-| `include_status_ids` | JSON | yes |  |  |  |
-| `include_archived` | BOOL | no |  | `0` |  |
-| `fields_to_include` | JSON | yes |  |  |  |
-| `group_by` | VARCHAR(100) | yes |  |  |  |
-| `sort_by` | VARCHAR(100) | yes |  |  |  |
-| `sort_direction` | VARCHAR(10) | yes |  | `'asc'` |  |
-| `output_format` | VARCHAR(50) | yes |  | `'pdf'` |  |
-| `email_recipients` | TEXT | yes |  |  |  |
-| `is_active` | BOOL | no |  | `1` |  |
-| `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
-| `created_at` | DATETIME | yes |  | `now()` |  |
-| `updated_at` | DATETIME | yes |  | `now()` |  |
-
-**Indexes**
-
-- `idx_apparatus_report_configs_next_run` (`next_run_date`)
-- `idx_apparatus_report_configs_org` (`organization_id`)
-- `idx_apparatus_report_configs_scheduled` (`is_scheduled`)
 
 ### `apparatus_service_providers`
 
@@ -5833,6 +5791,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
 | `dues_schedule_id` | VARCHAR(36) | no | FK, IDX |  | → `dues_schedules.id` ON DELETE CASCADE |
 | `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
+| `billing_period` | VARCHAR(10) | no |  |  |  |
 | `amount_due` | NUMERIC(12, 2) | no |  |  |  |
 | `amount_paid` | NUMERIC(12, 2) | no |  | `0` |  |
 | `status` | ENUM(`pending`, `paid`, `partial`, `overdue`, `waived`, `exempt`) | no |  | `'pending'` |  |
@@ -5858,7 +5817,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Constraints**
 
-- UNIQUE `uq_member_dues_schedule_user` (`dues_schedule_id`, `user_id`)
+- UNIQUE `uq_member_dues_schedule_user_period` (`dues_schedule_id`, `user_id`, `billing_period`)
 
 ### `purchase_requests`
 
@@ -12078,6 +12037,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `completion_questions` | JSON | no |  | `list()` |  |
 | `payout_stages` | JSON | no |  | `list()` |  |
 | `completion_window_days` | INTEGER | yes |  |  |  |
+| `service_commitment` | JSON | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -12137,6 +12097,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `completion_due_extension_reason` | TEXT | yes |  |  |  |
 | `completion_reminder_sent_for` | DATE | yes |  |  |  |
 | `expired_at` | DATETIME | yes |  |  |  |
+| `commitment` | JSON | yes |  |  |  |
+| `commitment_accepted_at` | DATETIME | yes |  |  |  |
+| `commitment_accepted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -13411,7 +13374,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | TEXT | yes |  |  |  |
 | `day_offset` | INTEGER | no |  | `0` |  |
 | `start_time` | VARCHAR(5) | yes |  |  |  |
-| `duration_minutes` | INTEGER | no |  | `60` |  |
+| `duration_minutes` | INTEGER | yes |  |  |  |
 | `credit_hours` | FLOAT | yes |  |  |  |
 | `instructor_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `instructor` | VARCHAR(255) | yes |  |  |  |
@@ -15145,6 +15108,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `alert_60_sent_at` | DATETIME | yes |  |  |  |
 | `alert_30_sent_at` | DATETIME | yes |  |  |  |
 | `alert_7_sent_at` | DATETIME | yes |  |  |  |
+| `expiry_alert_in_app_tier` | INTEGER | yes |  |  |  |
+| `expiry_alert_email_attempts` | INTEGER | no |  | `0` |  |
 | `escalation_sent_at` | DATETIME | yes |  |  |  |
 | `escalation_in_app_sent_at` | DATETIME | yes |  |  |  |
 | `escalation_email_attempts` | INTEGER | no |  | `0` |  |
@@ -16034,7 +15999,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_operators` | `created_by` | SET NULL | yes |
 | `apparatus_operators` | `user_id` | CASCADE | no |
 | `apparatus_photos` | `uploaded_by` | SET NULL | yes |
-| `apparatus_report_configs` | `created_by` | SET NULL | yes |
 | `apparatus_service_providers` | `archived_by` | SET NULL | yes |
 | `apparatus_service_providers` | `created_by` | SET NULL | yes |
 | `apparatus_status_history` | `changed_by` | SET NULL | yes |
@@ -16419,6 +16383,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `reimbursement_request_documents` | `uploaded_by` | SET NULL | yes |
 | `reimbursement_request_types` | `created_by` | SET NULL | yes |
 | `reimbursement_requests` | `approved_by` | SET NULL | yes |
+| `reimbursement_requests` | `commitment_accepted_by` | SET NULL | yes |
 | `reimbursement_requests` | `completion_claimed_by` | SET NULL | yes |
 | `reimbursement_requests` | `completion_due_extended_by` | SET NULL | yes |
 | `reimbursement_requests` | `completion_verified_by` | SET NULL | yes |
@@ -16560,7 +16525,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (386 references)
+### → `organizations` (385 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16585,7 +16550,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `apparatus_nfpa_compliance` | `organization_id` | CASCADE | no |
 | `apparatus_operators` | `organization_id` | CASCADE | no |
 | `apparatus_photos` | `organization_id` | CASCADE | no |
-| `apparatus_report_configs` | `organization_id` | CASCADE | no |
 | `apparatus_service_providers` | `organization_id` | CASCADE | no |
 | `apparatus_status_history` | `organization_id` | CASCADE | no |
 | `apparatus_statuses` | `organization_id` | CASCADE | yes |

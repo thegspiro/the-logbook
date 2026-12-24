@@ -427,8 +427,9 @@ Nobody else sees a restricted line in the request form's picker, and a request t
 
 ### Retiring a Category
 
-To retire a category, delete it. A category that has budget lines, requests or
-approval chains is **deactivated** instead of deleted: its budget lines in every
+To retire a category, delete it. A category that budget lines, budget requests,
+approval chains, sub-categories, reimbursement types or the medical screening
+cost forecast use is **deactivated** instead of deleted: its budget lines in every
 fiscal year are kept, and a category-specific approval chain stays specific
 rather than becoming a catch-all. The confirmation and the toast say which
 happened. A deactivated category is hidden from new-record pickers but still
@@ -452,7 +453,7 @@ category nothing uses is deleted outright.
 | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
 | Deleting a category with existing budgets | The category is deactivated, not deleted. Its budgets, requests and approval chains are kept; it no longer appears when you add a budget line |
 | Category with no QuickBooks account       | The category can still be used for budgets; its export accounts can be set on **QuickBooks Export**                                           |
-| A category as its own parent or ancestor  | Refused. Deleting a parent leaves its children as top-level categories                                                                        |
+| A category as its own parent or ancestor  | Refused. Deleting a parent that has sub-categories deactivates it instead                                                                     |
 
 ---
 
@@ -989,7 +990,7 @@ As a request moves through its approval chain, each step has a status:
 **Approvals** card in Finance Administration, lists
 the requests waiting on an approval step you can act on — one row per request,
 showing **Request**, **Type**, **Requested by**, **Amount**, **Step**,
-**Waiting on** and **Submitted**, with **Approve** and **Deny** buttons.
+**Waiting on** and **Created**, with **Approve** and **Deny** buttons.
 
 The page reads _"Requests waiting on you."_ and lists only the steps **you are
 the named approver for**. A **Waiting on** column says who each step is assigned
@@ -999,7 +1000,7 @@ buttons: those open **Approve as approvals admin** or **Deny as approvals
 admin**, a dialog that names who the step is
 assigned to and requires an **Override reason** (up to 2,000 characters,
 _"Recorded in the audit log."_) as well as the usual notes. When nothing is
-waiting on you the page says _"Nothing is waiting on you."_ The dashboard's
+waiting on you the page says _"No approval step is waiting on you."_ The dashboard's
 **Pending Approvals** count is unchanged and still counts every waiting request.
 
 - **Approve** opens **Approve request** with an optional **Notes** box (_"Shown
@@ -1792,6 +1793,7 @@ under it. Select **Add type** and fill in:
 | **Completion questions**       | What the member answers once the course is done, such as "Passed the course" (**Yes or no**), "NREMT certified" (**Date**) or "Attendance %" (**Number**). Tick **Required** for one that must be answered, and **Proof** for one that needs a file, such as a certificate                                                                                                                                                                                                               |
 | **Payout plan**                | How an approved request is paid. Each stage has a name, a share of the total in percent, when it is paid (**Once approved** or **Once completion is verified**) and who it pays (**The member**, **The vendor** or **Member or vendor**). The shares must add up to 100%. With no stages, the request is paid in one payment once completion is verified. For example: _Enrollment_, 50%, once approved, to the vendor; _Certification_, 50%, once completion is verified, to the member |
 | **Completion deadline (days)** | Days after the course end date the member has to send the completion claim. The member is emailed 14 days before the last day; after it the approval lapses and what was set aside for it on the budget is released. Leave blank for no deadline                                                                                                                                                                                                                                         |
+| **Service commitment**         | Tick **Ask for a service commitment** to have the member agree to stay. Enter the **Months**, what they are **Counted from** (**The last payment**, **The course end date**, or **A date on the completion claim**, then the **Date question** whose answer starts them), and **What the member agrees to**. A request keeps the words the member agreed to, so changing them here applies only to requests submitted afterwards                                                         |
 
 Each limit is off until ticked. **When a request is over it** chooses **Stop it
 being submitted** or **Let it through and tell the approvers**:
@@ -1857,6 +1859,17 @@ submitted, the request keeps that list under _"When it was submitted, its
 approvers were told:"_.
 
 ![A member's draft reimbursement request for an EMT-Basic course, $2,000.00. Before this can be submitted: lists Attach Course syllabus and that one request of this type may ask for up to $1,500.00 while this one asks for $2,000.00; Submit for Approval is disabled, and the Files section below has nothing attached](./images/11-37-reimbursement-request-blocked.png)
+
+**Service commitment.** If the type asks for one, the draft shows how long you
+agree to stay, from when, and the department's words. Tick **I agree to this
+service commitment.** before **Submit for Approval**; until then the page lists
+_"Read the service commitment and tick that you agree to it."_ Only you can
+agree, so a finance manager can edit your draft but cannot submit it for you.
+If the words change while you have the page open, submitting is refused
+(_"The service commitment has changed since you opened this request…"_);
+reload and read them again. Once submitted, the request shows what you agreed
+to and when, and once the event it counts from has happened, the dates it runs
+between.
 
 **Withdrawing.** **Withdraw Request** closes your draft (_"Withdraw this
 request?"_). After submitting, **Cancel Request** closes it for good, while it
@@ -2105,8 +2118,8 @@ and assessments: annual dues, quarterly assessments, equipment fees, or any
 other recurring charge.
 
 A finance manager gets **New schedule**, **Edit schedule**, **Generate dues**,
-**Record payment**, **Waive**, **Reverse waiver** and each member's **Payment
-history**. Members are listed by name. A finance viewer who is not a finance
+**Record payment**, **Waive**, **Reverse waiver**, **Mark exempt**, **Remove
+exemption** and each member's **Payment history**. Members are listed by name. A finance viewer who is not a finance
 manager sees the list (their own dues only) and the payment history, and none
 of the buttons.
 
@@ -2118,8 +2131,8 @@ A dues schedule defines the terms of a recurring fee:
 | ------------- | ---------------------------------------------------------------------------------------------- |
 | **Name**      | Description of the dues (e.g., "Annual Membership Dues", "Q1 Assessment") (max 200 characters) |
 | **Amount**    | The amount each member owes per period (must be greater than zero)                             |
-| **Frequency** | How often dues are collected (see table below). A label: generation does not repeat on its own |
-| **Due Date**  | When the period's payment is due                                                               |
+| **Frequency** | How often dues are collected (see table below). It cannot change once members have been billed |
+| **Due Date**  | When the first period is due. Later periods fall due on the same day of the month              |
 | **Active**    | Whether the schedule is in use. Shown on Edit only; an inactive schedule cannot generate dues  |
 | **Notes**     | Optional notes about the schedule                                                              |
 
@@ -2129,7 +2142,7 @@ _(2026-11-06)_ Four more fields decide who is billed and what lateness costs:
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | **Grace period (days)** | How many days after the due date a member may still pay without the late fee. Default 30                                    |
 | **Late fee**            | Added once to dues still owing when the last day of the grace period has ended. Blank charges no fee                        |
-| **Fiscal year**         | Optional. The due date must fall inside it, and dues cannot be generated once the year is closing or locked                 |
+| **Fiscal year**         | Optional. Every period billed must fall due inside it, and dues cannot be generated once the year is closing or locked      |
 | **Applies to**          | The membership types (the department's membership tiers) billed by **Generate dues**. Tick none to bill every active member |
 
 Members may pay **on the due date itself**. Dues with nothing paid show as
@@ -2176,14 +2189,35 @@ To change a schedule, select it and select **Edit schedule**. Changes affect due
 After creating a schedule, you need to generate individual dues records for each member:
 
 1. On the **Finance > Dues** page, select the dues schedule.
-2. Select **Generate dues** and confirm.
-3. The Logbook bills every active member the schedule applies to (every
+2. Select **Generate dues**.
+3. Check the **Period to bill**. It opens on the period being collected now,
+   and shows when that period is due and how many members it has billed.
+4. Select **Generate dues**.
+5. The Logbook bills every active member the schedule applies to (every
    active member if no membership type is ticked) who does not already have
-   dues for this schedule. A member who already has them is skipped.
-4. Each new record is **Pending**, for the schedule's full amount and due date.
-5. A message reports how many members were billed — or that every active member already had dues for this schedule.
+   dues for that period. A member who already has them is skipped.
+6. Each new record is for the schedule's full amount, due on the period's due
+   date. It is **Pending**, or **Overdue** if that date has passed.
+7. A message reports how many members were billed, or that everyone already had
+   dues for that period.
 
-> **Hint:** Run **Generate dues** at the start of each dues period: at the start of the fiscal year for annual dues, at the start of each quarter for quarterly dues. Running it again never bills anyone twice.
+_(2026-12-23)_ One schedule covers every period: a quarterly schedule is billed
+again each quarter, and an annual one each year. The Logbook does not do this
+by itself. Before, a schedule billed each member once and you made a new one
+for the next period.
+
+- You can bill any period up to the one after the last you billed, or the next
+  one due, whichever is later. A quarter you missed can still be billed.
+- With a **fiscal year** on the schedule, only periods due inside that year are
+  offered. For the next year, make a new schedule, or edit this one's
+  due date and fiscal year together.
+- A member who was **Exempt** in the period before starts the new one Exempt,
+  with the same reason. Select **Remove exemption** if they now owe dues. A
+  waiver covers its own period only.
+- To charge a different amount, edit the schedule before you bill the period.
+  Dues already billed keep their amount.
+
+> **Hint:** Run **Generate dues** at the start of each period, and again when someone joins. Running it again for a period never bills anyone twice.
 
 ### Member Dues Statuses
 
@@ -2194,7 +2228,7 @@ After creating a schedule, you need to generate individual dues records for each
 | **Partial** | Some, but not all, of the amount has been received. The rest is tracked                                   |
 | **Overdue** | The due date has passed with nothing paid (a daily check moves Pending to Overdue; Partial stays Partial) |
 | **Waived**  | The dues have been waived by an officer (e.g., financial hardship, service credit)                        |
-| **Exempt**  | The member is exempt from this dues schedule (e.g., Life members exempt from annual dues)                 |
+| **Exempt**  | An officer marked the member exempt from these dues (e.g., a Life member). They owe nothing more          |
 
 _(2026-10-19)_ The **overdue dues** number on the dashboard's finance tile uses
 the same rule as this page: Overdue records, plus Pending records past their due
@@ -2310,6 +2344,28 @@ Once dues are waived, **payments against them are refused.** They are not
 owing, so recording money against them would quietly cancel the waiver and move
 the waived amount into your collection figures.
 
+### Marking a Member Exempt
+
+_(2026-12-23)_ Use **Exempt** for a member who was never meant to pay, such as a
+Life member. Use **Waive** to forgive dues that were owed.
+
+1. Find the member's dues record. **Mark exempt** is offered while the dues are Pending, Partial or Overdue.
+2. Select **Mark exempt**.
+3. Enter a **reason** (required). The member sees it on **My Dues**.
+4. Select **Mark exempt**.
+
+The member owes nothing more on those dues, gets no reminders and is charged no
+late fee. Payments against exempt dues are refused. Anything they had already
+paid stays in **Total Collected**. The rest leaves **Total Expected**, where a
+waived amount stays in it and shows under **Total Waived**. You cannot exempt
+yourself.
+
+To undo it, select **Remove exemption** and give a reason. The dues return to
+Pending, Partial or Overdue, and the original reason is erased.
+
+> **Hint:** To leave a whole membership type out of a schedule, use **Applies
+> to** on the schedule instead. Those members are then never billed.
+
 ### Reversing a Waiver
 
 <!-- video: 8m-unwaive-vertical.mp4 -->
@@ -2340,7 +2396,7 @@ own dues only:
 
 | Metric                | Description                                                               |
 | --------------------- | ------------------------------------------------------------------------- |
-| **Total Expected**    | What every member's dues add up to                                        |
+| **Total Expected**    | What every member's dues add up to, less what exempt members do not owe   |
 | **Total Collected**   | What has been paid                                                        |
 | **Total Outstanding** | Total Expected less Total Collected and Total Waived                      |
 | **Total Waived**      | The unpaid part of every waived record: its amount due less what was paid |
@@ -2387,11 +2443,10 @@ a list of only their own dues.
 | The same payment entered twice with the same transaction reference | The second submission is ignored and the record returned unchanged -- the member is not charged twice, and the audit log shows one payment                |
 | Two cash payments of the same amount, neither with a reference     | Both are recorded. Without a reference there is nothing to tell a duplicate from a genuine second payment, and dropping one would lose money              |
 | A later payment entered without a method or notes                  | Recorded as-is. Earlier payments keep their own detail                                                                                                    |
-| Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver first (see Reversing a Waiver)                                                                      |
+| Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver or remove the exemption first                                                                       |
 | Waiver reversed                                                    | Status returns to whatever the payment history says -- Pending, Partial or Paid. The original waive reason is erased and not copied to the audit log      |
 | Waiving dues that are already waived                               | Refused: "These dues are already waived." The first waiver's officer, date and reason stay. Reverse it first to record a new one                          |
 | Partial payment followed by waiver                                 | The waiver sets the status to Waived. The amount already paid is not refunded and stays in Total Collected; only the unpaid rest counts as waived         |
-| Waiving dues already paid in full                                  | Accepted. The record reads Waived, nothing is added to Total Waived, and the payment stays in Total Collected                                             |
 | Two officers select Generate dues at the same moment               | The second run waits for the first and skips the members it billed. Before 2026-11-27 both could bill every member                                        |
 | Which members Generate Dues bills                                  | Active members of the membership types the schedule applies to; every active member when none is ticked, or for a schedule not saved since 2026-11-06     |
 | Changing the dues amount on a schedule                             | Only affects dues generated afterwards. Existing dues keep their original amount                                                                          |

@@ -31,7 +31,6 @@ from sqlalchemy.orm import Mapped, backref, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
-from app.core.encrypted_types import EncryptedJSON
 from app.core.utils import generate_uuid
 
 if TYPE_CHECKING:
@@ -1877,121 +1876,6 @@ class ApparatusNFPACompliance(Base):
 
     def __repr__(self):
         return f"<ApparatusNFPACompliance(apparatus_id={self.apparatus_id}, standard={self.standard_code})>"
-
-
-# =============================================================================
-# Apparatus Report Configuration
-# =============================================================================
-
-
-class ApparatusReportConfig(Base):
-    """
-    Configuration for scheduled and custom apparatus reports
-    """
-
-    __tablename__ = "apparatus_report_configs"
-
-    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
-    organization_id: Mapped[str] = mapped_column(
-        String(36),
-        ForeignKey("organizations.id", ondelete="CASCADE"),
-        nullable=False,
-    )
-
-    # Report Details
-    name: Mapped[str] = mapped_column(String(200), nullable=False)
-    description: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    report_type: Mapped[str] = mapped_column(
-        String(50), nullable=False
-    )  # fleet_status, maintenance, cost_analysis, custom
-
-    # Schedule
-    is_scheduled: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False, server_default="0"
-    )
-    schedule_frequency: Mapped[Optional[str]] = mapped_column(
-        String(50), nullable=True
-    )  # daily, weekly, monthly, quarterly, yearly
-    schedule_day: Mapped[Optional[int]] = mapped_column(
-        Integer, nullable=True
-    )  # For weekly: day of week (1=Mon..7=Sun); for monthly: day of month (1-31)
-    next_run_date: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-    last_run_date: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), nullable=True
-    )
-
-    # Data Range
-    data_range_type: Mapped[Optional[str]] = mapped_column(
-        String(50), nullable=True
-    )  # last_month, since_last_report, last_year, since_purchase, custom
-    data_range_days: Mapped[Optional[int]] = mapped_column(
-        Integer, nullable=True
-    )  # For custom range
-
-    # Filters
-    include_apparatus_ids: Mapped[Optional[list[str]]] = mapped_column(
-        JSON, nullable=True
-    )  # Specific apparatus to include (null = all)
-    include_type_ids: Mapped[Optional[list[str]]] = mapped_column(
-        JSON, nullable=True
-    )  # Specific types to include
-    include_status_ids: Mapped[Optional[list[str]]] = mapped_column(
-        JSON, nullable=True
-    )  # Specific statuses to include
-    include_archived: Mapped[bool] = mapped_column(
-        Boolean, default=False, nullable=False, server_default="0"
-    )
-
-    # Report Fields
-    fields_to_include: Mapped[Optional[list[str]]] = mapped_column(
-        JSON, nullable=True
-    )  # Array of field names to include
-    group_by: Mapped[Optional[str]] = mapped_column(
-        String(100), nullable=True
-    )  # Field to group by
-    sort_by: Mapped[Optional[str]] = mapped_column(
-        String(100), nullable=True
-    )  # Field to sort by
-    sort_direction: Mapped[Optional[str]] = mapped_column(
-        String(10), default="asc"
-    )  # asc or desc
-
-    # Output
-    output_format: Mapped[Optional[str]] = mapped_column(
-        String(50), default="pdf"
-    )  # pdf, csv, excel
-
-    # Recipients
-    email_recipients: Mapped[Optional[list[str]]] = mapped_column(
-        EncryptedJSON, nullable=True
-    )  # Array of email addresses or user_ids
-
-    # Status
-    is_active: Mapped[bool] = mapped_column(
-        Boolean, default=True, nullable=False, server_default="1"
-    )
-
-    # Timestamps
-    created_by: Mapped[Optional[str]] = mapped_column(
-        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
-    )
-    created_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), server_default=func.now()
-    )
-    updated_at: Mapped[Optional[datetime]] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
-    )
-
-    __table_args__ = (
-        Index("idx_apparatus_report_configs_org", "organization_id"),
-        Index("idx_apparatus_report_configs_scheduled", "is_scheduled"),
-        Index("idx_apparatus_report_configs_next_run", "next_run_date"),
-    )
-
-    def __repr__(self):
-        return f"<ApparatusReportConfig(name={self.name}, type={self.report_type})>"
 
 
 # =============================================================================

@@ -178,6 +178,61 @@ describe('a mileage line with a trip log', () => {
     await waitFor(() => expect(mockUpdateLine).toHaveBeenCalled());
     expect(mockUpdateLine.mock.calls[0]?.[2]).toMatchObject({ mileageTrips: null, amount: '9.00' });
   });
+
+  const loggedLine = {
+    id: 'li-1',
+    expenseReportId: 'er-1',
+    description: 'Mileage',
+    amount: '8.75',
+    dateIncurred: '2026-10-01T12:00:00Z',
+    expenseType: 'mileage',
+    mileageTrips: [
+      { tripDate: '2026-10-01', fromLocation: 'Station 1', toLocation: 'Depot', purpose: 'Fuel', miles: '12.5' },
+    ],
+    mileageRate: '0.700',
+    createdAt: '2026-10-01T12:00:00Z',
+  } as ExpenseLineItem;
+
+  it.each([
+    ['the department has cleared its rate', () => mockGetSettings.mockResolvedValue(settings(null))],
+    ['the rate could not be read', () => mockGetSettings.mockRejectedValue(new Error('offline'))],
+  ])('keeps the stored log on an edit when %s', async (_why, arrange) => {
+    arrange();
+    const user = userEvent.setup();
+    render(
+      <ExpenseLineDialog reportId="er-1" fiscalYearId="fy-1" line={loggedLine} onClose={vi.fn()} onSaved={vi.fn()} />,
+      { wrapper: ConfirmProvider }
+    );
+
+    expect(
+      await screen.findByText(/This line has a trip log of 12\.5 miles, priced at \$0\.70 a mile/)
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Amount *')).not.toBeInTheDocument();
+    await user.type(screen.getByLabelText('Description *'), ' to the depot');
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    await waitFor(() => expect(mockUpdateLine).toHaveBeenCalled());
+    const sent = mockUpdateLine.mock.calls[0]?.[2] as Record<string, unknown>;
+    expect(sent).toMatchObject({ description: 'Mileage to the depot' });
+    expect(sent).not.toHaveProperty('mileageTrips');
+    expect(sent).not.toHaveProperty('amount');
+    expect(sent).not.toHaveProperty('dateIncurred');
+  });
+
+  it('lets the log be replaced by an amount when there is no rate', async () => {
+    mockGetSettings.mockResolvedValue(settings(null));
+    const user = userEvent.setup();
+    render(
+      <ExpenseLineDialog reportId="er-1" fiscalYearId="fy-1" line={loggedLine} onClose={vi.fn()} onSaved={vi.fn()} />,
+      { wrapper: ConfirmProvider }
+    );
+    await user.click(await screen.findByRole('button', { name: 'Remove the trip log' }));
+    fireEvent.change(screen.getByLabelText('Amount *'), { target: { value: '9' } });
+    await user.click(screen.getByRole('button', { name: 'Save line' }));
+
+    await waitFor(() => expect(mockUpdateLine).toHaveBeenCalled());
+    expect(mockUpdateLine.mock.calls[0]?.[2]).toMatchObject({ mileageTrips: null, amount: '9.00' });
+  });
 });
 
 // ============================================
@@ -281,7 +336,7 @@ describe('the mileage rate setting', () => {
     await user.click(screen.getByRole('button', { name: 'Save rate' }));
 
     await waitFor(() => expect(mockUpdateSettings).toHaveBeenCalledWith({ finance: { mileage_rate: '0.725' } }));
-    expect(await screen.findByText(/a mile \(0\.725\)/)).toBeInTheDocument();
+    expect(await screen.findByText('$0.725 a mile.')).toBeInTheDocument();
   });
 
   it('refuses a rate the server would', async () => {

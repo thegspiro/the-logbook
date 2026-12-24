@@ -91,7 +91,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
   const [sectionName, setSectionName] = useState(initial?.section_name ?? '');
   const [dayOffset, setDayOffset] = useState(String(initial?.day_offset ?? 0));
   const [startTime, setStartTime] = useState(initial ? (initial.start_time ?? '') : '19:00');
-  const [durationMinutes, setDurationMinutes] = useState(String(initial?.duration_minutes ?? 180));
+  const [durationMinutes, setDurationMinutes] = useState(initial ? String(initial.duration_minutes ?? '') : '180');
   const [creditHours, setCreditHours] = useState(initial?.credit_hours != null ? String(initial.credit_hours) : '');
   const [countsTowardCert, setCountsTowardCert] = useState(initial?.counts_toward_certification ?? true);
   const [locationId, setLocationId] = useState(initial?.location_id ?? '');
@@ -117,7 +117,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
         section_name: blankToNull(sectionName),
         day_offset: Number(dayOffset) || 0,
         start_time: blankToNull(startTime),
-        duration_minutes: Number(durationMinutes) || 60,
+        duration_minutes: numberOrNull(durationMinutes),
         credit_hours: numberOrNull(creditHours),
         location_id: blankToNull(locationId),
         counts_toward_certification: countsTowardCert,
@@ -132,7 +132,7 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
       section_name: sectionName.trim() || undefined,
       day_offset: Number(dayOffset) || 0,
       start_time: startTime || undefined,
-      duration_minutes: Number(durationMinutes) || 60,
+      duration_minutes: durationMinutes ? Number(durationMinutes) : undefined,
       credit_hours: creditHours ? Number(creditHours) : undefined,
       location_id: locationId || undefined,
       counts_toward_certification: countsTowardCert,
@@ -249,17 +249,22 @@ const ClassRowForm: React.FC<ClassRowFormProps & ClassRowFormModeProps> = (props
 
         <div>
           <label className="form-label" htmlFor="class-duration">
-            Duration (minutes)
+            Duration (minutes) <span className="text-theme-text-muted">(optional)</span>
           </label>
           <input
             id="class-duration"
             type="number"
-            min={15}
-            step={15}
+            min={1}
+            max={1440}
+            step={1}
             value={durationMinutes}
             onChange={(e) => setDurationMinutes(e.target.value)}
+            aria-describedby="class-duration-help"
             className="form-input"
           />
+          <p id="class-duration-help" className="text-theme-text-muted mt-1 text-xs">
+            Leave blank to use the default class length set when the cohort is made.
+          </p>
         </div>
 
         <div>
@@ -677,10 +682,17 @@ export const CourseSyllabusBuilder: React.FC<CourseSyllabusBuilderProps> = ({ co
                   <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
                     <span className="text-theme-text-secondary font-medium">{dayLabel(item.day_offset)}</span>
                     <span>{gapLabel(item.day_offset, previousOffset)}</span>
-                    {item.start_time && (
+                    {(item.start_time || item.duration_minutes != null) && (
                       <span className="flex items-center gap-1">
                         <Clock className="h-3 w-3" />
-                        {item.start_time} · {formatDuration(item.duration_minutes)}
+                        <span>
+                          {[
+                            item.start_time,
+                            item.duration_minutes != null ? formatDuration(item.duration_minutes) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </span>
                       </span>
                     )}
                     {item.credit_hours != null && (

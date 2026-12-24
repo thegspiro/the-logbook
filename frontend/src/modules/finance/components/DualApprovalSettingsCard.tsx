@@ -1,8 +1,8 @@
 /**
  * Dual-approval threshold
  *
- * At or above this amount, a purchase request, check request or expense
- * report is approved only once two different people have approved it. The
+ * At or above this amount, a purchase request, check request, expense report
+ * or reimbursement request is approved only once two different people have approved it. The
  * value shown is the server's reading (`GET /finance/settings`), never a local
  * default, so the screen cannot claim a rule the approval path does not apply.
  *
@@ -274,7 +274,8 @@ export const DualApprovalSettingsCard: React.FC<DualApprovalSettingsCardProps> =
   const turnOff = async () => {
     const ok = await confirm({
       title: 'Turn off dual approval',
-      message: 'Every request will again be approved by a single approver, however large.',
+      message:
+        'A request type with its own threshold keeps it. Every other request will be approved by a single approver, however large.',
       confirmLabel: 'Turn it off',
       cancelLabel: 'Keep it on',
       variant: 'warning',
@@ -290,6 +291,9 @@ export const DualApprovalSettingsCard: React.FC<DualApprovalSettingsCardProps> =
     ) : null;
 
   const threshold = settings?.dualApprovalThreshold ?? null;
+  const typeHasOwn = (settings?.dualApprovalThresholds ?? []).some(
+    (row) => !row.followsDefault && row.threshold !== null
+  );
 
   return (
     <section className="card p-6" aria-labelledby="dual-approval-title">
@@ -305,14 +309,17 @@ export const DualApprovalSettingsCard: React.FC<DualApprovalSettingsCardProps> =
       ) : (
         <p className="text-theme-text-primary mt-2 text-sm">
           {threshold === null
-            ? 'Off: one approval completes any request.'
+            ? typeHasOwn
+              ? 'Off, except for the request types below that have their own threshold.'
+              : 'Off: one approval completes any request.'
             : `Requests of ${formatCurrency(threshold)} or more need two different approvers.`}
         </p>
       )}
       <p className="text-theme-text-secondary mt-1 text-sm">
-        Applies to purchase requests, check requests and expense reports, whether or not an approval chain covers them.
-        The request waits after its first approval until someone else approves it, and the members who could give the
-        second approval are emailed. Many departments use $1,000.
+        Applies to purchase requests, check requests, expense reports and reimbursement requests, whether or not an
+        approval chain covers them, unless a request type below has its own rule. The request waits after its first
+        approval until someone else approves it, and the members who could give the second approval are emailed. Many
+        departments use $1,000.
       </p>
 
       {canEdit ? (

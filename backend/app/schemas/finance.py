@@ -418,6 +418,8 @@ class BudgetResponse(UTCResponseBase):
     category_name: Optional[str] = None
     fiscal_year_name: Optional[str] = None
     fiscal_year_status: Optional[str] = None
+    # Closed is not locked: a closing year still takes amendments.
+    fiscal_year_locked: bool = False
     station_id: Optional[str] = None
     station_name: Optional[str] = None
     # The line's own owner; None when it has none (and may inherit).
@@ -939,7 +941,7 @@ class ApprovalChainStepCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=200)
     step_type: str = "approval"
     approver_type: Optional[str] = None
-    approver_value: Optional[str] = None
+    approver_value: Optional[str] = Field(None, max_length=500)
     notification_emails: Optional[list[str]] = None
     email_template_id: Optional[str] = None
     allow_self_approval: bool = False
@@ -973,7 +975,7 @@ class ApprovalChainStepUpdate(BaseModel):
     name: Optional[str] = Field(None, min_length=1, max_length=200)
     step_type: Optional[str] = None
     approver_type: Optional[str] = None
-    approver_value: Optional[str] = None
+    approver_value: Optional[str] = Field(None, max_length=500)
     notification_emails: Optional[list[str]] = None
     email_template_id: Optional[str] = None
     allow_self_approval: Optional[bool] = None
@@ -1989,7 +1991,7 @@ class PurchaseRequestCreate(BaseModel):
     _check_cover = field_validator("cover_budget_id")(_cover_needs_grant_line)
     title: str = Field(..., min_length=1, max_length=300)
     description: Optional[str] = None
-    vendor: Optional[str] = None
+    vendor: Optional[str] = Field(None, max_length=300)
     estimated_amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
     priority: str = "medium"
     notes: Optional[str] = None
@@ -2018,7 +2020,7 @@ class PurchaseRequestUpdate(BaseModel):
     _check_cover = field_validator("cover_budget_id")(_cover_beside_no_other_target)
     title: Optional[str] = Field(None, min_length=1, max_length=300)
     description: Optional[str] = None
-    vendor: Optional[str] = None
+    vendor: Optional[str] = Field(None, max_length=300)
     estimated_amount: Optional[Decimal] = Field(
         None, gt=0, max_digits=12, decimal_places=2
     )
@@ -2027,7 +2029,7 @@ class PurchaseRequestUpdate(BaseModel):
     )
     priority: Optional[str] = None
     notes: Optional[str] = None
-    receipt_url: Optional[str] = None
+    receipt_url: Optional[str] = Field(None, max_length=500)
     apparatus_id: Optional[str] = None
     facility_id: Optional[str] = None
 
@@ -2215,8 +2217,8 @@ class ExpenseLineItemCreate(BaseModel):
     # "Data truncated for column 'expense_type'" — surfaced to the client as a
     # bare 500 with nothing pointing at the offending field.
     expense_type: ExpenseType = ExpenseType.GENERAL
-    receipt_url: Optional[str] = None
-    merchant: Optional[str] = None
+    receipt_url: Optional[str] = Field(None, max_length=500)
+    merchant: Optional[str] = Field(None, max_length=300)
     # A mileage line's trips, in place of an uploaded log.
     mileage_trips: Optional[list[MileageTrip]] = Field(None, max_length=100)
 
@@ -2486,7 +2488,7 @@ class CheckRequestCreate(BaseModel):
     payee_name: str = Field(..., min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Decimal = Field(..., gt=0, max_digits=12, decimal_places=2)
-    memo: Optional[str] = None
+    memo: Optional[str] = Field(None, max_length=500)
     purpose: Optional[str] = None
     notes: Optional[str] = None
 
@@ -2511,10 +2513,10 @@ class CheckRequestUpdate(BaseModel):
     payee_name: Optional[str] = Field(None, min_length=1, max_length=300)
     payee_address: Optional[str] = None
     amount: Optional[Decimal] = Field(None, gt=0, max_digits=12, decimal_places=2)
-    memo: Optional[str] = None
+    memo: Optional[str] = Field(None, max_length=500)
     purpose: Optional[str] = None
     notes: Optional[str] = None
-    check_number: Optional[str] = None
+    check_number: Optional[str] = Field(None, max_length=50)
     check_date: Optional[UTCDateTime] = None
 
 
@@ -2725,6 +2727,35 @@ class DuesScheduleResponse(UTCResponseBase):
     updated_at: datetime
 
 
+class DuesPeriodResponse(UTCResponseBase):
+    """A period a dues schedule can bill now"""
+
+    model_config = _RESPONSE_CONFIG
+
+    key: str
+    label: str
+    due_date: datetime
+    members_billed: int
+    # The one the billing dialog opens on.
+    suggested: bool
+
+
+class GenerateDuesRequest(BaseModel):
+    """Which period to bill; the last one billed, or the first, when omitted"""
+
+    model_config = _REQUEST_CONFIG
+
+    period: Optional[str] = Field(None, max_length=10)
+
+
+class GenerateDuesResponse(BaseModel):
+    model_config = _RESPONSE_CONFIG
+
+    generated: int
+    # How many of those start exempt, carried over from the period before.
+    exempt: int
+
+
 class MemberDuesResponse(UTCResponseBase):
     """Member dues response"""
 
@@ -2734,6 +2765,7 @@ class MemberDuesResponse(UTCResponseBase):
     organization_id: str
     dues_schedule_id: str
     user_id: str
+    billing_period: str
     amount_due: Decimal
     amount_paid: Decimal
     status: str
@@ -2840,6 +2872,23 @@ class MemberDuesUnwaive(BaseModel):
     # Keep an explicit explanation in the request so reversals are deliberate.
     # It is handled transiently and must not be copied into the immutable audit
     # log because free text may contain sensitive personal information.
+    reason: str = Field(..., min_length=1)
+
+
+class MemberDuesExempt(BaseModel):
+    """Mark a member's dues exempt"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    reason: str = Field(..., min_length=1)
+
+
+class MemberDuesUnexempt(BaseModel):
+    """Remove an exemption from a member's dues"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    # Handled as MemberDuesUnwaive.reason is: asked for, never stored.
     reason: str = Field(..., min_length=1)
 
 
@@ -3242,7 +3291,6 @@ class FinanceDashboardResponse(BaseModel):
     pending_check_requests: int
     pending_reimbursement_requests: int = 0
     dues_collection_rate: float
-    recent_transactions: list[dict] = []
 
 
 # ============================================

@@ -221,6 +221,30 @@ def _first_nonempty(*values: Optional[str]) -> Optional[str]:
     return None
 
 
+# PayPal's names for the payer's contact details, wherever they appear.
+_PAYER_CONTACT_KEYS = frozenset(
+    {"email_address", "payer_email", "address", "phone", "phone_number", "birth_date"}
+)
+
+
+def redact_payer(value: Any) -> Any:
+    """A copy of a PayPal payload safe to keep for support.
+
+    The payer's email is stored encrypted in its own column, and their postal
+    address and phone are never needed, so none of them is kept in the
+    plaintext JSON.
+    """
+    if isinstance(value, dict):
+        return {
+            key: redact_payer(item)
+            for key, item in value.items()
+            if key not in _PAYER_CONTACT_KEYS
+        }
+    if isinstance(value, list):
+        return [redact_payer(item) for item in value]
+    return value
+
+
 def extract_capture(event: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """Flatten a PAYMENT.CAPTURE.COMPLETED event into the fields we need.
 

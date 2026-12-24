@@ -401,6 +401,8 @@ export interface Budget {
   categoryName?: string | null;
   fiscalYearName?: string | null;
   fiscalYearStatus?: FiscalYearStatus | null;
+  /** The year is locked: no amendment or reversal can be made. */
+  fiscalYearLocked?: boolean;
   stationId?: string | null;
   /** The facility name — the same one the request forms label the line with. */
   stationName?: string | null;
@@ -1366,11 +1368,22 @@ export interface DuesSchedule {
   updatedAt: string;
 }
 
+/** A period a dues schedule can bill now. */
+export interface DuesPeriod {
+  key: string;
+  label: string;
+  dueDate: string;
+  membersBilled: number;
+  suggested: boolean;
+}
+
 export interface MemberDues {
   id: string;
   organizationId: string;
   duesScheduleId: string;
   userId: string;
+  /** "2027", "2027-H1", "2027-Q2" or "2027-03", by the schedule's frequency. */
+  billingPeriod: string;
   amountDue: MonetaryAmount;
   amountPaid: MonetaryAmount;
   status: DuesStatus;
@@ -1783,7 +1796,6 @@ export interface FinanceDashboard {
   pendingCheckRequests: number;
   pendingReimbursementRequests: number;
   duesCollectionRate: number;
-  recentTransactions: Record<string, unknown>[];
 }
 
 // =============================================================================
@@ -2567,6 +2579,27 @@ export interface ReimbursementGatesPayload {
   maxRequestsPerYear?: ReimbursementGate<number> | null;
 }
 
+/** Where a service commitment's months count from. */
+export type ReimbursementCommitmentStart = 'last_payout' | 'course_end' | 'certification';
+
+/** A type's service commitment as stored (snake_case), and as a request keeps it. */
+export interface ReimbursementStoredCommitment {
+  months: number;
+  starts_from: ReimbursementCommitmentStart;
+  /** The date question whose answer starts it; with `certification` only. */
+  start_question?: string | null;
+  /** The words the member agrees to. */
+  text: string;
+}
+
+/** A service commitment as a type is saved. */
+export interface ReimbursementCommitmentPayload {
+  months: number;
+  startsFrom: ReimbursementCommitmentStart;
+  startQuestion?: string | null;
+  text: string;
+}
+
 export interface ReimbursementRequestTypeRecord {
   id: string;
   name: string;
@@ -2586,6 +2619,8 @@ export interface ReimbursementRequestTypeRecord {
   payoutStages: ReimbursementPayoutStageDefinition[];
   /** Days after the course end date to send the completion claim; null never lapses. */
   completionWindowDays?: number | null;
+  /** Null: the type asks for no service commitment. */
+  serviceCommitment?: ReimbursementStoredCommitment | null;
   /** Requests filed under it; reported to `finance.manage` only. */
   requestCount: number;
   createdAt: string;
@@ -2606,6 +2641,7 @@ export interface ReimbursementTypePayload {
   completionQuestions?: ReimbursementCompletionQuestionDefinition[];
   payoutStages?: ReimbursementPayoutStageDefinition[];
   completionWindowDays?: number | null;
+  serviceCommitment?: ReimbursementCommitmentPayload | null;
 }
 
 export interface ReimbursementCostLine {
@@ -2702,6 +2738,14 @@ export interface ReimbursementRequestRecord {
   completionDueExtensionReason?: string | null;
   /** When it lapsed for want of a claim. */
   expiredAt?: string | null;
+  /** The service commitment the member agreed to at submission; null when none. */
+  commitment?: ReimbursementStoredCommitment | null;
+  commitmentAcceptedAt?: string | null;
+  /** When the commitment's months began and end (YYYY-MM-DD); null until the event they count from. */
+  commitmentStartsOn?: string | null;
+  commitmentEndsOn?: string | null;
+  /** A draft's type commitment as it stands, to agree to on submitting. */
+  serviceCommitment?: ReimbursementStoredCommitment | null;
   createdAt: string;
   updatedAt: string;
   // Detail responses only.

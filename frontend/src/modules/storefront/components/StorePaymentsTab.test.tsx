@@ -95,7 +95,7 @@ describe('StorePaymentsTab', () => {
     await user.click(await screen.findByRole('button', { name: /Apply to order/ }));
 
     expect(mockApplyPaymentEvent).not.toHaveBeenCalled();
-    expect(mockToastError).toHaveBeenCalledWith('Enter the order ID this payment belongs to');
+    expect(mockToastError).toHaveBeenCalledWith('Enter the order number this payment belongs to');
   });
 
   it('applies an unmatched payment to the order an admin names', async () => {
@@ -106,12 +106,25 @@ describe('StorePaymentsTab', () => {
     const user = userEvent.setup();
     render(<StorePaymentsTab onChanged={vi.fn()} />);
 
-    await user.type(await screen.findByPlaceholderText('Order ID to credit'), 'order-42');
+    await user.type(await screen.findByPlaceholderText('Order number to credit'), 'ORD-2026-0042');
     await user.click(screen.getByRole('button', { name: /Apply to order/ }));
 
     await waitFor(() => {
-      expect(mockApplyPaymentEvent).toHaveBeenCalledWith('pe1', 'order-42');
+      expect(mockApplyPaymentEvent).toHaveBeenCalledWith('pe1', 'ORD-2026-0042');
     });
+  });
+
+  it('does not call a failed load an empty queue', async () => {
+    mockListPaymentEvents.mockRejectedValueOnce(new Error('Network Error'));
+    const user = userEvent.setup();
+    render(<StorePaymentsTab onChanged={vi.fn()} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Network Error');
+    expect(screen.queryByText('No payments to review')).not.toBeInTheDocument();
+    expect(screen.queryByText('Nothing needs review.')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('ORD-2026-0001')).toBeInTheDocument();
   });
 
   it('dismisses a payment, and tells the page so', async () => {
@@ -150,21 +163,12 @@ describe('StorePaymentsTab', () => {
     expect(await screen.findByText('No payments to review')).toBeInTheDocument();
   });
 
-  it('surfaces a load failure instead of rendering an empty queue silently', async () => {
-    mockListPaymentEvents.mockRejectedValue(new Error('boom'));
-    render(<StorePaymentsTab onChanged={vi.fn()} />);
-
-    await waitFor(() => {
-      expect(mockToastError).toHaveBeenCalledTimes(1);
-    });
-  });
-
   // As for orders: a body that is not a list is a failed load, reported in the
   // tab's own words, rather than a crash on `events.length`.
   it('reports a payment list that is not a list instead of crashing', async () => {
     mockListPaymentEvents.mockResolvedValue({});
     render(<StorePaymentsTab onChanged={vi.fn()} />);
 
-    await waitFor(() => expect(mockToastError).toHaveBeenCalledWith('Could not load payments'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load payments');
   });
 });

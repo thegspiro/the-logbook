@@ -16,6 +16,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { formatCurrency, formatDateTime } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { storefrontService } from '../services/api';
+import { LoadFailed } from './LoadFailed';
 import { StorePaymentEventStatus, type StorePaymentEvent } from '../types';
 
 interface StorePaymentsTabProps {
@@ -32,10 +33,10 @@ const STATUS_LABELS: Record<string, string> = {
 };
 
 const STATUS_STYLES: Record<string, string> = {
-  applied: 'bg-green-500/10 text-green-800 dark:text-green-400 border-green-500/30',
-  matched: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/30',
-  unmatched: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/30',
-  ambiguous: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/30',
+  applied: 'bg-green-500/10 text-green-900 dark:text-green-400 border-green-500/30',
+  matched: 'bg-blue-500/10 text-blue-900 dark:text-blue-400 border-blue-500/30',
+  unmatched: 'bg-amber-500/10 text-amber-900 dark:text-amber-400 border-amber-500/30',
+  ambiguous: 'bg-amber-500/10 text-amber-900 dark:text-amber-400 border-amber-500/30',
   ignored: 'bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border',
   duplicate: 'bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border',
 };
@@ -50,12 +51,14 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
   const [events, setEvents] = useState<StorePaymentEvent[]>([]);
   const [unresolvedCount, setUnresolvedCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [showResolved, setShowResolved] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [orderNumbers, setOrderNumbers] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await storefrontService.listPaymentEvents({
         unresolvedOnly: !showResolved,
@@ -66,7 +69,7 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
       setEvents(data.items);
       setUnresolvedCount(typeof data.unresolvedCount === 'number' ? data.unresolvedCount : 0);
     } catch (err: unknown) {
-      toast.error(getErrorMessage(err, 'Could not load payments'));
+      setLoadError(getErrorMessage(err, 'Could not load payments'));
     } finally {
       setLoading(false);
     }
@@ -81,7 +84,7 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
     // it did, sending undefined keeps the order it already identified.
     const typed = orderNumbers[event.id]?.trim() || undefined;
     if (!event.matchedOrderId && !typed) {
-      toast.error('Enter the order ID this payment belongs to');
+      toast.error('Enter the order number this payment belongs to');
       return;
     }
     setBusyId(event.id);
@@ -122,6 +125,8 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
       </div>
     );
   }
+
+  if (loadError) return <LoadFailed message={loadError} onRetry={() => void load()} />;
 
   return (
     <div className="space-y-4">
@@ -200,10 +205,10 @@ export const StorePaymentsTab: React.FC<StorePaymentsTabProps> = ({ onChanged })
                     <input
                       type="text"
                       className="form-input max-w-xs"
-                      placeholder="Order ID to credit"
+                      placeholder="Order number to credit"
                       value={orderNumbers[event.id] ?? ''}
                       onChange={(e) => setOrderNumbers((prev) => ({ ...prev, [event.id]: e.target.value }))}
-                      aria-label={`Order to credit for the ${event.amount} payment from ${
+                      aria-label={`Order number to credit for the ${event.amount} payment from ${
                         event.payerName || 'unknown payer'
                       }`}
                     />

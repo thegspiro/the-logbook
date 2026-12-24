@@ -21,6 +21,7 @@ from typing import Optional
 
 from fastapi import (
     APIRouter,
+    Body,
     Depends,
     File,
     Form,
@@ -72,6 +73,7 @@ from app.schemas.reimbursement_request import (
     ReimbursementTypeCreate,
     ReimbursementTypeResponse,
     ReimbursementTypeUpdate,
+    SubmitRequest,
 )
 from app.services import module_documents
 from app.services.documents_service import DocumentsService
@@ -85,6 +87,10 @@ from app.services.reimbursement_completion_notifications import (
     RETURNED,
     VERIFIED,
     send_completion_notice,
+)
+from app.services.reimbursement_request_commitment import (
+    commitment_ends_on,
+    commitment_starts_on,
 )
 from app.services.reimbursement_request_completion import (
     awaiting_verification,
@@ -261,6 +267,8 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         completion_due_extended_at=request.completion_due_extended_at,
         completion_due_extension_reason=request.completion_due_extension_reason,
         expired_at=request.expired_at,
+        commitment=dict(request.commitment) if request.commitment else None,
+        commitment_accepted_at=request.commitment_accepted_at,
         created_at=request.created_at,
         updated_at=request.updated_at,
     )
@@ -329,7 +337,18 @@ async def _detail(
         str(request.requested_by) == str(viewer.id) or _manages(viewer)
     )
     payload.can_edit = is_draft and may_change
-    payload.can_submit = payload.can_edit
+    terms = request.request_type.service_commitment if request.request_type else None
+    # Only the member can agree to stay (reimbursement_request_commitment), so
+    # a finance manager editing a member's draft cannot submit it.
+    payload.can_submit = payload.can_edit and (
+        not terms or str(request.requested_by) == str(viewer.id)
+    )
+    if is_draft:
+        payload.service_commitment = dict(terms) if terms else None
+    if request.commitment:
+        tz = await resolve_scheduling_timezone(service.db, org_id)
+        payload.commitment_starts_on = commitment_starts_on(request, tz)
+        payload.commitment_ends_on = commitment_ends_on(request, tz)
     payload.can_attach = may_change and _takes_files(
         request, requester=not _manages(viewer)
     )
@@ -811,6 +830,7 @@ async def update_reimbursement_request(
 )
 async def submit_reimbursement_request(
     request_id: str,
+    payload: Optional[SubmitRequest] = Body(None),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(
         require_permission("finance.request", "finance.manage")
@@ -822,7 +842,9 @@ async def submit_reimbursement_request(
 
     Refused while a required cost line or document is missing, or a gate the
     department set to block fails; a gate set to warn is recorded on the
-    request for its approvers.
+    request for its approvers. A type with a service commitment is
+    submitted by the member alone, who sends back the commitment's words as
+    they read them (``acceptedCommitment``).
     """
     service = ReimbursementRequestService(db)
     try:
@@ -830,6 +852,8 @@ async def submit_reimbursement_request(
             request_id,
             str(current_user.organization_id),
             requester_scope=_requester_scope(current_user),
+            submitted_by=str(current_user.id),
+            accepted_commitment=payload.accepted_commitment if payload else None,
         )
         await log_audit_event(
             db=db,

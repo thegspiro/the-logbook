@@ -139,8 +139,12 @@ _is_ the upgrade. Before it:
   and follow [Recover from a failed upgrade](BACKUP.md#recover-from-a-failed-upgrade).
 - **Never downgrade to "repair" a migration fork.** Several migrations
   deliberately do not reverse, and one loses data on the way down — the entries
-  below name them. Downgrading past `20260201_0016` is no longer possible at
-  all: `d75ecbc15bae` dropped the tables that revision's downgrade removes.
+  below name them. It also only goes so far back. On an installation that has
+  been upgraded since before August 2026, `alembic downgrade` stops at
+  `20260805_0001`, whose downgrade drops a column that a foreign key still
+  uses. On one first installed later, it can stop as early as `2ab993dafede`
+  (2026-12-04), because the foreign keys there have different names. To go
+  back to an earlier release, restore the backup you took.
 
 **On published release images** _(2026-12-06; updated 2026-12-15: first published as 1.0.0-rc.2, since rc.1 was never tagged)_: an installation
 that runs the pinned images through `docker-compose.release.yml` upgrades by
@@ -183,6 +187,35 @@ names another application's database, point it at an empty one.
 `RATE_LIMIT_DEFAULT` is retired. It configured a second limiter that no route
 used, so it never limited anything. A `.env` that still sets it starts, with a
 warning asking for the line to be removed.
+
+### The apparatus report settings table is deleted (2026-12-23)
+
+Nothing blocks a restart. Migration `1c4857b759ad` drops
+`apparatus_report_configs` and every row in it. It held schedules for apparatus
+reports that were never sent, and no screen used it.
+
+- **To keep the rows,** export the table before upgrading:
+  `mysqldump <database> apparatus_report_configs`.
+- **Rolling back.** The previous version needs the table. The downgrade creates
+  it again, empty. Restoring the previous image alone does not.
+
+### The Chief and the President can assign the other offices (2026-12-23)
+
+Nothing blocks a restart. Migration `8e2d5c71a9f4` adds permissions to the
+built-in Chief and President positions, so that they can give members every
+office except IT Manager, Treasurer, Physicals Coordinator and, for the
+President, Youth Firesetter Interventionist.
+
+- **Chief:** `facilities.view`, `reports.manage`, `users.view_consents`,
+  `scheduling.assign_outreach` and the three `history` permissions.
+- **President:** `facilities.view_sensitive`, `inventory.check_view`,
+  `users.view_consents`, `scheduling.assign_outreach` and the three `history`
+  permissions.
+
+A position from which `members.assign_positions` was removed is left alone. If
+your department took one of these permissions away on purpose, take it away
+again under **Role Management**. The downgrade removes all of them from both
+positions.
 
 ### Duplicate dues, candidates and check results are settled (2026-12-22)
 
@@ -400,6 +433,19 @@ department set and the record of which reminders were sent.
   nothing, so a crontab line must send the credentials of a System Owner
   session. The header of `backend/app/services/scheduled_tasks.py` does not
   list this task yet.
+
+### Reimbursement request service commitments (2026-12-23)
+
+Nothing blocks a restart.
+
+- **Migration `dc096694675f`** adds a nullable `service_commitment` to
+  `reimbursement_request_types` and nullable `commitment`,
+  `commitment_accepted_at` and `commitment_accepted_by` to
+  `reimbursement_requests`, with no backfill. Existing types ask for no
+  commitment, so nothing already filed changes.
+- **Downgrade refuses once a member has agreed to a commitment.** The columns
+  are the only record of what they agreed to. Restore the backup taken before
+  the upgrade instead.
 
 ### Reimbursement request deadlines (2026-12-19)
 

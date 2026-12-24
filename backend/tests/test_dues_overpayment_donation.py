@@ -58,6 +58,7 @@ async def _dues(
     dues = MemberDues(
         organization_id=org_id,
         dues_schedule_id=schedule.id,
+        billing_period="2027",
         user_id=member_id,
         amount_due=Decimal("120.00"),
         amount_paid=Decimal("0.00"),

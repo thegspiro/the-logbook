@@ -2052,6 +2052,9 @@ class MemberDues(Base):
     user_id: Mapped[str] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
     )
+    # Which period of the schedule these dues are for: "2027", "2027-H1",
+    # "2027-Q2" or "2027-03" (app/services/dues_periods.period_key).
+    billing_period: Mapped[str] = mapped_column(String(10), nullable=False)
     amount_due: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     amount_paid: Mapped[Decimal] = mapped_column(
         Numeric(12, 2), nullable=False, default=0
@@ -2128,9 +2131,13 @@ class MemberDues(Base):
         Index("ix_member_dues_org_id", "organization_id"),
         Index("ix_member_dues_user", "user_id", "status"),
         Index("ix_member_dues_schedule", "dues_schedule_id", "status"),
-        # A schedule bills a member once (FIN2-4).
+        # A schedule bills a member once per period (FIN2-4, and the owner's
+        # decision of 2026-12-23 to bill each period from one schedule).
         UniqueConstraint(
-            "dues_schedule_id", "user_id", name="uq_member_dues_schedule_user"
+            "dues_schedule_id",
+            "user_id",
+            "billing_period",
+            name="uq_member_dues_schedule_user_period",
         ),
     )
 

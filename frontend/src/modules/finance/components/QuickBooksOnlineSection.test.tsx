@@ -178,6 +178,20 @@ describe('QuickBooksOnlineSection', () => {
     expect(mockDisconnect).not.toHaveBeenCalled();
   });
 
+  it('stops listing payments as waiting to post once disconnected', async () => {
+    mockPostings.mockResolvedValue([posting({ status: 'queued', postedAt: null, qbPurchaseId: null })]);
+    mockDisconnect.mockResolvedValue({ revoked: true });
+    const user = userEvent.setup();
+    renderWithRouter(<QuickBooksOnlineSection />);
+    expect(await screen.findByText('PR-2026-0001')).toBeInTheDocument();
+
+    mockConnection.mockResolvedValue(connection({ status: 'disconnected', realmId: null, connectedAt: null }));
+    await user.click(screen.getByRole('button', { name: 'Disconnect' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Disconnect' }));
+
+    await waitFor(() => expect(screen.queryByText('PR-2026-0001')).not.toBeInTheDocument());
+  });
+
   it('asks for reconnecting when QuickBooks stopped accepting the connection', async () => {
     mockConnection.mockResolvedValue(
       connection({ status: 'reconnect_required', lastError: 'QuickBooks refused the sign-in; connect again' })

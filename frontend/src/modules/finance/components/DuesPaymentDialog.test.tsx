@@ -3,6 +3,8 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 const mockRecordPayment = vi.fn();
+const mockToast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
+vi.mock('react-hot-toast', () => ({ default: mockToast }));
 vi.mock('../services/api', () => ({
   duesService: {
     recordPayment: (...args: unknown[]) => mockRecordPayment(...args) as unknown,
@@ -19,6 +21,7 @@ const dues = (amountPaid = '50.00'): MemberDues => ({
   organizationId: 'org-1',
   duesScheduleId: 'sched-1',
   userId: 'member-1',
+  billingPeriod: '2027',
   amountDue: '120.00',
   amountPaid,
   status: DuesStatus.PARTIAL,
@@ -93,5 +96,39 @@ describe('DuesPaymentDialog overpayment', () => {
     expect(
       await screen.findByText(/already paid\. The whole \$20\.00 will be recorded as a donation/)
     ).toBeInTheDocument();
+  });
+});
+
+// The server ignores a reference already on the ledger and answers with the
+// dues unchanged, so the screen must not report a payment that was not made.
+describe('DuesPaymentDialog repeated reference', () => {
+  beforeEach(() => {
+    mockRecordPayment.mockReset();
+    mockToast.success.mockReset();
+    mockToast.error.mockReset();
+  });
+
+  it('says nothing was added when the paid amount did not move', async () => {
+    mockRecordPayment.mockResolvedValue(dues('50.00'));
+    renderDialog();
+    await userEvent.type(screen.getByLabelText(/reference/i), 'CHK-100');
+    await enterAmount('20');
+
+    await waitFor(() =>
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'A payment with that reference is already recorded, so nothing was added.'
+      )
+    );
+    expect(mockToast.success).not.toHaveBeenCalled();
+  });
+
+  it('reports a payment that was added', async () => {
+    mockRecordPayment.mockResolvedValue(dues('70.00'));
+    renderDialog();
+    await userEvent.type(screen.getByLabelText(/reference/i), 'CHK-101');
+    await enterAmount('20');
+
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Payment recorded'));
+    expect(mockToast.error).not.toHaveBeenCalled();
   });
 });

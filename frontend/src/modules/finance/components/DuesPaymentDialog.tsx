@@ -122,7 +122,14 @@ export const DuesPaymentDialog: React.FC<DuesPaymentDialogProps> = ({ dues, memb
   const save = async (payload: DuesPaymentPayload, excessCents: number) => {
     setSaving(true);
     try {
-      await duesService.recordPayment(dues.id, payload);
+      const updated = await duesService.recordPayment(dues.id, payload);
+      // A reference already on the ledger is ignored, and the dues come back
+      // unchanged. The dialog stays open so a mistyped reference can be fixed.
+      // Dues already paid in full never move, so they cannot be told apart.
+      if (payload.transactionReference && outstanding > 0 && Number(updated.amountPaid) === Number(dues.amountPaid)) {
+        toast.error('A payment with that reference is already recorded, so nothing was added.');
+        return;
+      }
       toast.success(
         excessCents > 0
           ? `Payment recorded, with ${formatCurrency(excessCents / 100)} as a donation`

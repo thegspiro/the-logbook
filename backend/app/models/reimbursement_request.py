@@ -172,6 +172,13 @@ class ReimbursementRequestType(Base):
     completion_window_days: Mapped[Optional[int]] = mapped_column(
         Integer, nullable=True
     )
+    # How long a member must stay after the request is settled, and the words
+    # they agree to: {"months": int, "starts_from": "last_payout" |
+    # "course_end" | "certification", "start_question": str | None,
+    # "text": str}. Null when the type asks for none. Copied onto each request
+    # when it is submitted, so a later edit here does not change what a
+    # member agreed to.
+    service_commitment: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -368,6 +375,21 @@ class ReimbursementRequest(Base):
     )
     expired_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    # The type's service commitment as the member accepted it at
+    # submission, word for word; null when the type asked for none.
+    commitment: Mapped[Optional[dict]] = mapped_column(JSON, nullable=True)
+    commitment_accepted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    commitment_accepted_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_requests_commitment_accepter",
+        ),
+        nullable=True,
     )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()

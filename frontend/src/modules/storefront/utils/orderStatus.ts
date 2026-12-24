@@ -12,7 +12,35 @@
  * general `ORDER_STATUS_LABELS`, since no one delivery method applies.
  */
 
-import { ORDER_STATUS_LABELS, StoreFulfillmentMethod } from '../types';
+import {
+  ORDER_STATUS_LABELS,
+  StoreFulfillmentMethod,
+  StoreOrderStatus,
+  StorePaymentStatus,
+  type StoreOrder,
+} from '../types';
+
+/** Units ordered, not lines: three of one shirt is three items to hand over. */
+export function itemCountLabel(order: Pick<StoreOrder, 'items'>): string {
+  const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  return `${count} ${count === 1 ? 'item' : 'items'}`;
+}
+
+/**
+ * What the department is still collecting on an order. `balanceDue` is total
+ * less paid, which a refund raises and a cancellation leaves alone, so on its
+ * own it asked for money nobody owes. Mirrors the backend's `amount_owed`.
+ */
+export function amountOwed(order: Pick<StoreOrder, 'status' | 'paymentStatus' | 'balanceDue'>): number {
+  if (
+    order.status === StoreOrderStatus.CANCELLED ||
+    order.paymentStatus === StorePaymentStatus.WAIVED ||
+    order.paymentStatus === StorePaymentStatus.REFUNDED
+  ) {
+    return 0;
+  }
+  return Math.max(0, Number(order.balanceDue));
+}
 
 const SHIPPED_STATUS_LABELS: Record<string, string> = {
   ready_for_pickup: 'Ready to ship',

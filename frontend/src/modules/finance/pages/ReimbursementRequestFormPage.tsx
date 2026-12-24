@@ -20,6 +20,7 @@ import { z } from 'zod';
 import toast from 'react-hot-toast';
 import { budgetService, fiscalYearService } from '../services/api';
 import { budgetOptionLabel, selectableBudgetOptions } from '../hooks/useRequestFormOptions';
+import { useLeaveForm } from '../hooks/useLeaveForm';
 import { fiscalYearOptionLabel } from '../utils/fiscalYearLabel';
 import { reimbursementRequestService, reimbursementTypeService } from '../services/reimbursementApi';
 import { MAX_MONEY_AMOUNT, MAX_MONEY_MESSAGE } from '../utils/moneyLimits';
@@ -163,7 +164,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
     setValue,
     setError,
     setFocus,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = useForm<FormData>({ resolver: zodResolver(formSchema), defaultValues: EMPTY });
   const { fields, append, remove, replace } = useFieldArray({ control, name: 'costLines' });
 
@@ -260,6 +261,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
   };
 
   const listPath = '/finance/reimbursement-requests';
+  const leave = useLeaveForm(isDirty, id ? `${listPath}/${id}` : listPath);
 
   const onSubmit = async (data: FormData) => {
     setFormError(null);
@@ -651,11 +653,7 @@ const ReimbursementRequestFormPage: React.FC = () => {
           )}
 
           <div className="border-theme-surface-border flex justify-end gap-3 border-t pt-4">
-            <button
-              type="button"
-              onClick={() => void navigate(existing ? `${listPath}/${existing.id}` : listPath)}
-              className="btn-secondary text-sm"
-            >
+            <button type="button" onClick={leave} className="btn-secondary text-sm">
               Cancel
             </button>
             <button

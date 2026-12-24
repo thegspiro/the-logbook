@@ -133,19 +133,72 @@ describe('StoreProductCard', () => {
     expect(screen.getByRole('button', { name: /Add to cart · \$73\.00/ })).toBeInTheDocument();
   });
 
-  it('previews the embroidery uppercased but submits the raw text', async () => {
+  // The vendor is sent the text exactly as typed, so a preview in capitals
+  // showed the member a garment they were not going to get.
+  it('previews the text exactly as it will be ordered', async () => {
     const user = userEvent.setup();
     render(<StoreProductCard offer={offer({ personalizationEnabled: true })} onAdd={onAdd} />);
 
     await user.click(screen.getByRole('checkbox', { name: /Add name embroidery/ }));
     await user.type(screen.getByRole('textbox', { name: /Add name embroidery/ }), 'j. smith');
 
-    // The uppercase is a rendering of the stitching, not a change to the order.
-    expect(screen.getByText('j. smith', { selector: 'span' })).toHaveClass('uppercase');
+    expect(screen.getByText('j. smith', { selector: 'span' })).not.toHaveClass('uppercase');
 
     await user.click(screen.getByRole('button', { name: /Add to cart · \$/ }));
 
     expect(onAdd).toHaveBeenCalledWith('v-m', 1, 'j. smith');
+  });
+
+  it('starts on the first option that can be ordered', () => {
+    render(
+      <StoreProductCard
+        offer={offer({
+          variants: [
+            { id: 'v-s', label: 'S', price: '65.00', availableQuantity: 0, isAvailable: false },
+            { id: 'v-m', label: 'M', price: '65.00', availableQuantity: null, isAvailable: true },
+          ],
+        })}
+        onAdd={onAdd}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: 'M' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /Add to cart/ })).toBeEnabled();
+    expect(screen.queryByText('Sold out')).not.toBeInTheDocument();
+  });
+
+  it('lowers the quantity to what the newly chosen option has left', async () => {
+    const user = userEvent.setup();
+    render(<StoreProductCard offer={offer()} onAdd={onAdd} />);
+
+    for (let i = 0; i < 6; i += 1) await user.click(screen.getByRole('button', { name: /Increase quantity/ }));
+    await user.click(screen.getByRole('button', { name: 'L' }));
+    await user.click(screen.getByRole('button', { name: /Add to cart/ }));
+
+    expect(onAdd).toHaveBeenCalledWith('v-l', 4, undefined);
+  });
+
+  it('does not quietly add a plain item when the personalization box is ticked and empty', async () => {
+    const user = userEvent.setup();
+    render(<StoreProductCard offer={offer({ personalizationEnabled: true })} onAdd={onAdd} />);
+
+    await user.click(screen.getByRole('checkbox', { name: /Add name embroidery/ }));
+
+    expect(screen.getByRole('button', { name: /Add to cart/ })).toBeDisabled();
+    expect(screen.getByText('Type the text to add, or untick the box.')).toBeInTheDocument();
+  });
+
+  it('calls the choices options, since they are not always sizes', () => {
+    render(<StoreProductCard offer={offer()} onAdd={onAdd} />);
+
+    expect(screen.getByRole('group', { name: 'Option' })).toBeInTheDocument();
+  });
+
+  it('lets a member who cannot order look, without an add button that fails at checkout', () => {
+    render(<StoreProductCard offer={offer()} onAdd={onAdd} canOrder={false} />);
+
+    expect(screen.getByRole('button', { name: 'M' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Add to cart/ })).not.toBeInTheDocument();
   });
 
   it('previews the embroidery in the thread the quartermaster chose', async () => {

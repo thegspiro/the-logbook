@@ -3224,6 +3224,30 @@ Phase 8, station records (2026-12-07 spec), ships with these:
   owner's save-with-an-error rule (Forms, 2026-11-05); History's forms come
   into line with the rest, module by module.
 
+## Department Store — A Retried Checkout Can Place Two Orders (2026-12-23)
+
+`POST /store/orders` carries nothing that identifies the submission. If a
+member's connection drops after the order is saved but before the answer
+arrives, submitting again places a second order and takes the stock twice. The
+button is disabled while a request is running, so this needs a lost answer, not
+a double tap. A member or a manager can cancel the extra order, which puts the
+stock back.
+
+**Not fixed yet** because it needs a stored key with a unique constraint, and so
+a migration. It waits for the combined migration pull request (#5603) and the
+one behind it (#5607).
+
+## Department Store — A Fully Refunded Order Owes Nothing (2026-12-23)
+
+A full refund left the order showing its whole price as due again, and counted
+it among the members to chase, unless somebody also cancelled it. Since the
+2026-12-23 review a refunded order owes nothing, the same as a waived or
+cancelled one.
+
+**The decision:** whether that is right for a department that refunds a wrong
+payment and still expects the member to pay another way. Today they would
+record the new payment on a new order.
+
 ## Department Store — Decisions for the Owner (2026-11-13)
 
 From the department store follow-up
@@ -3355,6 +3379,11 @@ as the record of what the integration leaves to the treasurer:
 - **A refund made more than 7 days after the sale arrives only by webhook.**
   Zeffy's payment list has no "changed since" filter, so the hourly sync cannot
   find it. Departments without the webhook will not see such refunds.
+- **Open for the owner (2026-12-23): a payment that needs review cannot be
+  marked as dealt with.** Once the treasurer has corrected the dues or the
+  donation by hand, the payment keeps reading **Needs review** and stays in the
+  Zeffy page's count of payments waiting on someone. Recommended: a **Mark as
+  handled** action that asks for a short note and is written to the audit log.
 - ~~**Membership payments are matched to members by email only.**~~
   Superseded 2026-11-21 (ADV2-11): no membership payment is credited on the
   payer's email. Each waits as **Awaiting confirmation** until a treasurer
@@ -6551,11 +6580,45 @@ columns out behaves differently. On an upgraded database it gets the default.
 On a fresh install it fails for the 34 and stores NULL for the 99. These were
 left as they are because every write found goes through the ORM.
 
-**One unused index on upgraded databases.** `20260808_0003` dropped the
-foreign key on `shift_equipment_checks.apparatus_id`, and MySQL kept the index
-it had created for that key (`fk_shift_equipment_checks_apparatus_id_apparatus`).
-Nothing queries it and fresh installs do not have it. It costs one index write
-per equipment-check submission.
+**One unused index on upgraded databases.** ✅ **Resolved 2026-12-23.**
+`20260808_0003` dropped the foreign key on `shift_equipment_checks.apparatus_id`,
+and MySQL kept the index it had created for that key. `4d9b2e7c61f8` drops it,
+and with it five indexes that repeated another one on the same columns
+(`sessions.token`, `user_positions`, `onboarding_sessions.session_id`,
+`public_portal_api_keys.key_hash` and `country_block_rules.is_blocked`).
+
+**An older database cannot be downgraded all the way, and a fresh install less
+far.** A published migration is never edited, so a fault in its downgrade
+stays. A full downgrade run on 2026-12-23 found:
+
+- On a database built by the chain, every downgrade back to `20260805_0001`
+  works, also with rows in the tables (`f1565c64b658` first needs every
+  facility emergency contact to have a company name). That one fails: it drops
+  `training_courses.program_id` while a foreign key uses it. About 57 older
+  files have the same kind of fault.
+- On a database `create_all` built, 16 newer downgrades fail on a foreign key
+  or index that the models name differently. The first one reached is
+  `2ab993dafede`.
+- Six downgrades refuse on purpose while rows they cannot represent exist:
+  `6c1e0b7d2f94`, `4482466aa0d2`, `f34e25e2c820`, `ce541de8d3da`,
+  `bcd688674099` and `56c91e7d9e10`.
+
+Going back to an earlier release means restoring the backup, as
+[docs/UPGRADING.md](./UPGRADING.md#before-every-upgrade-back-up-and-do-not-downgrade-to-fix-a-fork)
+says.
+
+**Positions set up before September 2026 can lack newer seeded permissions.**
+The positions a department was given on 2026-09-10 or later reach exactly the
+permissions a fresh install has; this was checked by upgrading the lists of
+2026-09-10 and 2026-10-15. Those of early August 2026 do not: the officer
+positions lack `members.check_in` and `members.manage_id_cards` (deliberate,
+see [docs/UPGRADING.md](./UPGRADING.md#id-cards-label-printers-and-the-new-columns-start-empty-2026-08-23)),
+the three chiefs lack `apparatus.approve_driver_exception`, the vice president
+and secretary lack `compliance.manage`, and the treasurer, secretary,
+membership coordinator and assistant secretary can lack store access. Nothing
+stored tells such a row from one a department edited, and no department was
+running The Logbook then, so no migration adds them. On an old demo database,
+tick them under **Role Management**.
 
 ## Two Migrations Claimed 20260808_0002 — and What It Left Behind (2026-08-09)
 
@@ -12519,7 +12582,7 @@ alert (and push) every day until it is fixed.
 **The decision:** mark the in-app escalation as sent on its own, and decide
 whether a failed email is retried the next day or dropped.
 
-✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Built in #5578.
+✅ **Owner decision 2026-12-16: mark the in-app escalation sent on its own; a failed email is retried the next day, at most three times.** Built in #5578. The 90, 60, 30 and 7-day reminders follow the same rule.
 
 ### NOTIF2-13 — Certification alerts after a renewal
 
@@ -12758,6 +12821,8 @@ Adding one needs a migration that settles any duplicates already stored (pitfall
 **The decision:** whether to add the key, and how to merge existing duplicates.
 
 ✅ **Owner decision 2026-12-16: add a unique key on `member_dues` (schedule, member);** nothing is stored, so nothing needs merging. Built in #5563. An upgrade that finds two paid or waived records for one member and schedule stops and names them (see `docs/UPGRADING.md`).
+
+✅ **Owner decision 2026-12-23: one schedule bills each period, once per member per period.** The key is now (schedule, member, billing period), `uq_member_dues_schedule_user_period`. A treasurer still presses **Generate dues** for each period; nothing bills by itself.
 
 ### FIN2-5 — Waiving paid dues, and what the collection rate measures
 
@@ -14168,7 +14233,7 @@ that sets one up never receives a report (pitfall #19).
 **The decision:** build the scheduled sender, or retire the configs and their
 routes.
 
-✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Built 2026-12-22 (#5583). The unused table is still there; dropping it deletes data, so it waits for the owner.
+✅ **Owner decision 2026-12-16: retire the apparatus report configs and their routes.** Built 2026-12-22 (#5583). **Owner decision 2026-12-23: delete the unused table.** Built 2026-12-23: migration `1c4857b759ad` drops `apparatus_report_configs`.
 
 ### AP2-50 — Maintenance records and component notes are deleted with no trace
 

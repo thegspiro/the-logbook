@@ -25,7 +25,6 @@ from app.models.apparatus import (
     ApparatusNFPACompliance,
     ApparatusOperator,
     ApparatusPhoto,
-    ApparatusReportConfig,
     ApparatusStatus,
     ApparatusStatusHistory,
     ApparatusType,
@@ -821,7 +820,6 @@ __all__ = [
     "ApparatusLocationHistory",
     "ApparatusStatusHistory",
     "ApparatusNFPACompliance",
-    "ApparatusReportConfig",
     # Equipment check template models
     "EquipmentCheckTemplate",
     "EquipmentCheckTemplateRevision",

@@ -3,6 +3,7 @@
  */
 
 import {
+  ApplicationStatus,
   BUDGET_ITEM_CATEGORY_LABELS,
   FundraisingEventStatus,
   FundraisingEventType,
@@ -40,6 +41,15 @@ export const donorDisplayName = (donor: Donor): string => {
   if (donor.companyName) return name ? `${name} (${donor.companyName})` : donor.companyName;
   return name || 'Unnamed donor';
 };
+
+const BEFORE_SUBMISSION: ReadonlySet<string> = new Set([
+  ApplicationStatus.RESEARCHING,
+  ApplicationStatus.PREPARING,
+  ApplicationStatus.INTERNAL_REVIEW,
+]);
+
+/** Whether the funder's application deadline is still ahead of the department. */
+export const awaitsSubmission = (status: string): boolean => BEFORE_SUBMISSION.has(status);
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
   cash: 'Cash',

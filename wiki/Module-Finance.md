@@ -359,6 +359,13 @@ school tuition, say. Numbered `RR-2026-0001`.
   year, title, vendor or school, dates, an amount per cost line, why it is
   needed; **Save draft**, attach the documents on the request's page, then
   **Submit for Approval**. The page lists what still blocks submission.
+- **Service commitment** (optional per type): how many months the member
+  agrees to stay, counted from the last payment, the course end date or a
+  date answered on the completion claim, in the department's own words. The
+  member ticks **I agree to this service commitment.** before submitting, and
+  only the member can submit such a request. The request keeps the words it
+  was agreed to and shows the dates it runs between once it has started.
+  Repayment on leaving early is not built yet.
 - **Approval** uses the same engine as the other requests: chains with
   **Applies To** Reimbursement Requests, the second-approver rule, emailed
   approval links, the **Approvals** queue. The page shows the member's other
@@ -483,9 +490,9 @@ or closes anything.
 
 **Finance → Dues** (`finance.manage` for every write): **New schedule** (name,
 amount, frequency, due date, grace period, late fee, fiscal year, the
-membership types it applies to), **Generate dues** for the members it applies
-to, **Record payment** (partial payments add up), **Waive**, **Reverse waiver**
-and **Payment history**, which names who recorded each payment. A payment with
+membership types it applies to), **Generate dues** for one period, **Record
+payment** (partial payments add up), **Waive**, **Reverse waiver**, **Mark
+exempt**, **Remove exemption** and **Payment history**, which names who recorded each payment. A payment with
 a transaction reference cannot be recorded twice.
 
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
@@ -499,6 +506,10 @@ a transaction reference cannot be recorded twice.
   rate is collected ÷ expected, with waived dues still in the expected figure.
 - **Generate dues** _(2026-11-27)_ run twice at once no longer bills members
   twice.
+- **Billing periods** _(2026-12-23)_: one schedule is billed again each year,
+  half-year, quarter or month, once per member per period. The treasurer picks
+  the period; nothing bills by itself. Someone exempt last period starts the
+  next one exempt.
 - **Schedules from before 2026-11-06** keep billing every active member with no
   late fee until saved; the form warns first.
 - **Finance → My Dues** shows every member their own dues, and members are

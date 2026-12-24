@@ -147,7 +147,7 @@ export interface CourseClass {
   description?: string;
   day_offset: number; // Days from the cohort start date
   start_time?: string; // Local wall clock, "HH:MM"
-  duration_minutes: number;
+  duration_minutes?: number | null; // Blank: the cohort's default class length
   credit_hours?: number;
   instructor_id?: string;
   instructor?: string;
@@ -190,7 +190,8 @@ export interface CourseClassCreate {
 }
 
 /** Fields an edit can empty: sent as null so the clear persists (pitfall #1). */
-type ClearableCourseClassField = 'section_name' | 'title' | 'start_time' | 'credit_hours' | 'location_id';
+type ClearableCourseClassField =
+  'section_name' | 'title' | 'start_time' | 'duration_minutes' | 'credit_hours' | 'location_id';
 
 export type CourseClassUpdate = Omit<Partial<CourseClassCreate>, ClearableCourseClassField> & {
   [K in ClearableCourseClassField]?: CourseClassCreate[K] | null;

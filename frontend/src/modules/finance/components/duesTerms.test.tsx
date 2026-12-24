@@ -71,6 +71,23 @@ beforeEach(() => {
 });
 
 describe('the schedule form', () => {
+  it('says how a schedule bills its later periods', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(screen.getByLabelText(/^Frequency/)).toHaveAccessibleDescription(
+      'How often members owe it. Generate dues once each period; it is fixed once members have been billed.'
+    );
+    expect(screen.getByLabelText(/^Due date/)).toHaveAccessibleDescription(
+      'When the first period is due. Later periods fall due on the same day of the month.'
+    );
+  });
+
+  it('says where a schedule made inactive goes', () => {
+    render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
+    expect(
+      screen.getByLabelText('Active — an inactive schedule is listed last and bills nobody; its dues records stay.')
+    ).toBeChecked();
+  });
+
   it('sends the grace period, late fee, fiscal year and membership types', async () => {
     const user = userEvent.setup();
     render(<DuesScheduleDialog onClose={vi.fn()} onSaved={vi.fn()} />);
@@ -173,6 +190,7 @@ describe('the payment history', () => {
     organizationId: 'org',
     duesScheduleId: 'sch-1',
     userId: 'u-terry',
+    billingPeriod: '2027',
     amountDue: '120.00',
     amountPaid: '40.00',
     status: 'partial',

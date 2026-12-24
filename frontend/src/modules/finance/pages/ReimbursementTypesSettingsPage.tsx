@@ -21,6 +21,7 @@ import { formatCurrency } from '@/utils/currencyFormatting';
 import { approvalChainService, budgetCategoryService } from '../services/api';
 import { reimbursementTypeService } from '../services/reimbursementApi';
 import { ReimbursementTypeDialog } from '../components/ReimbursementTypeDialog';
+import { commitmentSummary } from '../utils/commitmentSummary';
 import type { ApprovalChain, BudgetCategory, ReimbursementRequestTypeRecord, ReimbursementStoredGates } from '../types';
 
 type DialogState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; type: ReimbursementRequestTypeRecord };
@@ -34,7 +35,9 @@ function gateSummary(gates: ReimbursementStoredGates): string[] {
   }
   if (gates.min_membership_months) {
     out.push(
-      `After ${String(gates.min_membership_months.value)} months of membership${how(gates.min_membership_months.mode)}`
+      `After ${String(gates.min_membership_months.value)} ${
+        Number(gates.min_membership_months.value) === 1 ? 'month' : 'months'
+      } of membership${how(gates.min_membership_months.mode)}`
     );
   }
   if (gates.max_per_request) {
@@ -234,6 +237,12 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
                       </dd>
                     </div>
                   )}
+                  {type.serviceCommitment && (
+                    <div>
+                      <dt className="inline">Service commitment: </dt>
+                      <dd className="text-theme-text-primary inline">{commitmentSummary(type.serviceCommitment)}</dd>
+                    </div>
+                  )}
                 </dl>
                 {limits.length > 0 && (
                   <ul className="text-theme-text-secondary list-disc pl-5 text-sm">
@@ -284,6 +293,7 @@ const ReimbursementTypesSettingsPage: React.FC = () => {
             setDialog({ mode: 'closed' });
             void load();
           }}
+          onPartlySaved={() => void load()}
         />
       )}
     </div>

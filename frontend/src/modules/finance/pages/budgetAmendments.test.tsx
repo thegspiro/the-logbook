@@ -195,6 +195,34 @@ describe('Budget detail — original and current budget', () => {
   });
 });
 
+describe('Budget detail — the figures', () => {
+  it('shows cents, so the four figures add up', async () => {
+    getBudget.mockResolvedValue(
+      line({
+        id: 'b-cents',
+        amountBudgeted: '1000.00',
+        amountSpent: '100.50',
+        amountEncumbered: '0.75',
+        amendmentCount: 0,
+      })
+    );
+    await openLine('b-cents');
+    expect(screen.getByText('$100.50')).toBeInTheDocument();
+    expect(screen.getByText('$0.75')).toBeInTheDocument();
+    expect(screen.getByText('$898.75')).toBeInTheDocument();
+  });
+
+  it('does not say 0% used of a line with no budget and money spent', async () => {
+    getBudget.mockResolvedValue(
+      line({ id: 'b-none', amountBudgeted: '0.00', amountSpent: '100.50', amendmentCount: 0 })
+    );
+    await openLine('b-none');
+    expect(screen.queryByText('0.0% used')).not.toBeInTheDocument();
+    expect(screen.getByText('Nothing budgeted')).toBeInTheDocument();
+    expect(screen.getByText('Over budget')).toBeInTheDocument();
+  });
+});
+
 describe('Budget detail — amendments list', () => {
   it('lists each amendment with its approval, reason and who entered it', async () => {
     granted = new Set(['finance.view']);
@@ -228,6 +256,13 @@ describe('Budget detail — Add amendment', () => {
     await openLine('b-locked');
     expect(screen.queryByRole('button', { name: 'Add amendment' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+  });
+
+  it('is hidden in a locked year even when the fiscal years could not be listed', async () => {
+    storeState = { ...storeState, fiscalYears: [] };
+    getBudget.mockResolvedValue(line({ id: 'b-locked', fiscalYearId: 'fy-locked', fiscalYearLocked: true }));
+    await openLine('b-locked');
+    expect(screen.queryByRole('button', { name: 'Add amendment' })).not.toBeInTheDocument();
   });
 
   it('records an amendment with every field, then re-fetches the line and its amendments', async () => {

@@ -12,7 +12,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
-import type { DuesSchedule, MemberDues } from '../types';
+import type { DuesPeriod, DuesSchedule, MemberDues } from '../types';
 
 const fetchDuesSchedules = vi.fn();
 const fetchMemberDues = vi.fn();
@@ -42,19 +42,25 @@ vi.mock('@/stores/authStore', () => ({
 const createSchedule = vi.fn();
 const updateSchedule = vi.fn();
 const generateDues = vi.fn();
+const listPeriods = vi.fn();
 const recordPayment = vi.fn();
 const listPayments = vi.fn();
 const waive = vi.fn();
 const unwaive = vi.fn();
+const exempt = vi.fn();
+const unexempt = vi.fn();
 vi.mock('../services/api', () => ({
   duesService: {
     createSchedule: (...args: unknown[]) => createSchedule(...args) as unknown,
     updateSchedule: (...args: unknown[]) => updateSchedule(...args) as unknown,
+    periods: (...args: unknown[]) => listPeriods(...args) as unknown,
     generateDues: (...args: unknown[]) => generateDues(...args) as unknown,
     recordPayment: (...args: unknown[]) => recordPayment(...args) as unknown,
     listPayments: (...args: unknown[]) => listPayments(...args) as unknown,
     waive: (...args: unknown[]) => waive(...args) as unknown,
     unwaive: (...args: unknown[]) => unwaive(...args) as unknown,
+    exempt: (...args: unknown[]) => exempt(...args) as unknown,
+    unexempt: (...args: unknown[]) => unexempt(...args) as unknown,
     // The schedule form's membership-type picker; none configured here.
     membershipTypeOptions: () => Promise.resolve([]),
   },
@@ -85,6 +91,7 @@ const dues = (overrides: Partial<MemberDues> = {}): MemberDues => ({
   organizationId: 'org',
   duesScheduleId: 'sch-2027',
   userId: 'u-terry',
+  billingPeriod: '2027',
   memberName: 'Terry Heather',
   amountDue: '120.00',
   amountPaid: '20.00',
@@ -113,10 +120,13 @@ beforeEach(() => {
     createSchedule,
     updateSchedule,
     generateDues,
+    listPeriods,
     recordPayment,
     listPayments,
     waive,
     unwaive,
+    exempt,
+    unexempt,
   ]) {
     m.mockReset();
   }
@@ -261,28 +271,112 @@ describe('schedules', () => {
     );
   });
 
-  it('generates dues from the selected schedule after a confirmation', async () => {
-    generateDues.mockResolvedValue({ generated: 14 });
-    const user = userEvent.setup();
-    renderPage();
+  describe('generating dues', () => {
+    const quarters: DuesPeriod[] = [
+      {
+        key: '2027-Q1',
+        label: 'Quarter 1 of 2027',
+        dueDate: '2027-02-01T00:00:00Z',
+        membersBilled: 14,
+        suggested: false,
+      },
+      {
+        key: '2027-Q2',
+        label: 'Quarter 2 of 2027',
+        dueDate: '2027-05-01T00:00:00Z',
+        membersBilled: 0,
+        suggested: true,
+      },
+    ];
 
-    await user.click(screen.getByRole('button', { name: /2027 annual dues/ }));
-    await user.click(screen.getByRole('button', { name: /generate dues/i }));
-    const confirmDialog = await screen.findByRole('dialog');
-    await user.click(within(confirmDialog).getByRole('button', { name: 'Generate dues' }));
+    const openDialog = async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await user.click(screen.getByRole('button', { name: /2027 annual dues/ }));
+      await user.click(screen.getByRole('button', { name: /generate dues/i }));
+      await screen.findByRole('dialog');
+      return user;
+    };
 
-    await waitFor(() => expect(generateDues).toHaveBeenCalledWith('sch-2027'));
-    expect(toastSuccess).toHaveBeenCalledWith('Dues generated for 14 members');
-    expect(fetchDuesSummary).toHaveBeenLastCalledWith('sch-2027');
-  });
+    // The page has a button of the same name behind the dialog.
+    const generateButton = () => within(screen.getByRole('dialog')).getByRole('button', { name: 'Generate dues' });
 
-  it('does not generate when the confirmation is declined', async () => {
-    const user = userEvent.setup();
-    renderPage();
-    await user.click(screen.getByRole('button', { name: /2027 annual dues/ }));
-    await user.click(screen.getByRole('button', { name: /generate dues/i }));
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Not now' }));
-    expect(generateDues).not.toHaveBeenCalled();
+    beforeEach(() => {
+      listPeriods.mockReset();
+      listPeriods.mockResolvedValue(quarters);
+      generateDues.mockReset();
+      generateDues.mockResolvedValue({ generated: 14, exempt: 0 });
+    });
+
+    it('opens on the period being collected and bills it', async () => {
+      const user = await openDialog();
+
+      const picker = await screen.findByLabelText('Period to bill');
+      expect(listPeriods).toHaveBeenCalledWith('sch-2027');
+      expect(picker).toHaveValue('2027-Q2');
+      expect(picker).toHaveAccessibleDescription('Due 5/1/2027, nobody billed yet.');
+      await user.click(generateButton());
+
+      await waitFor(() => expect(generateDues).toHaveBeenCalledWith('sch-2027', '2027-Q2'));
+      expect(toastSuccess).toHaveBeenCalledWith('Dues for Quarter 2 of 2027 generated for 14 members');
+      expect(fetchDuesSummary).toHaveBeenLastCalledWith('sch-2027');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('can bill an earlier period again for members who joined since', async () => {
+      generateDues.mockResolvedValue({ generated: 1, exempt: 1 });
+      const user = await openDialog();
+
+      const picker = await screen.findByLabelText('Period to bill');
+      await user.selectOptions(picker, 'Quarter 1 of 2027');
+      expect(picker).toHaveAccessibleDescription('Due 2/1/2027, 14 members billed.');
+      await user.click(generateButton());
+
+      await waitFor(() => expect(generateDues).toHaveBeenCalledWith('sch-2027', '2027-Q1'));
+      expect(toastSuccess).toHaveBeenCalledWith('Dues for Quarter 1 of 2027 generated for 1 member, 1 of them exempt');
+    });
+
+    it('says when everyone was already billed for the period', async () => {
+      generateDues.mockResolvedValue({ generated: 0, exempt: 0 });
+      const user = await openDialog();
+      await screen.findByLabelText('Period to bill');
+      await user.click(generateButton());
+
+      await waitFor(() =>
+        expect(toastSuccess).toHaveBeenCalledWith('Everyone this schedule bills already has dues for Quarter 2 of 2027')
+      );
+    });
+
+    it('bills nobody when declined', async () => {
+      const user = await openDialog();
+      await user.click(screen.getByRole('button', { name: 'Not now' }));
+      expect(generateDues).not.toHaveBeenCalled();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('cannot bill when the periods could not be loaded', async () => {
+      listPeriods.mockRejectedValue(new Error('Server unavailable'));
+      await openDialog();
+      expect(await screen.findByRole('alert')).toHaveTextContent('Server unavailable');
+      expect(generateButton()).toBeDisabled();
+    });
+
+    it('says why there is nothing to bill', async () => {
+      listPeriods.mockResolvedValue([]);
+      await openDialog();
+      expect(await screen.findByText(/No period of this schedule falls due inside its fiscal year/)).toBeVisible();
+      expect(generateButton()).toBeDisabled();
+    });
+
+    it('keeps the dialog open with the reason when the server refuses', async () => {
+      generateDues.mockRejectedValue(new Error('This fiscal year is closed'));
+      const user = await openDialog();
+      const picker = await screen.findByLabelText('Period to bill');
+      await user.click(generateButton());
+
+      await waitFor(() => expect(picker).toHaveAccessibleDescription(/This fiscal year is closed/));
+      expect(toastSuccess).not.toHaveBeenCalled();
+    });
   });
 });
 
@@ -326,11 +420,45 @@ describe('member dues', () => {
 
     await user.click(screen.getByRole('button', { name: 'Waive the dues for Terry Heather' }));
     const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent('will no longer owe the $100.00 still due on this schedule');
     await user.type(within(dialog).getByLabelText('Reason'), 'Hardship, board approved');
     await user.click(within(dialog).getByRole('button', { name: 'Waive dues' }));
 
     await waitFor(() => expect(waive).toHaveBeenCalledWith('d-terry', 'Hardship, board approved'));
     expect(toastSuccess).toHaveBeenCalledWith('Dues waived');
+  });
+
+  it('marks owing dues exempt with a reason', async () => {
+    exempt.mockResolvedValue(dues({ status: 'exempt' }));
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(screen.getByRole('button', { name: 'Mark exempt from these dues: Terry Heather' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/^reason/i), 'Life member');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark exempt' }));
+
+    await waitFor(() => expect(exempt).toHaveBeenCalledWith('d-terry', 'Life member'));
+    expect(toastSuccess).toHaveBeenCalledWith('Terry Heather is exempt from these dues');
+  });
+
+  it('offers an exempt record only the removal of the exemption', async () => {
+    storeState = {
+      ...storeState,
+      memberDues: [dues({ id: 'd-lee', memberName: 'Lee Life', status: 'exempt', waiveReason: 'Life member' })],
+    };
+    unexempt.mockResolvedValue(dues({ id: 'd-lee', status: 'pending' }));
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.queryByRole('button', { name: /waive the dues|record payment/i })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Remove the exemption for Lee Life' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/why are you removing/i), 'Wrong member');
+    await user.click(within(dialog).getByRole('button', { name: 'Remove exemption' }));
+
+    await waitFor(() => expect(unexempt).toHaveBeenCalledWith('d-lee', 'Wrong member'));
+    expect(toastSuccess).toHaveBeenCalledWith('Exemption removed — the dues are Pending again');
   });
 
   it('offers a waived record only a reversal, which needs a reason', async () => {
