@@ -50,6 +50,7 @@ from app.models.finance import (
     FiscalYearStatus,
 )
 from app.models.reimbursement_request import (
+    CLOSED_PART_PAID,
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestStatus,
@@ -74,6 +75,8 @@ from app.schemas.reimbursement_request import (
     ReimbursementTypeCreate,
     ReimbursementTypeResponse,
     ReimbursementTypeUpdate,
+    RepaymentRecord,
+    RepaymentResponse,
     SubmitRequest,
 )
 from app.services import module_documents
@@ -111,6 +114,7 @@ from app.services.reimbursement_request_payouts import (
     stage_state,
     year_has_started,
 )
+from app.services.reimbursement_request_repayment import repayment_outstanding
 from app.services.reimbursement_request_service import (
     OPEN_STATUSES,
     ReimbursementRequestService,
@@ -283,6 +287,13 @@ def _summary(request: ReimbursementRequest) -> ReimbursementRequestResponse:
         expired_at=request.expired_at,
         commitment=dict(request.commitment) if request.commitment else None,
         commitment_accepted_at=request.commitment_accepted_at,
+        member_left_on=request.member_left_on,
+        repayment_due=(
+            Decimal(request.repayment_due)
+            if request.repayment_due is not None
+            else None
+        ),
+        repayment_settled_at=request.repayment_settled_at,
         created_at=request.created_at,
         updated_at=request.updated_at,
     )
@@ -432,6 +443,32 @@ async def _detail(
             payload.budget_amount_held = held
         else:
             payload.budget_hold = None
+    if request.repayment_due is not None:
+        outstanding = repayment_outstanding(request)
+        payload.repayment_outstanding = outstanding
+        payload.repayments = [
+            RepaymentResponse(
+                id=r.id,
+                kind=r.kind.value,
+                amount=Decimal(r.amount),
+                received_on=r.received_on,
+                method=r.method,
+                reference=r.reference,
+                note=r.note,
+                recorded_by=r.recorded_by,
+                created_at=r.created_at,
+            )
+            for r in request.repayments
+        ]
+        # The finance office records what comes back; nobody records their
+        # own (reimbursement_request_repayment.record_repayment).
+        payload.can_record_repayment = (
+            outstanding is not None
+            and outstanding > 0
+            and _manages(viewer)
+            and not is_suspended(viewer)
+            and str(request.requested_by) != str(viewer.id)
+        )
     payload.can_cancel = (
         request.status in OPEN_STATUSES
         and may_change
@@ -452,11 +489,11 @@ async def _payout_views(
     """The request's payout stages as the page shows them, with who may pay
     each now: the member raises their own report for a stage paid to them,
     and the finance office raises the check for one paid to the vendor."""
-    # A lapsed request shows the stages it paid before it lapsed.
+    # A request closed part paid shows the stages it paid before it closed.
     if request.status not in (
         ReimbursementRequestStatus.APPROVED,
         ReimbursementRequestStatus.PAID,
-        ReimbursementRequestStatus.EXPIRED,
+        *CLOSED_PART_PAID,
     ):
         return []
     stages = planned_stages(request)
@@ -1116,6 +1153,68 @@ async def extend_reimbursement_completion_deadline(
             username=current_user.username,
         )
         response = await _detail(service, extended, current_user)
+    except Exception as e:
+        raise _service_error(e)
+    await db.commit()
+    return response
+
+
+# ============================================
+# Repayments
+# ============================================
+
+
+@router.post(
+    "/reimbursement-requests/{request_id}/repayments",
+    response_model=ReimbursementRequestResponse,
+)
+async def record_reimbursement_repayment(
+    request_id: str,
+    payload: RepaymentRecord,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Record money a member who left during a service commitment paid
+    back, or waive the rest with a reason.
+
+    **Requires permission: finance.manage**
+
+    Only on a request with something still owed, and not on a request that
+    paid you. ``expected_outstanding`` must equal what is owed now; an entry
+    made against an older figure is refused. A repayment is no more than
+    what is owed, and a waiver covers all of it.
+    """
+    service = ReimbursementRequestService(db)
+    try:
+        updated = await service.record_repayment(
+            request_id,
+            str(current_user.organization_id),
+            str(current_user.id),
+            payload,
+        )
+        await log_audit_event(
+            db=db,
+            event_type=(
+                "finance.reimbursement_repayment_waived"
+                if payload.kind == "waived"
+                else "finance.reimbursement_repayment_recorded"
+            ),
+            event_category="finance",
+            severity="info",
+            event_data={
+                "request_number": updated.request_number,
+                # A waiver covers what was owed; record_repayment refused
+                # any figure but the current one.
+                "amount": str(
+                    payload.expected_outstanding
+                    if payload.kind == "waived"
+                    else payload.amount
+                ),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        response = await _detail(service, updated, current_user)
     except Exception as e:
         raise _service_error(e)
     await db.commit()

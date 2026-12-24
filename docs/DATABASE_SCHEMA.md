@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**478 tables · 7242 columns · 1583 foreign keys**
+**479 tables · 7256 columns · 1586 foreign keys**
 
 ---
 
@@ -809,8 +809,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`reimbursement_request_documents`](#reimbursement_request_documents) | `ReimbursementRequestDocument` | 7 | A file attached to a reimbursement request, under one of its type's |
 | [`reimbursement_request_payouts`](#reimbursement_request_payouts) | `ReimbursementRequestPayout` | 10 | One stage of how an approved request is paid, set out from its type's |
+| [`reimbursement_request_repayments`](#reimbursement_request_repayments) | `ReimbursementRequestRepayment` | 11 | Money a member who left early paid back, or the rest waived. |
 | [`reimbursement_request_types`](#reimbursement_request_types) | `ReimbursementRequestType` | 18 | A kind of reimbursement a department pre-approves, and its rules. |
-| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 44 | A member's request to be paid back for something they have yet to buy. |
+| [`reimbursement_requests`](#reimbursement_requests) | `ReimbursementRequest` | 47 | A member's request to be paid back for something they have yet to buy. |
 
 ### Scheduling_Module_Config
 
@@ -12015,6 +12016,31 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 - UNIQUE `uq_reimbursement_payouts_position` (`request_id`, `position`)
 
+### `reimbursement_request_repayments`
+
+**ReimbursementRequestRepayment** · `app/models/reimbursement_request.py`
+
+> Money a member who left early paid back, or the rest waived. Recorded as money in, in the manner of a dues payment, not as a reversal of what was spent: the spend happened, and the line keeps it.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `request_id` | VARCHAR(36) | no | FK, IDX |  | → `reimbursement_requests.id` ON DELETE CASCADE |
+| `kind` | ENUM(`repaid`, `waived`) | no |  |  |  |
+| `amount` | NUMERIC(12, 2) | no |  |  |  |
+| `received_on` | DATE | yes |  |  |  |
+| `method` | VARCHAR(50) | yes |  |  |  |
+| `reference` | VARCHAR(200) | yes |  |  |  |
+| `note` | TEXT | yes |  |  |  |
+| `recorded_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `ix_reimbursement_request_repayments_organization_id` (`organization_id`)
+- `ix_reimbursement_request_repayments_request_id` (`request_id`)
+
 ### `reimbursement_request_types`
 
 **ReimbursementRequestType** · `app/models/reimbursement_request.py`
@@ -12074,7 +12100,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `end_date` | DATE | yes |  |  |  |
 | `cost_lines` | JSON | no |  | `list()` |  |
 | `total_amount` | NUMERIC(12, 2) | no |  | `Decimal('0.00')` |  |
-| `status` | ENUM(`draft`, `pending_approval`, `approved`, `denied`, `cancelled`, `paid`, `expired`) | no |  | `'draft'` |  |
+| `status` | ENUM(`draft`, `pending_approval`, `approved`, `denied`, `cancelled`, `paid`, `expired`, `member_left`) | no |  | `'draft'` |  |
 | `gate_warnings` | JSON | no |  | `list()` |  |
 | `submitted_at` | DATETIME | yes |  |  |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -12100,6 +12126,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `commitment` | JSON | yes |  |  |  |
 | `commitment_accepted_at` | DATETIME | yes |  |  |  |
 | `commitment_accepted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `member_left_on` | DATE | yes |  |  |  |
+| `repayment_due` | NUMERIC(12, 2) | yes |  |  |  |
+| `repayment_settled_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -15965,7 +15994,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (555 references)
+### → `users` (556 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16381,6 +16410,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `quickbooks_connections` | `connected_by` | SET NULL | yes |
 | `recertification_pathways` | `created_by` | SET NULL | yes |
 | `reimbursement_request_documents` | `uploaded_by` | SET NULL | yes |
+| `reimbursement_request_repayments` | `recorded_by` | SET NULL | yes |
 | `reimbursement_request_types` | `created_by` | SET NULL | yes |
 | `reimbursement_requests` | `approved_by` | SET NULL | yes |
 | `reimbursement_requests` | `commitment_accepted_by` | SET NULL | yes |
@@ -16525,7 +16555,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 
-### → `organizations` (385 references)
+### → `organizations` (386 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16817,6 +16847,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `quickbooks_postings` | `organization_id` | CASCADE | no |
 | `recertification_pathways` | `organization_id` | CASCADE | no |
 | `reimbursement_request_payouts` | `organization_id` | CASCADE | no |
+| `reimbursement_request_repayments` | `organization_id` | CASCADE | no |
 | `reimbursement_request_types` | `organization_id` | CASCADE | no |
 | `reimbursement_requests` | `organization_id` | CASCADE | no |
 | `renewal_tasks` | `organization_id` | CASCADE | no |
@@ -17738,6 +17769,14 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_api_keys` | `config_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `config_id` | CASCADE | no |
 
+### → `reimbursement_requests` (3 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `reimbursement_request_documents` | `request_id` | CASCADE | no |
+| `reimbursement_request_payouts` | `request_id` | CASCADE | no |
+| `reimbursement_request_repayments` | `request_id` | CASCADE | no |
+
 ### → `shift_equipment_checks` (3 references)
 
 | From table | Column | On delete | Nullable |
@@ -17980,13 +18019,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 |---|---|---|---|
 | `check_requests` | `reimbursement_payout_id` | SET NULL | yes |
 | `expense_reports` | `reimbursement_payout_id` | SET NULL | yes |
-
-### → `reimbursement_requests` (2 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `reimbursement_request_documents` | `request_id` | CASCADE | no |
-| `reimbursement_request_payouts` | `request_id` | CASCADE | no |
 
 ### → `shift_evaluations` (2 references)
 

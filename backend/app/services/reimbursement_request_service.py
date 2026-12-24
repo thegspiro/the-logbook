@@ -46,6 +46,7 @@ from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestPayout,
+    ReimbursementRequestRepayment,
     ReimbursementRequestStatus,
     ReimbursementRequestType,
 )
@@ -55,6 +56,7 @@ from app.schemas.reimbursement_request import (
     CompletionDeadlineExtension,
     ReimbursementTypeCreate,
     ReimbursementTypeUpdate,
+    RepaymentRecord,
 )
 from app.services.finance_approver_matching import ApproverDirectory
 from app.services.finance_budget_access import assert_may_charge
@@ -101,6 +103,7 @@ from app.services.reimbursement_request_payouts import (
     pays_vendor,
     set_out_payouts,
 )
+from app.services.reimbursement_request_repayment import record_repayment
 from app.services.suspension_policy import is_suspended
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
@@ -345,7 +348,7 @@ class ReimbursementRequestService:
             ]
         if "service_commitment" in data:
             data["service_commitment"] = (
-                payload.service_commitment.model_dump()
+                payload.service_commitment.model_dump(mode="json")
                 if payload.service_commitment
                 else None
             )
@@ -445,6 +448,7 @@ class ReimbursementRequestService:
                     ReimbursementRequestDocument.document
                 ),
                 selectinload(ReimbursementRequest.payouts),
+                selectinload(ReimbursementRequest.repayments),
             )
             .where(ReimbursementRequest.organization_id == org_id)
         )
@@ -1064,6 +1068,62 @@ class ReimbursementRequestService:
         await self.db.flush()
         logger.info(
             "Completion deadline extended on reimbursement request {}", request.id
+        )
+        return await self._reloaded(request_id, org_id)
+
+    # ========================================
+    # Repayments
+    # ========================================
+
+    async def record_repayment(
+        self,
+        request_id: str,
+        org_id: str,
+        recorder_id: str,
+        payload: RepaymentRecord,
+    ) -> ReimbursementRequest:
+        """Record money a member who left early paid back, or waive the
+        rest with a reason. ``payload.expected_outstanding`` must match what
+        is owed now, so a second tap, or a page opened before someone else
+        recorded a payment, is refused rather than counted twice."""
+        request = await self.get_request(request_id, org_id, for_update=True)
+        if request is None:
+            raise FinanceEntityNotFoundError("Reimbursement request not found")
+        # The eager load is a snapshot read, which can predate a repayment
+        # committed while this waited for the lock (pitfall #27).
+        current = list(
+            (
+                await self.db.scalars(
+                    select(ReimbursementRequestRepayment)
+                    .where(
+                        ReimbursementRequestRepayment.request_id == request.id,
+                        ReimbursementRequestRepayment.organization_id == org_id,
+                    )
+                    .order_by(ReimbursementRequestRepayment.created_at)
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
+                )
+            ).all()
+        )
+        set_committed_value(request, "repayments", current)
+        if payload.received_on and payload.received_on > await self.today_for(org_id):
+            raise ValueError("A repayment cannot be dated after today")
+        record_repayment(
+            request,
+            kind=payload.kind,
+            amount=payload.amount,
+            received_on=payload.received_on,
+            method=payload.method,
+            reference=payload.reference,
+            note=payload.note,
+            expected_outstanding=payload.expected_outstanding,
+            recorded_by=recorder_id,
+        )
+        await self.db.flush()
+        logger.info(
+            "Repayment ({}) recorded on reimbursement request {}",
+            payload.kind,
+            request.id,
         )
         return await self._reloaded(request_id, org_id)
 

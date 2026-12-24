@@ -54,6 +54,12 @@ PayoutPayeeValue = Literal["member", "vendor", "either"]
 # paid, the course end date, or a date the member answers on the completion
 # claim (a certification date) once the claim is verified.
 CommitmentStart = Literal["last_payout", "course_end", "certification"]
+# What a member who leaves during the commitment pays back of what was paid:
+# all of it, a share for the whole months left, or the percent of the tier
+# they left in. Leaving before it starts repays everything paid (owner
+# decision 2026-12-24).
+RepaymentRule = Literal["full", "prorated", "tiers"]
+MAX_REPAYMENT_TIERS = 12
 
 
 def _clean_label(value: str) -> str:
@@ -131,6 +137,15 @@ class PayoutStageDefinition(BaseModel):
     _label = field_validator("label")(_clean_label)
 
 
+class RepaymentTier(BaseModel):
+    """Leaving before the end of ``through_month`` repays ``percent``."""
+
+    model_config = _REQUEST_CONFIG
+
+    through_month: int = Field(..., ge=1, le=MAX_COMMITMENT_MONTHS)
+    percent: Decimal = Field(..., ge=0, le=100, max_digits=5, decimal_places=2)
+
+
 class ServiceCommitmentDefinition(BaseModel):
     """How long a member must stay once the request is settled, and the words
     they agree to when they submit it."""
@@ -143,6 +158,10 @@ class ServiceCommitmentDefinition(BaseModel):
     # with starts_from "certification".
     start_question: Optional[str] = Field(None, max_length=200)
     text: str = Field(..., min_length=1, max_length=5000)
+    repayment: RepaymentRule = "full"
+    # With repayment "tiers" only: in order, each ending later than the one
+    # before, the last no later than the commitment's end.
+    tiers: Optional[list[RepaymentTier]] = Field(None, max_length=MAX_REPAYMENT_TIERS)
 
     @field_validator("text")
     @classmethod
@@ -163,6 +182,22 @@ class ServiceCommitmentDefinition(BaseModel):
             self.start_question = _clean_label(question)
         else:
             self.start_question = None
+        if self.repayment != "tiers":
+            self.tiers = None
+            return self
+        if not self.tiers:
+            raise ValueError("Add at least one repayment tier")
+        previous = 0
+        for tier in self.tiers:
+            if tier.through_month <= previous:
+                raise ValueError(
+                    "Each repayment tier must end later than the one before it"
+                )
+            previous = tier.through_month
+        if previous > self.months:
+            raise ValueError(
+                "The last repayment tier cannot end after the commitment does"
+            )
         return self
 
 
@@ -458,6 +493,61 @@ class CompletionReturn(CompletionDecision):
     _reason = field_validator("reason")(_clean_label)
 
 
+class RepaymentRecord(BaseModel):
+    """An amount a member who left early paid back, or the rest waived."""
+
+    model_config = _REQUEST_CONFIG
+
+    kind: Literal["repaid", "waived"]
+    # The amount repaid; a waiver always covers what is left.
+    amount: Optional[Decimal] = Field(None, gt=0, le=MAX_MONEY, decimal_places=2)
+    received_on: Optional[date] = None
+    method: Optional[str] = Field(None, max_length=50)
+    reference: Optional[str] = Field(None, max_length=200)
+    # A note on a repayment; the reason for a waiver, which needs one.
+    note: Optional[str] = Field(None, max_length=2000)
+    # What the recorder saw still owed. A second tap of the same entry, or
+    # one entered by somebody else meanwhile, finds a different amount owed
+    # and is refused rather than counted twice.
+    expected_outstanding: Decimal = Field(..., ge=0, le=MAX_MONEY, decimal_places=2)
+
+    @field_validator("method", "reference", "note")
+    @classmethod
+    def _blank_to_none(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
+
+    @model_validator(mode="after")
+    def _shape(self):
+        if self.kind == "repaid":
+            if self.amount is None:
+                raise ValueError("Enter the amount repaid")
+            if self.received_on is None:
+                raise ValueError("Enter the day the repayment came in")
+        else:
+            if not self.note:
+                raise ValueError("Say why the rest is waived")
+            self.amount = None
+            self.received_on = None
+        return self
+
+
+class RepaymentResponse(UTCResponseBase):
+    model_config = _RESPONSE_CONFIG
+
+    id: str
+    kind: str
+    amount: Decimal
+    received_on: Optional[date] = None
+    method: Optional[str] = None
+    reference: Optional[str] = None
+    note: Optional[str] = None
+    recorded_by: Optional[str] = None
+    created_at: datetime
+
+
 class SubmitRequest(BaseModel):
     """What the member confirms when they submit."""
 
@@ -616,6 +706,15 @@ class ReimbursementRequestResponse(UTCResponseBase):
     # counts from has happened; None until then.
     commitment_starts_on: Optional[date] = None
     commitment_ends_on: Optional[date] = None
+    # When the member left during the commitment, and what they owe back.
+    member_left_on: Optional[date] = None
+    repayment_due: Optional[Decimal] = None
+    repayment_settled_at: Optional[datetime] = None
+    # What is still owed (detail view only): the amount due less what was
+    # repaid or waived.
+    repayment_outstanding: Optional[Decimal] = None
+    repayments: list[RepaymentResponse] = []
+    can_record_repayment: bool = False
     created_at: datetime
     updated_at: datetime
     # Detail responses only.

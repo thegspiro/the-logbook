@@ -549,8 +549,10 @@ from app.models.reimbursement_request import (
     ReimbursementRequest,
     ReimbursementRequestDocument,
     ReimbursementRequestPayout,
+    ReimbursementRequestRepayment,
     ReimbursementRequestStatus,
     ReimbursementRequestType,
+    RepaymentKind,
 )
 from app.models.scheduling_module_config import SchedulingModuleConfig
 from app.models.security_alert import AlertType, SecurityAlertRecord, ThreatLevel
@@ -1194,7 +1196,9 @@ __all__ = [
     "ReimbursementRequest",
     "ReimbursementRequestDocument",
     "ReimbursementRequestPayout",
+    "ReimbursementRequestRepayment",
     "ReimbursementRequestStatus",
+    "RepaymentKind",
     "ReimbursementRequestType",
     "ApprovalStepType",
     "ApproverType",

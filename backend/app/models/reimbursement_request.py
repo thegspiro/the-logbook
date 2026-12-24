@@ -91,6 +91,29 @@ class ReimbursementRequestStatus(str, enum.Enum):
     # course end date (owner decision 2026-12-16): what was still held is
     # released, and any stage already paid stays paid.
     EXPIRED = "expired"
+    # The member left the department (dropped, retired or archived) before
+    # their service commitment ended: any unpaid stages are dropped and what
+    # was still held is released (owner decision 2026-12-24). Stages already
+    # paid stay paid, and what the member owes back is ``repayment_due``.
+    MEMBER_LEFT = "member_left"
+
+
+# Closed before every stage was paid, keeping what was paid: the paid part
+# still counts in the yearly gates, the stages still show, and a void of a
+# paid stage cannot reopen the request for another payment.
+CLOSED_PART_PAID = (
+    ReimbursementRequestStatus.EXPIRED,
+    ReimbursementRequestStatus.MEMBER_LEFT,
+)
+
+
+class RepaymentKind(str, enum.Enum):
+    """A line in what a member who left early has settled."""
+
+    # Money the member paid back.
+    REPAID = "repaid"
+    # The rest written off by the finance office, with a reason.
+    WAIVED = "waived"
 
 
 class CompletionState(str, enum.Enum):
@@ -391,6 +414,19 @@ class ReimbursementRequest(Base):
         ),
         nullable=True,
     )
+    # The day the member left during the commitment (their status change, on
+    # the department's calendar), recorded once by the daily check, which
+    # then leaves the request alone.
+    member_left_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # What the member owes back, worked out on the amount paid when they
+    # left; null when they owe nothing.
+    repayment_due: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
+    )
+    # When repayments and a waiver covered all of it.
+    repayment_settled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
@@ -422,6 +458,12 @@ class ReimbursementRequest(Base):
         back_populates="request",
         cascade="all, delete-orphan",
         order_by="ReimbursementRequestPayout.position",
+    )
+    repayments: Mapped[list["ReimbursementRequestRepayment"]] = relationship(
+        "ReimbursementRequestRepayment",
+        back_populates="request",
+        cascade="all, delete-orphan",
+        order_by="ReimbursementRequestRepayment.created_at",
     )
 
     __table_args__ = (
@@ -542,4 +584,61 @@ class ReimbursementRequestPayout(Base):
         UniqueConstraint(
             "request_id", "position", name="uq_reimbursement_payouts_position"
         ),
+    )
+
+
+class ReimbursementRequestRepayment(Base):
+    """Money a member who left early paid back, or the rest waived.
+
+    Recorded as money in, in the manner of a dues payment, not as a reversal
+    of what was spent: the spend happened, and the line keeps it.
+    """
+
+    __tablename__ = "reimbursement_request_repayments"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    request_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey(
+            "reimbursement_requests.id",
+            ondelete="CASCADE",
+            name="fk_reimbursement_repayments_request",
+        ),
+        nullable=False,
+        index=True,
+    )
+    kind: Mapped[RepaymentKind] = mapped_column(
+        SQLEnum(RepaymentKind, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    amount: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    # The day the money came in; null for a waiver.
+    received_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    method: Mapped[Optional[str]] = mapped_column(String(50), nullable=True)
+    reference: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # A note on a repayment; the reason, always given, for a waiver.
+    note: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # SET NULL requires nullable=True (MySQL 1830). The record of money in
+    # outlives the treasurer who entered it.
+    recorded_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_reimbursement_repayments_recorder",
+        ),
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    request: Mapped["ReimbursementRequest"] = relationship(
+        "ReimbursementRequest", back_populates="repayments"
     )

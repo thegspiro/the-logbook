@@ -2405,6 +2405,8 @@ export const ReimbursementRequestStatus = {
   PAID: 'paid',
   /** No completion claim was sent by the deadline; its hold is released. */
   EXPIRED: 'expired',
+  /** The member left during the service commitment; unpaid stages are dropped. */
+  MEMBER_LEFT: 'member_left',
 } as const;
 export type ReimbursementRequestStatus = (typeof ReimbursementRequestStatus)[keyof typeof ReimbursementRequestStatus];
 
@@ -2416,6 +2418,7 @@ export const REIMBURSEMENT_REQUEST_STATUS_COLORS: Record<string, string> = {
   cancelled: 'bg-gray-200 text-gray-700 dark:bg-gray-500/20 dark:text-gray-300',
   paid: 'bg-blue-100 text-blue-900 dark:bg-blue-500/20 dark:text-blue-300',
   expired: 'bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-300',
+  member_left: 'bg-orange-100 text-orange-900 dark:bg-orange-500/20 dark:text-orange-300',
 };
 
 export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
@@ -2426,6 +2429,7 @@ export const REIMBURSEMENT_REQUEST_STATUS_LABELS: Record<string, string> = {
   cancelled: 'Cancelled',
   paid: 'Paid',
   expired: 'Lapsed',
+  member_left: 'Closed: member left',
 };
 
 export const ReimbursementGateMode = {
@@ -2602,6 +2606,24 @@ export interface ReimbursementGatesPayload {
 /** Where a service commitment's months count from. */
 export type ReimbursementCommitmentStart = 'last_payout' | 'course_end' | 'certification';
 
+/**
+ * What a member who leaves during the months repays of what was paid: all
+ * of it, the share for the whole months left, or the percent of the tier
+ * they left in. Leaving before the months start repays everything paid.
+ */
+export type ReimbursementRepaymentRule = 'full' | 'prorated' | 'tiers';
+
+/** Leaving before the end of month `through_month` repays `percent`. */
+export interface ReimbursementStoredRepaymentTier {
+  through_month: number;
+  percent: number | string;
+}
+
+export interface ReimbursementRepaymentTierPayload {
+  throughMonth: number;
+  percent: string;
+}
+
 /** A type's service commitment as stored (snake_case), and as a request keeps it. */
 export interface ReimbursementStoredCommitment {
   months: number;
@@ -2610,6 +2632,9 @@ export interface ReimbursementStoredCommitment {
   start_question?: string | null;
   /** The words the member agrees to. */
   text: string;
+  /** Absent on terms agreed before repayment rules existed: read as `full`. */
+  repayment?: ReimbursementRepaymentRule;
+  tiers?: ReimbursementStoredRepaymentTier[] | null;
 }
 
 /** A service commitment as a type is saved. */
@@ -2618,6 +2643,34 @@ export interface ReimbursementCommitmentPayload {
   startsFrom: ReimbursementCommitmentStart;
   startQuestion?: string | null;
   text: string;
+  repayment: ReimbursementRepaymentRule;
+  tiers: ReimbursementRepaymentTierPayload[] | null;
+}
+
+/** A line of what a member who left has settled. */
+export interface ReimbursementRepayment {
+  id: string;
+  /** `repaid`: money back; `waived`: the rest written off, with a reason. */
+  kind: 'repaid' | 'waived';
+  amount: MonetaryAmount;
+  receivedOn?: string | null;
+  method?: string | null;
+  reference?: string | null;
+  note?: string | null;
+  recordedBy?: string | null;
+  createdAt: string;
+}
+
+/** `POST /finance/reimbursement-requests/{id}/repayments`. */
+export interface ReimbursementRepaymentPayload {
+  kind: 'repaid' | 'waived';
+  amount?: string | undefined;
+  receivedOn?: string | undefined;
+  method?: string | undefined;
+  reference?: string | undefined;
+  note?: string | undefined;
+  /** What the page showed as owed; a different figure now is refused. */
+  expectedOutstanding: string;
 }
 
 export interface ReimbursementRequestTypeRecord {
@@ -2766,9 +2819,20 @@ export interface ReimbursementRequestRecord {
   commitmentEndsOn?: string | null;
   /** A draft's type commitment as it stands, to agree to on submitting. */
   serviceCommitment?: ReimbursementStoredCommitment | null;
+  /** The day the member left during the commitment (YYYY-MM-DD). */
+  memberLeftOn?: string | null;
+  /** What they owed back when they left; null when nothing was owed. */
+  repaymentDue?: MonetaryAmount | null;
+  /** When repayments and a waiver covered it all. */
+  repaymentSettledAt?: string | null;
   createdAt: string;
   updatedAt: string;
   // Detail responses only.
+  /** What is still owed back; null when nothing was ever owed. */
+  repaymentOutstanding?: MonetaryAmount | null;
+  repayments?: ReimbursementRepayment[];
+  /** Whether the viewer may record a repayment or waive the rest. */
+  canRecordRepayment?: boolean;
   attachments: ReimbursementAttachment[];
   /** A draft's required documents not yet attached. */
   missingDocuments: string[];

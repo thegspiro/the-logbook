@@ -36,6 +36,7 @@ from app.models.finance import (
     ExpenseReportStatus,
 )
 from app.models.reimbursement_request import (
+    CLOSED_PART_PAID,
     ReimbursementRequest,
     ReimbursementRequestPayout,
     ReimbursementRequestStatus,
@@ -130,9 +131,9 @@ async def _year_totals(
             .with_for_update()
         )
     ).one()
-    # A lapsed request counts for what it paid before it lapsed, and as one
-    # request if it paid anything: that money left the department whatever
-    # became of the rest. What it paid is the paid reports and issued checks
+    # A lapsed request, or one closed when its member left, counts for what
+    # it paid before it closed, and as one request if it paid anything: that
+    # money left the department whatever became of the rest. What it paid is the paid reports and issued checks
     # raised for its stages, not the stages' amounts: a stage may be paid for
     # less than its share. A report's own reimbursement check names the
     # report, not the stage, so it is not counted a second time.
@@ -147,7 +148,7 @@ async def _year_totals(
             ReimbursementRequest.requested_by == request.requested_by,
             ReimbursementRequest.request_type_id == request.request_type_id,
             ReimbursementRequest.fiscal_year_id == request.fiscal_year_id,
-            ReimbursementRequest.status == ReimbursementRequestStatus.EXPIRED,
+            ReimbursementRequest.status.in_(CLOSED_PART_PAID),
             ReimbursementRequest.id != request.id,
             ReimbursementRequestPayout.organization_id == request.organization_id,
         )

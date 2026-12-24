@@ -89,6 +89,7 @@ from app.models.finance import (
 )
 from app.models.grant import FinanceEntityType, GrantApplication, GrantBudgetItem
 from app.models.reimbursement_request import (
+    CLOSED_PART_PAID,
     ReimbursementRequest,
     ReimbursementRequestPayout,
     ReimbursementRequestStatus,
@@ -9130,9 +9131,7 @@ class FinanceService:
         stage = None
         if er.reimbursement_payout_id:
             stage = await lock_payout(self.db, org_id, er.reimbursement_payout_id)
-        lapsed = (
-            stage is not None and stage[0].status == ReimbursementRequestStatus.EXPIRED
-        )
+        lapsed = stage is not None and stage[0].status in CLOSED_PART_PAID
         deltas: dict[str, list[Decimal]] = {}
         pr: Optional[PurchaseRequest] = None
         if er.purchase_request_id:

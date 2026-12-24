@@ -47,6 +47,7 @@ const api = vi.hoisted(() => ({
   verifyCompletion: vi.fn(),
   returnCompletion: vi.fn(),
   extendDeadline: vi.fn(),
+  recordRepayment: vi.fn(),
   payStageToMember: vi.fn(),
   payStageToVendor: vi.fn(),
   routePreview: vi.fn(),
@@ -72,6 +73,7 @@ vi.mock('../services/reimbursementApi', () => ({
     verifyCompletion: (...args: unknown[]) => api.verifyCompletion(...args) as unknown,
     returnCompletion: (...args: unknown[]) => api.returnCompletion(...args) as unknown,
     extendDeadline: (...args: unknown[]) => api.extendDeadline(...args) as unknown,
+    recordRepayment: (...args: unknown[]) => api.recordRepayment(...args) as unknown,
     payStageToMember: (...args: unknown[]) => api.payStageToMember(...args) as unknown,
     payStageToVendor: (...args: unknown[]) => api.payStageToVendor(...args) as unknown,
     cancel: vi.fn(),
@@ -928,6 +930,139 @@ describe('the completion deadline', () => {
   });
 });
 
+describe('the repayment', () => {
+  const left = (over: Partial<ReimbursementRequestRecord> = {}) =>
+    request({
+      status: 'member_left',
+      canEdit: false,
+      canSubmit: false,
+      canCancel: false,
+      commitment: { months: 12, starts_from: 'course_end', text: 'Stay a year.', repayment: 'prorated' },
+      memberLeftOn: '2027-03-01',
+      repaymentDue: '400.00',
+      repaymentOutstanding: '400.00',
+      repayments: [],
+      canRecordRepayment: true,
+      ...over,
+    });
+
+  it('says what the member owes and what the rule was', async () => {
+    api.getRequest.mockResolvedValue(left({ canRecordRepayment: false }));
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    expect(
+      await screen.findByText(
+        /The member left on Mar 1, 2027, during the service commitment, and owed \$400\.00 back\. Still owed: \$400\.00\./
+      )
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'Leaving before the months start repays everything paid so far; leaving during them repays the share of it for the whole months left.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByText('Closed: member left')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Record a repayment' })).not.toBeInTheDocument();
+  });
+
+  it('records a repayment against the amount the page showed', async () => {
+    api.getRequest.mockResolvedValue(left());
+    api.recordRepayment.mockResolvedValue(
+      left({
+        repaymentOutstanding: '250.00',
+        repayments: [
+          {
+            id: 'rp-1',
+            kind: 'repaid',
+            amount: '150.00',
+            receivedOn: '2027-03-05',
+            method: 'Check',
+            reference: '4411',
+            createdAt: '2027-03-05T15:00:00Z',
+          },
+        ],
+      })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Record a repayment' }));
+    await user.type(screen.getByLabelText(/Amount repaid/), '150');
+    const received = screen.getByLabelText(/Received on/);
+    await user.clear(received);
+    await user.type(received, '2027-03-05');
+    await user.type(screen.getByLabelText(/How it was paid/), 'Check');
+    await user.type(screen.getByLabelText(/Reference/), '4411');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record repayment' }));
+
+    await waitFor(() =>
+      expect(api.recordRepayment).toHaveBeenCalledWith('rr-1', {
+        kind: 'repaid',
+        amount: '150.00',
+        receivedOn: '2027-03-05',
+        method: 'Check',
+        reference: '4411',
+        note: undefined,
+        expectedOutstanding: '400.00',
+      })
+    );
+    expect(await screen.findByText(/Still owed: \$250\.00/)).toBeInTheDocument();
+    expect(screen.getByText('$150.00 repaid on Mar 5, 2027, Check (4411)')).toBeInTheDocument();
+  });
+
+  it('refuses more than is owed before asking the server', async () => {
+    api.getRequest.mockResolvedValue(left());
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Record a repayment' }));
+    await user.type(screen.getByLabelText(/Amount repaid/), '400.01');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record repayment' }));
+
+    expect(await screen.findByText('Only $400.00 is owed; record no more than that.')).toBeInTheDocument();
+    expect(api.recordRepayment).not.toHaveBeenCalled();
+  });
+
+  it('waives the rest only with a reason', async () => {
+    api.getRequest.mockResolvedValue(left());
+    api.recordRepayment.mockResolvedValue(
+      left({ repaymentOutstanding: '0.00', repaymentSettledAt: '2027-03-06T12:00:00Z', canRecordRepayment: false })
+    );
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Waive the rest' }));
+    const waive = within(screen.getByRole('dialog')).getByRole('button', { name: 'Waive $400.00' });
+    await user.click(waive);
+    expect(await screen.findByText('Say why the rest is waived.')).toBeInTheDocument();
+    expect(api.recordRepayment).not.toHaveBeenCalled();
+
+    await user.type(screen.getByLabelText(/Reason/), 'Moved out of state for work');
+    await user.click(waive);
+
+    await waitFor(() =>
+      expect(api.recordRepayment).toHaveBeenCalledWith('rr-1', {
+        kind: 'waived',
+        note: 'Moved out of state for work',
+        expectedOutstanding: '400.00',
+      })
+    );
+    expect(await screen.findByText(/Settled/)).toBeInTheDocument();
+  });
+
+  it('shows the server refusing a figure that has changed', async () => {
+    api.getRequest.mockResolvedValue(left());
+    api.recordRepayment.mockRejectedValue(new Error('What is owed has changed since you opened this request'));
+    const user = userEvent.setup();
+    renderAt('/finance/reimbursement-requests/rr-1');
+
+    await user.click(await screen.findByRole('button', { name: 'Record a repayment' }));
+    await user.type(screen.getByLabelText(/Amount repaid/), '100');
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Record repayment' }));
+
+    expect(await screen.findByText('What is owed has changed since you opened this request')).toBeInTheDocument();
+  });
+});
+
 describe('the payouts', () => {
   const stage = (over: Partial<ReimbursementRequestRecord['payouts'][number]> = {}) => ({
     position: 0,
@@ -1340,13 +1475,66 @@ describe('the type dialog', () => {
     expect(api.updateType).toHaveBeenCalledWith(
       't-emt',
       expect.objectContaining({
-        serviceCommitment: { months: 24, startsFrom: 'last_payout', startQuestion: null, text: 'Stay two years.' },
+        serviceCommitment: {
+          months: 24,
+          startsFrom: 'last_payout',
+          startQuestion: null,
+          text: 'Stay two years.',
+          repayment: 'full',
+          tiers: null,
+        },
       })
     );
 
     await user.selectOptions(screen.getByLabelText('Counted from'), 'certification');
     await user.click(screen.getByRole('button', { name: 'Save type' }));
     expect(await screen.findByText('Choose the date question whose answer starts the commitment.')).toBeInTheDocument();
+  });
+
+  it('sends repayment tiers, and refuses tiers out of order', async () => {
+    api.updateType.mockResolvedValue(EMT);
+    const onSaved = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ConfirmProvider>
+        <ReimbursementTypeDialog existing={EMT} categories={[]} chains={[]} onClose={vi.fn()} onSaved={onSaved} />
+      </ConfirmProvider>
+    );
+
+    await user.click(screen.getByRole('checkbox', { name: 'Ask for a service commitment' }));
+    await user.type(screen.getByLabelText('Months'), '24');
+    await user.type(screen.getByLabelText('What the member agrees to'), 'Stay two years.');
+    await user.selectOptions(screen.getByLabelText('If they leave during the months, they repay'), 'tiers');
+    const months = () => screen.getAllByLabelText('Leaving before the end of month');
+    const percents = () => screen.getAllByLabelText('repays');
+    await user.type(months()[0] ?? document.body, '12');
+    await user.type(percents()[0] ?? document.body, '100');
+    await user.click(screen.getByRole('button', { name: 'Add a tier' }));
+    await user.type(months()[1] ?? document.body, '12');
+    await user.type(percents()[1] ?? document.body, '50');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    expect(await screen.findByText('Each repayment tier must end later than the one before it.')).toBeInTheDocument();
+    // An edit saves the rest and leaves the refused field out.
+    expect(api.updateType.mock.calls[0]?.[1]).not.toHaveProperty('serviceCommitment');
+
+    await user.clear(months()[1] ?? document.body);
+    await user.type(months()[1] ?? document.body, '24');
+    await user.click(screen.getByRole('button', { name: 'Save type' }));
+
+    await waitFor(() => expect(api.updateType).toHaveBeenCalledTimes(2));
+    expect(api.updateType).toHaveBeenLastCalledWith(
+      't-emt',
+      expect.objectContaining({
+        serviceCommitment: expect.objectContaining({
+          repayment: 'tiers',
+          tiers: [
+            { throughMonth: 12, percent: '100.00' },
+            { throughMonth: 24, percent: '50.00' },
+          ],
+        }) as unknown,
+      })
+    );
   });
 
   it('turns a stored commitment off as null', async () => {
