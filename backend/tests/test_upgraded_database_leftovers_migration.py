@@ -164,6 +164,18 @@ class TestTheLeftovers:
             assert _index_names(scratch, checks) == set()
             assert _timezone_default(scratch) is None
 
+        # MySQL's DROP DEFAULT leaves a column that refuses an insert naming no
+        # value for it, even one that allows NULL.
+        with scratch.begin() as conn:
+            conn.execute(sa.text(f"INSERT INTO {MIGRATION.ONBOARDING} (id) VALUES (2)"))
+            assert (
+                conn.scalar(
+                    sa.text(f"SELECT timezone FROM {MIGRATION.ONBOARDING} WHERE id = 2")
+                )
+                is None
+            )
+            conn.execute(sa.text(f"DELETE FROM {MIGRATION.ONBOARDING} WHERE id = 2"))
+
         _run(scratch, MIGRATION.downgrade)
         assert _index_names(scratch, sessions) == {"uq_kept", "idx_spare"}
         assert _index_names(scratch, checks) == {"idx_unused"}
