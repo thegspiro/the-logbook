@@ -5,7 +5,7 @@
 (pass 9), 2026-10-23 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12),
 2026-11-02 (pass 13), 2026-11-08 (pass 14), 2026-11-20 (pass 15), 2026-11-25
 (pass 16), 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19),
-2026-12-12 (pass 20) ·
+2026-12-12 (pass 20), 2026-12-24 (pass 21) ·
 **PR:**
 [#1848](https://github.com/thegspiro/the-logbook/pull/1848) (pass 1),
 [#2630](https://github.com/thegspiro/the-logbook/pull/2630) (pass 6),
@@ -58,21 +58,23 @@ health-adjacent text," which is true of the `users` profile mirror added in
 the same change but not of the `event_rsvps` columns the broadened
 visibility actually exposed — those remain plain `VARCHAR(500)`; a
 `KNOWN_LIMITATIONS.md` correction added, no code changed),
-this PR (pass 20, 3 fixed — EV-33: a carried-over finding from Feature
-13/Apparatus & NFC's own pass 28, which found `schedule_request` had no row
+[#5187](https://github.com/thegspiro/the-logbook/pull/5187) (pass 20, 3
+fixed — EV-33: a carried-over finding from Feature 13/Apparatus & NFC's own
+pass 28, which found `schedule_request` had no row
 lock between reading a request's status and committing, so a double-
 submitted PATCH could create two calendar events for one request; the same
 unlocked shape was also found and fixed in `update_event_request_status`
 and `postpone_request` — 0 new findings otherwise, EV-32 and EV2-10
-re-verified still open)
+re-verified still open),
+this PR (pass 21, 0 fixed, 2 new findings flagged — EV-34, EV-35; EV-32
+and EV2-10 re-verified now fixed by other work since pass 20)
 
-**Backend:** `api/v1/endpoints/events.py` (74 routes, re-enumerated by AST
-pass 20 — up from 71: `POST /{event_id}/rsvps/export-record`, `GET
-/templates/starters` and `POST /templates/starters/{starter_key}`),
-`api/v1/endpoints/event_requests.py` (32 routes, re-enumerated by AST pass
-20 — up from 31: `PATCH /{request_id}/feedback/follow-up`; corrected pass
-19 from a stale 28-route count that predated pass 18's own
-feedback-follow-up additions; includes the
+**Backend:** `api/v1/endpoints/events.py` (75 routes, re-enumerated by AST
+pass 21 — up from 74: `POST /settings/feedback-forms/starter`),
+`api/v1/endpoints/event_requests.py` (33 routes, re-enumerated by AST pass
+21 — up from 32: `PUT`/`DELETE /{request_id}/feedback/follow-up`
+(marking/clearing a follow-up note; `PATCH` on the same path, to change its
+text, already existed) — includes the
 public outreach event-request intake pipeline and the public feedback
 status-link routes),
 `api/v1/endpoints/event_attendance_petitions.py` (7 routes, re-enumerated by
@@ -104,8 +106,34 @@ training session or business meeting, shared with Training; read in full,
 see below),
 `mcp/tools/events.py` (added pass 15 — MCP read tools over this
 feature's own models/service),
-`models/event.py`, `models/event_request.py`.
+`models/event.py`, `models/event_request.py`,
+`core/event_audience.py` (new pass 21, 781 L — the restricted/private-meeting
+audience filter: a session-wide `with_loader_criteria` applied to every ORM
+read of `Event` and the Meeting/Minutes/Document rows linked to one, owner
+decisions 2026-12-19; read in full, see below),
+`services/event_audience_service.py` (new pass 21, 531 L — the write side:
+validates and stores the audience, settles seats when a position changes
+hands, refuses orphaning a restricted event's linked records; read in full),
+`services/event_check_in_code.py` (new pass 21, 127 L — the rotating
+self-check-in QR/NFC code closing EV2-10; read in full, see below).
 **Out of scope, spot-checked for this feature's own call site only:**
+`services/event_count_requirement_service.py`, `services/event_count_reminders.py`
+and `utils/event_count_requirements.py` (new this window — a compliance
+"minimum events attended" computation; its own two endpoints were retired
+unused in the same window, `8eafc73e`, and the surviving service is called
+only from Compliance's own `compliance_config.py`/`reports_service.py`
+(Feature 20's declared files), not from anything this feature owns; read only
+far enough to confirm it does not expose a restricted event's title outside
+its audience — `CountedEvent.title` is masked through
+`event_audience_service.hidden_event_ids`/`PRIVATE_MEETING_TITLE`, matching
+the rest of the feature — not otherwise reviewed as this feature's own
+surface),
+`services/event_audience.py`'s cross-cutting reach into `models/meeting.py`,
+`models/minute.py`, `models/attendance_waiver.py`, `models/document.py` and
+`models/training.py`'s `CourseCohortClass` (read only as far as the
+`with_loader_criteria` registrations in `core/event_audience.py` themselves,
+not as those features' own endpoints/services — Meetings & minutes (Feature 24) and Documents & legal (Feature 10) have not yet reached this delta in
+their own rotation as of this pass),
 `services/youth_firesetter_service.py` (a juvenile-firesetter-cases module
 new this window, with its own route mounted in this module's
 `routes.tsx` — see below; its own endpoints/service are a different
@@ -164,7 +192,319 @@ headcount reminder email template type) reviewed pass 15;
 pass 18; `35e2ddbe31ae` re-read in full pass 19 for EV-32 (its own docstring
 is the evidence the RSVP-table columns are deliberately left unencrypted)
 — see below; `99c298b044c6` (`shift_waitlist_entries`, Scheduling's own
-table) spot-checked pass 20, not claimed as this feature's own
+table) spot-checked pass 20, not claimed as this feature's own;
+`447f2eb8d66f` (encrypts `event_rsvps.dietary_restrictions`/
+`.accessibility_needs` at rest, closing EV-32) and `b44fd2e5aeb9`
+(`events.is_restricted`/`.attendance_mode`/`.virtual_meeting_url` +
+`event_audience_entries`), `4e54a410f5a1` (the same four columns on
+`event_templates`) and `3b4d7b908908` (`minutes_publish_target` on both
+tables) reviewed pass 21, all `create_all`-tolerant with a server default and
+no backfill needed, per each one's own docstring (pitfalls #26/#35)
+
+---
+
+## Pass 21 (2026-12-24) — watchdog pickup, real delta is the restricted/private-meeting audience feature and the rotating self-check-in code; 0 fixed, 2 new findings flagged (EV-34, EV-35), EV-32 and EV2-10 re-verified now fixed by other work
+
+### Step 0
+
+A fresh `gh api repos/thegspiro/the-logbook/pulls -X GET -f state=open -f
+per_page=100`, filtered to `head.ref` starting with `claude/security-review-`,
+returned zero results. `gh api repos/thegspiro/the-logbook/pulls/5791` showed
+`merged: true` (pass 20's own docs-only PR, findings-only, row 15 already ✅
+by its own commit) — per `PROGRESS.md`'s own rule, a docs-only merge is not a
+recordable event, so nothing beyond clearing the Open PR row rides into this
+pass's commit. Row 16 (Events & requests) was confirmed the next `⬜` row on
+a freshly fetched `origin/main` and flipped to `🔄`.
+
+### Scope
+
+Baseline `b4ad2a103` (PR #5183's merge, pass 20's own head) to `c428347b`
+(current `origin/main`). 1814 commits in the range. Real delta, confirmed
+with `git log <baseline>..HEAD -- <file>` per declared file rather than
+assumed from the commit count:
+
+**Backend** — `event_service.py` (+2762/−305, `git diff --numstat`),
+`core/event_audience.py` (new, +780), `services/event_audience_service.py`
+(new, +530), `services/event_check_in_code.py` (new, +126),
+`api/v1/endpoints/events.py` (+418/−147), `api/v1/endpoints/event_requests.py`
+(+338/−44), `schemas/event.py` (+426/−40), `models/event.py` (+230/−5),
+`event_organizer_service.py`, `event_staffing_service.py`,
+`event_attendance_petition_service.py`, `event_leave.py`, `event_request_service.py`,
+`public_events.py`, `mcp/tools/events.py`, `models/event_request.py`,
+`schemas/event_request.py` all had real, non-trivial diffs — individually
+confirmed, not assumed. `event_attendance_petitions.py` and
+`api/public/event_guest.py` had zero diff.
+
+**What produced the backend delta, read in full:**
+
+- `3ce5610c`/`2107b8dc`/`6bf8ebed`/`f1372bcc` (#5478, #5513 — "Hide a
+  restricted event from everyone outside its audience", "Close the review
+  findings left open on restricted-audience events") and `5ac8a6f4` (#5788,
+  "Let a private meeting choose where its final minutes publish") — the
+  restricted/private-meeting feature: owner decisions of 2026-12-19. A new
+  `is_restricted` flag on `Event`/`EventTemplate`, a new
+  `event_audience_entries` table naming the audience by position or by named
+  member add/remove, a session-wide `with_loader_criteria` filter
+  (`core/event_audience.py`) applied to every ORM read of `Event` and
+  everything linked to one (`Meeting`, `MeetingMinutes`, attendance waivers,
+  training cohort classes, the event's attachment folder and its published
+  minutes copy), and a write side (`event_audience_service.py`) that
+  validates the audience is in-org (XC-1), refuses restricting an event with
+  an open signup sheet or a linked applicant, refuses deleting (orphaning) a
+  restricted event that still has linked records, settles a member's held
+  seats when a position change moves them into or out of a private meeting's
+  audience, and masks a restricted meeting's name on a member's own training
+  record for everyone outside its audience. This is genuinely new,
+  security-relevant surface neither this feature's own prior passes nor
+  Feature 24 (Meetings & minutes, whose own tables it reaches into) have
+  reviewed yet — AP-13's own pass 29 touched it only as an explicit
+  out-of-scope observation on the apparatus-seat call site, not a review of
+  the mechanism itself. Read in full; see Findings.
+- `a75e738d9` through `112b6429b` (outreach signup waiting list, template
+  starters, `schedule_request`'s row lock) — pass 20's own delta, unchanged
+  since and not re-read line by line; re-verified only at the "Re-verified
+  standing items" level below.
+- `e4cca827`/`d6353356`/`8eafc73e` ("Retire the two unused event attendance
+  requirement endpoints") — a compliance "minimum events attended" feature's
+  own two endpoints removed as unused; the surviving
+  `event_count_requirement_service.py`/`event_count_reminders.py` are called
+  only from Compliance's own `compliance_config.py` (Feature 20's declared
+  files). Out of scope as this feature's own surface; see the declared-files
+  note above for what was checked instead (the restricted-title mask it
+  reuses from `event_audience_service.py`).
+- Owner decision 2026-12-16, built 2026-12-22 (#5587/#5597) — self check-in's
+  rotating QR/NFC code (`event_check_in_code.py`) and capacity respect
+  (`EventService.mark_present`), closing EV2-10 (see "Re-verified standing
+  items" below).
+
+**Frontend** — `modules/events` and the declared components/pages: real
+diff, dominated by `AudienceSection.tsx` (new, the restricted-meeting audience
+editor), `TemplateMeetingSection.tsx`/`TemplateEventSettings.tsx` (new, the
+template-level equivalent), `MinutesPublishTargetField.tsx` (new),
+`EventCodeScanner.tsx` (new, the rotating-code scan flow) and
+`VolunteerSeatBoard.tsx`/`CrewMessageDialog.tsx` (apparatus-crew signup,
+Feature 13's own call site into this feature's staffing API, already
+reviewed there per AP-13 pass 29). Not independently re-derived line by
+line: the frontend only ever reflects what the backend already decided
+(CLAUDE.md pitfall #29), and this pass's own read confirmed no audience or
+capacity computation duplicated client-side.
+
+### Route inventory — re-enumerated by AST, not diffed
+
+Walked every `@router.<method>(...)` decorator in the four declared endpoint
+files with a Python AST script, reading each route's `Depends(...)` off the
+function's own default arguments — not spot-checked:
+
+| File                            | Routes | vs. pass 20                                                                                            |
+| ------------------------------- | -----: | ------------------------------------------------------------------------------------------------------ |
+| `events.py`                     |     75 | +1: `POST /settings/feedback-forms/starter`                                                            |
+| `event_requests.py`             |     33 | +1: `PUT`/`DELETE /{request_id}/feedback/follow-up` (net +1; `PATCH` on the same path already existed) |
+| `event_attendance_petitions.py` |      7 | unchanged                                                                                              |
+| `api/public/event_guest.py`     |      4 | unchanged                                                                                              |
+| **Total**                       |    119 | +2                                                                                                     |
+
+Every one of the 119 carries `get_current_user` or a `require_permission`/
+`require_all_permissions(...)` except the already-documented public set:
+`GET /public-calendar`, `POST /event-requests/public`, the four
+`/status/{token}...` routes, `GET /event-requests/types/labels`, and the
+four `api/public/event_guest.py` routes (token-scoped). No route carries no
+dependency at all. The two new routes this pass are each gated
+`events.manage`.
+
+### Re-verified standing items
+
+- **EV-17, EV-20 through EV-26, EV-30, EV-31, EV-33 — still fixed,
+  unregressed.** Zero diff on every file each fix lives in.
+- **EV-32 (RSVP dietary/accessibility columns stored as plain text) — now
+  FIXED, closing it.** Migration `447f2eb8d66f` makes
+  `event_rsvps.dietary_restrictions`/`.accessibility_needs` `EncryptedText`
+  (`models/event.py:678-683`, read directly, with a comment citing EV-32).
+  Was still open at pass 20 (2026-12-12); the fix landed 2026-12-18, per
+  `KNOWN_LIMITATIONS.md`'s own correction note.
+- **EV2-10 (self check-in needed no presence, and made a "going" RSVP on a
+  full event with no capacity check) — now FIXED, closing it.** Re-read
+  `self_check_in` (`events.py:4446`) and `EventService.self_check_in`
+  (`event_service.py:8490`) in full: check-in now requires a
+  `check_in_pass` issued only after a scan of the rotating display code, an
+  NFC event/room tag, or a card tap (`event_check_in_code.py`, HMAC-SHA256
+  under a key derived from `SECRET_KEY`, constant-time compared via
+  `text_equals`, bounded length, a 15-minute pass); `mark_present`
+  (`event_service.py:414-456`) now takes a locking seat-count read under the
+  event's row lock before admitting a check-in past a cap, recording
+  `present_without_seat` rather than silently granting a seat the event does
+  not have. Was still open at pass 20; the fix landed 2026-12-22 (#5587/
+  #5597).
+- **No new `.like()`/`.ilike()` without `escape=LIKE_ESCAPE_CHAR`.** The one
+  new call site, `core/event_audience.py:408` (the restricted-event folder
+  probe), passes `escape=LIKE_ESCAPE_CHAR` with a pattern built by
+  `like_pattern()`. No other new call site in the 8+ changed backend files.
+- **No new CSV export via bare `csv.writer`.** No new backend CSV writer in
+  this delta.
+- **No new `window.confirm`/`alert`/`prompt`.** `grep -rn
+"window\.\(confirm\|alert\|prompt\)("` over the changed frontend files: 0
+  hits.
+- **No new JSON-column shallow-copy mutation (pitfall #12).** No
+  `dict(obj.json_column)` pattern in the changed files; the new
+  `event_templates.audience_position_ids` JSON column is always replaced
+  wholesale via `pop_audience`/`EventAudienceService.replace`, never mutated
+  in place.
+- **No new f-string-plus-arguments log call (pitfall #33).** `grep -n
+'logger\.\(info\|warning\|error\|exception\|debug\)(f"'` over the new
+  files: 0 hits.
+- **A new chat/webhook announcement correctly excludes a restricted
+  event.** `_announce_new_event` (`events.py:1038-1053`) returns before
+  fanning out to Slack/Discord/Teams/webhooks when `event.is_restricted`,
+  with a comment naming why ("a channel is read by the whole department").
+  Verified by direct read, not assumed from the commit message.
+- **The audience's own write path is tenant-isolated and signup/applicant
+  -safe.** `EventAudienceService.validate` (`event_audience_service.py:116`)
+  calls `assert_all_in_org` on every position and member id named in a
+  request before any row is written (XC-1); `refuse_open_signups`/
+  `refuse_applicant_links`/`refuse_orphaning` each take a locking read
+  under the relevant row's own lock before refusing (pitfall #27), not a
+  stale snapshot.
+- **The migration chain is create_all-tolerant with no backfill needed.**
+  `b44fd2e5aeb9`, `4e54a410f5a1` and `3b4d7b908908` each check column/table
+  existence first and add a server default; every existing row is
+  unrestricted, which is exactly what the default gives it, so no backfill
+  step was needed or skipped.
+
+### Findings (pass 21)
+
+#### EV-34 — MED — The event detail response includes the restricted-meeting audience's full membership — by position, and every individually named addition and removal — to any member who can see the event, not only its organizer or an events.manage holder — OPEN, FLAGGED
+
+**What:** `GET /{event_id}` is gated only on `get_current_user` (no
+permission check beyond the session-wide audience filter already deciding
+whether the event loads at all). `_build_event_response`
+(`events.py:570-687`) unconditionally includes
+`audience_position_ids`/`audience_added_member_ids`/
+`audience_removed_member_ids` (`events.py:684-686`, sourced from
+`audience_fields(event)` at `event_audience.py:480-499`) in every
+`EventResponse`, with no gate comparable to the one `_attachments_for`
+(`events.py:545-558`) already applies to `file_path` for exactly this kind
+of admin-only field. The list endpoint (`EventListItem`/`_to_list_item`,
+`events.py:877-926`) carries no audience fields at all, so the leak is
+confined to the single-event detail response.
+
+**Where:** `backend/app/api/v1/endpoints/events.py:570-687` (response
+builder), `:1948-1979` (`get_event` handler, no permission dependency beyond
+`get_current_user`); `backend/app/core/event_audience.py:480-499`
+(`audience_fields`).
+
+**Failure scenario:** a chief restricts a disciplinary or personnel meeting
+to the department's officers (a `position` audience entry) and explicitly
+removes one specific officer from it by name (a `member_removed` entry,
+naming exactly who was singled out). Every _other_ officer in the audience
+— none of whom holds `events.manage` or organizes the meeting — opens the
+event's detail page (or simply calls `GET /events/{id}` directly) and
+receives `audience_removed_member_ids` containing that officer's user id in
+the plain JSON response, fully readable from the browser's network tab even
+though no screen renders it (`grep` over `frontend/src/pages/EventDetailPage.tsx`
+finds no render of these three fields — confirmed by direct read, not
+assumed). The whole point of the feature, per its own module docstring, is
+that only an events.manage holder or the organizer should know who is and
+is not in a private meeting's audience; every named audience member
+currently also gets that list.
+
+**Impact:** MED. Confined to people already inside the restricted event's
+audience (the session-wide filter still blocks a fully uninvited member
+from loading the row at all), but within that population it discloses
+exactly the kind of personnel decision — who was deliberately excluded from
+a sensitive meeting, by name — the restriction feature exists to keep
+confidential from anyone but the organizer/managers.
+
+**Fix:** not applied — this is a response-shape decision, not a
+mechanical bug, and the right scope (organizer + events.manage only, like
+`_attachments_for`'s `file_path` gate; or position-holders may see the
+position list but never the named add/remove lists; or something else the
+owner decides) is a product call. Options for whoever builds it: mirror
+`_attachments_for`'s pattern — `audience.get(...) if _may_edit_event(event,
+current_user) else []` — in `_build_event_response`, or split
+`audience_fields` into a manager-only superset and a position-only subset.
+
+#### EV-35 — MED — A restricted event's title is stored in plain text in the audit log, readable by any `audit.view` holder regardless of whether they hold `events.manage` or sit in the event's audience — OPEN, FLAGGED
+
+**What:** every `log_audit_event()` call this feature makes for
+`event_created`, `event_published`, `event_updated`, `event_duplicated` and
+`event_attendance_reopened` (and, by the same pattern, several more of the
+~20 `event_*` audit types in `events.py`) stores the literal
+`event.title`/`new_event.title` in `event_data`, with no check for
+`event.is_restricted` and no use of `event_audience.booking_title()` — the
+helper this same feature already built and uses for room-conflict messages
+specifically to mask a restricted event's name
+(`event_audience.py:506-519`, `"A viewer who is not an event manager sees
+'Private meeting' for every restricted event"`). `GET /audit-logs`
+(`audit_logs.py:80`, `"event_data": entry.event_data or {}`) serializes
+`event_data` verbatim to any caller holding `audit.view` — a permission
+distinct from `events.manage`, seeded onto many officer-rank positions
+(`20260901_1320_f7b3c8d2e569_restore_seeded_position_grants.py`) that need
+not include either `events.manage` or membership in a given private
+meeting's audience.
+
+**Where:** `backend/app/api/v1/endpoints/events.py:1159`
+(`event_created`), `:1217` (`event_published`), `:2266` (`event_updated`),
+`:2469` (`event_duplicated`), `:4181` (`event_attendance_reopened`) — each a
+representative instance of the same pattern repeated across the file's
+~20 `log_audit_event` calls; `backend/app/api/v1/endpoints/audit_logs.py:80`
+(unconditional `event_data` serialization).
+
+**Failure scenario:** an officer holds `audit.view` (for general
+oversight/compliance reasons) but not `events.manage`, and is not in the
+audience of a restricted "Internal Affairs — Member X" meeting. They open
+Audit Logs, filter to `event_category=events`, and read the meeting's real
+title in the `event_created`/`event_updated` entry's `event_data.title` —
+exactly the string the rest of this feature goes out of its way to
+replace with `"Private meeting"` everywhere else a non-audience reader
+could see it (room-conflict messages, chat/webhook announcements, masked
+training records).
+
+**Impact:** MED. Requires `audit.view` without `events.manage` and without
+audience membership — a real but narrower population than "any member";
+the department's own seeded grants put `audit.view` on several officer
+ranks independently of `events.manage`, so it is not a hypothetical
+combination.
+
+**Fix:** not applied — audit logs are generally expected to stay verbatim
+for compliance/forensic reasons, so "mask it the way the UI does" is not an
+obviously-correct default without an owner decision on whether a private
+meeting's title is a fact worth keeping out of the audit trail at the cost
+of a less legible log, versus restricting `audit.view` of `event_category=
+events` entries to events.manage holders, versus leaving it as is on the
+theory that `audit.view` is itself a privileged, rarely-granted permission.
+Flagged rather than fixed.
+
+### Schema & migration notes (pass 21)
+
+Four migrations in this delta touch declared tables, all reviewed above
+under "Re-verified standing items": `b44fd2e5aeb9`, `4e54a410f5a1` and
+`3b4d7b908908` (the restricted-audience columns/table) and `447f2eb8d66f`
+(EV-32's encryption fix, Feature 9/Medical screening's own
+`EncryptedText` type reused here, not a new mechanism). No other migration
+in this delta touches an Events/outreach/petition table.
+
+### Completion gate (pass 21)
+
+| Check                                                                                                                                                                                                            | Result                                                         |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/` (CI-pinned 7.4.1, installed explicitly)                                                                                                                                            | ✅ 0 violations                                                |
+| `black --check app/ tests/ alembic/` (CI-pinned 26.10.1, installed explicitly)                                                                                                                                   | ✅ 4437 files unchanged                                        |
+| `isort --check-only app/ tests/ alembic/` (CI-pinned 9.0.2, installed explicitly)                                                                                                                                | ✅ 0 violations                                                |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                | ✅ single head `3b4d7b908908`, 962 revisions                   |
+| Scoped backend tests (`-k "event or outreach_feedback or event_guest or event_leave or event_attendance_petition or audience"`)                                                                                  | ✅ 3821 passed, 1 pre-existing env-only skip (`py_vapid`)      |
+| `test_capacity_locking.py` + `test_org_scoping_ratchet.py` + `test_endpoint_auth_coverage.py` + `test_like_escaping.py` + `test_log_call_shape.py` + `test_csv_writer_sweep.py` + `test_account_status_gates.py` | ✅ 130 passed                                                  |
+| `npm ci` (repo root — worktree had no `node_modules`)                                                                                                                                                            | ✅ 686 packages installed                                      |
+| `npm run typecheck`                                                                                                                                                                                              | ✅ 0 errors                                                    |
+| `npm run lint` (max-warnings 10)                                                                                                                                                                                 | ✅ 0 errors, 6 pre-existing warnings (unrelated files), exit 0 |
+
+Both findings this pass are FLAGGED, not FIXED, so no code changed and
+nothing in the gate above was at risk of a regression this pass introduced;
+it was run in full regardless, per CLAUDE.md's own rule that a passing gate
+is reported, not assumed. `requirements.txt` pins `flake8==7.5.0`/
+`black==26.12.0` while `ci.yml`'s Backend Lint job installs
+`flake8==7.4.1`/`black==26.10.1` explicitly, a pre-existing drift between the
+two (not introduced this pass, not re-litigated here) — the CI-pinned
+versions were installed explicitly for this gate, matching pass 20's own
+practice.
 
 ---
 
