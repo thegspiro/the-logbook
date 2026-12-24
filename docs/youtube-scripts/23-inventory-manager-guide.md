@@ -639,7 +639,7 @@ still with a member cannot be returned to service until it is checked in or unas
 
 > "Then there's the Write-Offs page. When gear is turned in and it isn't worth fixing, whoever receives it can send it here for a decision. Read the reason, check what it's worth and who had it, and write a note. You can't skip the note. Then approve it, or deny it."
 
-> "You can't approve one you sent in yourself. Somebody else has to. When you're the one who controls the stock, a second signature protects you."
+> "You can't approve one you sent in yourself. Somebody else has to sign it. When you're the one who controls the stock, a second signature protects you."
 
 **[CALLOUT: "Your write-off? Somebody else's signature."]**
 
