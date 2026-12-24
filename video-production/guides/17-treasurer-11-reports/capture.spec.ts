@@ -74,6 +74,7 @@ dept.dues = (
   id: `dues-${userId}`,
   organizationId: 'org-oakville',
   duesScheduleId: 'schedule-2026',
+  billingPeriod: '2026',
   userId,
   memberName,
   amountDue: usd(amount),
