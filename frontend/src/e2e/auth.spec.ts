@@ -58,12 +58,13 @@ test.describe('Authentication', () => {
 
     // The divider's rule was one full-width line behind the label. On the page's
     // gradient the label's background is see-through, so it read as struck out.
-    test('should not run the divider line through "Or continue with"', async ({ page }) => {
+    test('should not run the divider line through "Or use your password"', async ({ page }) => {
       await page.route('**/api/v1/auth/oauth-config', (route) =>
         route.fulfill({ json: { googleEnabled: true, microsoftEnabled: false, authentikEnabled: false } })
       );
       await page.reload();
-      const label = page.getByText('Or continue with');
+      await page.getByRole('button', { name: 'Sign in with a password' }).click();
+      const label = page.getByText('Or use your password');
       await expect(label).toBeVisible();
 
       const crossing = await label.evaluate((el) => {
