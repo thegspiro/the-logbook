@@ -49,6 +49,21 @@ new feature started — a security-review PR is still open. **PR #5804
 remains fully green and still needs a maintainer's direct merge**; the
 rotation is otherwise blocked on nothing else.
 
+**Watchdog re-check (2026-12-25, ~19:43 UTC):** ~2 hours after the re-check
+above, head is still `39fed3b1` (this commit's own parent),
+`CI Success: success` (every job `success` or correctly `skipped`),
+`mergeable_state: clean`, zero unresolved review threads (`ccr/
+review_threads` returns `[]`) — unchanged. Not re-attempting auto-merge:
+the prior two attempts were both denied by this session's own auto-mode
+permission classifier rather than by GitHub, so a third attempt is not
+expected to behave differently, and the skill's instruction is not to keep
+retrying. The dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`)
+was again unreachable via `ListAgents`. No other open PR carries a
+`claude/security-review-` head. No new feature started — this PR is now
+~6 hours old and fully green with nothing left for this rotation to do on
+it; **it needs a maintainer's direct merge**, and the owner is being
+notified of that out-of-band by this check-in.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 17, Training core, pass
 21, PR #5802, merged docs-only, nothing recordable), preserved for
