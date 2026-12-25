@@ -4,7 +4,7 @@
 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-29 (pass 12), 2026-11-02
 (pass 13), 2026-11-08 (pass 14), 2026-11-21 (pass 15), 2026-11-25 (pass 16),
 2026-11-29 (pass 17), 2026-12-03 (pass 18), 2026-12-05 (pass 19), 2026-12-12
-(pass 20) · **PR:** see `PROGRESS.md`'s **Open PR** row
+(pass 20), 2026-12-24 (pass 21) · **PR:** see `PROGRESS.md`'s **Open PR** row
 
 **Backend:** `api/v1/endpoints/training.py`,
 `api/v1/endpoints/training_programs.py`,
@@ -2669,6 +2669,313 @@ confirmed) and no change to `node_modules/typescript` vs.
 `node_modules/typescript-native`'s split. Both `npm run typecheck` and
 `npm run lint` then passed clean — **this sandbox's incomplete dependency
 install, not training-core's code, was what the first run hit.**
+
+---
+
+## Pass 21 (2026-12-24) — 0 fixed, 1 new finding flagged (LOW); TR2-8 closed (owner decision 2026-12-15, built #5576, confirmed by direct read); knowledge-test surface rebuilt (18 question types, banks, scenarios, draw rules, retakes, manual review, evidence uploads); qualification withdraw/restore added; route count 152→166 across the nine declared/absorbed files
+
+**Step 0.** Re-ran `gh api "repos/thegspiro/the-logbook/pulls?state=open&per_page=100"`
+filtered to `claude/security-review-` fresh: zero results. PR #5796 (Feature
+16, Events & requests, pass 21) confirmed `merged: true` via
+`gh api .../pulls/5796`; its own files (`docs/KNOWN_LIMITATIONS.md`,
+`docs/security-review/EV-16-events-requests.md`,
+`docs/security-review/PROGRESS.md`) are docs-only, so per this file's own
+rule there is nothing to record beyond clearing the Open PR row. Row 17
+(Training core) confirmed the next `⬜` row on a freshly fetched
+`origin/main` (`14d24022e`) and flipped to `🔄`.
+
+### Window and method
+
+Baseline `3bdfac0f` (PR #5207's merge, pass 20's own head) — confirmed an
+ancestor of `origin/main` via `git merge-base --is-ancestor` — to `14d24022e`
+(`origin/main` at the start of this iteration). `git diff --stat` restricted
+to every file this feature declares: real delta in `training.py`
+(+148/−38 lines, net), `knowledge_tests.py` (+2375/−? lines, a near-total
+rewrite of the file's lower two-thirds), `member_qualifications.py` (+157/−?),
+`training_programs.py` (audit-logging only), `shift_evaluations.py` (+9/−?),
+`models/knowledge_test.py` (+532), `models/qualification.py` (+14),
+`models/shift_evaluation.py` (+52), `models/training.py` (+282/−?),
+`schemas/knowledge_test.py` (+936), `schemas/member_qualification.py`,
+`schemas/shift_evaluation.py`, `schemas/training.py`, `schemas/training_program.py`,
+`services/department_qualification_service.py`, `services/qualification_import_service.py`,
+`services/qualification_service.py`, `services/requirement_seat.py`,
+`mcp/tools/training.py`, `frontend/src/modules/training/routes.tsx` — **9
+non-merge commits touch these files**
+(`2214962a` `36b5ff90` `69bfd1e4` `9482de5a` `ab60b188` `b1d54a39` `c943a976`
+`d6353356` `f1372bcc`), every one read in full against the actual file diff
+rather than trusted from its commit message — three of the nine (`2214962a`,
+`c943a976`, `d6353356`) are merge commits of batch branches whose own
+`git show` prints a confusing whole-file reconstruction (a `git log`
+oddity of this worktree's history, not a real whole-file rewrite); the
+file-level `git diff --stat 3bdfac0f origin/main` above is the authority
+used throughout this pass, not any single commit's own diff.
+`training_programs.py`, `training_sessions.py`, `shift_evaluation_templates.py`,
+`api/public/shift_evaluations.py`, `models/training_course_link.py` are
+otherwise byte-identical to pass 20 except the four audit-logging additions
+in `training_programs.py` (`create_program_phase`/`create_program_milestone`/
+`enroll_member_in_program`/`bulk_enroll_members` now call `log_audit_event`)
+— confirmed by `git diff --stat` on each path, not inferred.
+
+**Findings, worked against all seven `CHECKLIST.md` dimensions:**
+
+- **Authentication/authorization — clean, re-enumerated by AST.** A
+  standalone script (`ast.walk` over every `@router.<verb>(...)` decorator
+  across all nine files, checking both a `Depends(...)` default and a
+  decorator-level `dependencies=[...]` kwarg) found **166 routes** total —
+  157 across the seven primary files (up from 144 at pass 20: `training.py`
+  +1, `knowledge_tests.py` +12, the other five unchanged) plus 9 across the
+  two absorbed qualification files (up from 8 at pass 20:
+  `member_qualifications.py` +1, `POST .../restore`). 164 of 166 carry a
+  detected
+  `get_current_user`/`require_permission`/`require_all_permissions`
+  dependency; the two that do not are `api/public/shift_evaluations.py`'s
+  `get_preceptor_evaluation`/`submit_preceptor_evaluation`, re-read in full
+  this pass and unchanged since pass 15/19/20's confirmation (IP
+  rate-limited before any DB work, fail-closed 404 on an unknown/revoked/
+  expired/already-used token). `python3 scripts/check_route_permissions.py
+--strict`: 369 routes repo-wide, 0 errors/0 warnings. `python3 scripts/
+check_endpoint_permissions.py --strict`: 2,576 documented handlers, 0
+  errors/0 warnings.
+- **The new surface's own gates read correctly.** Every new knowledge-test
+  write route (`create_knowledge_test`, `update_knowledge_test`,
+  `add_question`/`replace_question`/`delete_question`, `add_scenario`/
+  `replace_scenario`/`delete_scenario`, `create_retake_unlock`/
+  `delete_retake_unlock`, `review_attempt`, `review_queue`) is
+  `training.manage`-gated; the member-facing ones (`start_attempt`,
+  `save_answers`, `upload_evidence`, `delete_evidence`, `submit_attempt`)
+  are `get_current_user` plus an owner check inside `_load_attempt`
+  (`owner_only=True`/`False`). `review_attempt` additionally refuses an
+  officer grading their own attempt (403, `knowledge_tests.py:1695-1717`) —
+  the self-grading analogue of TR2-8, present from this feature's first
+  commit rather than found in review.
+- **Tenant isolation (XC-3) — clean on every new query.** Every new
+  by-id/by-attempt/by-test read in `knowledge_tests.py` filters
+  `organization_id` on the row itself and on every joined table
+  (`_requirements_by_test`, `_banks_by_test`, `review_queue`'s three-way
+  join, `_get_evidence`, `list_retake_unlocks`); `_load_attempt` org-scopes
+  both the attempt and the test it resolves. The qualification-withdrawal
+  surface (`QualificationService.revoke`/`restore`/`recompute`,
+  `member_qualifications.py`'s new `restore_member_qualification`) all take
+  and filter `organization_id` the same way the surface absorbed at pass 20
+  does.
+- **Self-escalation (XC-1 family) — clean, re-checked given the new
+  surfaces' own privilege.** `validate_requirements`/`validate_banks`/
+  `validate_category` (new, `knowledge_tests.py`) each filter the
+  client-supplied id to `organization_id` before it is linked, the same
+  shape `_validate_requirement` held at pass 12. `_ImportCourses.load`
+  (new, `training.py`'s historical-import rewrite) validates every row's
+  `user_id` and every candidate `course_id` (both the parsed match and a
+  `map_existing` mapping) against the org before either is used to resolve
+  a row, mirroring the pre-rewrite `confirm_historical_import`'s own XC-1
+  checks rather than dropping them in the refactor.
+- **TR2-8 — CLOSED.** Pass 20 re-confirmed this open with the consequence
+  widened by `grants_qualification`. This window's `f1372bcc`'s sibling
+  commit (the "Build the audit trail..." batch, landed 2026-12-22 per
+  `docs/KNOWN_LIMITATIONS.md`'s own "Built 2026-12-22 (#5576)" note) adds
+  `_refuse_own_record` (`training.py:1331-1340`) and calls it from
+  `create_record` (:1360), `create_records_bulk` (:1576, per-row), and
+  `update_record` (:1754) — confirmed directly in the diff, not trusted
+  from the changelog entry. The historical-import paths get the same guard:
+  `parse_historical_import` flags the row rather than refusing the whole
+  upload (:3630, so the officer sees it on the preview, matching
+  `KNOWN_LIMITATIONS.md`'s "their rows stay pending" framing — actually
+  enforced at `confirm_historical_import`, :4159 — the row-level block,
+  not the preview, is what prevents the write), and `import_training_csv`
+  refuses the row outright (:5201). `void_record` is **not** guarded —
+  confirmed against both the diff and `KNOWN_LIMITATIONS.md`'s explicit
+  "Voiding one's own record is still allowed," so this is the documented
+  shape, not a gap. No test added by this pass (the feature shipped its own:
+  `grep -rl _refuse_own_record\|OWN_TRAINING_RECORD_ERROR
+backend/tests/test_training*.py` finds coverage already in place).
+- **Evidence upload/download (new) — clean.** `upload_evidence` runs the
+  file through `FileStorageService.prepare_upload` (magic-byte MIME check
+  against an explicit `FileRules` allow-list per question's
+  `accepted_kinds`, not the client's declared content-type), budgets bytes
+  per-attempt and per-org under `lock_organization_scope` before storing
+  (Pitfall #27's "lock the parent, then take a locking read" shape, applied
+  to a byte budget rather than a seat count), and re-checks the attempt is
+  still open and the specific answer still unlocked **after** the lock is
+  taken, since the upload itself runs outside the row lock. `download_evidence`
+  is owner-or-officer (`_load_attempt(..., owner_only=False)`), resolves the
+  stored path through `file_storage.resolve` (no raw path from the client),
+  and audits the read (`knowledge_test_evidence_downloaded`). `delete_evidence`
+  refuses once the answer is locked and rolls the DB write back if the
+  on-disk delete fails, so the answer can never point at a file that no
+  longer exists.
+- **Officer grading is bounded by the question's own points, not the
+  request body.** `ReviewGrade.points_awarded` is `Field(ge=0, le=100)` —
+  a shape bound, not the real one — but `apply_officer_grade`
+  (`knowledge_test_grading.py:264-271`) raises `ValueError` (→ 400, via
+  `_bad`) when `points_awarded` exceeds the question's own
+  `points_possible`, so a question worth 2 points cannot be graded 100.
+  `review_attempt` also refuses to re-grade a submitted attempt that has
+  already passed or already been credited to a requirement
+  (`knowledge_tests.py:1724-1729`) — a pass cannot be silently reversed, and
+  a credited score cannot be double-applied.
+- **The calculated-numeric formula engine (new, `app/utils/safe_formula.py`)
+  cannot execute arbitrary code.** Read in full: `parse_formula` walks the
+  `ast` tree and whitelists only `ast.Constant` (non-bool numeric),
+  `ast.Name` (a declared variable or `pi`/`e`), the six arithmetic
+  `BinOp`/`UnaryOp` kinds, and ten named pure-math functions with 1-4
+  positional-only arguments — no attribute access, subscripts, string
+  literals, comprehensions or calls to anything not in the whitelist.
+  Evaluation bounds the exponent (`MAX_EXPONENT = 100`) and the result's
+  magnitude (`1e15`), and the question-authoring schema
+  (`CalculatedNumericConfig`) proves the formula evaluates at both ends of
+  every variable's range and at its midpoint before accepting it — a
+  malformed formula fails at authoring time (`training.manage` only),
+  never at a member's attempt.
+- **CSV / spreadsheet exports — n/a.** No new `csv.writer` use; the new
+  CSV reading paths (`_read_csv_rows` in `training.py`, the qualification
+  import's existing `csv.DictReader`) are readers, which Pitfall #15 and
+  `CHECKLIST.md` §4 both exempt.
+- **Idempotency (Pitfall #36 shape) extended to the qualification CSV
+  import.** `QualificationImportService.import_csv` now takes a
+  `preview_token` — a SHA-256 digest of exactly what the dry-run preview
+  would write — and refuses (409, `ImportPreviewChanged`) a confirm whose
+  rows would no longer match it, so a stale preview re-submitted after the
+  underlying records changed cannot write something the officer was never
+  shown. `grant_manual`'s new `card_expected` parameter re-asserts the same
+  check on the locked row inside the write, closing the gap between the
+  unlocked read that built the token and the locked write that uses it.
+- **Injection/LIKE — clean, unchanged.** The absorbed surface's two LIKE
+  sites (`department_qualification_service.py`'s `_holder_counts`/
+  `_courses_certifying`) are unchanged from pass 20's confirmation —
+  `like_pattern(..., prefix=True)` with `escape=LIKE_ESCAPE_CHAR` — and no
+  new LIKE call was added anywhere in this window
+  (`grep -n '\.ilike(\|\.like('` across every declared/absorbed file).
+  `tests/test_like_escaping.py`: 3 passed.
+- **Schema/migration integrity — clean on the new models.** Every new
+  `ondelete="SET NULL"` column in `models/knowledge_test.py`
+  (`KnowledgeQuestionBank.created_by`, `KnowledgeTestRetakeUnlock.
+unlocked_by`/`used_by_attempt_id`, `KnowledgeTestAttempt.reviewed_by`) and
+  `models/shift_evaluation.py` (`ShiftEvaluationVersion.changed_by`) is
+  `nullable=True` on the same declaration — re-walked by AST across all six
+  declared/absorbed model files, 0 violations.
+- **JSON columns (Pitfall #20) — each new one has one canonical write-side
+  shape.** `KnowledgeTestQuestion.config` is normalized once, at
+  `QuestionWrite._check_answers` (the type's own `CONFIG_MODELS[qtype]`
+  validates and `model_dump()`s it before it reaches the row); nothing
+  downstream re-interprets a second shape. `KnowledgeTestAttempt.
+question_results` is written only by `grade_attempt`/`apply_officer_grade`
+  in `knowledge_test_grading.py`, never hand-built at a call site.
+
+**Verdict: 1 new finding (LOW, flagged), TR2-8 closed, 0 other findings.**
+This window's real delta is large (a near-complete knowledge-test rebuild)
+but reads as already heavily self-reviewed: nine of the "found in review"
+code comments in `qualification_service.py` alone, and the SEC/Pitfall
+cross-references throughout `knowledge_tests.py`, predate this pass's own
+reading of the code.
+
+### TR21-1 — LOW (Pitfall #9 spirit) — `knowledge_test_evidence_reservations` rows are never swept
+
+**What:** `KnowledgeTestEvidenceReservation` holds the bytes of an in-flight
+evidence upload against the attempt's and the department's budgets
+(`reserve_evidence_bytes`), and is deleted on both the success path (the
+evidence row replaces it in the same commit, `knowledge_tests.py:1516`)
+and the exception paths (`_release_reservation`). `_evidence_bytes` already
+excludes a reservation older than `EVIDENCE_RESERVATION_TTL` (1 hour) from
+every budget calculation, so a reservation orphaned by a crashed or killed
+request (the process dying between `reserve_evidence_bytes`'s commit and
+either outcome) stops counting against anyone's budget after an hour — but
+the row itself is never deleted. Nothing in `app/services/scheduled_tasks.py`
+sweeps this table.
+**Where:** `backend/app/models/knowledge_test.py` (model), `backend/app/
+api/v1/endpoints/knowledge_tests.py:222-253` (`reserve_evidence_bytes`/
+`_release_reservation`); no sweep exists anywhere in `app/services/
+scheduled_tasks.py`.
+**Failure scenario:** a member's upload request is killed (client
+disconnect, worker restart) after the reservation commits but before the
+file finishes storing or the exception handler runs. The row is excluded
+from every future budget check after one hour, so it causes no incorrect
+413 — but it is never deleted, and the table grows by one row per crashed
+upload forever. This is a dead-row accumulation, not a live attacker-facing
+abuse path: nothing rate-limits how often a member can crash their own
+upload, but the reservation's own TTL already stops it from being a budget
+_bypass_ or _denial_, which is what Pitfall #9 is about.
+**Impact:** unbounded, slow table growth with no functional consequence
+(the excluded rows cost a few bytes each and a wider scan on
+`_evidence_bytes`'s own query, which already filters `created_at > cutoff`
+and so does not slow down as the dead rows accumulate). Low severity: a
+maintenance debt, not a security hole.
+**Fix:** not applied — adding a scheduled sweep is a new behavior (a
+`scheduled_tasks.py` entry and its own test) rather than a one-line
+correction, so it is flagged rather than implemented per this pass's own
+rule against unverified behavior changes. The fix is a daily task deleting
+`KnowledgeTestEvidenceReservation` rows with `created_at` older than the
+TTL, the same shape `app/services/scheduled_tasks.py`'s other stale-row
+sweeps already take.
+
+<!-- FLAGGED: needs a scheduled-task addition, not a correctness fix. -->
+
+## Schema & migration notes (pass 21)
+
+Several migrations in this window touch a training-core or absorbed-surface
+table, all read in full:
+
+- `7c2e9a41b6d3`'s descendants add the knowledge-test library tables
+  (`knowledge_question_banks`, `knowledge_test_bank_links`,
+  `knowledge_test_requirement_links`, `knowledge_test_scenarios`,
+  `knowledge_test_draw_rules`, `knowledge_test_attempt_requirements`,
+  `knowledge_test_retake_unlocks`, `knowledge_test_evidence`,
+  `knowledge_test_evidence_reservations`, `knowledge_topic_categories`) and
+  drop `knowledge_tests.requirement_id`/`knowledge_test_attempts.
+requirement_id` in favor of the new link tables — both single-link columns
+  had no backfill need (every existing test/attempt's single link is
+  representable as the first row of its replacement link table; the
+  migration backfills the link tables from the dropped columns before
+  dropping them, settling existing rows per Pitfall #35).
+- A migration adds `member_qualifications.withdrawn_at`/`withdrawn_by`/
+  `withdrawn_reason`, all nullable with no backfill needed (no existing row
+  was withdrawn before the column existed).
+- `shift_evaluation_versions` (new table, `models/shift_evaluation.py`) is
+  purely additive.
+- `validate_migrations.py --strict`: single head `abe8f723731a`, 964
+  revisions (up from pass 20's 890 — most of the 74 between are other
+  features' work in this window; the ones altering a training-core or
+  absorbed table are the ones named above).
+
+## Guard tests added (pass 21)
+
+None new from this pass. Every real-delta commit shipped its own test
+before this pass read it (the knowledge-test rebuild's own suite, the
+qualification-withdrawal tests, `test_reimbursement_request_training.py`
+for the cross-feature training-record link out of this feature's own
+scope). TR21-1 is flagged rather than fixed, so it adds no guard test.
+
+## Completion gate (pass 21)
+
+| Check                                                                                                                             | Result                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                                                                     | ✅ 0 violations                                                                                 |
+| `black --check app/ tests/ alembic/`                                                                                              | ✅ clean (26.10.1, matches CI pin)                                                              |
+| `isort --check-only app/ tests/ alembic/`                                                                                         | ✅ clean (9.0.2, matches CI pin)                                                                |
+| `python3 scripts/validate_migrations.py --strict`                                                                                 | ✅ single head `abe8f723731a`, 964 revisions                                                    |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                 | ✅ up to date                                                                                   |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                 | ✅ 369 routes, 0 errors, 0 warnings                                                             |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                              | ✅ 2,576 documented handlers, 0 errors, 0 warnings                                              |
+| `DB_NAME=intranet_test pytest tests/ -q -k "training or knowledge_test or shift_evaluation or requirement_seat or qualification"` | ✅ 4,102 passed, 1 pre-existing environment-only skip (`py_vapid`) — see environment note below |
+| `cd frontend && npm run typecheck`                                                                                                | ✅ 0 errors                                                                                     |
+| `cd frontend && npm run lint` (`--max-warnings 10`)                                                                               | ✅ 0 errors, 6 warnings (pre-existing, unrelated files)                                         |
+
+**Environment note, not a code finding:** the first scoped `pytest` run (11
+failures, all in `tests/test_reimbursement_request_training.py`,
+`Unknown column 'training_course_id'`) was this sandbox's `intranet_test`
+database predating migration `abe8f723731a`
+("reimbursement_request_training_link", landed 2026-12-24 11:30, this
+window's current Alembic head) — `conftest.py`'s own
+`_ensure_test_database` only adds missing _tables_ via
+`create_all(checkfirst=True)`, never missing _columns_ on a table that
+already existed, and documents exactly this failure mode with the fix:
+`mysql -e 'DROP DATABASE intranet_test'`. Did that, re-ran, and the targeted
+file passed 15/15; the full scoped run above is the clean re-run — **this
+sandbox's stale schema, not training-core's code, was what the first run
+hit**, matching pass 20's own unrelated environment note about a different
+local-sandbox gap.
+
+Rotation row 17 → ✅ (pending this PR's merge). Next: Feature 18 (Training
+extended) — re-check `list_pull_requests`/`gh api` fresh rather than trusting
+this note.
 
 ---
 
