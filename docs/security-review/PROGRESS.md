@@ -64,6 +64,19 @@ was again unreachable via `ListAgents`. No other open PR carries a
 it; **it needs a maintainer's direct merge**, and the owner is being
 notified of that out-of-band by this check-in.
 
+**Watchdog re-check (2026-12-25, ~21:44 UTC):** ~2 hours after the re-check
+above, head is still `0a9b8200` (this commit's own parent), `CI Success:
+success` (every job `success` or correctly `skipped`), `mergeable_state:
+clean`, zero unresolved review threads (`ccr/review_threads` returns
+`[]`) — unchanged. Not re-attempting auto-merge, for the same reason as
+the prior two checks. The dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was again unreachable via
+`ListAgents`. No other open PR carries a `claude/security-review-` head.
+No new feature started — this PR is now ~8 hours old, fully green, and
+blocked on nothing but a maintainer's direct merge. The owner was already
+notified of this exact blocker at the 19:43 check-in above and the state
+has not changed since, so this check-in does not repeat that notification.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 17, Training core, pass
 21, PR #5802, merged docs-only, nothing recordable), preserved for
