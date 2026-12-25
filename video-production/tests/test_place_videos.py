@@ -201,6 +201,20 @@ def test_site_page_embeds_only_linked_videos_and_keeps_its_intro(repo: Path) -> 
     assert site.count(pv.SITE_BEGIN) == 1
 
 
+def test_site_page_puts_one_blank_line_between_series(repo: Path) -> None:
+    # The commit hook's prettier collapses a second blank line, which would leave
+    # the committed page failing --check.
+    _links(
+        repo,
+        "03-admin-15-id-cards.mp4,AbCdEfGhIjK\n"
+        "8bo-new-badge-code-vertical.mp4,ZyXwVuTsRqP\n",
+    )
+    pv.run(repo, check=False)
+    site = (repo / "docs-site" / "content" / "videos.md").read_text()
+    assert "Managing ID Cards\n\n## Tips\n\n!youtube-short" in site
+    assert "\n\n\n" not in site
+
+
 @pytest.mark.parametrize(
     "value",
     ["not-an-id", "https://evil.example/watch?v=", "AbCdEfGhIj", "<script>xx>"],

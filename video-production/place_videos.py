@@ -371,13 +371,13 @@ def site_page(text: str, videos: dict[str, Video], links: dict[str, str]) -> str
         lines = lines[:begin] + lines[end + 1 :]
         while lines and lines[-1] == "":
             lines.pop()
-    body = [SITE_BEGIN]
+    body = [SITE_BEGIN, ""]
     series: dict[str, list[Video]] = {}
     for video in videos.values():
         if video.id in links:
             series.setdefault(video.series, []).append(video)
     for name in sorted(series):
-        body += ["", f"## {name}", ""]
+        body += [f"## {name}", ""]
         for video in series[name]:
             kind = "!youtube-short" if video.kind == "short" else "!youtube"
             body += [f"{kind} {links[video.id]} {video.title}", ""]
