@@ -24,6 +24,20 @@ since this pass applied no fixes and flagged nothing). Feature 18 (Training
 extended, pass 21): 0 fixed, 0 new findings. Row 18 is already ✅ in the
 table below (set by this PR's own commit). Subscribed to PR activity.
 
+**Watchdog tend (2026-12-25, ~14:15 UTC):** a `check_run.completed` event
+reported `CI Success: failure` on `29672fb`, this PR's first commit — not a
+real failure. That commit was superseded by `ec2a66c9` (pushed ~54s later,
+recording this PR's number in this row), which cancelled the in-flight run.
+Explained in a PR comment rather than re-litigated here. The current head's
+(`ec2a66c9`) own CI run finished fully green (`CI Success: success`, every
+job `success` or correctly `skipped`), `mergeable_state: clean`, zero
+unresolved review threads (the only PR comments are the
+`chatgpt-codex-connector[bot]` repeating its own usage-quota failure — not
+a finding). Attempted to arm auto-merge; denied by this session's own
+auto-mode permission classifier ("Undermining Oversight"), not by GitHub.
+Per the skill's own instruction, not retrying. **PR #5804 is fully green
+and needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 17, Training core, pass
 21, PR #5802, merged docs-only, nothing recordable), preserved for
