@@ -1,6 +1,6 @@
 {
   "name": "@the-logbook/aws",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "private": true,
   "description": "AWS CDK app that deploys The Logbook on ECS on EC2",
   "type": "module",
