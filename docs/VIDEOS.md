@@ -22,7 +22,7 @@ file, this catalog and the docs site's Videos page. The file of a guide
 or an overview is `<id>.mp4`; a short's is `<id>-vertical.mp4`, uploaded as a YouTube Short
 (`<id>-horizontal.mp4` is the same short in 16:9).
 
-620 videos, 11 with a link.
+620 videos, 12 with a link.
 
 ## Generated so far
 
@@ -32,7 +32,7 @@ YouTube link; an empty one is still to upload.
 
 - [ ] `ad-30-seconds.mp4`: The Logbook in 30 seconds
 - [ ] `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds
-- [ ] `overview-home-page.mp4`: The Logbook in two minutes
+- [x] `overview-home-page.mp4`: The Logbook in two minutes ([`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU))
 - [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
 - [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo))
 - [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
@@ -656,6 +656,7 @@ YouTube link; an empty one is still to upload.
 - `ad-30-seconds.mp4`: The Logbook in 30 seconds
 - `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds
 - `overview-home-page.mp4`: The Logbook in two minutes
+  - YouTube: [`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU)
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
