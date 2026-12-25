@@ -97,6 +97,29 @@ maintainer's direct merge. The owner was already notified of this exact
 blocker at the 19:43 check-in and the state has not changed since, so this
 check-in does not repeat that notification.
 
+**Watchdog re-check (2026-12-25, ~23:45 UTC):** ~1 hour after the re-check
+above, head is still `3f3feb24` (this commit's own parent), `CI Success:
+success` (every check-run on this head is `success` or correctly
+`skipped`, 0 non-passing, 23 total), `mergeable_state: clean`, zero
+unresolved review threads (`ccr/review_threads` returns `[]`) — unchanged.
+Not re-attempting auto-merge: four prior attempts were all denied by this
+session's own auto-mode permission classifier rather than by GitHub, so a
+fifth is not expected to behave differently, and the skill's instruction
+is not to keep retrying. The dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was again unreachable via
+`ListAgents` (this check-in ran from a fresh session fired by the
+"Security Session Running" 30-minute routine, not from that session
+directly). No other open PR carries a `claude/security-review-` head.
+Two `claude/security-review-*` branches ahead of `main` still carry no
+open PR (`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) — both are #5551/#5719, already
+explained above (closed unmerged by the owner on 2026-12-23) and not a
+new item for this rotation to tend. No new feature started — this PR is
+now ~10 hours old, fully green, and blocked on nothing but a maintainer's
+direct merge. The owner was already notified of this exact blocker at the
+19:43 check-in and the state has not changed since, so this check-in does
+not repeat that notification.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 17, Training core, pass
 21, PR #5802, merged docs-only, nothing recordable), preserved for
