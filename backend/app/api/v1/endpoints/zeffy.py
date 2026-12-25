@@ -40,6 +40,7 @@ from app.schemas.zeffy import (
     ZeffyDuesMatchResponse,
     ZeffyLinkResponse,
     ZeffyLinkUpsert,
+    ZeffyMarkHandled,
     ZeffyPaymentListResponse,
     ZeffyPaymentResponse,
     ZeffyStatusResponse,
@@ -406,14 +407,53 @@ async def list_zeffy_payments(
         anonymous, _ = await anonymous_gift_links(
             db, organization_id, donation_ids=[row.donation_id for row in rows]
         )
+    sees_notes = _sees_handling_notes(current_user)
+    names = await _handler_names(db, organization_id, rows)
     items = []
     for row in rows:
-        item = ZeffyPaymentResponse.model_validate(row)
+        item = _payment_response(row, names, sees_notes)
         item.awaiting_dues_confirmation = row.id in awaiting
         if str(row.donation_id) in anonymous:
             item = mask_zeffy_payer(item)
         items.append(item)
     return ZeffyPaymentListResponse(items=items, total=int(total or 0))
+
+
+def _sees_handling_notes(user: User) -> bool:
+    """Whether the caller works on this money, rather than only reading it.
+
+    A note says how a member's dues or a donor's gift was put right, which is
+    more than ``fundraising.view`` is meant to show.
+    """
+    return bool(
+        user_has_permission(user, MANAGE_PERMISSION)
+        or user_has_permission(user, "finance.manage")
+    )
+
+
+async def _handler_names(
+    db: AsyncSession, organization_id: str, rows: Any
+) -> Dict[str, str]:
+    """Names of the treasurers who marked these payments as handled, by id."""
+    handler_ids = {row.handled_by for row in rows if row.handled_by}
+    if not handler_ids:
+        return {}
+    users = await db.scalars(
+        select(User).where(
+            User.organization_id == organization_id, User.id.in_(handler_ids)
+        )
+    )
+    return {str(user.id): user.full_name for user in users.all()}
+
+
+def _payment_response(
+    row: ZeffyPayment, handler_names: Dict[str, str], sees_notes: bool
+) -> ZeffyPaymentResponse:
+    item: ZeffyPaymentResponse = ZeffyPaymentResponse.model_validate(row)
+    item.handled_by_name = handler_names.get(str(row.handled_by))
+    if not sees_notes:
+        item.handled_note = None
+    return item
 
 
 async def _awaiting_dues_confirmation(
@@ -564,6 +604,58 @@ async def confirm_zeffy_dues_payment(
         organization_id=organization_id,
     )
     return ZeffyPaymentResponse.model_validate(row)
+
+
+@router.post(
+    "/payments/{zeffy_payment_id}/mark-handled", response_model=ZeffyPaymentResponse
+)
+async def mark_zeffy_payment_handled(
+    zeffy_payment_id: str,
+    data: ZeffyMarkHandled,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """Clear a payment that needs review, once it has been put right by hand.
+
+    Owner decision, 2026-12-25. Requires ``finance.manage`` and a note saying
+    what was done; the audit log records who, and the note. No money moves.
+    The payment needs review again only if Zeffy's figure for it changes
+    again. 404 for a payment not in the department; 409 for one that does not
+    need review, or whose reason changed since ``reviewedDetail`` was read.
+    """
+    organization_id = str(current_user.organization_id)
+    try:
+        row = await ZeffySyncService(db).mark_handled(
+            organization_id,
+            zeffy_payment_id,
+            handled_by=str(current_user.id),
+            note=data.note,
+            reviewed_detail=data.reviewed_detail,
+        )
+    except ZeffyPaymentNotFound:
+        raise HTTPException(status_code=404, detail="Zeffy payment not found")
+    except ValueError as e:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT, detail=safe_error_detail(e)
+        )
+    await db.commit()
+    await db.refresh(row)
+    await log_audit_event(
+        db=db,
+        event_type="zeffy_payment_marked_handled",
+        event_category="finance",
+        severity="warning",
+        event_data={
+            "organization_id": organization_id,
+            "zeffy_payment_id": zeffy_payment_id,
+            "reason_for_review": row.state_detail,
+            "note": data.note,
+        },
+        user_id=str(current_user.id),
+        organization_id=organization_id,
+    )
+    names = await _handler_names(db, organization_id, [row])
+    return _payment_response(row, names, True)
 
 
 @router.post("/sync", response_model=ZeffySyncResponse)

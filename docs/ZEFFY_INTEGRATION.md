@@ -112,6 +112,7 @@ Dues payments credited before 2026-11-21 stay as they are.
 | List Zeffy's campaigns, link or unlink one, run **Sync now** | `fundraising.manage`                                          |
 | Link a campaign to a dues schedule, or change or remove one  | `fundraising.manage`, `finance.manage` **and** `finance.view` |
 | Confirm whose dues a held membership payment pays            | `finance.manage`                                              |
+| Mark a payment that needs review as handled                  | `finance.manage`                                              |
 
 The payer's email is stored encrypted and never returned by the payments list.
 Their mailing address and checkout answers are not stored at all.
@@ -130,13 +131,24 @@ page, with what became of it:
 | Awaiting confirmation | A dues payment waiting for a treasurer to confirm whose dues it pays. The detail says whether the payer's email matches a member. | **Confirm member** (`finance.manage`). Generate the member's dues first if they have none open, or record it by hand. |
 | Not counted           | Failed, deleted, or refunded before it was ever applied.                                                                          | Nothing.                                                                                                              |
 | Reversed              | Applied, then refunded, deleted in Zeffy, or lost to a dispute — the donation is marked refunded, the event revenue taken back.   | Nothing.                                                                                                              |
-| Needs review          | Changed in Zeffy after it was applied in a way the Logbook will not undo by itself (see below).                                   | Adjust the record by hand.                                                                                            |
+| Needs review          | Changed in Zeffy after it was applied in a way the Logbook will not undo by itself (see below).                                   | Adjust the record by hand, then **Mark as handled** (`finance.manage`).                                               |
+| Handled               | Needed review, and a treasurer has said it is dealt with. The line under it says who, when and what was done.                     | Nothing.                                                                                                              |
 
 **A refund is followed automatically** for donations (a partial refund lowers
 the donation; a full refund marks it refunded) and for event revenue (exactly
 what was added is taken back). **A refund of dues is not**: the dues ledger has
 no reversal, and undoing a payment a member was told was received is a decision
 for the treasurer. The payment shows **Needs review** with the amounts.
+
+**Mark as handled** (owner decision, 2026-12-25) clears a payment that needs
+review, so it leaves the page's **Needs attention** count. It asks for a note of
+what was done, moves no money, and is written to the audit log with the
+treasurer's name and the note. The note is shown only to people with
+`fundraising.manage` or `finance.manage`; anyone else who can see the list sees
+who handled it and when. Reading the same payment again leaves it handled. If
+Zeffy's figure for it changes again, for example a second partial refund, it
+goes back to **Needs review**, and for dues the detail says which figure it was
+last handled at.
 
 A payment stays on the record it was first applied to even if its campaign's
 link is later pointed somewhere else. Moving money between records is a

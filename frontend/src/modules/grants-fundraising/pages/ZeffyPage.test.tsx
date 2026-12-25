@@ -42,6 +42,7 @@ const listCampaigns = vi.fn();
 const listEvents = vi.fn();
 const getDuesMatch = vi.fn();
 const confirmDues = vi.fn();
+const markHandled = vi.fn();
 vi.mock('../services/api', () => ({
   zeffyService: {
     getStatus: (...args: unknown[]) => getStatus(...args) as unknown,
@@ -54,6 +55,7 @@ vi.mock('../services/api', () => ({
     listDuesSchedules: (...args: unknown[]) => listDuesSchedules(...args) as unknown,
     getDuesMatch: (...args: unknown[]) => getDuesMatch(...args) as unknown,
     confirmDues: (...args: unknown[]) => confirmDues(...args) as unknown,
+    markHandled: (...args: unknown[]) => markHandled(...args) as unknown,
   },
   fundraisingService: {
     listCampaigns: (...args: unknown[]) => listCampaigns(...args) as unknown,
@@ -150,6 +152,7 @@ const resetMocks = () => {
     listEvents,
     getDuesMatch,
     confirmDues,
+    markHandled,
     toastError,
     toastSuccess,
   ]) {
@@ -167,6 +170,7 @@ const resetMocks = () => {
   listEvents.mockResolvedValue([{ id: 'fe-1', name: 'Pancake breakfast' }]);
   getDuesMatch.mockResolvedValue(duesMatch());
   confirmDues.mockResolvedValue(payment({ state: 'applied' }));
+  markHandled.mockResolvedValue(payment({ state: 'handled' }));
 };
 
 describe('ZeffyPage — a fundraising manager', () => {
@@ -621,6 +625,125 @@ describe('ZeffyPage — confirming a held membership payment (ADV2-11)', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('You cannot record a payment on your own dues.');
     expect(toastSuccess).not.toHaveBeenCalled();
+  });
+});
+
+describe('ZeffyPage — a payment that needs review', () => {
+  const REASON =
+    'Changed in Zeffy after $120.00 was credited to dues; it now stands at $0.00. Adjust the dues by hand.';
+  const forReview = (overrides: Partial<ZeffyPayment> = {}): ZeffyPayment =>
+    payment({
+      zeffyPaymentId: 'pay_r',
+      payerName: 'Dana Parent',
+      state: 'needs_review',
+      stateDetail: REASON,
+      appliedTargetType: 'dues_schedule',
+      ...overrides,
+    });
+
+  beforeEach(() => {
+    resetMocks();
+    granted = new Set(['fundraising.view', 'finance.manage']);
+    listPayments.mockResolvedValue({ items: [forReview(), payment({ id: 'row-2' })], total: 2 });
+  });
+
+  const openDialog = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderWithRouter(<ZeffyPage />);
+    await user.click(await screen.findByRole('button', { name: 'Mark as handled: payment from Dana Parent' }));
+    return screen.findByRole('dialog', { name: 'Mark as handled' });
+  };
+
+  it('offers the button to a treasurer, only on a payment that needs review', async () => {
+    renderWithRouter(<ZeffyPage />);
+    await screen.findByText('Pat Donor');
+
+    expect(screen.getAllByRole('button', { name: /^Mark as handled:/ })).toHaveLength(1);
+  });
+
+  it('does not offer it to a fundraising manager without finance.manage', async () => {
+    granted = new Set(['fundraising.view', 'fundraising.manage']);
+    renderWithRouter(<ZeffyPage />);
+    await screen.findByText('Dana Parent');
+
+    expect(screen.queryByRole('button', { name: /^Mark as handled:/ })).not.toBeInTheDocument();
+  });
+
+  it('sends the note with the reason that was on screen, then reloads the count', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog(user);
+    expect(within(dialog).getByText(REASON)).toBeInTheDocument();
+
+    await user.type(within(dialog).getByRole('textbox', { name: /What was done/ }), '  Set the dues back.  ');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+
+    await waitFor(() =>
+      expect(markHandled).toHaveBeenCalledWith('pay_r', { note: 'Set the dues back.', reviewedDetail: REASON })
+    );
+    expect(toastSuccess).toHaveBeenCalledWith('Payment marked as handled');
+    await waitFor(() => expect(listPayments).toHaveBeenCalledTimes(2));
+    expect(getStatus).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('asks for the note before sending anything', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog(user);
+    await user.type(within(dialog).getByRole('textbox', { name: /What was done/ }), '   ');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+
+    expect(await within(dialog).findByText('Say what was done about this payment.')).toBeInTheDocument();
+    expect(markHandled).not.toHaveBeenCalled();
+  });
+
+  it('keeps the window and the note open when it is refused', async () => {
+    markHandled.mockRejectedValue(new Error('This payment changed after you opened it.'));
+    const user = userEvent.setup();
+    const dialog = await openDialog(user);
+    const note = within(dialog).getByRole('textbox', { name: /What was done/ });
+    await user.type(note, 'Set back.');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('This payment changed after you opened it.');
+    expect(note).toHaveValue('Set back.');
+    expect(toastSuccess).not.toHaveBeenCalled();
+    // The new reason is behind the window: closing it must show it.
+    await waitFor(() => expect(listPayments).toHaveBeenCalledTimes(2));
+  });
+
+  it('shows and sends the new reason when the payment changed meanwhile', async () => {
+    const user = userEvent.setup();
+    const dialog = await openDialog(user);
+    const changed = 'The donation it created was deleted in the Logbook.';
+    markHandled.mockRejectedValueOnce(new Error('This payment changed after you opened it.'));
+    listPayments.mockResolvedValue({ items: [forReview({ stateDetail: changed })], total: 1 });
+    await user.type(within(dialog).getByRole('textbox', { name: /What was done/ }), 'Set back.');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+
+    expect(await within(dialog).findByText(changed)).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+    await waitFor(() =>
+      expect(markHandled).toHaveBeenLastCalledWith('pay_r', { note: 'Set back.', reviewedDetail: changed })
+    );
+  });
+
+  it('shows who handled a payment, when and why', async () => {
+    listPayments.mockResolvedValue({
+      items: [
+        forReview({
+          state: 'handled',
+          handledAt: '2026-10-05T12:00:00Z',
+          handledByName: 'Terry Treasurer',
+          handledNote: 'Set the dues back.',
+        }),
+      ],
+      total: 1,
+    });
+    renderWithRouter(<ZeffyPage />);
+
+    const row = await screen.findByRole('row', { name: /Dana Parent/ });
+    expect(within(row).getByText('Handled')).toBeInTheDocument();
+    expect(within(row).getByText(/Handled by Terry Treasurer on 10\/5\/2026: Set the dues back\./)).toBeInTheDocument();
+    expect(within(row).queryByRole('button', { name: /^Mark as handled:/ })).not.toBeInTheDocument();
   });
 });
 

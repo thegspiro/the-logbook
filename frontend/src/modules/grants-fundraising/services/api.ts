@@ -38,6 +38,7 @@ import type {
   ZeffyDuesScheduleOption,
   ZeffyLink,
   ZeffyLinkPayload,
+  ZeffyMarkHandledPayload,
   ZeffyPayment,
   ZeffyPaymentPage,
   ZeffyPaymentState,
@@ -479,6 +480,15 @@ export const zeffyService = {
   async confirmDues(zeffyPaymentId: string, data: ZeffyDuesConfirmPayload): Promise<ZeffyPayment> {
     const response = await api.post<ZeffyPayment>(
       `/grants/zeffy/payments/${encodeURIComponent(zeffyPaymentId)}/confirm-dues`,
+      data
+    );
+    return response.data;
+  },
+
+  /** Clear a payment that needed review, with a note of what was done. */
+  async markHandled(zeffyPaymentId: string, data: ZeffyMarkHandledPayload): Promise<ZeffyPayment> {
+    const response = await api.post<ZeffyPayment>(
+      `/grants/zeffy/payments/${encodeURIComponent(zeffyPaymentId)}/mark-handled`,
       data
     );
     return response.data;

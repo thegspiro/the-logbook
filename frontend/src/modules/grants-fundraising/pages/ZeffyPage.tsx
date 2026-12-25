@@ -8,8 +8,9 @@
  *
  * `fundraising.view` reads the links and the payments. `fundraising.manage`
  * lists Zeffy's campaigns (a live call to Zeffy), links them and runs a sync;
- * linking to member dues also needs `finance.manage`, and so does confirming
- * whose dues a held membership payment pays (ADV2-11).
+ * linking to member dues also needs `finance.manage`, and so do confirming
+ * whose dues a held membership payment pays (ADV2-11) and marking a payment
+ * that needs review as handled.
  */
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -29,6 +30,7 @@ import type {
 } from '../types';
 import { ZeffyConfirmDuesDialog } from '../components/ZeffyConfirmDuesDialog';
 import { ZeffyLinkDialog } from '../components/ZeffyLinkDialog';
+import { ZeffyMarkHandledDialog } from '../components/ZeffyMarkHandledDialog';
 import { ZEFFY_STATE_COLORS, ZEFFY_STATE_LABELS, ZEFFY_TARGET_LABELS, zeffyMoney as money } from '../utils/labels';
 import { formatDate, formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
@@ -61,8 +63,9 @@ const ZeffyPage: React.FC = () => {
   // finance.view is what reading the schedules to choose from needs, and
   // neither implies the other.
   const canLinkDues = useAuthStore((s) => s.checkPermission('finance.manage') && s.checkPermission('finance.view'));
-  // What the backend checks to confirm a held membership payment.
-  const canConfirmDues = useAuthStore((s) => s.checkPermission('finance.manage'));
+  // What the backend checks to confirm a held membership payment, and to mark
+  // one that needs review as handled.
+  const canManageFinance = useAuthStore((s) => s.checkPermission('finance.manage'));
 
   const [status, setStatus] = useState<ZeffyStatus | null>(null);
   const [zeffyCampaigns, setZeffyCampaigns] = useState<ZeffyCampaign[]>([]);
@@ -81,6 +84,7 @@ const ZeffyPage: React.FC = () => {
   const [syncing, setSyncing] = useState(false);
   const [editing, setEditing] = useState<ZeffyCampaign | null>(null);
   const [confirming, setConfirming] = useState<ZeffyPayment | null>(null);
+  const [handling, setHandling] = useState<ZeffyPayment | null>(null);
 
   // The payments keep their own failure, apart from the connection's: the
   // connection loading after a failed payments load used to clear the shared
@@ -412,7 +416,7 @@ const ZeffyPage: React.FC = () => {
         <h2 id="zeffy-payments" className="text-theme-text-primary text-lg font-semibold">
           Payments
         </h2>
-        {/* Nine states do not fit a phone's width: the strip scrolls sideways,
+        {/* Ten filters do not fit a phone's width: the strip scrolls sideways,
             and the marker declares that intentional to the mobile sweeps. */}
         <div
           className="segmented-group hscroll flex gap-1"
@@ -454,24 +458,27 @@ const ZeffyPage: React.FC = () => {
             description={stateFilter ? 'No payments have this status.' : 'Payments appear here as Zeffy reports them.'}
           />
         ) : (
-          <div className="card overflow-hidden">
-            <table className="rwd-table w-full text-sm">
+          <div className="card rwd-table-container overflow-hidden">
+            {/* Needs about 462px at its narrowest, so cards under 32rem. The
+                padding is tight below 1024px to keep it under that; with the
+                wide padding a tablet with the menu open cut off both edges. */}
+            <table className="rwd-table rwd-table-narrow w-full text-sm">
               <thead>
                 <tr className="text-theme-text-secondary text-left text-xs">
-                  <th className="px-4 py-2">Date</th>
-                  <th className="px-4 py-2">Payer</th>
-                  <th className="px-4 py-2">Zeffy campaign</th>
-                  <th className="px-4 py-2">Amount</th>
-                  <th className="px-4 py-2">Status</th>
+                  <th className="px-1 py-2 lg:px-4">Date</th>
+                  <th className="px-1 py-2 lg:px-4">Payer</th>
+                  <th className="px-1 py-2 lg:px-4">Zeffy campaign</th>
+                  <th className="px-1 py-2 lg:px-4">Amount</th>
+                  <th className="px-1 py-2 lg:px-4">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {payments.map((payment) => (
                   <tr key={payment.id} className="border-theme-surface-border border-t">
-                    <td data-label="Date" className="px-4 py-2">
+                    <td data-label="Date" className="px-1 py-2 lg:px-4">
                       {payment.paidAt ? formatDateTime(payment.paidAt, tz) : '—'}
                     </td>
-                    <td data-label="Payer" className="px-4 py-2">
+                    <td data-label="Payer" className="px-1 py-2 lg:px-4">
                       <div className="min-w-0">
                         {payment.payerHidden ? 'Anonymous' : (payment.payerName ?? '—')}
                         {!payment.payerHidden && payment.receiptUrl && isSafeExternalUrl(payment.receiptUrl) && (
@@ -488,21 +495,23 @@ const ZeffyPage: React.FC = () => {
                         )}
                       </div>
                     </td>
-                    <td data-label="Zeffy campaign" className="px-4 py-2">
-                      {payment.campaignTitle ?? payment.zeffyCampaignId ?? '—'}
-                      {payment.ticketCount > 0 && (
-                        <span className="text-theme-text-secondary">
-                          {' '}
-                          · {payment.ticketCount} ticket{payment.ticketCount === 1 ? '' : 's'}
-                        </span>
-                      )}
+                    <td data-label="Zeffy campaign" className="px-1 py-2 lg:px-4">
+                      <div className="min-w-0">
+                        {payment.campaignTitle ?? payment.zeffyCampaignId ?? '—'}
+                        {payment.ticketCount > 0 && (
+                          <span className="text-theme-text-secondary">
+                            {' '}
+                            · {payment.ticketCount} ticket{payment.ticketCount === 1 ? '' : 's'}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td data-label="Amount" className="px-4 py-2">
+                    <td data-label="Amount" className="px-1 py-2 lg:px-4">
                       {amountLabel(payment)}
                     </td>
-                    <td data-label="Status" className="px-4 py-2">
+                    <td data-label="Status" className="px-1 py-2 lg:px-4">
                       {/* One block: in card mode a cell is a flex row, and the badge,
-                          its detail and the Confirm button must stack (Pitfall #39). */}
+                          its details and its button must stack (Pitfall #39). */}
                       <div className="min-w-0">
                         <span className={`badge ${ZEFFY_STATE_COLORS[payment.state] ?? ''}`}>
                           {ZEFFY_STATE_LABELS[payment.state] ?? payment.state}
@@ -515,14 +524,31 @@ const ZeffyPage: React.FC = () => {
                         {payment.stateDetail && (
                           <span className="text-theme-text-secondary block text-xs">{payment.stateDetail}</span>
                         )}
-                        {payment.awaitingDuesConfirmation && canConfirmDues && (
+                        {payment.awaitingDuesConfirmation && canManageFinance && (
                           <button
                             type="button"
                             onClick={() => setConfirming(payment)}
-                            className="btn-secondary mt-1 text-xs"
+                            className="btn-secondary mt-1 px-2 text-xs lg:px-4"
                             aria-label={`Confirm member dues for ${payment.payerName ?? 'this payment'}`}
                           >
                             Confirm member
+                          </button>
+                        )}
+                        {payment.handledAt && (
+                          <span className="text-theme-text-secondary block text-xs wrap-anywhere">
+                            Handled{payment.handledByName ? ` by ${payment.handledByName}` : ''} on{' '}
+                            {formatDate(payment.handledAt, tz)}
+                            {payment.handledNote ? `: ${payment.handledNote}` : ''}
+                          </span>
+                        )}
+                        {payment.state === ZeffyPaymentState.NEEDS_REVIEW && canManageFinance && (
+                          <button
+                            type="button"
+                            onClick={() => setHandling(payment)}
+                            className="btn-secondary mt-1 px-2 text-xs lg:px-4"
+                            aria-label={`Mark as handled: payment from ${payment.payerName ?? 'this payer'}`}
+                          >
+                            Mark as handled
                           </button>
                         )}
                       </div>
@@ -544,6 +570,24 @@ const ZeffyPage: React.FC = () => {
           onClose={() => setConfirming(null)}
           onConfirmed={() => {
             setConfirming(null);
+            void loadOverview();
+            void loadPayments();
+          }}
+        />
+      )}
+
+      {handling && (
+        <ZeffyMarkHandledDialog
+          // The reloaded row when there is one, so a reason that changed while
+          // the window was open is the one shown and sent.
+          payment={payments.find((p) => p.id === handling.id) ?? handling}
+          onClose={() => setHandling(null)}
+          onHandled={() => {
+            setHandling(null);
+            void loadOverview();
+            void loadPayments();
+          }}
+          onRefused={() => {
             void loadOverview();
             void loadPayments();
           }}

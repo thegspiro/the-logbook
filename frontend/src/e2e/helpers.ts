@@ -5819,7 +5819,7 @@ const routes = ({
         state,
         stateDetail:
           state === 'needs_review'
-            ? 'More than one donor matches this payer'
+            ? 'The donation it created was deleted in the Logbook.'
             : state === 'unmatched'
               ? "Waiting for a treasurer to confirm which member's dues it pays. The payer's email matches a member."
               : null,
