@@ -1364,7 +1364,8 @@ with **Try again**, instead of "No Zeffy payments".
 | **Awaiting confirmation** | A dues payment waiting for someone with finance access to confirm whose dues it pays. The line under it says whether the payer's email matches a member | **Confirm member** (see below). Generate the member's dues first if they have none open, or record the payment by hand |
 | **Not counted**           | Failed, deleted, or refunded before anything was applied                                                                                                | Nothing                                                                                                                |
 | **Reversed**              | Applied, then refunded, deleted in Zeffy, or lost to a dispute — and taken back                                                                         | Nothing                                                                                                                |
-| **Needs review**          | Changed in Zeffy after it was applied, in a way The Logbook will not undo by itself                                                                     | The line under the status says what changed. Decide with the treasurer how to put the record right                     |
+| **Needs review**          | Changed in Zeffy after it was applied, in a way The Logbook will not undo by itself                                                                     | The line under the status says what changed. Put the record right by hand, then **Mark as handled** (see below)        |
+| **Handled**               | Needed review, and a treasurer has dealt with it. The line under it says who, when and what was done                                                    | Nothing                                                                                                                |
 
 ### Confirming a Dues Payment
 
@@ -1409,6 +1410,30 @@ stay as they were.
 
 ![Confirm member dues with the suggested member already selected and Credit dues available](./images/12-21-zeffy-confirm-dues.png)
 
+### Marking a Payment as Handled
+
+**Required Permission:** Manage budgets, fiscal years, categories, and process
+payments
+
+_(2026-12-25)_ A payment stays at **Needs review**, and in the **Needs
+attention** count at the top of the page, until you say it has been dealt with.
+
+1. Read the line under **Needs review**. It says what changed.
+2. Put the record right first: the member's dues, the donation or the event.
+   Marking a payment as handled moves no money.
+3. Select **Mark as handled** under the payment's status.
+4. Under **What was done**, write a short note (up to 500 characters), then
+   select **Mark as handled**.
+
+The payment now shows **Handled**, with your name, the date and your note under
+it. People who can only view fundraising see your name and the date, not the
+note. The audit log keeps all three.
+
+If Zeffy changes the payment while the window is open, it is not marked. The
+window shows the new reason, so you can check it and try again. If Zeffy changes
+the payment later, for example with a second refund, it goes back to **Needs
+review**.
+
 ### Refunds and Disputes
 
 A refund in Zeffy is followed here:
@@ -1420,7 +1445,8 @@ A refund in Zeffy is followed here:
   **Attendance** is taken back. Anything you entered by hand is untouched.
 - **Member dues** — **not** reversed. The payment shows **Needs review** with
   the amounts. The dues ledger has no reversal entry, and undoing a payment a
-  member has been told was received is the treasurer's decision.
+  member has been told was received is the treasurer's decision. Once it is put
+  right, use **Mark as handled**.
 
 A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy

@@ -205,3 +205,62 @@ test.describe('Grant budget table fits its card', () => {
     });
   }
 });
+
+const zeffyPayments = [
+  {
+    state: 'needs_review',
+    stateDetail:
+      'Changed in Zeffy after $1,250.00 was credited to dues; it now stands at $900.00. ' +
+      'It was last marked as handled at $1,000.00. Adjust the dues by hand.',
+    handledAt: '2026-10-05T12:00:00Z',
+    handledByName: 'Maximiliana Rodriguez-Vandenberg',
+    handledNote: 'Partial refund agreed with the member, reference RFND-2026-000184223-ANNUAL-DUES.',
+  },
+  { state: 'unmatched', stateDetail: null, awaitingDuesConfirmation: true },
+  { state: 'applied', stateDetail: null, appliedTargetType: 'fundraising_campaign' },
+].map((overrides, i) => ({
+  id: `zeffy-${i}`,
+  zeffyPaymentId: `pay_${i}`,
+  zeffyCampaignId: 'camp-1',
+  campaignTitle: 'Annual Membership and Apparatus Replacement Drive 2026',
+  campaignCategory: 'membership',
+  paymentType: 'online',
+  zeffyStatus: 'succeeded',
+  refundStatus: 'partial',
+  amount: '12500.00',
+  refundedAmount: '1350.00',
+  currency: 'CAD',
+  ticketCount: 12,
+  paidAt: '2026-09-23T18:30:00Z',
+  payerName: 'Bartholomew Okonkwo-Henderson',
+  receiptUrl: 'https://zeffy.example/r/1',
+  appliedTargetType: 'dues_schedule',
+  donationId: null,
+  fundraisingEventId: null,
+  memberDuesId: null,
+  appliedAmount: '1250.00',
+  updatedAt: '2026-10-05T12:00:00Z',
+  ...overrides,
+}));
+
+test.describe('Zeffy payments table fits its card', () => {
+  for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
+    test(`/grants/zeffy — ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await signIn(page, {
+        permissions: [...TEST_USER.permissions, 'fundraising.view', 'fundraising.manage', 'finance.manage'],
+      });
+      await page.route(
+        '**/api/v1/grants/zeffy/payments**',
+        (route) => void route.fulfill(json({ items: zeffyPayments, total: zeffyPayments.length }))
+      );
+      await page.goto('/grants/zeffy');
+
+      const table = page
+        .getByRole('table')
+        .filter({ has: page.getByRole('columnheader', { includeHidden: true, name: 'Zeffy campaign', exact: true }) });
+      await table.waitFor();
+      await expectTableFitsItsCard(table, 'Zeffy payments table');
+    });
+  }
+});

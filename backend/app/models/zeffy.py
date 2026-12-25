@@ -74,6 +74,9 @@ class ZeffyPaymentState(str, enum.Enum):
     # Changed in Zeffy after it was applied in a way the Logbook will not undo
     # on its own (a refund of dues already credited, a deleted target record).
     NEEDS_REVIEW = "needs_review"
+    # Needed review, and a treasurer has said it is dealt with. Goes back to
+    # needs_review only if Zeffy's figure for the payment moves again.
+    HANDLED = "handled"
 
 
 class ZeffyCampaignLink(Base):
@@ -238,6 +241,22 @@ class ZeffyPayment(Base):
     )
     applied_tickets: Mapped[int] = mapped_column(
         Integer, nullable=False, default=0, server_default="0"
+    )
+
+    # The last time a treasurer marked the payment as handled. Kept when it
+    # needs review again, so what was already put right stays visible.
+    handled_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    handled_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    handled_note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # What the payment stood at in Zeffy when it was handled. The hourly sync
+    # reads the same payment again for a week, and only a different figure is
+    # something new to review.
+    handled_net: Mapped[Optional[Decimal]] = mapped_column(
+        Numeric(12, 2), nullable=True
     )
 
     # Zeffy's payment with the buyer's address, email and checkout answers

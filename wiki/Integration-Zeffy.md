@@ -28,7 +28,7 @@ The full operator reference is
   only the difference.
 - **Refunds followed.** A donation is lowered or marked refunded, and event
   revenue is taken back. A refunded dues payment is left for the treasurer and
-  marked **Needs review**.
+  marked **Needs review** until they mark it as handled, with a note.
 - **Settings on a connected card.** The API key and signing secret can be
   changed without disconnecting. A box left blank keeps what is saved.
 
@@ -148,6 +148,7 @@ encrypted and is not returned by the payments list.
 | Not counted           | Failed, deleted, or refunded before it was applied                                 |
 | Reversed              | Applied, then refunded, deleted or lost to a dispute, and taken back               |
 | Needs review          | Changed in Zeffy after it was applied in a way The Logbook will not undo by itself |
+| Handled               | Needed review, and a treasurer has marked it as dealt with, with a note            |
 
 ---
 

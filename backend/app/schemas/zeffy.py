@@ -6,9 +6,9 @@ in (``schemas/grant.py``).
 """
 
 from decimal import Decimal
-from typing import List, Optional
+from typing import Annotated, List, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from pydantic.alias_generators import to_camel
 
 from app.models.zeffy import ZeffyLinkTarget, ZeffyPaymentState
@@ -111,6 +111,11 @@ class ZeffyPaymentResponse(UTCResponseBase):
     # Held for a treasurer to confirm whose dues it pays (ADV2-11). Set by the
     # list endpoint, which knows each payment's link.
     awaiting_dues_confirmation: bool = False
+    # The last time a treasurer marked it as handled. The name is set by the
+    # endpoint; the note is withheld from a view-only caller.
+    handled_at: Optional[UTCDateTime] = None
+    handled_by_name: Optional[str] = None
+    handled_note: Optional[str] = None
 
 
 class ZeffyDuesCandidateResponse(BaseModel):
@@ -146,6 +151,20 @@ class ZeffyDuesConfirm(BaseModel):
     # What exceeds the member's balance is recorded as their donation only
     # when this is true; otherwise an overpayment is refused.
     excess_as_donation: bool = False
+
+
+class ZeffyMarkHandled(BaseModel):
+    """A treasurer saying a payment that needed review is dealt with."""
+
+    model_config = _request_config
+
+    note: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
+    ]
+    # The reason for review the treasurer was looking at (``stateDetail``).
+    # Refused when it no longer matches, so a refund that arrives while the
+    # note is being typed is not cleared unseen.
+    reviewed_detail: str = Field(..., min_length=1, max_length=255)
 
 
 class ZeffyPaymentListResponse(BaseModel):

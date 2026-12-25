@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import select
+from pydantic import ValidationError
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints import zeffy as endpoints
@@ -21,7 +22,12 @@ from app.models.grant import CampaignType, Donation, FundraisingCampaign
 from app.models.integration import Integration
 from app.models.user import UserStatus
 from app.models.zeffy import ZeffyLinkTarget, ZeffyPaymentState
-from app.schemas.zeffy import ZeffyDuesConfirm, ZeffyLinkUpsert, ZeffyPaymentResponse
+from app.schemas.zeffy import (
+    ZeffyDuesConfirm,
+    ZeffyLinkUpsert,
+    ZeffyMarkHandled,
+    ZeffyPaymentResponse,
+)
 from app.services.zeffy_sync_service import ZeffySyncService
 from tests.test_zeffy_sync_service import (
     PAID,
@@ -457,3 +463,99 @@ class TestConfirmDues:
             with pytest.raises(HTTPException) as caught:
                 await call
             assert caught.value.status_code == 404
+
+
+class TestMarkHandled:
+    """Clearing a payment that needs review, once it has been dealt with."""
+
+    async def _for_review(self, db_session, org_id):
+        """A Zeffy gift whose donation was deleted in the Logbook."""
+        campaign = await _campaign(db_session, org_id)
+        await _link(
+            db_session, org_id, ZeffyLinkTarget.FUNDRAISING_CAMPAIGN, campaign.id
+        )
+        service = ZeffySyncService(db_session)
+        row = await service.record_payment(org_id, "pay_1", zeffy_payment())
+        await db_session.execute(
+            text("UPDATE zeffy_payments SET donation_id = NULL WHERE id = :i"),
+            {"i": row.id},
+        )
+        await db_session.refresh(row)
+        await service.record_payment(org_id, "pay_1", zeffy_payment())
+        return row
+
+    async def _handle(self, db_session, user, row, note="  Entered twice.  "):
+        return await endpoints.mark_zeffy_payment_handled(
+            row.zeffy_payment_id,
+            ZeffyMarkHandled(note=note, reviewed_detail=row.state_detail),
+            db=db_session,
+            current_user=user,
+        )
+
+    async def test_it_leaves_the_review_count_and_is_audited(self, db_session, scene):
+        org_id, user_id, user = scene
+        row = await self._for_review(db_session, org_id)
+
+        with patch.object(endpoints, "log_audit_event") as audit:
+            response = await self._handle(db_session, user, row)
+
+        assert response.state == ZeffyPaymentState.HANDLED
+        assert response.handled_note == "Entered twice."
+        assert response.handled_by_name
+        status = await endpoints.get_zeffy_status(db=db_session, current_user=user)
+        assert status.state_counts == {"handled": 1}
+        audit.assert_called_once()
+        kwargs = audit.call_args.kwargs
+        assert kwargs["event_type"] == "zeffy_payment_marked_handled"
+        assert kwargs["user_id"] == user_id
+        assert kwargs["organization_id"] == org_id
+        assert kwargs["event_data"]["note"] == "Entered twice."
+        assert kwargs["event_data"]["zeffy_payment_id"] == "pay_1"
+
+    async def test_a_second_press_is_409(self, db_session, scene):
+        org_id, _, user = scene
+        row = await self._for_review(db_session, org_id)
+        await self._handle(db_session, user, row)
+
+        with pytest.raises(HTTPException) as caught:
+            await self._handle(db_session, user, row)
+        assert caught.value.status_code == 409
+
+    async def test_another_departments_payment_is_404(self, db_session, scene):
+        _, _, user = scene
+        row = await self._for_review(db_session, await _org(db_session))
+
+        with pytest.raises(HTTPException) as caught:
+            await self._handle(db_session, user, row)
+        assert caught.value.status_code == 404
+        assert row.state == ZeffyPaymentState.NEEDS_REVIEW
+
+    @pytest.mark.parametrize("note", ["", "   ", "x" * 501])
+    def test_a_note_is_required_and_limited(self, note):
+        with pytest.raises(ValidationError):
+            ZeffyMarkHandled(note=note, reviewed_detail="Changed.")
+
+    async def test_the_note_is_only_for_those_who_manage_the_money(
+        self, db_session, scene
+    ):
+        org_id, user_id, user = scene
+        row = await self._for_review(db_session, org_id)
+        await self._handle(db_session, user, row)
+
+        async def seen(*permissions):
+            listing = await endpoints.list_zeffy_payments(
+                state=ZeffyPaymentState.HANDLED,
+                limit=50,
+                offset=0,
+                db=db_session,
+                current_user=_user(org_id, user_id, permissions),
+            )
+            return listing.items[0]
+
+        viewer = await seen("fundraising.view")
+        assert viewer.handled_note is None
+        assert viewer.handled_by_name
+        assert viewer.handled_at
+        assert (await seen("fundraising.manage")).handled_note == "Entered twice."
+        treasurer = await seen("fundraising.view", "finance.manage")
+        assert treasurer.handled_note == "Entered twice."

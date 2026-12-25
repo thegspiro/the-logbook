@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**479 tables · 7266 columns · 1588 foreign keys**
+**479 tables · 7270 columns · 1589 foreign keys**
 
 ---
 
@@ -1038,7 +1038,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`zeffy_campaign_links`](#zeffy_campaign_links) | `ZeffyCampaignLink` | 15 | Routes one Zeffy campaign's payments to one Logbook record. |
-| [`zeffy_payments`](#zeffy_payments) | `ZeffyPayment` | 32 | A payment Zeffy reported, and what the Logbook applied for it. |
+| [`zeffy_payments`](#zeffy_payments) | `ZeffyPayment` | 36 | A payment Zeffy reported, and what the Logbook applied for it. |
 
 ---
 
@@ -15976,7 +15976,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `payer_name` | VARCHAR(200) | yes |  |  |  |
 | `payer_email` | TEXT | yes |  |  |  |
 | `receipt_url` | VARCHAR(500) | yes |  |  |  |
-| `state` | ENUM(`pending`, `ignored`, `unlinked`, `before_start`, `unmatched`, `applied`, `reversed`, `needs_review`) | no |  | `unlinked` |  |
+| `state` | ENUM(`pending`, `ignored`, `unlinked`, `before_start`, `unmatched`, `applied`, `reversed`, `needs_review`, `handled`) | no |  | `unlinked` |  |
 | `state_detail` | VARCHAR(255) | yes |  |  |  |
 | `applied_target_type` | ENUM(`fundraising_campaign`, `fundraising_event`, `dues_schedule`) | yes |  |  |  |
 | `donation_id` | VARCHAR(36) | yes | FK |  | → `donations.id` ON DELETE SET NULL |
@@ -15984,6 +15984,10 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `member_dues_id` | VARCHAR(36) | yes | FK |  | → `member_dues.id` ON DELETE SET NULL |
 | `applied_amount` | NUMERIC(12, 2) | no |  | `0` |  |
 | `applied_tickets` | INTEGER | no |  | `0` |  |
+| `handled_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `handled_at` | DATETIME | yes |  |  |  |
+| `handled_note` | VARCHAR(500) | yes |  |  |  |
+| `handled_net` | NUMERIC(12, 2) | yes |  |  |  |
 | `raw_payload` | JSON | yes |  |  |  |
 | `last_event_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
@@ -16005,7 +16009,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (556 references)
+### → `users` (557 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16565,6 +16569,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `youth_firesetter_cases` | `created_by` | SET NULL | yes |
 | `youth_firesetter_sessions` | `delivered_by` | SET NULL | yes |
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
+| `zeffy_payments` | `handled_by` | SET NULL | yes |
 
 ### → `organizations` (386 references)
 

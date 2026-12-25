@@ -887,6 +887,7 @@ export const ZeffyPaymentState = {
   APPLIED: 'applied',
   REVERSED: 'reversed',
   NEEDS_REVIEW: 'needs_review',
+  HANDLED: 'handled',
 } as const;
 export type ZeffyPaymentState = (typeof ZeffyPaymentState)[keyof typeof ZeffyPaymentState];
 
@@ -964,6 +965,18 @@ export interface ZeffyPayment {
   updatedAt: string;
   /** Held until a treasurer confirms whose dues it pays (ADV2-11). */
   awaitingDuesConfirmation?: boolean | undefined;
+  /** The last time a treasurer marked it as handled. */
+  handledAt?: string | null;
+  handledByName?: string | null;
+  /** Withheld from a caller who can only view fundraising. */
+  handledNote?: string | null;
+}
+
+/** `POST /grants/zeffy/payments/{id}/mark-handled` — `finance.manage`. */
+export interface ZeffyMarkHandledPayload {
+  note: string;
+  /** The `stateDetail` on screen; refused when it no longer matches. */
+  reviewedDetail: string;
 }
 
 /** A current member with open dues on the schedule a payment's campaign feeds. */
