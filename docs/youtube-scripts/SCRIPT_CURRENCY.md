@@ -1,5 +1,15 @@
 # Script currency
 
+## 2026-12-25 documentation pass
+
+No screen changed after the last pass, so no script needs an edit or a
+re-record.
+
+**If the private-minutes short is made** (a candidate in the next section), do
+not say that nobody else can find out what a private meeting is. The **Audit
+Log** shows its title to officers who can read it. Use a plain title, such as
+"Executive session", on screen.
+
 ## 2026-12-24 documentation pass
 
 Covers #5594 to #5800. The recordings made on 2026-12-24 are in the next

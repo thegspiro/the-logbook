@@ -1798,8 +1798,10 @@ manager can edit training events."_
 ### Restricted events: who can see an event _(2026-12-20)_
 
 An event can be **restricted** to an audience, such as a board or officers'
-meeting. Nobody else in the department can open it or see what it is. At most
-they see that its room is taken.
+meeting. Nobody else in the department can open it. At most they see that its
+room is taken, except that officers who can read the **Audit Log** can see its
+title there; see
+[the audit log shows the title](#audit-log-shows-private-title).
 
 **Limiting an event** _(on the form since 2026-12-22)_. Only officers who can
 manage events (**Manage all events**) can do this.
@@ -1885,6 +1887,24 @@ with its times and the room's name, and it does not open. A virtual, cancelled
 or draft meeting, or one with only a typed-in place, shows nothing. If the
 calendar cannot load these, it says _"Rooms held by private meetings could not
 be loaded, so a booked room may look free."_
+
+<a id="audit-log-shows-private-title"></a>
+
+> **The Audit Log shows the title** _(noted 2026-12-25)_. When a restricted
+> event is created, published, changed, copied or has its attendance reopened,
+> the entry records its title as typed. So do several entries about its meeting
+> record and minutes. Anyone with **View audit logs** can read them, invited or
+> not. As installed, that includes the Captain, Lieutenant, Vice President,
+> Treasurer and Board of Directors positions, which cannot manage events. Until
+> this is settled, give a sensitive meeting a plain title, such as "Executive
+> session", and put the subject in the description, which these entries do not
+> record.
+
+> **Invited members and the Leave out list** _(noted 2026-12-25)_. No screen
+> shows invited members who was added or left out by name. The lists are still
+> in the data the event page sends to the browser, so an invited member with
+> technical knowledge could find them. Do not rely on **Leave out** to keep a
+> recusal secret from the others invited.
 
 **It never leaves the department.** A restricted event is left off the public
 calendar feed, the public website's event list, room display tablets (and an
