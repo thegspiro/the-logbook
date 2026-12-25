@@ -15810,7 +15810,7 @@ export const SHOTS = [
     doc: "00-getting-started.md",
     line: 85,
     anchor: "Login page showing the username/password fields",
-    alt: "The sign-in page of a department that uses Google: the username and password fields, then Or continue with above a Google button",
+    alt: "The sign-in page of a department that uses Google: the Sign in with Google button, then the Sign in with a password link under it",
     route: "/login",
     auth: "anonymous",
     beforeNavigate: async (page) => {

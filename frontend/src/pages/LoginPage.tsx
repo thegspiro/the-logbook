@@ -28,6 +28,10 @@ interface OnboardingStatus {
   needs_onboarding: boolean;
 }
 
+// How long the page waits to learn the department's provider before it falls
+// back to the password form, so a slow answer never blocks signing in.
+const OAUTH_CONFIG_TIMEOUT_MS = 3_000;
+
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -80,6 +84,15 @@ export const LoginPage: React.FC = () => {
     googleEnabled: false,
     microsoftEnabled: false,
   });
+  // Which form to show depends on the provider, so the page waits for it rather
+  // than drawing the password boxes and then taking them away.
+  const [checkingOAuth, setCheckingOAuth] = useState(true);
+  const [passwordOpened, setPasswordOpened] = useState(false);
+  const usernameRef = useRef<HTMLInputElement>(null);
+  // The link that opened the form is gone, so focus moves to its first field.
+  useEffect(() => {
+    if (passwordOpened) usernameRef.current?.focus();
+  }, [passwordOpened]);
   // Block the login form until we've confirmed the app has actually been
   // configured. An unconfigured install has no accounts to sign into, so the
   // user belongs in the onboarding wizard, not here.
@@ -194,10 +207,14 @@ export const LoginPage: React.FC = () => {
 
     const loadOAuthConfig = async () => {
       try {
-        const response = await axios.get<OAuthConfig>('/api/v1/auth/oauth-config');
+        const response = await axios.get<OAuthConfig>('/api/v1/auth/oauth-config', {
+          timeout: OAUTH_CONFIG_TIMEOUT_MS,
+        });
         setOAuthConfig(response.data);
       } catch {
         // OAuth config is optional - leave defaults (disabled)
+      } finally {
+        setCheckingOAuth(false);
       }
     };
 
@@ -373,9 +390,12 @@ export const LoginPage: React.FC = () => {
 
   const hasOAuthEnabled = oauthConfig.googleEnabled || oauthConfig.microsoftEnabled || oauthConfig.authentikEnabled;
 
+  // "Sign in with your new password" has to have somewhere to type it.
+  const showPasswordForm = !hasOAuthEnabled || passwordOpened || signedOutReason === 'password_changed';
+
   // While we confirm the app is configured, show a spinner rather than
   // flashing the login form (which we may immediately redirect away from).
-  if (checkingOnboarding) {
+  if (checkingOnboarding || checkingOAuth) {
     return (
       <main
         className="from-theme-bg-from via-theme-bg-via to-theme-bg-to relative flex min-h-screen items-center justify-center bg-linear-to-br px-4 py-12 sm:px-6 lg:px-8"
@@ -625,138 +645,10 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <div className="-space-y-px rounded-md shadow-xs">
-            <div>
-              <label htmlFor="username" className="sr-only">
-                Username or Email
-              </label>
-              <input
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                id="username"
-                name="username"
-                type="text"
-                autoComplete="username"
-                required
-                aria-invalid={formErrors.username ? 'true' : 'false'}
-                aria-describedby={formErrors.username ? 'username-error' : undefined}
-                className={`touch:min-h-11 relative block w-full appearance-none rounded-none border px-3 py-2 ${
-                  formErrors.username ? 'border-red-300' : 'border-theme-input-border'
-                } bg-theme-input-bg placeholder-theme-text-muted text-theme-text-primary focus:ring-theme-focus-ring focus:border-theme-focus-ring rounded-t-md focus:z-10 focus:ring-2 focus:outline-hidden sm:text-sm`}
-                placeholder="Username or Email"
-                value={formData.username}
-                onChange={handleChange}
-                disabled={isLoading}
-              />
-              {formErrors.username && (
-                <p id="username-error" className="mt-1 text-sm text-red-600" role="alert" aria-live="assertive">
-                  {formErrors.username}
-                </p>
-              )}
-            </div>
-            <div>
-              <label htmlFor="password" className="sr-only">
-                Password
-              </label>
-              <input
-                ref={passwordRef}
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                aria-invalid={formErrors.password ? 'true' : 'false'}
-                aria-describedby={formErrors.password ? 'password-error' : undefined}
-                className={`touch:min-h-11 relative block w-full appearance-none rounded-none border px-3 py-2 ${
-                  formErrors.password ? 'border-red-300' : 'border-theme-input-border'
-                } bg-theme-input-bg placeholder-theme-text-muted text-theme-text-primary focus:ring-theme-focus-ring focus:border-theme-focus-ring rounded-b-md focus:z-10 focus:ring-2 focus:outline-hidden sm:text-sm`}
-                placeholder="Password"
-                value={formData.password}
-                onChange={handleChange}
-                disabled={isLoading}
-              />
-              {formErrors.password && (
-                <p id="password-error" className="mt-1 text-sm text-red-600" role="alert" aria-live="assertive">
-                  {formErrors.password}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end">
-            <div className="text-sm">
-              <a
-                href="/forgot-password"
-                className="text-theme-text-secondary hover:text-theme-text-primary focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center rounded-sm px-1 font-medium underline focus:ring-2 focus:outline-hidden"
-              >
-                Forgot your password?
-              </a>
-            </div>
-          </div>
-
-          {lockoutRemaining > 0 && (
-            <div
-              className="rounded-md border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-500/30 dark:bg-yellow-500/10"
-              role="alert"
-              aria-live="polite"
-            >
-              <p className="text-sm font-medium text-yellow-800 dark:text-yellow-400">
-                Too many failed attempts. Try again in {lockoutRemaining} second{lockoutRemaining !== 1 ? 's' : ''}.
-              </p>
-            </div>
-          )}
-
-          <div>
-            <button
-              type="submit"
-              disabled={isLoading || lockoutRemaining > 0}
-              className="btn-primary group relative flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <>
-                  <svg
-                    className="text-theme-text-primary mr-3 -ml-1 h-5 w-5 animate-spin"
-                    xmlns="http://www.w3.org/2000/svg"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      className="opacity-25"
-                      cx="12"
-                      cy="12"
-                      r="10"
-                      stroke="currentColor"
-                      strokeWidth="4"
-                    ></circle>
-                    <path
-                      className="opacity-75"
-                      fill="currentColor"
-                      d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                    ></path>
-                  </svg>
-                  Signing in...
-                </>
-              ) : lockoutRemaining > 0 ? (
-                `Wait ${lockoutRemaining}s`
-              ) : (
-                'Sign in'
-              )}
-            </button>
-          </div>
-
-          {/* OAuth login options */}
+          {/* The department's provider comes first. The password stays one tap away
+              for a member without a matching account and for a provider outage. */}
           {hasOAuthEnabled && (
             <>
-              {/* A rule on each side, not one behind the label: the page is a
-                  gradient, so no label background can hide a line passing under it. */}
-              <div className="flex items-center gap-3 text-sm">
-                <div className="border-theme-input-border flex-1 border-t" aria-hidden="true" />
-                <span className="text-theme-text-muted">Or continue with</span>
-                <div className="border-theme-input-border flex-1 border-t" aria-hidden="true" />
-              </div>
-
               <div className="grid grid-cols-1 gap-3">
                 {oauthConfig.googleEnabled && (
                   <button
@@ -783,7 +675,7 @@ export const LoginPage: React.FC = () => {
                         fill="#EA4335"
                       />
                     </svg>
-                    <span className="ml-2">Google</span>
+                    <span className="ml-2">Sign in with Google</span>
                   </button>
                 )}
 
@@ -800,7 +692,7 @@ export const LoginPage: React.FC = () => {
                       <path d="M11.4 11.4H0V0h11.4v11.4z" fill="#00ADEF" />
                       <path d="M24 11.4H12.6V0H24v11.4z" fill="#FBBC09" />
                     </svg>
-                    <span className="ml-2">Microsoft</span>
+                    <span className="ml-2">Sign in with Microsoft</span>
                   </button>
                 )}
 
@@ -812,9 +704,155 @@ export const LoginPage: React.FC = () => {
                     className="btn-secondary text-theme-text-muted inline-flex w-full justify-center text-sm font-medium shadow-xs focus:ring-offset-2 disabled:cursor-not-allowed"
                   >
                     <KeyRound className="h-5 w-5" aria-hidden="true" />
-                    <span className="ml-2">Authentik SSO</span>
+                    <span className="ml-2">Sign in with Authentik SSO</span>
                   </button>
                 )}
+              </div>
+
+              {/* A rule on each side, not one behind the label: the page is a
+                  gradient, so no label background can hide a line passing under it. */}
+              {showPasswordForm ? (
+                <div className="flex items-center gap-3 text-sm">
+                  <div className="border-theme-input-border flex-1 border-t" aria-hidden="true" />
+                  <span className="text-theme-text-muted">Or use your password</span>
+                  <div className="border-theme-input-border flex-1 border-t" aria-hidden="true" />
+                </div>
+              ) : (
+                <div className="text-center text-sm">
+                  <button
+                    type="button"
+                    onClick={() => setPasswordOpened(true)}
+                    className="text-theme-text-secondary hover:text-theme-text-primary focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center rounded-sm px-1 font-medium underline focus:ring-2 focus:outline-hidden"
+                  >
+                    Sign in with a password
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+
+          {showPasswordForm && (
+            <>
+              <div className="-space-y-px rounded-md shadow-xs">
+                <div>
+                  <label htmlFor="username" className="sr-only">
+                    Username or Email
+                  </label>
+                  <input
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    ref={usernameRef}
+                    id="username"
+                    name="username"
+                    type="text"
+                    autoComplete="username"
+                    required
+                    aria-invalid={formErrors.username ? 'true' : 'false'}
+                    aria-describedby={formErrors.username ? 'username-error' : undefined}
+                    className={`touch:min-h-11 relative block w-full appearance-none rounded-none border px-3 py-2 ${
+                      formErrors.username ? 'border-red-300' : 'border-theme-input-border'
+                    } bg-theme-input-bg placeholder-theme-text-muted text-theme-text-primary focus:ring-theme-focus-ring focus:border-theme-focus-ring rounded-t-md focus:z-10 focus:ring-2 focus:outline-hidden sm:text-sm`}
+                    placeholder="Username or Email"
+                    value={formData.username}
+                    onChange={handleChange}
+                    disabled={isLoading}
+                  />
+                  {formErrors.username && (
+                    <p id="username-error" className="mt-1 text-sm text-red-600" role="alert" aria-live="assertive">
+                      {formErrors.username}
+                    </p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor="password" className="sr-only">
+                    Password
+                  </label>
+                  <input
+                    ref={passwordRef}
+                    id="password"
+                    name="password"
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    aria-invalid={formErrors.password ? 'true' : 'false'}
+                    aria-describedby={formErrors.password ? 'password-error' : undefined}
+                    className={`touch:min-h-11 relative block w-full appearance-none rounded-none border px-3 py-2 ${
+                      formErrors.password ? 'border-red-300' : 'border-theme-input-border'
+                    } bg-theme-input-bg placeholder-theme-text-muted text-theme-text-primary focus:ring-theme-focus-ring focus:border-theme-focus-ring rounded-b-md focus:z-10 focus:ring-2 focus:outline-hidden sm:text-sm`}
+                    placeholder="Password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    disabled={isLoading}
+                  />
+                  {formErrors.password && (
+                    <p id="password-error" className="mt-1 text-sm text-red-600" role="alert" aria-live="assertive">
+                      {formErrors.password}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex items-center justify-end">
+                <div className="text-sm">
+                  <a
+                    href="/forgot-password"
+                    className="text-theme-text-secondary hover:text-theme-text-primary focus:ring-theme-focus-ring touch:min-h-11 inline-flex items-center rounded-sm px-1 font-medium underline focus:ring-2 focus:outline-hidden"
+                  >
+                    Forgot your password?
+                  </a>
+                </div>
+              </div>
+
+              {lockoutRemaining > 0 && (
+                <div
+                  className="rounded-md border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-500/30 dark:bg-yellow-500/10"
+                  role="alert"
+                  aria-live="polite"
+                >
+                  <p className="text-sm font-medium text-yellow-800 dark:text-yellow-400">
+                    Too many failed attempts. Try again in {lockoutRemaining} second{lockoutRemaining !== 1 ? 's' : ''}.
+                  </p>
+                </div>
+              )}
+
+              <div>
+                <button
+                  type="submit"
+                  disabled={isLoading || lockoutRemaining > 0}
+                  className="btn-primary group relative flex w-full justify-center rounded-md text-sm font-medium disabled:cursor-not-allowed"
+                >
+                  {isLoading ? (
+                    <>
+                      <svg
+                        className="text-theme-text-primary mr-3 -ml-1 h-5 w-5 animate-spin"
+                        xmlns="http://www.w3.org/2000/svg"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        aria-hidden="true"
+                      >
+                        <circle
+                          className="opacity-25"
+                          cx="12"
+                          cy="12"
+                          r="10"
+                          stroke="currentColor"
+                          strokeWidth="4"
+                        ></circle>
+                        <path
+                          className="opacity-75"
+                          fill="currentColor"
+                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                        ></path>
+                      </svg>
+                      Signing in...
+                    </>
+                  ) : lockoutRemaining > 0 ? (
+                    `Wait ${lockoutRemaining}s`
+                  ) : (
+                    'Sign in'
+                  )}
+                </button>
               </div>
             </>
           )}

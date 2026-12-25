@@ -163,6 +163,11 @@ the department chose it **and** the server is configured for it. Until then,
 members keep signing in with passwords and can reset them: forgot-password
 refers people to a provider only when that provider is actually live.
 
+While a provider is live, the sign-in page opens with its button, and **Sign in
+with a password** underneath opens the username and password boxes
+_(2026-12-25)_. Passwords keep working, for a provider outage and for members
+whose email has no account there.
+
 ### How It Works
 
 1. The login page calls `GET /api/v1/auth/oauth-config` to discover which

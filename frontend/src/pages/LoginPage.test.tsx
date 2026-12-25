@@ -406,6 +406,62 @@ describe('LoginPage single sign-on (W01-11)', () => {
     expect(screen.queryByRole('button', { name: /authentik sso/i })).not.toBeInTheDocument();
   });
 
+  it('puts the provider first and the password behind a link', async () => {
+    mockGet.mockImplementation(answer({ googleEnabled: true, microsoftEnabled: false }));
+    renderLogin();
+
+    const google = await screen.findByRole('button', { name: 'Sign in with Google' });
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /forgot your password/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in with a password' }));
+
+    const username = screen.getByLabelText('Username or Email');
+    expect(username).toHaveFocus();
+    expect(google.compareDocumentPosition(username)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /forgot your password/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  it('does not draw the password boxes before it knows the provider', async () => {
+    let settle: (value: unknown) => void = () => undefined;
+    const base = answer({});
+    mockGet.mockImplementation((url: string) =>
+      url === '/api/v1/auth/oauth-config' ? new Promise((resolve) => (settle = resolve)) : base(url)
+    );
+    renderLogin();
+
+    await waitFor(() => expect(mockGet).toHaveBeenCalledWith('/api/v1/auth/oauth-config', { timeout: 3000 }));
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+    settle({ data: { googleEnabled: true, microsoftEnabled: false } });
+
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Password')).not.toBeInTheDocument();
+  });
+
+  it('shows the password boxes when the provider check fails', async () => {
+    const base = answer({});
+    mockGet.mockImplementation((url: string) =>
+      url === '/api/v1/auth/oauth-config' ? Promise.reject(new Error('timeout')) : base(url)
+    );
+    renderLogin();
+
+    expect(await screen.findByLabelText('Password')).toBeInTheDocument();
+  });
+
+  it('opens the password boxes for a member told to use their new password', async () => {
+    mockGet.mockImplementation(answer({ googleEnabled: true, microsoftEnabled: false }));
+    render(
+      <MemoryRouter initialEntries={[{ pathname: '/login', state: { reason: 'password_changed' } }]}>
+        <LoginPage />
+      </MemoryRouter>
+    );
+
+    expect(await screen.findByRole('button', { name: 'Sign in with Google' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toBeInTheDocument();
+  });
+
   it('explains a provider that could not be reached', async () => {
     mockGet.mockImplementation(answer({ googleEnabled: false, microsoftEnabled: false, authentikEnabled: true }));
     render(
