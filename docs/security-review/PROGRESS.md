@@ -16,9 +16,13 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
-**Being opened** — Feature 18 (Training extended, pass 21): 0 fixed, 0 new
-findings. This row is updated with the PR number in a second commit on this
-same branch, per the skill's own Step 8.
+**[PR #5804](https://github.com/thegspiro/the-logbook/pull/5804)** —
+`claude/security-review-training-extended-p21`, open, not a draft,
+findings-only (no application code change — `docs/security-review/
+PROGRESS.md` and `docs/security-review/TRX-18-training-extended.md` only,
+since this pass applied no fixes and flagged nothing). Feature 18 (Training
+extended, pass 21): 0 fixed, 0 new findings. Row 18 is already ✅ in the
+table below (set by this PR's own commit). Subscribed to PR activity.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 17, Training core, pass
