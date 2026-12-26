@@ -218,7 +218,7 @@ export default function DashboardOrganizationWidgets({ work }: DashboardOrganiza
   if (available.dues && duesExpected > 0 && work?.items.some((item) => item.key === SAME_WORK.dues)) {
     // The work row says who is overdue. How much of the period's dues is in is
     // only here, so the card keeps that and drops the count.
-    available.dues.value = `${Math.round((Number(data.finance?.dues_paid) / duesExpected) * 100)}% paid`;
+    available.dues.value = `${Math.floor((Number(data.finance?.dues_paid) / duesExpected) * 100)}% paid`;
     available.dues.detail = `${formatCurrencyWhole(data.finance?.dues_paid ?? 0)} of ${formatCurrencyWhole(duesExpected)} expected`;
   }
   const shows = (id: PulseCardId) => {
