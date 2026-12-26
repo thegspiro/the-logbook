@@ -4835,6 +4835,11 @@ regular or life members, exactly as before. If your bylaws treat senior
 members as regular members, set it under Members Admin → Settings →
 Membership Tiers.
 
+_(2026-12-26)_ A department set up from this date starts with Senior counting
+as Regular. That is the starting ladder only: no migration touches a ladder
+already saved, so on an existing installation Senior is still whatever it was,
+and the check above still applies.
+
 **Automatic tier advancement now moves administrative and social members
 too**, by status only; their class is never changed. An administrative
 member with twenty years reaches Life like anyone else.

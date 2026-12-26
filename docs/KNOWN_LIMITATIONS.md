@@ -3685,10 +3685,12 @@ statuses, committee positions) leaves these for the owner:
   (owner decision 2026-10-29: flag, do not guess). They show **Not set** on the
   profile and under the roster's **Class not set** filter, and are treated as
   neither operational nor administrative until an officer sets the class.
-- **The shipped Senior tier counts as nothing until set.** `ranks_as` is left
-  unset on upgrade so no ballot's electorate widens without a decision; a
-  department whose bylaws treat senior members as regular members sets
-  **Counts as** on the tier by hand.
+- **The shipped Senior tier counts as Regular** _(owner decision 2026-12-26,
+  reversing 2026-10-29)_. Unset, a senior member matched no voter type and was
+  left off every ballot restricted by status. The default ladder now carries
+  `ranks_as="regular"` on `senior`, and onboarding stores it. A ladder saved
+  before that date is not rewritten, because an unset **Counts as** there
+  cannot be told from one an officer chose; such a department sets it by hand.
 - **Tier benefits still resolve by the legacy field.** Voting eligibility,
   the office-holding right and training exemption are looked up by
   `membership_type == tier.id`, which for an operational member on a tier is

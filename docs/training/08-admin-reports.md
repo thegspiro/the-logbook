@@ -561,7 +561,8 @@ through and what each one gives:
 - whether they are excused from training (**Exempt from training
   requirements**);
 - for a tier your department added, which built-in status it **Counts as**
-  _(2026-10-29)_. It is unset after an upgrade; see
+  _(2026-10-29)_. A tier you add starts unset, and the Senior tier a new
+  department starts with counts as Regular _(2026-12-26)_; see
   [Member class and member status](./01-membership.md#member-class-and-member-status).
 
 Automatic advancement is **on by default**, and a monthly job acts on it. Turn

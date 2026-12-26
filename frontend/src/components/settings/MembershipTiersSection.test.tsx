@@ -167,7 +167,7 @@ describe('"Counts as" on a department tier', () => {
     );
 
     // The shipped "active" rung *is* the regular status and gets no control;
-    // the senior rung counts as nothing until the department says otherwise.
+    // a rung with no "Counts as" stored shows the empty choice.
     expect(screen.queryByLabelText('Counts as', { selector: '#ranks-as-active' })).not.toBeInTheDocument();
     const countsAs = screen.getByLabelText('Counts as', { selector: '#ranks-as-senior' });
     expect(countsAs).toHaveValue('');
