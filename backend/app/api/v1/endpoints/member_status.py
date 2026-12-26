@@ -35,6 +35,14 @@ from app.models.user import (
     sync_account_status_with_membership,
 )
 from app.schemas.member_service import RejoinServiceOptions
+from app.schemas.membership_tier import (
+    TierAdvancement,
+    TierAdvancementsResponse,
+    TierConfirmRequest,
+    TierConfirmResponse,
+    TierDeferralInfo,
+    TierDeferRequest,
+)
 from app.schemas.organization import MembershipTierSettings
 from app.services.admin_continuity_service import (
     LastAdministratorError,
@@ -1717,6 +1725,8 @@ async def advance_membership_tiers(
     Scans every active/probationary member, calculates their years of
     service from `hire_date`, and promotes them to the highest tier they
     qualify for based on the organization's `membership_tiers` settings.
+    A tier with `requires_confirmation` is never reached this way: see
+    `GET /membership-tiers/advancements`.
 
     This endpoint is idempotent and designed to be called periodically
     (e.g. daily, monthly, or on-demand by leadership).
@@ -1729,6 +1739,163 @@ async def advance_membership_tiers(
         performed_by=str(current_user.id),
     )
     return result
+
+
+@router.get(
+    "/membership-tiers/advancements",
+    response_model=TierAdvancementsResponse,
+)
+async def list_tier_advancements(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("members.manage")),
+):
+    """
+    Members with the years of service for a tier an officer confirms.
+
+    A member set aside with "Not now" is included with a `deferral`, so the
+    screen can list them apart and put them back.
+
+    **Requires permission: members.manage**
+    """
+    organization_id = str(current_user.organization_id)
+    organization = ensure_found(
+        (
+            await db.execute(
+                select(Organization).where(Organization.id == organization_id)
+            )
+        ).scalar_one_or_none(),
+        "Organization",
+    )
+    waiting = await MembershipTierService(db).list_awaiting_confirmation(
+        organization_id
+    )
+    officer_ids = {
+        w.deferral.deferred_by for w in waiting if w.deferral and w.deferral.deferred_by
+    }
+    officers: dict[str, str] = {}
+    if officer_ids:
+        rows = await db.execute(
+            select(User).where(
+                User.id.in_(officer_ids), User.organization_id == organization_id
+            )
+        )
+        officers = {str(u.id): u.display_name for u in rows.scalars().all()}
+    return TierAdvancementsResponse(
+        as_of=await resolve_org_today(db, organization_id),
+        has_confirmed_tier=any(
+            tier.get("requires_confirmation")
+            for tier in configured_tiers(organization.settings)
+        ),
+        members=[
+            TierAdvancement(
+                user_id=str(w.member.id),
+                name=w.member.display_name,
+                membership_number=w.member.membership_number,
+                current_tier=str(w.current_tier.get("name") or w.current_tier["id"]),
+                tier_id=str(w.tier["id"]),
+                tier_name=str(w.tier.get("name") or w.tier["id"]),
+                years_required=int(w.tier.get("years_required") or 0),
+                credited_years=w.credited_years,
+                hire_date=w.member.hire_date,
+                deferral=(
+                    TierDeferralInfo(
+                        note=w.deferral.note,
+                        by_name=officers.get(str(w.deferral.deferred_by)),
+                        deferred_at=w.deferral.deferred_at,
+                    )
+                    if w.deferral
+                    else None
+                ),
+            )
+            for w in waiting
+        ],
+    )
+
+
+@router.post("/{user_id}/tier-advancement", response_model=TierConfirmResponse)
+async def confirm_tier_advancement(
+    user_id: UUID,
+    request: TierConfirmRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("members.manage")),
+):
+    """
+    Confirm a member at the tier they have the years for.
+
+    `granted_on` is the date the department granted it, today or earlier. It
+    becomes the date they have held the tier since.
+
+    **Requires permission: members.manage**
+    """
+    async with handle_service_errors("Failed to confirm the membership tier"):
+        try:
+            entry = await MembershipTierService(db).confirm_tier(
+                str(current_user.organization_id),
+                str(user_id),
+                request.tier_id,
+                request.granted_on,
+                request.note,
+                current_user,
+            )
+        except LookupError as e:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, str(e)) from e
+    return TierConfirmResponse(
+        user_id=str(user_id),
+        previous_tier=entry["previous_tier"],
+        new_tier=entry["new_tier"],
+        granted_on=request.granted_on,
+    )
+
+
+@router.post(
+    "/{user_id}/tier-advancement/deferral", status_code=status.HTTP_204_NO_CONTENT
+)
+async def defer_tier_advancement(
+    user_id: UUID,
+    request: TierDeferRequest,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("members.manage")),
+) -> None:
+    """
+    Say "Not now": the member leaves the waiting list until put back.
+
+    **Requires permission: members.manage**
+    """
+    async with handle_service_errors("Failed to set the member aside"):
+        try:
+            await MembershipTierService(db).defer_tier(
+                str(current_user.organization_id),
+                str(user_id),
+                request.tier_id,
+                request.note,
+                current_user,
+            )
+        except LookupError as e:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, str(e)) from e
+
+
+@router.delete(
+    "/{user_id}/tier-advancement/deferral/{tier_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+async def resume_tier_advancement(
+    user_id: UUID,
+    tier_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("members.manage")),
+) -> None:
+    """
+    Put a member set aside with "Not now" back on the waiting list.
+
+    **Requires permission: members.manage**
+    """
+    async with handle_service_errors("Failed to put the member back on the list"):
+        try:
+            await MembershipTierService(db).resume_tier(
+                str(current_user.organization_id), str(user_id), tier_id, current_user
+            )
+        except LookupError as e:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, str(e)) from e
 
 
 class MembershipTierName(BaseModel):

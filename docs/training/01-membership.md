@@ -3249,6 +3249,7 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 | Setting                               | What it does                                                                                                                                                                                                                                |
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **An officer confirms each member**   | The monthly run never moves anyone onto this tier. Members with the years wait under [Tier Confirmations](#tiers-an-officer-confirms) until an officer confirms them. Ticked on the Life tier to start with _(2026-12-26)_                  |
 | **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                      |
 | **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_                                   |
 | **Only members who don't ride**       | Shown under the exemption. Limits it to administrative and social members and those marked [No longer rides](#members-who-no-longer-ride). Ticked on the Life tier to start with, so a life member who still rides is graded _(2026-12-26)_ |
@@ -3317,11 +3318,14 @@ member moves to the highest tier their **credited years of service** qualify
 them for. Someone who reaches a threshold mid-month moves at the start of the
 next month.
 
-Turn it off if your department promotes by vote, by application, or on a date
-of its own choosing.
+To have one tier granted by vote or by application, leave this on and tick
+**An officer confirms each member** on that tier. Turn it off if no tier should
+be reached automatically.
 
-Auto-advancement follows four rules:
+Auto-advancement follows five rules:
 
+- **Never onto or past a tier an officer confirms** _(2026-12-26)_. A member
+  with the years for such a tier stops on the rung below it.
 - **Only up, never down.** Nobody is moved to a lower tier.
 - **Only along the ladder.** A member whose current membership status is not one
   of your tiers is skipped. Set a starting tier for them by hand.
@@ -3360,6 +3364,30 @@ actually in the department:
   so that time keeps counting.
 - A stint's end date is the member's last day of service, and it counts as a
   day served: a stint from 1 January 2000 to 31 December 2019 is 20 years.
+
+### Tiers an Officer Confirms
+
+_(2026-12-26)_ **Who can do this:** officers who can **Manage member profiles**.
+
+A tier with **An officer confirms each member** ticked is reached only when an
+officer says so. Life starts out this way; every other tier starts out
+automatic. Members who already hold Life are not affected.
+
+Open **Administration > Members > Tier Confirmations**
+(`/members/admin/advancements`). **Waiting for confirmation** lists every
+Active or Probationary member with the credited years for such a tier. It works
+whether or not automatic advancement is on. While anyone is waiting, the
+Members admin page also lists it under **Needs attention**.
+
+- **Confirm** asks for the **Date granted** and an optional note. Use the date
+  of the vote if it was earlier; it cannot be in the future or before the
+  member's hire date. The member gets the tier's rights right away, and a voter
+  waiting period counts from the date you enter.
+- **Not now** moves the member to **Set aside**, with an optional reason, so
+  they stop appearing among those waiting. They keep their current tier.
+- **Put back** returns them to the waiting list.
+
+Each of these is recorded in the member's audit history, with the note.
 
 ### Former Members Who Rejoin
 

@@ -136,8 +136,9 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                 training treatment — for up to a month after their anniversary,
                 with the screen insisting it had already happened. */}
               On the first of each month, a scheduled job promotes every member to the highest tier their years of
-              service qualify them for — so someone reaching a threshold mid-month moves at the start of the next one.
-              Turn this off if your department promotes by vote, by application, or on a date of its own choosing.
+              service qualify them for, so someone reaching a threshold mid-month moves at the start of the next one. It
+              stops below any tier marked An officer confirms each member. Turn this off if no tier should be reached
+              automatically.
             </span>
           </span>
         </label>
@@ -332,6 +333,22 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         </Link>
                         .
                       </p>
+
+                      <label className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          className="form-checkbox mt-0.5"
+                          checked={tier.requires_confirmation === true}
+                          onChange={(e) => onUpdateTier(tier.id, { requires_confirmation: e.target.checked })}
+                        />
+                        <span className="text-theme-text-secondary text-sm">
+                          An officer confirms each member
+                          <span className="text-theme-text-muted block text-xs">
+                            Members with the years are listed under Members Administration, Tier Confirmations, until an
+                            officer confirms them. When cleared, the monthly job moves them up.
+                          </span>
+                        </span>
+                      </label>
 
                       <label className="flex items-start gap-2">
                         <input
