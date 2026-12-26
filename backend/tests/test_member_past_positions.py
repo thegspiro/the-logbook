@@ -314,6 +314,15 @@ class TestCorrecting:
         (listed,) = await self._put(dept, term.id, date(2026, 1, 5), date(2026, 1, 5))
         assert listed.started_on == listed.ended_on == date(2026, 1, 5)
 
+    async def test_a_start_moved_onto_the_last_day_keeps_the_recorded_end(self, dept):
+        term = await self._recorded(dept)
+        term.ended_at = datetime(2026, 3, 10, 11, 0, tzinfo=timezone.utc)
+        await dept["db"].flush()
+        (listed,) = await self._put(dept, term.id, date(2026, 3, 10), date(2026, 3, 10))
+        assert listed.started_on == listed.ended_on == date(2026, 3, 10)
+        (stored,) = await _stored(dept)
+        assert stored.ended_at.hour == 11
+
     async def test_an_office_still_held_is_not_one_of_these(self, dept):
         dept["member"].positions.append(dept["treasurer"])
         await dept["db"].flush()

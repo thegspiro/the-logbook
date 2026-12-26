@@ -16,6 +16,7 @@ const mockGetUserConsents = vi.fn();
 const mockChangeStatus = vi.fn();
 const mockReactivate = vi.fn();
 const mockUploadPhoto = vi.fn();
+const mockSetExemption = vi.fn();
 let permissions: string[] = [];
 
 vi.mock('../services/api', () => ({
@@ -26,7 +27,7 @@ vi.mock('../services/api', () => ({
     updateNotificationPreferences: (...args: unknown[]) => mockUpdateNotifications(...args) as unknown,
     getUserConsents: (...args: unknown[]) => mockGetUserConsents(...args) as unknown,
     uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args) as unknown,
-    setComplianceExemption: vi.fn(),
+    setComplianceExemption: (...args: unknown[]) => mockSetExemption(...args) as unknown,
   },
   memberStatusService: {
     getTierNames: () => Promise.resolve([]),
@@ -61,7 +62,11 @@ vi.mock('../components/member-profile/QualificationsSection', () => ({
   QualificationsSection: () => <div>Qualifications</div>,
 }));
 vi.mock('../components/member-profile/VotingEligibilitySection', () => ({
-  VotingEligibilitySection: () => <div>Voting eligibility</div>,
+  VotingEligibilitySection: ({ refreshKey }: { refreshKey?: string }) => (
+    <div data-testid="voting-key" data-key={refreshKey}>
+      Voting eligibility
+    </div>
+  ),
 }));
 vi.mock('../components/member-profile/PropertyReturnPreview', () => ({ PropertyReturnPreview: () => null }));
 vi.mock('../modules/membership/components/MemberIdCardsPanel', () => ({
@@ -128,6 +133,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
       mockChangeStatus,
       mockReactivate,
       mockUploadPhoto,
+      mockSetExemption,
     ]) {
       mock.mockReset();
     }
@@ -228,6 +234,25 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
 
     await waitFor(() => expect(mockUpdateNotifications).toHaveBeenCalledWith('u1', { email_notifications: false }));
     expect(mockUpdateContactInfo).not.toHaveBeenCalled();
+  });
+
+  it('still saves the notification choices when the compliance exemption is refused', async () => {
+    mockSetExemption.mockRejectedValue({ response: { status: 400, data: { detail: 'Already exempt' } } });
+    await renderPage();
+    await userEvent.click(screen.getByRole('checkbox', { name: /exempt from compliance/i }));
+    await userEvent.click(screen.getByRole('checkbox', { name: /email notifications/i }));
+    await save();
+
+    expect(await screen.findByText(/The compliance exemption was not changed: Already exempt/)).toBeInTheDocument();
+    expect(mockUpdateNotifications).toHaveBeenCalledWith('u1', { email_notifications: false });
+  });
+
+  it('reads voting eligibility again after the service history is saved', async () => {
+    permissions = ['members.manage', 'elections.manage'];
+    await renderPage();
+    const before = screen.getByTestId('voting-key').dataset['key'];
+    await userEvent.click(screen.getByRole('button', { name: 'Save service history' }));
+    await waitFor(() => expect(screen.getByTestId('voting-key').dataset['key']).not.toBe(before));
   });
 
   it('reports failed notification choices beside a refused field, and claims nothing was saved', async () => {

@@ -6,6 +6,8 @@ from datetime import date, datetime
 
 from pydantic import BaseModel, Field, field_validator
 
+from app.schemas.base import UTCResponseBase
+
 
 def _blank_note_is_none(value: object) -> object:
     if isinstance(value, str):
@@ -13,7 +15,7 @@ def _blank_note_is_none(value: object) -> object:
     return value
 
 
-class TierDeferralInfo(BaseModel):
+class TierDeferralInfo(UTCResponseBase):
     """Who said "Not now", when, and why."""
 
     note: str | None = None

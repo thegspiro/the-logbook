@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.dependencies import user_has_permission
 from app.core.audit import log_audit_event
 from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
 from app.models.meeting import Meeting, MeetingAttendee
@@ -684,6 +685,11 @@ class MembershipTierService:
         itself, and the first rung above it that an officer has to confirm.
         The climb stops there, so no automatic rung higher up carries a member
         past a tier nobody has confirmed.
+
+        A rung to confirm that shares its stored standing with one below it
+        is passed over: nobody can stand on it, so the same member would be
+        offered again after every confirmation. The settings screen refuses
+        such a ladder.
         """
         automatic: Optional[Dict[str, Any]] = None
         floor = current.get("sort_order", 0)
@@ -695,6 +701,8 @@ class MembershipTierService:
             ):
                 continue
             if tier.get("requires_confirmation"):
+                if tier_for_status(tiers, tier["id"]) is not tier:
+                    continue
                 return automatic, tier
             automatic, floor = tier, tier.get("sort_order", 0)
         return automatic, None
@@ -931,6 +939,9 @@ class MembershipTierService:
                     severity="info",
                     event_data=entry,
                     user_id=performed_by,
+                    # The scheduled run's actor is not a member, so the
+                    # department cannot be read off them.
+                    organization_id=str(organization_id),
                 )
         # Unconditional: with nothing advanced this is what releases the
         # Organization lock, which would otherwise be held until whatever owns
@@ -1232,7 +1243,9 @@ class MembershipTierService:
 
         The date is when the department granted it, which a vote may have done
         before anyone opened this list. A voting waiting period counts from
-        when the member became the type, so the date is written there too.
+        when the member became the type, so an earlier date can shorten one.
+        Moving that start is elections.manage's to do on the member's voting
+        card, and it is here too: from anyone else the wait counts from now.
         """
         organization, waiting = await self._lock_awaiting(
             organization_id, user_id, tier_id
@@ -1270,12 +1283,17 @@ class MembershipTierService:
         # The flush listener stamps a changed class or status with the moment
         # of the write; the granted date replaces that stamp afterwards.
         await self.db.flush()
-        granted_at = local_day_start_utc(granted_on, org_tz)
-        if member.member_class != was[0]:
-            member.member_class_since = granted_at
-        if member.member_status != was[1]:
-            member.member_status_since = granted_at
+        sets_wait = granted_on == today_in(org_tz) or user_has_permission(
+            performed_by, "elections.manage"
+        )
+        if sets_wait:
+            granted_at = local_day_start_utc(granted_on, org_tz)
+            if member.member_class != was[0]:
+                member.member_class_since = granted_at
+            if member.member_status != was[1]:
+                member.member_status_since = granted_at
         entry["granted_on"] = granted_on.isoformat()
+        entry["voting_wait_from_grant"] = sets_wait
         entry["note"] = note
         await self._audit(performed_by, "membership_tier_confirmed", entry)
         await self.db.commit()
@@ -1307,6 +1325,8 @@ class MembershipTierService:
         deferral.note = note
         deferral.deferred_by = str(performed_by.id)
         deferral.deferred_at = datetime.now(timezone.utc)
+        # The reason stays on the deferral, which needs members.manage to read;
+        # the audit log is open to people without it.
         await self._audit(
             performed_by,
             "membership_tier_deferred",
@@ -1314,7 +1334,6 @@ class MembershipTierService:
                 "target_user_id": str(user_id),
                 "name": waiting.member.display_name,
                 "tier": tier_id,
-                "note": note,
             },
         )
         await self.db.commit()
