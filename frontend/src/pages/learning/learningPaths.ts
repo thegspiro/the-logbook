@@ -84,10 +84,10 @@ export const learningPaths: LearningPath[] = [
         why: 'The dashboard is the one screen that answers "what do I need to do next" without you going looking for it. On a normal day most members need nothing else.',
         how: [
           'If a Needs you card is at the top, deal with it first: a certification that is expiring or expired (Start Renewal), a department message waiting for your Acknowledge, or applicants waiting on your sign-off. The card is absent when nothing needs you.',
-          'A readiness banner sits above the quick actions: Clear to respond, Clear, with conditions, or Not clear to respond. It names what is overdue or expiring — certifications, screenings and seats — and opens the detail.',
-          'Read the Next 30 Days list — your shifts, drills, events, and any open shifts you could pick up all appear together there.',
+          'A readiness banner sits above the quick actions: Clear to respond, Clear, with conditions, or Not clear to respond. It names what is overdue or expiring (certifications, screenings and seats) and opens the detail.',
+          'Read the Next 30 Days list: your shifts, drills, events, and any open shifts you could pick up all appear together there.',
           'Read My Updates for anything addressed to you personally.',
-          'The My Training and My Issued Gear panels are summaries and appear only once there is something to show — a training enrollment, or gear issued or on loan to you. The full screens live behind them.',
+          'The My Training and My Issued Gear panels are summaries and appear only once there is something to show: a training enrollment, or gear issued or on loan to you. The full screens live behind them.',
           'Log Training and Clock In (administrative hours) sit above the list. Take a Shift appears only if you are able to hold a seat on a shift.',
         ],
         screenshots: [
@@ -107,10 +107,10 @@ export const learningPaths: LearningPath[] = [
         id: 'account',
         label: 'Fix your contact details and turn on two-factor',
         path: '/account?tab=account',
-        why: 'The department reaches you at whatever is on this screen — a stale number here means a missed callout. Two-factor matters because your account can see other members’ personal information, not just your own.',
+        why: 'The department reaches you at whatever is on this screen; a stale number here means a missed callout. Two-factor matters because your account can see other members’ personal information, not just your own.',
         how: [
           'On the Account tab, confirm the Phone and Mobile numbers are ones you actually answer. Urgent text messages, if you switch them on, need a number here.',
-          'Open the Security tab and set up two-factor authentication with a passkey on your phone or computer, an authenticator app, or both — either one is enough. If your role includes administration or health records, it is required: a banner reading Your access requires two-factor authentication counts down to the date after which you can reach only the setup screens, and Set it up now takes you there.',
+          'Open the Security tab and set up two-factor authentication with a passkey on your phone or computer, an authenticator app, or both; either one is enough. If your role includes administration or health records, it is required: a banner reading Your access requires two-factor authentication counts down to the date after which you can reach only the setup screens, and Set it up now takes you there.',
           'Open Emergency Contacts and add at least one person the department can call for you.',
         ],
         screenshots: [
@@ -125,12 +125,12 @@ export const learningPaths: LearningPath[] = [
         id: 'notifications',
         label: 'Learn where department messages land',
         path: '/notifications?tab=inbox',
-        why: 'Department announcements are the channel of record: they are emailed to you whether or not you switch email off, because you cannot opt out of being told. Reminders are different — event, training, and certification reminders follow your Email Notifications preference, so turning it off really does stop them.',
+        why: 'Department announcements are the channel of record: they are emailed to you whether or not you switch email off, because you cannot opt out of being told. Reminders are different: event, training, and certification reminders follow your Email Notifications preference, so turning it off really does stop them.',
         how: [
-          'Read anything already waiting under My Notifications — it carries the same notices, inside the app.',
+          'Read anything already waiting under My Notifications; it carries the same notices, inside the app.',
           'Open Account → Notifications. Email Notifications is the switch for every email listed under Emails you can turn off; the ones under Always emailed to you arrive whatever you choose.',
           'Leave Email Notifications on unless you are certain: it is the switch that silences reminder emails, and the in-app entry is then the only copy you get.',
-          'Press Save Preferences. The email switches do nothing until you do. Urgent Text Messages is the exception — it saves the moment you flip it.',
+          'Press Save Preferences. The email switches do nothing until you do. Urgent Text Messages is the exception: it saves the moment you flip it.',
         ],
         screenshots: [
           {
@@ -148,7 +148,7 @@ export const learningPaths: LearningPath[] = [
         why: 'You will be told to "check with the training officer" long before you know who that is. The directory is how you put a name and a number to a role.',
         how: [
           'Open the Member Directory and search for someone you have already met.',
-          'Open their profile and see what is shown — this is also what other members see of you.',
+          'Open their profile and see what is shown; this is also what other members see of you.',
           'Choose what of yours is shared under Account → Privacy → Profile visibility. Leadership can always see everything, and your date of birth and emergency contacts are never shown to other members.',
           'Find the officer for the area you are joining.',
         ],
@@ -175,7 +175,7 @@ export const learningPaths: LearningPath[] = [
         id: 'install',
         label: 'Install the app on your phone',
         path: '/dashboard',
-        why: 'Almost everything you do here — checking a shift, RSVPing, scanning in — happens in the bay or on the apparatus floor, not at a desk. Installed, it opens like any other app instead of a browser tab you have to find again.',
+        why: 'Almost everything you do here (checking a shift, RSVPing, scanning in) happens in the bay or on the apparatus floor, not at a desk. Installed, it opens like any other app instead of a browser tab you have to find again.',
         how: [
           'On the dashboard, look for the "Install The Logbook" banner and tap Install.',
           'On an iPhone there is no install prompt: tap Share in Safari, then choose "Add to Home Screen".',
@@ -197,7 +197,7 @@ export const learningPaths: LearningPath[] = [
         id: 'offline',
         label: 'Find out what works with no signal',
         path: '/account?tab=app',
-        why: 'Station basements and rural response areas drop signal. Seven kinds of work wait on your device and send themselves later — equipment checks, shift reports, training submissions, event RSVPs, skills-test evaluations, and NFC put-aways and shelf audits. Everything else needs a live connection, so knowing which is which saves you doing the work twice.',
+        why: 'Station basements and rural response areas drop signal. Seven kinds of work wait on your device and send themselves later: equipment checks, shift reports, training submissions, event RSVPs, skills-test evaluations, and NFC put-aways and shelf audits. Everything else needs a live connection, so knowing which is which saves you doing the work twice.',
         how: [
           'Check the App tab for your installed version, and use Check for updates to see whether a newer one is waiting.',
           'Open any form you might need while you still have signal. Once it is open you can fill it in and send it with none; a form you try to open with no signal shows an error instead.',
@@ -260,11 +260,11 @@ export const learningPaths: LearningPath[] = [
         id: 'rsvp',
         label: 'RSVP so the officers can plan',
         path: '/events',
-        why: 'An RSVP is not a formality — it drives head counts, food, apparatus, and instructor ratios. A late "no" costs the department more than an early one.',
+        why: 'Officers plan head counts, food, apparatus, and instructor ratios from your RSVP. A late "no" costs the department more than an early one.',
         how: [
           'Events waiting on your answer are gathered in the Needs You band at the top of the list. Answer from the event card with Going or Not Going.',
           'A full event offers Join Waitlist instead. You are moved to Going automatically if a seat opens.',
-          'For anything more — a guest count, a note, or Maybe where the organizer allows it — open the event and press RSVP Now (Update RSVP once you have answered, or just Going on an event that does not need an RSVP), choose under Your Response, then Submit RSVP.',
+          'For anything more (a guest count, a note, or Maybe where the organizer allows it), open the event and press RSVP Now (Update RSVP once you have answered, or just Going on an event that does not need an RSVP), choose under Your Response, then Submit RSVP.',
           'Change it if your plans change; the officers see the current answer, not the first one.',
         ],
         screenshots: [
@@ -320,7 +320,7 @@ export const learningPaths: LearningPath[] = [
         id: 'missed-checkin',
         label: 'Ask to be marked present if your check-in never happened',
         path: '/events',
-        why: 'A dead phone or a QR code nobody put up should not cost you the credit. Once check-in closes you have 30 days to ask the organizer to vouch for you — and they are notified each time you ask, so get the request right rather than sending it repeatedly.',
+        why: 'A dead phone or a QR code nobody put up should not cost you the credit. Once check-in closes you have 30 days to ask the organizer to vouch for you, and they are notified each time you ask, so get the request right rather than sending it repeatedly.',
         how: [
           'Open the event after its check-in has closed and press I was there.',
           'Say why there is no check-in and, if you can, when you arrived and left, then send it.',
@@ -333,7 +333,7 @@ export const learningPaths: LearningPath[] = [
           },
         ],
         success:
-          'The event shows your request as waiting, then as confirmed or declined — and you know a decided request is final.',
+          'The event shows your request as waiting, then as confirmed or declined, and you know a decided request is final.',
       },
     ],
   },
@@ -365,7 +365,7 @@ export const learningPaths: LearningPath[] = [
           },
         ],
         success:
-          'Your name is on a seat and the event shows you as going — or, where sign-ups need approval, your request is waiting.',
+          'Your name is on a seat and the event shows you as going, or, where sign-ups need approval, your request is waiting.',
       },
     ],
   },
@@ -468,7 +468,7 @@ export const learningPaths: LearningPath[] = [
         why: 'This screen is what your officers see when they ask whether you are current. Reading it now tells you what you are short on while there is still time to fix it.',
         how: [
           'Open My Training. The Required Training tile gives your overall standing, and Upcoming Expirations & Due Dates lists what falls due in the next six months, skills tests included.',
-          'Under Training Requirements, pick one and note what it needs — hours, a course, or a specific certification.',
+          'Under Training Requirements, pick one and note what it needs: hours, a course, or a specific certification.',
           'Check its deadline. A requirement counted in rolling months has no due date; it shows which months it is counting instead.',
           'Your full record is under Recent Training. A History tab appears too if your department lets members see it.',
         ],
@@ -487,8 +487,8 @@ export const learningPaths: LearningPath[] = [
         why: 'Outside training only counts once it is recorded here. Members routinely lose credit for classes they genuinely attended because nobody entered them.',
         how: [
           'Press Submit Training on My Training (or Log Training on the dashboard) to open Submit External Training.',
-          'Fill in The Class, When, and Details — what you did, when, and how long it took.',
-          'Attach the certificate or roster sheet if you have one — it is what the reviewer checks.',
+          'Fill in The Class, When, and Details: what you did, when, and how long it took.',
+          'Attach the certificate or roster sheet if you have one; it is what the reviewer checks.',
           'Not ready? Save Draft keeps it in your list until you submit it. Otherwise press Submit Training, and expect it to sit in Pending Review rather than crediting instantly.',
         ],
         screenshots: [
@@ -570,11 +570,11 @@ export const learningPaths: LearningPath[] = [
         id: 'open-shifts',
         label: 'Find an open shift you are eligible for',
         path: '/scheduling?tab=open-shifts',
-        why: 'Open shifts are unfilled seats, and eligibility is real — a seat can require a certification or qualification you do not hold yet. Seeing which ones you can take shows you what is worth training toward.',
+        why: 'Open shifts are unfilled seats, and eligibility is real: a seat can require a certification or qualification you do not hold yet. Seeing which ones you can take shows you what is worth training toward.',
         how: [
           'Open the Open Shifts tab and read what each shift still needs.',
           'Tap Sign Up on a shift (the button reads Join on a phone) to see which positions you can fill. If you are not eligible, or every seat you are cleared for is taken, the dialog says so.',
-          'Pick a Position, then press Confirm Sign Up. Your own sign-up is saved as confirmed — there is no second Confirm to press.',
+          'Pick a Position, then press Confirm Sign Up. Your own sign-up is saved as confirmed; there is no second Confirm to press.',
           'Or just note a shift to aim for.',
         ],
         screenshots: [
@@ -648,7 +648,7 @@ export const learningPaths: LearningPath[] = [
         why: 'Turnout gear and uniforms get ordered in bulk on a schedule. Sizes recorded after the order goes out mean waiting for the next cycle.',
         how: [
           'Open My Sizes, enter your sizes, and press Save Sizes.',
-          'Be accurate rather than optimistic — gear that does not fit is a safety problem, not a comfort one.',
+          'Give your real size. Gear that does not fit is a safety problem.',
         ],
         screenshots: [
           {

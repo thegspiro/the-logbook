@@ -151,7 +151,7 @@ already has all three permissions can assign it, so the first time that is the
 IT Manager. Besides the IT Manager, no other built-in position can open Medical
 Screening, including the Chief.
 
-> **Important — this is protected health information.** Screening records are
+> **Important: this is protected health information.** Screening records are
 > private health information under HIPAA. Give these permissions only to roles
 > that truly need them, such as chief officers, the health and safety officer
 > or HR administrators. A role that only needs to know who is due needs the
@@ -203,11 +203,11 @@ such as **NFPA 1582**.
 | **One-time requirement (not recurring)**                             | Tick for a screening needed only once. A new requirement starts unticked, repeating every 12 months _(2026-11-10)_                                                              |
 | **Frequency (months)**                                               | How often it repeats. Shown only for repeating requirements; must be at least 1                                                                                                 |
 | **When it is due**                                                   | _(2026-12-22)_ Counted from the last visit, the same date or month for all, or the end of their birth month. See [When a Screening Is Due](#when-a-screening-is-due-2026-12-22) |
-| **Applies to Positions**                                             | Members are graded on this only if they hold one of these positions — see [Role-Based Requirements](#role-based-requirements)                                                   |
-| **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due — see [Grace Period](#grace-period)                                                                          |
+| **Applies to Positions**                                             | Members are graded on this only if they hold one of these positions; see [Role-Based Requirements](#role-based-requirements)                                                    |
+| **Grace Period (days past expiration)**                              | How many days a member stays compliant after a screening falls due; see [Grace Period](#grace-period)                                                                           |
 | **Standard**                                                         | Where the requirement comes from, such as NFPA 1582 or your state's code section (up to 120 characters). Shown as a badge _(2026-12-14)_                                        |
-| **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty — see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_                                 |
-| **Cost per visit**, **Prices for particular positions**, **Billing** | What a visit costs the department and how the clinic bills — see [Prices and Billing](#prices-and-billing)                                                                      |
+| **Required for duty**                                                | Tick when this requirement decides whether a member is cleared for duty; see [Required for Duty](#required-for-duty-2026-12-14) _(2026-12-14)_                                  |
+| **Cost per visit**, **Prices for particular positions**, **Billing** | What a visit costs the department and how the clinic bills; see [Prices and Billing](#prices-and-billing)                                                                       |
 | **Active**                                                           | Only active requirements count toward compliance                                                                                                                                |
 
 ### One-Time vs Recurring Requirements
@@ -402,7 +402,7 @@ member inside a grace period is still cleared.
 Clearance is used in two places:
 
 - **Scheduling**, when your department marks seats that need it. See
-  [03 — Scheduling](./03-scheduling.md#seats-that-need-medical-clearance-2026-12-14).
+  [03: Scheduling](./03-scheduling.md#seats-that-need-medical-clearance-2026-12-14).
 - **What members see**: a member is told whether they are cleared on the
   Physicals page, and, when your department shows them only that, on their
   dashboard. See
@@ -453,7 +453,7 @@ deactivate or delete like any other. It starts:
   starts with. Raise it if your department allows one;
 - with **NFPA 1582** in its **Standard** field.
 
-> **Important — check it against your edition.** The list is a summary of
+> **Important: check it against your edition.** The list is a summary of
 > what the NFPA 1582 annual evaluation covers, not the standard's text, and
 > the window says so. Check each component and its interval against the
 > edition your department follows. The **Chest X-ray** in particular is done
@@ -543,7 +543,7 @@ records and older ones could not be reached.
 | **Waived**                | Purple | Not required for this person (note the reason) |
 | **Expired**               | Orange | Set by hand to mark a result as out of date    |
 
-> **Important — the status on a record does not change by itself.** A Passed
+> **Important: the status on a record does not change by itself.** A Passed
 > record stays **Passed** on the Records tab after its expiration date. The
 > Compliance tab is where expiry shows: it grades the person **Expired** or
 > **Not compliant**.
@@ -570,7 +570,7 @@ without it edits the rest of the record and leaves those three as they were.
 The Logbook also records who reviewed the result and when, and whether the
 record is **Self-recorded** (see below).
 
-> **Tip — record outcomes, not medical detail.** Result Summary and Notes can
+> **Tip: record outcomes, not medical detail.** Result Summary and Notes can
 > hold health information. Where you can, record the outcome (passed, failed,
 > waived) rather than detailed findings.
 
@@ -750,7 +750,7 @@ When the record has an **Appointment time**, the date reads, for example,
 - **Who gets it:** current members with an email address. A member who turns
   off **Training and certification reminders** in **My Account →
   Notifications**, or the master **Email Notifications** switch, gets no
-  confirmation, as for the screening reminders — unless your department has
+  confirmation, as for the screening reminders, unless your department has
   made **Training and certification reminders** required. Since 2026-12-19
   that choice's list on **My Account → Notifications** names this
   confirmation and the appointment reminders, so a member turning it off is
@@ -987,7 +987,7 @@ it see an **Edit this page** button at the top. _(2026-12-05)_ Once the page
 has been saved, **Last updated** and the date appear under the title. On a
 phone, the phone and email icons sit level with their links.
 
-> **Important — department information only.** Every member can read this
+> **Important: department information only.** Every member can read this
 > page, and applicants read a copy of it. Never put a member's name,
 > appointment or result on it. The **Your physicals** box is different: each
 > member sees only their own, and applicants' copies never have it.
@@ -1245,7 +1245,7 @@ open prospect:
 | ------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | **Requirements**          | Active screening requirements                                                                               |
 | **Compliant**             | People who meet every requirement, with none expiring within 30 days                                        |
-| **Not compliant**         | People with any requirement not met — lapsed or never recorded                                              |
+| **Not compliant**         | People with any requirement not met: lapsed or never recorded                                               |
 | **Expiring soon**         | People who meet every requirement but have one expiring within 30 days, or past due inside its grace period |
 | **Waiting on the doctor** | _(2026-12-22)_ People with a visit the doctor has not answered. They are also in one of the counts above    |
 
@@ -1477,7 +1477,7 @@ email once, not three emails on one morning.
 **Who receives it:** every current member who can view medical screening.
 
 When your department marks seats that need medical clearance (see
-[03 — Scheduling](./03-scheduling.md#seats-that-need-medical-clearance-2026-12-14)),
+[03: Scheduling](./03-scheduling.md#seats-that-need-medical-clearance-2026-12-14)),
 each morning at about 06:20 the people who can view medical screening are
 emailed one list: the members seated in a marked seat over the next 14 days,
 today included, who will not be cleared for duty on the day of their shift.
@@ -1659,13 +1659,13 @@ rows also say "1 expiring soon".
 Captain Alvarez sets **Show** to **Not compliant (overdue or missing)** and
 selects **View** on each row. Seven members have no current physical:
 
-1. **FF James Kowalski** — physical expired 2026-04-15.
-2. **FF/EMT Priya Patel** — physical expired 2026-05-12.
-3. **Lt. Mike Chen** — no physical on record.
-4. **FF Rosa Martinez** — physical expired 2026-05-20, 38 days ago.
-5. **FF David Kim** — no physical on record (joined 2026-06-01).
-6. **FF/Paramedic Amy Larson** — on leave; physical expired 2026-02-01.
-7. **Probie Chris Washington** — probationary; no physical on record.
+1. **FF James Kowalski**: physical expired 2026-04-15.
+2. **FF/EMT Priya Patel**: physical expired 2026-05-12.
+3. **Lt. Mike Chen**: no physical on record.
+4. **FF Rosa Martinez**: physical expired 2026-05-20, 38 days ago.
+5. **FF David Kim**: no physical on record (joined 2026-06-01).
+6. **FF/Paramedic Amy Larson**: on leave; physical expired 2026-02-01.
+7. **Probie Chris Washington**: probationary; no physical on record.
 
 What she does:
 
@@ -1753,7 +1753,7 @@ everyone expiring in September.
 | Medical Screening is not in the menu                   | An administrator must turn it on under **Organization Settings → Modules → Additional Modules**. Your role also needs to view member medical screenings                                                                                                                                                                                        |
 | You get a permission message when viewing records      | Your role needs **View member medical screenings**. Ask your administrator                                                                                                                                                                                                                                                                     |
 | You get a permission message when adding or editing    | Your role needs **Manage member medical screenings**. Ask your administrator                                                                                                                                                                                                                                                                   |
-| A member shows not compliant but has a passing record  | Check the record's expiration date and the requirement's grace period — both may have passed. Check the status is Passed, Completed or Waived, and that the record is linked to the requirement                                                                                                                                                |
+| A member shows not compliant but has a passing record  | Check the record's expiration date and the requirement's grace period; both may have passed. Check the status is Passed, Completed or Waived, and that the record is linked to the requirement                                                                                                                                                 |
 | A record carries **Not linked to a requirement**       | It counts toward nothing. Edit it and choose its **Linked Requirement**                                                                                                                                                                                                                                                                        |
 | A member shows past due but compliant                  | Expected inside the grace period. See [Grace Period](#grace-period)                                                                                                                                                                                                                                                                            |
 | A member is not graded on a requirement                | Check the requirement's **Applies to Positions**: it applies only to members who hold one of the positions listed. See [Role-Based Requirements](#role-based-requirements)                                                                                                                                                                     |

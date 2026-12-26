@@ -1,8 +1,8 @@
 # Privacy & Your Data
 
 The Logbook holds a lot of information about you: your contact details, your
-training history, your attendance, and — if your department uses the Medical
-Screening module — health screening records. This guide explains what you can
+training history, your attendance, and, if your department uses the Medical
+Screening module, health screening records. This guide explains what you can
 see and control about your own data, and what administrators configure on
 behalf of the department.
 
@@ -201,8 +201,8 @@ live on your own settings page. What the pair does show:
   withheld. When nothing is shared, it reads "No contact details shared. This
   member has not added any, or your department keeps them private."
 
-**A colleague's ID card is for the officers who issue them.** Your ID card —
-your badge, with its QR code and barcode — is a credential. You can always open
+**A colleague's ID card is for the officers who issue them.** Your ID card
+(your badge, with its QR code and barcode) is a credential. You can always open
 your own. Opening a colleague's needs an officer who can manage member profiles
 or issue ID cards. Checking someone in does not need it: the badge scanner and
 the check-in station look a member up without showing their card.
@@ -216,7 +216,7 @@ not manage member profiles:
   to save one
 - never gets back, after a save, any detail it could not see when reading
 
-**Date of birth and emergency contacts are restricted to leadership** — the
+**Date of birth and emergency contacts are restricted to leadership**: the
 chiefs, captains, president, vice-president, secretaries and membership
 coordinator, plus you on your own record. There is deliberately no setting that
 publishes them. Your department cannot choose to show them on the roster.
@@ -250,8 +250,8 @@ publishes them. Your department cannot choose to show them on the roster.
 <!-- /video -->
 
 You set whether your photograph may be used under **My Account → Privacy →
-Privacy Choices**. The people who publish — choosing images for a newsletter, a
-social post or a press release — see the whole department's answers on one
+Privacy Choices**. The people who publish (choosing images for a newsletter, a
+social post or a press release) see the whole department's answers on one
 roster: **Administration → Forms & Comms → Photo Use Consent**.
 
 - It shows who has agreed, who has declined and who has not answered.
@@ -385,7 +385,7 @@ To propose a revision:
 
 1. Pick the document: **Privacy Policy** or **Terms of Service**.
 2. Select **Propose a revision**. The editor opens filled in with the text
-   members see today — your department's own version, or the built-in wording
+   members see today: your department's own version, or the built-in wording
    if it has none. You edit rather than retype.
 3. Edit the text. Leave a blank line between paragraphs. Start a line with
    `## ` for a heading (`### ` for a smaller one), `- ` for a bulleted item or
@@ -430,8 +430,8 @@ than being fixed.
 
 > **There is no retention screen in The Logbook.** The schedule is changed
 > through the server's administrative interface, by someone who holds the "Full
-> settings and admin management" or "Update organization settings" permission
-> — in practice, your IT administrator. As an officer, decide the schedule with
+> settings and admin management" or "Update organization settings" permission,
+> in practice, your IT administrator. As an officer, decide the schedule with
 > your leadership and records policy, then ask your IT administrator to apply
 > it. Every change is recorded in the audit log.
 
@@ -470,7 +470,7 @@ visitor's IP address or name is ever stored.
 > consequences. The Logbook will not do it for you.
 
 > **Hint:** The minimums exist to prevent an expensive typo. Entering `3` when
-> you meant `30` cannot silently erase last month's records — the value is
+> you meant `30` cannot silently erase last month's records: the value is
 > refused. Even a value below the minimum stored some other way is raised to
 > the minimum when the job runs.
 
@@ -506,8 +506,8 @@ A coordinator can also purge applications by hand:
 3. Select **Purge Selected**.
 
 Either way, only applications that are still inactive are deleted, along with
-their uploaded documents. The audit log records each purge — how many, and
-which records — but no applicant details. See
+their uploaded documents. The audit log records each purge (how many, and
+which records), but no applicant details. See
 [Prospective Members → Inactivity Timeout](./15-prospective-members.md#inactivity-timeout)
 and
 [Purging inactive applications](./15-prospective-members.md#purging-inactive-applications).
@@ -531,7 +531,7 @@ screening details forever.
 Anonymization separates the two. It removes the person's identity and keeps the
 record of what happened.
 
-**Before you can anonymize**, the member must already have left — dropped,
+**Before you can anonymize**, the member must already have left: dropped,
 archived or deactivated. Active members are refused, and you cannot anonymize
 your own account. Since 2026-11-20 you also cannot anonymize a member who
 still holds a permission you lack: leaving does not take away a member's
@@ -576,7 +576,7 @@ records go with the member's identity, like the certificates. The records
 stay, so the completions still count, but the files cannot be downloaded
 again. A file another member's record also uses is kept. The dialog lists
 **Documents attached to their training records**. **Download any of these
-files the department must keep before you anonymize** — nothing brings them
+files the department must keep before you anonymize**; nothing brings them
 back.
 
 **Permanently deleting a member also removes their files** _(2026-11-17)_:
@@ -680,7 +680,7 @@ with the event's history, as it does when an application is purged.
 
 Training completions and certifications, attendance and service hours,
 property custody and departure clearance, dues and financial records, meeting
-attendance, and — importantly — screening _status and dates_. You can still
+attendance, and, importantly, screening _status and dates_. You can still
 prove the member was compliant at the time.
 
 **Excused meetings stay excused** _(2026-11-23)_. The reason the member gave
@@ -813,7 +813,7 @@ putting her name back into it would defeat the purpose.
 - Anonymization is an **offboarding step**, not a delete button. Run it after
   clearance is complete and after your retention window.
 - Give members their export **before** the account goes away.
-- Operational history survives; identity does not. That is the point.
+- Operational history survives; identity does not.
 - Statistics and compliance reports stay correct, because the underlying
   records were never deleted.
 
@@ -858,7 +858,7 @@ work differently from what they may say.
   you switched Auto-Purge on, it now deletes applications.
 - **Ordinary members cannot open a colleague's ID card.** The **ID Card** button
   is gone from a colleague's profile for anyone who does not issue cards.
-- **Download my data is on the Privacy tab**, under **Your Data** — not on the
+- **Download my data is on the Privacy tab**, under **Your Data**, not on the
   Security tab.
 - **Photos lose their hidden location when you upload them** _(2026-12-02)_.
   Until then, a JPEG or PNG added to Documents, an event, minutes, a training
