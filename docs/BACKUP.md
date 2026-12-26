@@ -97,8 +97,9 @@ It should list `backup-drill.key` and `backup-recipient.pem`. If it does not:
 - **The files are in `backup-keys/`:** the service started without that folder.
   Run `docker compose up -d --force-recreate backup` and check again.
 - **On Unraid,** the service reads only
-  `/mnt/user/appdata/the-logbook/backup-keys`. A script run from another copy of
-  the project writes its keys there instead.
+  `/mnt/user/appdata/the-logbook/backup-keys`. If you ran the script from a copy
+  of the project in another folder, the keys are in that copy's `backup-keys/`.
+  Copy both files into the folder above and check again.
 
 Options: `--import-certificate FILE` to use a certificate whose private key
 you made elsewhere (recommended if you have an offline machine);
