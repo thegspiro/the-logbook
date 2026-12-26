@@ -96,6 +96,7 @@ from sqlalchemy import (
     String,
     Table,
     Text,
+    UniqueConstraint,
     event,
     select,
 )
@@ -1307,6 +1308,45 @@ class MemberLeaveOfAbsence(Base):
 
     def __repr__(self):
         return f"<MemberLeaveOfAbsence(user_id={self.user_id}, {self.start_date} - {self.end_date})>"
+
+
+class MembershipTierDeferral(Base):
+    """
+    A member an officer said "Not now" to for one membership tier.
+
+    They have the years for a tier that needs confirming, and stay off its
+    waiting list until an officer puts them back. Removed when the tier is
+    confirmed. A row whose tier has since left the ladder is read by nothing.
+    """
+
+    __tablename__ = "membership_tier_deferrals"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    tier_id: Mapped[str] = mapped_column(String(50), nullable=False)
+    note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    deferred_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    deferred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "user_id", "tier_id", name="uq_membership_tier_deferral_member_tier"
+        ),
+    )
 
 
 class MemberServicePeriod(Base):

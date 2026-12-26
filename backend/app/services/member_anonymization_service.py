@@ -126,6 +126,7 @@ from app.models.training import (
 )
 from app.models.user import (
     MemberLeaveOfAbsence,
+    MembershipTierDeferral,
     PasswordHistory,
     Session,
     User,
@@ -339,6 +340,7 @@ class MemberAnonymizationService:
         for label, model, values in (
             ("leave_reasons", MemberLeaveOfAbsence, {"reason": None}),
             ("training_waiver_reasons", TrainingWaiver, {"reason": None}),
+            ("tier_deferral_notes", MembershipTierDeferral, {"note": None}),
             (
                 "shift_time_off_reasons",
                 ShiftTimeOff,

@@ -34,6 +34,7 @@ import {
   MapPin,
   Rocket,
   ShieldCheck,
+  Award,
   Network,
   ShieldAlert,
   ClipboardCheck,
@@ -561,6 +562,12 @@ export const SideNavigation: React.FC<SideNavigationProps> = ({
                 label: 'Reporting Lines',
                 path: '/members/admin/reporting-lines',
                 icon: Network,
+                permission: 'members.manage',
+              },
+              {
+                label: 'Tier Confirmations',
+                path: '/members/admin/advancements',
+                icon: Award,
                 permission: 'members.manage',
               },
               ...(isModuleOn('medical_screening')

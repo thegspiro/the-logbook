@@ -15,7 +15,7 @@
 
 import React, { Suspense, useCallback, useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
-import { CreditCard, Network, ScanLine, Upload, UserPlus } from 'lucide-react';
+import { Award, CreditCard, Network, ScanLine, Upload, UserPlus } from 'lucide-react';
 import { AdminHubFrame, AdminMetricsSettings } from '../components/admin';
 import type { AdminHubAction } from '../components/admin';
 import { attentionCountsForTabs } from '../components/admin/attentionCounts';
@@ -149,6 +149,12 @@ export const MembersAdminHub: React.FC = () => {
       label: 'Reporting lines',
       icon: Network,
       onClick: () => void navigate('/members/admin/reporting-lines'),
+    },
+    {
+      key: 'tier-confirmations',
+      label: 'Tier confirmations',
+      icon: Award,
+      onClick: () => void navigate('/members/admin/advancements'),
     },
   ];
   // The card page is its own route, gated on the card grant alone, so it is
