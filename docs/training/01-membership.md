@@ -2158,6 +2158,27 @@ show **Rank**.
 > member on the ladder normally has an Active account. A member on Leave is
 > still a regular member on the ladder.
 
+### Members who no longer ride
+
+_(2026-12-26)_ Some operational members stop riding and stay members, often
+life members. On **Members Admin**, open the member and tick **No longer
+rides** under **Department Information**, then save. The box is there for
+operational members only, because administrative and social members do not ride
+anyway. It needs permission to manage members, so a member cannot tick it for
+themselves.
+
+While it is ticked:
+
+- The member stays operational. Their status, rank and ballots do not change.
+- They cannot sign up for shifts, even a shift open to all members. An officer
+  who tries to assign them is refused, as for anyone not eligible for the seat.
+- They are excused from training if their membership tier is set to excuse
+  members who don't ride. The Life tier is, unless your department changed it.
+  See [Membership Tiers](#membership-tiers).
+
+Their profile shows **No longer rides** under their member class. Clear the box
+and they are back on the signup lists and graded again.
+
 ### How class and status affect elections
 
 <!-- video: 8an-life-members-ballot-vertical.mp4 -->
@@ -2169,7 +2190,7 @@ The built-in voter groups for ballots read both class and status:
 | -------------- | --------------------------------------------------- |
 | Operational    | Operational members with regular status             |
 | Regular        | Operational members with regular **or** life status |
-| Life           | Operational members with life status                |
+| Life           | Members with life status, whatever their class      |
 | Probationary   | Operational members with probationary status        |
 | Administrative | Administrative members                              |
 | Social         | Social members                                      |
@@ -2178,7 +2199,9 @@ Two things follow from this:
 
 - **A life member gets a "Regular" ballot.**
 - **Administrative members do not get ballots limited to Operational,
-  Regular, Life or Probationary members,** even if their status is regular.
+  Regular or Probationary members,** even if their status is regular. One who
+  is a life member does get Life ballots _(2026-12-26)_, and so does a social
+  life member.
 
 > **What if your bylaws let administrative members vote on those items?**
 > Add them with an override or an explicit voter list. The voter group alone
@@ -3197,10 +3220,11 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                              |
-| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                    |
-| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_ |
+| Setting                               | What it does                                                                                                                                                                                                                                |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                      |
+| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_                                   |
+| **Only members who don't ride**       | Shown under the exemption. Limits it to administrative and social members and those marked [No longer rides](#members-who-no-longer-ride). Ticked on the Life tier to start with, so a life member who still rides is graded _(2026-12-26)_ |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with

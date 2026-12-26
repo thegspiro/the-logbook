@@ -3709,7 +3709,8 @@ statuses, committee positions) leaves these for the owner:
   benefit. A training requirement's `required_membership_types` and a
   compliance profile's membership chips still match the legacy value; they
   scope by membership type, not by a tier's benefits, and guide 02 documents
-  that. A department tier whose id is a legacy class word
+  that. **Since 2026-12-26 (owner decision)** they also match a life member by
+  status, so an administrative life member is reached by `life`. A department tier whose id is a legacy class word
   (`administrative`) is matched as the regular standing it spells.
 - **The pipeline's conversion outcomes are built-in statuses only.** The
   applicant conversion dialog offers the seven built-in statuses, not the

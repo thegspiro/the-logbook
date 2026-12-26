@@ -2460,6 +2460,9 @@ async def update_user_profile(
         # and vote on what they liked.
         "member_class",
         "member_status",
+        # Decides who may take a shift seat, and with the Life tier who is
+        # excused from training.
+        "no_longer_rides",
     }
     has_restricted = restricted_fields & update_data.keys()
     if has_restricted:
@@ -2477,7 +2480,8 @@ async def update_user_profile(
                 detail=(
                     "Only leadership, the secretary, or the membership coordinator "
                     "can update hire date, rank, station, platoon, membership "
-                    "number, or membership class and status"
+                    "number, membership class and status, or whether a member "
+                    "still rides"
                 ),
             )
 
@@ -2692,6 +2696,7 @@ async def update_user_profile(
         # from whichever of the pair lands.
         "member_class",
         "member_status",
+        "no_longer_rides",
         "address_street",
         "address_city",
         "address_state",

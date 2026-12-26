@@ -58,7 +58,7 @@ import type {
 import type { TrainingRecord, ComplianceSummary } from '../types/training';
 import { useMemberRequirements } from '../hooks/useMemberRequirements';
 import { useEnabledModules } from '../hooks/useEnabledModules';
-import { ITEM_CONDITION_OPTIONS, UserStatus, userStatusLabel } from '../constants/enums';
+import { ITEM_CONDITION_OPTIONS, MemberClass, UserStatus, userStatusLabel } from '../constants/enums';
 import TrainingSection from '../components/member-profile/TrainingSection';
 import AdminHoursSection from '../components/member-profile/AdminHoursSection';
 import EventAttendanceRequirementsSection from '../components/member-profile/EventAttendanceRequirementsSection';
@@ -753,7 +753,8 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
     : '';
   // Class and status are two facts; a row written before the pair existed
   // falls back to the fused legacy label.
-  const classLabel = user ? memberClassLabel(effectiveMemberClass(user.member_class, user.membership_type)) : '';
+  const memberClass = user ? effectiveMemberClass(user.member_class, user.membership_type) : null;
+  const classLabel = memberClassLabel(memberClass);
   const ladderLabel = user?.member_status ? memberStandingLabel(user.member_status, tierNames) : '';
   const memberTypeLabel = ladderLabel || (user ? membershipTypeLabel(user.membership_type) : '');
   // "Administrative · Administrative" would be the class stated twice.
@@ -1362,6 +1363,9 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                   <div>
                     <p className="text-theme-text-muted text-xs font-medium uppercase">Member class</p>
                     <p className="text-theme-text-primary mt-1 text-sm">{classLabel}</p>
+                    {user.no_longer_rides && memberClass === MemberClass.OPERATIONAL && (
+                      <p className="text-theme-text-secondary mt-1 text-sm">No longer rides</p>
+                    )}
                   </div>
                 )}
                 {!classLabel && user.member_status && (

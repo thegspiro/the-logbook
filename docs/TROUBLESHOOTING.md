@@ -2130,7 +2130,7 @@ Since 2026-09-28 each decision sends the member a bell entry linking to **My Iss
 
 1. View current config: `GET /api/v1/users/membership-tiers/config`
 2. Update config: `PUT /api/v1/users/membership-tiers/config` with the full tier list
-3. Each tier has `benefits` with: `voting_eligible`, `voting_requires_meeting_attendance`, `voting_min_attendance_pct`, `voting_attendance_period_months`, `training_exempt`, `training_exempt_types`, `can_hold_office`
+3. Each tier has `benefits` with: `voting_eligible`, `voting_requires_meeting_attendance`, `voting_min_attendance_pct`, `voting_attendance_period_months`, `training_exempt`, `training_exempt_types`, `training_exempt_non_riding_only`, `can_hold_office`
 
 **Example**: To require 60% attendance over 6 months for active members to vote:
 
@@ -2356,11 +2356,13 @@ compliance matrix.
 1. The member's `membership_type` hasn't been updated to the exempt tier
 2. The tier's `training_exempt` setting is not enabled
 3. Auto-advancement hasn't been triggered
+4. The member still rides. The shipped Life tier excuses only members who don't ride (`training_exempt_non_riding_only`)
 
 **Solutions**:
 
 - Verify the member's tier: check `membership_type` on their profile
 - Check `Organization Settings > membership_tiers > tiers` — the life tier should have `benefits.training_exempt: true`
+- If the member has stopped riding, tick **No longer rides** on their Edit Member page. To excuse every life member, clear **Only members who don't ride** on the Life tier
 - Run `POST /api/v1/users/advance-membership-tiers` or manually update via `PATCH /api/v1/users/{user_id}/membership-type`
 
 #### Drop Notification: CC Recipients Not Receiving Email

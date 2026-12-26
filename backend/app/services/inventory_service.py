@@ -30,6 +30,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from loguru import logger
 from sqlalchemy import (
+    ColumnElement,
     String,
     and_,
     case,
@@ -149,6 +150,7 @@ from app.utils.label_renderer import (
     sanitize_barcode_value,
 )
 from app.utils.member_names import format_display_name
+from app.utils.membership import MemberStatus
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.name_matching import best_matches, normalize_name
 from app.utils.org_locks import (
@@ -15426,7 +15428,12 @@ class InventoryService:
             query = query.where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))
 
         if membership_types:
-            query = query.where(User.membership_type.in_(membership_types))
+            of_type: ColumnElement[bool] = User.membership_type.in_(membership_types)
+            if MemberStatus.LIFE in membership_types:
+                # A life member of any class: the type says "administrative"
+                # for an administrative one (see membership_words).
+                of_type = or_(of_type, User.member_status == MemberStatus.LIFE)
+            query = query.where(of_type)
         if ranks:
             query = query.where(User.rank.in_(ranks))
         if stations:

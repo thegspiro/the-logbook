@@ -106,10 +106,10 @@ class TestJuniorProfileChip:
         probationer = _member("probationary", "probationary")
         assert _find_matching_profile(probationer, [_profile(["junior"])], {}) is None
 
-    def test_other_chips_still_match_the_legacy_value(self):
-        # Unchanged on purpose: guide 02 documents that "life" means an
-        # operational life member, so an administrative life member keeps
-        # matching "administrative" and not "life".
+    def test_an_administrative_life_member_matches_both_chips(self):
+        # Owner decision 2026-12-26: Life means Life whatever the class. Before
+        # it, "life" matched operational life members only.
         admin_life = _member("administrative", "life")
-        assert _find_matching_profile(admin_life, [_profile(["life"])], {}) is None
-        assert _find_matching_profile(admin_life, [_profile(["administrative"])], {})
+        life, administrative = _profile(["life"]), _profile(["administrative"])
+        assert _find_matching_profile(admin_life, [life], {}) is life
+        assert _find_matching_profile(admin_life, [administrative], {})

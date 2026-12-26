@@ -9,7 +9,17 @@ import calendar
 import math
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
-from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import (
+    AbstractSet,
+    Any,
+    Dict,
+    Iterable,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Tuple,
+)
 
 from loguru import logger
 from sqlalchemy import ColumnElement, and_, false, func, or_, select
@@ -61,6 +71,8 @@ from app.utils.hours import meets_required_hours
 from app.utils.membership import (
     MemberStatus,
     canonical_member_status,
+    member_rides,
+    membership_words,
     tier_benefits,
     tier_for_member,
 )
@@ -1020,12 +1032,11 @@ def governing_attendance_requirement(
     candidates = [r for r in member_requirements if is_session_attendance(r)]
     if len(candidates) <= 1:
         return GoverningRequirement(candidates[0] if candidates else None)
-    # requirement_applies_to_user reads a missing type as "active"; so does this.
-    membership_type = getattr(member, "membership_type", None) or "active"
+    words = membership_words(member)
     named = [
         r
         for r in candidates
-        if membership_type in (getattr(r, "required_membership_types", None) or [])
+        if words & set(getattr(r, "required_membership_types", None) or [])
     ]
     if len(named) == 1:
         return GoverningRequirement(named[0])
@@ -2659,15 +2670,7 @@ def matching_profiles(
     down the list. One matching rule for both, so a member never sits under
     one profile for training and another for admin hours by accident.
     """
-    member_types = {getattr(member, "membership_type", None)}
-    # The legacy membership_type has no word for a junior member (it derives
-    # to "probationary"), so the profile form's "junior" chip is matched on
-    # the status itself. Every other chip keeps matching the legacy value.
-    if (
-        canonical_member_status(getattr(member, "member_status", None))
-        == MemberStatus.JUNIOR
-    ):
-        member_types.add(MemberStatus.JUNIOR)
+    member_types = membership_words(member)
     # A profile's "role_ids" hold *position* ids: User.roles is a synonym for
     # User.positions, and PUT /users/{id}/roles writes position ids under that
     # name. Position has no `role_id` column, so reading one collected nothing
@@ -2884,7 +2887,7 @@ def tally_standing(statuses: Iterable[str]) -> Tuple[int, int]:
 
 def requirement_applies_to_member(
     req,
-    membership_type: str,
+    membership_types: AbstractSet[str],
     rank: Optional[str] = None,
     join_date: Optional[date] = None,
     position_slugs: Optional[List[str]] = None,
@@ -2898,6 +2901,10 @@ def requirement_applies_to_member(
     ``required_roles`` or they hold a position named in
     ``required_positions`` (both by slug). A requirement naming none of these
     applies to nobody.
+
+    ``membership_types`` is every word that names the member
+    (:func:`app.utils.membership.membership_words`): an administrative life
+    member is both.
 
     ``required_roles`` holds *rank* slugs (``User.rank``, e.g. ``"captain"``):
     the model's column comment, the training-program requirements schema and
@@ -2939,7 +2946,7 @@ def requirement_applies_to_member(
     if req.applies_to_all:
         return True
     if req.required_membership_types:
-        return membership_type in req.required_membership_types
+        return bool(membership_types & set(req.required_membership_types))
     if req.required_roles and rank:
         if rank in req.required_roles:
             return True
@@ -3163,7 +3170,7 @@ def requirement_applies_to_user(req, member) -> bool:
     """
     return requirement_applies_to_member(
         req,
-        getattr(member, "membership_type", None) or "active",
+        membership_words(member),
         getattr(member, "rank", None),
         join_date=member_join_date(member),
         position_slugs=member_position_slugs(member),
@@ -3320,8 +3327,14 @@ async def _load_compliance_config(
     return compliance_config
 
 
-def _benefits_exempt(benefits: Mapping[str, Any], req: Any) -> bool:
-    """Whether a tier with ``benefits`` exempts its members from ``req``."""
+def _benefits_exempt(benefits: Mapping[str, Any], req: Any, rides: bool) -> bool:
+    """Whether a tier with ``benefits`` exempts a member of it from ``req``.
+
+    A tier can limit its exemption to members who do not ride (owner decision
+    2026-12-26, the shipped Life tier): a member still riding is then graded.
+    """
+    if rides and benefits.get("training_exempt_non_riding_only"):
+        return False
     if benefits.get("training_exempt"):
         return True
     training_type = getattr(req, "training_type", None)
@@ -3368,14 +3381,20 @@ class TierExemptions:
         if not self.tiers:
             return False
         return _benefits_exempt(
-            tier_benefits(tier_for_member([dict(t) for t in self.tiers], member)), req
+            tier_benefits(tier_for_member([dict(t) for t in self.tiers], member)),
+            req,
+            rides=member_rides(member),
         )
 
     def tier_exempts(self, tier_id: str, req: Any) -> bool:
-        """Whether members on the tier ``tier_id`` are exempt from ``req``."""
+        """Whether everyone on the tier ``tier_id`` is exempt from ``req``.
+
+        A tier that excuses only members who do not ride still has members
+        ``req`` grades, so it answers no.
+        """
         return any(
             str(tier.get("id")) == tier_id
-            and _benefits_exempt(tier_benefits(tier), req)
+            and _benefits_exempt(tier_benefits(tier), req, rides=True)
             for tier in self.tiers
         )
 

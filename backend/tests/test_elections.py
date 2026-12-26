@@ -129,15 +129,27 @@ class TestVoterTypeMembershipBoundaries:
         assert not await service._user_has_role_type(user, ["operational"])
 
     @pytest.mark.asyncio
-    @pytest.mark.parametrize("voter_type", ["regular", "life", "probationary"])
+    @pytest.mark.parametrize("voter_type", ["regular", "probationary"])
     async def test_status_categories_require_operational_class(self, voter_type):
         service = _make_service()
-        status = "regular" if voter_type == "regular" else voter_type
         user = SimpleNamespace(
-            member_class="administrative", member_status=status, roles=[]
+            member_class="administrative", member_status=voter_type, roles=[]
         )
 
         assert not await service._user_has_role_type(user, [voter_type])
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("member_class", ["administrative", "social"])
+    async def test_a_life_member_of_any_class_is_in_the_life_group(self, member_class):
+        """Owner decision 2026-12-26: Life means Life whatever the class."""
+        service = _make_service()
+        user = SimpleNamespace(
+            member_class=member_class, member_status="life", roles=[]
+        )
+
+        assert await service._user_has_role_type(user, ["life"])
+        # A Regular ballot still leaves them out.
+        assert not await service._user_has_role_type(user, ["regular"])
 
     @pytest.mark.asyncio
     @pytest.mark.parametrize(

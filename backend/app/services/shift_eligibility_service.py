@@ -56,6 +56,7 @@ from app.utils.membership import (
     effective_member_class,
     is_administrative,
     is_operational,
+    member_rides,
 )
 from app.utils.org_timezone import (
     local_date,
@@ -219,6 +220,18 @@ class ShiftEligibilityService:
         scheduling: dict = (org.settings or {}).get("scheduling", {})
         return scheduling
 
+    def _left_out_of_shifts(self, user: User, org: Organization) -> bool:
+        """Whether shift signup passes this member over altogether.
+
+        Their membership type is one the department leaves out, or their
+        record says they no longer ride. An administrative member's own seats
+        are answered before this is asked.
+        """
+        if getattr(user, "no_longer_rides", False) is True:
+            return True
+        member_type = getattr(user, "membership_type", None) or "active"
+        return member_type in self.get_excluded_membership_types(org)
+
     def get_excluded_membership_types(self, org: Organization) -> List[str]:
         """Return the list of membership types excluded from self-signup."""
         sched = self._get_scheduling_settings(org)
@@ -377,7 +390,8 @@ class ShiftEligibilityService:
         1. If a shift_id is provided and the shift is marked
            ``open_to_all_members``, return all positions defined on
            that shift (bypasses membership type and rank checks).
-        2. Check membership type — if excluded, return empty list.
+        2. Check membership type — if excluded, or the member no longer
+           rides, return empty list.
         3. Union of:
            a) Rank-based eligible_positions
            b) Qualification-based positions (what the member is *certified*
@@ -411,7 +425,8 @@ class ShiftEligibilityService:
         # reconciler stopped erasing the class — falls through to the normal
         # eligibility path instead, which is the safe direction: they are
         # judged on rank and training rather than handed every seat.
-        can_ride = is_operational(
+        # A member who no longer rides is operational and still not on the crew.
+        can_ride = member_rides(user) and is_operational(
             effective_member_class(
                 getattr(user, "member_class", None),
                 getattr(user, "membership_type", None),
@@ -436,9 +451,7 @@ class ShiftEligibilityService:
                 )
 
         # ----- Step 2: Membership type gate -----
-        excluded = self.get_excluded_membership_types(org)
-        member_type = getattr(user, "membership_type", None) or "active"
-        if member_type in excluded:
+        if self._left_out_of_shifts(user, org):
             return []
 
         # ----- Step 3: Compute eligible positions -----
@@ -518,6 +531,8 @@ class ShiftEligibilityService:
         org = await self._get_org(organization_id)
         if not org or not self._account_is_active(user, org):
             return False
+        if getattr(user, "no_longer_rides", False) is True:
+            return False
 
         slug_map = await self._get_slug_eligibility_map(organization_id)
         granted: Set[str] = self._positions_for_slugs([user.rank], slug_map)
@@ -572,14 +587,13 @@ class ShiftEligibilityService:
         )
         shifts = {str(shift.id): shift for shift in result.scalars().all()}
 
-        excluded = self.get_excluded_membership_types(org)
         member_type = getattr(user, "membership_type", None) or "active"
-        blocked = member_type in excluded
+        blocked = self._left_out_of_shifts(user, org)
         administrative = is_administrative(
             getattr(user, "member_class", None), member_type
         )
         # Affirmative, for the reason given in get_eligible_positions.
-        can_ride = is_operational(
+        can_ride = member_rides(user) and is_operational(
             effective_member_class(getattr(user, "member_class", None), member_type)
         )
 
@@ -736,7 +750,7 @@ class ShiftEligibilityService:
         members: List[Dict[str, Any]] = []
         for user in users:
             member_type = getattr(user, "membership_type", None) or "active"
-            if member_type in excluded:
+            if self._left_out_of_shifts(user, org):
                 continue
             # Signup gives an administrative member only the seats a shift opens
             # to them, whatever their rank, so none is cleared for a seat
@@ -1242,8 +1256,9 @@ class ShiftEligibilityService:
 
         Asked only of shifts that carry training seats, so an ordinary month
         of duty shifts costs no query. A membership type the department
-        excludes from scheduling is excluded here too; an administrative
-        member never reaches this (their seats are answered before it).
+        excludes from scheduling is excluded here too, as is a member who no
+        longer rides; an administrative member never reaches this (their seats
+        are answered before it).
         """
         seats_by_shift = {
             str(shift.id): normalize_training_positions(
@@ -1253,8 +1268,7 @@ class ShiftEligibilityService:
         }
         if not any(seats_by_shift.values()):
             return {}
-        member_type = getattr(user, "membership_type", None) or "active"
-        if member_type in self.get_excluded_membership_types(org):
+        if self._left_out_of_shifts(user, org):
             return {}
         in_training = await self.get_training_seat_programs(
             str(user.id), str(organization_id)

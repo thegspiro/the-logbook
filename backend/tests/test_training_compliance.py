@@ -125,19 +125,19 @@ class TestRequirementAppliesToMember:
         req = _make_requirement(
             applies_to_all=True, required_membership_types=["reserve"]
         )
-        assert requirement_applies_to_member(req, "active") is True
+        assert requirement_applies_to_member(req, {"active"}) is True
 
     def test_membership_type_match_applies(self):
         req = _make_requirement(
             applies_to_all=False, required_membership_types=["active", "reserve"]
         )
-        assert requirement_applies_to_member(req, "active") is True
+        assert requirement_applies_to_member(req, {"active"}) is True
 
     def test_membership_type_mismatch_does_not_apply(self):
         req = _make_requirement(
             applies_to_all=False, required_membership_types=["reserve"]
         )
-        assert requirement_applies_to_member(req, "active") is False
+        assert requirement_applies_to_member(req, {"active"}) is False
 
     def test_membership_type_scoped_with_no_role_fallback_still_applies(self):
         """A requirement scoped ONLY by membership type (applies_to_all
@@ -153,7 +153,7 @@ class TestRequirementAppliesToMember:
             required_membership_types=["active"],
             required_roles=None,
         )
-        assert requirement_applies_to_member(req, "active") is True
+        assert requirement_applies_to_member(req, {"active"}) is True
 
     def test_role_match_applies_when_no_membership_restriction(self):
         req = _make_requirement(
@@ -162,7 +162,7 @@ class TestRequirementAppliesToMember:
             required_roles=["lieutenant", "captain"],
         )
         # required_roles holds rank slugs, matched against User.rank (CMP4-5).
-        assert requirement_applies_to_member(req, "active", "captain") is True
+        assert requirement_applies_to_member(req, {"active"}, "captain") is True
 
     def test_role_mismatch_does_not_apply(self):
         req = _make_requirement(
@@ -170,7 +170,7 @@ class TestRequirementAppliesToMember:
             required_membership_types=None,
             required_roles=["captain"],
         )
-        assert requirement_applies_to_member(req, "active", "firefighter") is False
+        assert requirement_applies_to_member(req, {"active"}, "firefighter") is False
 
     def test_no_criteria_at_all_applies_to_nobody(self):
         req = _make_requirement(
@@ -178,7 +178,7 @@ class TestRequirementAppliesToMember:
             required_membership_types=None,
             required_roles=None,
         )
-        assert requirement_applies_to_member(req, "active", "captain") is False
+        assert requirement_applies_to_member(req, {"active"}, "captain") is False
 
     # CMP4-2: required_positions holds position slugs, and nothing read it,
     # so a requirement scoped only that way graded nobody.
@@ -189,7 +189,10 @@ class TestRequirementAppliesToMember:
         )
         assert (
             requirement_applies_to_member(
-                req, "active", None, position_slugs=["firefighter", "driver_candidate"]
+                req,
+                {"active"},
+                None,
+                position_slugs=["firefighter", "driver_candidate"],
             )
             is True
         )
@@ -198,7 +201,7 @@ class TestRequirementAppliesToMember:
         req = _make_requirement(applies_to_all=False, required_positions=["officer"])
         assert (
             requirement_applies_to_member(
-                req, "active", None, position_slugs=["firefighter"]
+                req, {"active"}, None, position_slugs=["firefighter"]
             )
             is False
         )
@@ -213,7 +216,7 @@ class TestRequirementAppliesToMember:
         )
         assert (
             requirement_applies_to_member(
-                req, "active", "firefighter", position_slugs=["officer"]
+                req, {"active"}, "firefighter", position_slugs=["officer"]
             )
             is True
         )

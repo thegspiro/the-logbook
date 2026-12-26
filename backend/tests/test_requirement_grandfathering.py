@@ -155,8 +155,8 @@ class TestAppliesByJoinDate:
 
     def test_dates_apply_before_membership_scope(self):
         req = _req(new_member_cutoff_date=CUTOFF)
-        assert not requirement_applies_to_member(req, "active", join_date=VETERAN)
-        assert requirement_applies_to_member(req, "active", join_date=RECRUIT)
+        assert not requirement_applies_to_member(req, {"active"}, join_date=VETERAN)
+        assert requirement_applies_to_member(req, {"active"}, join_date=RECRUIT)
 
     def test_user_form_reads_the_rank_for_required_roles(self):
         # required_roles holds rank slugs (CMP4-5); a position id there is
