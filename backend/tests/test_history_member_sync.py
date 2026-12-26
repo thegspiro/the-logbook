@@ -8,13 +8,14 @@ back when a drop is undone.
 """
 
 import json
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from uuid import UUID
 
 import pytest
 from fastapi import BackgroundTasks
 from sqlalchemy import func, select, text
 
+from app.api.v1.endpoints.history import create_person_from_member
 from app.api.v1.endpoints.member_status import (
     ArchiveMemberRequest,
     MemberStatusChangeRequest,
@@ -35,6 +36,7 @@ from app.models.history import (
     MediaKind,
     PublicationLevel,
 )
+from app.models.member_position_term import MemberPositionTerm
 from app.models.operational_rank import OperationalRank
 from app.models.user import User, UserStatus
 from app.services.history_service import HistoryService
@@ -443,3 +445,148 @@ class TestUndoingADrop:
         await _undo(db_session, officer, member)
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(HIRED, None, True)]
+
+
+async def _held(db, org_id, member, name, start, end, **extra) -> None:
+    def noon(day):
+        return day and datetime(day.year, day.month, day.day, 17, tzinfo=timezone.utc)
+
+    db.add(
+        MemberPositionTerm(
+            organization_id=org_id,
+            user_id=member.id,
+            position_name=name,
+            position_kind="office",
+            started_at=noon(start),
+            ended_at=noon(end),
+            **extra,
+        )
+    )
+    await db.flush()
+
+
+def _titles(period) -> dict:
+    return {
+        t.title.name: (t.held_from_date, t.held_to_date)
+        for t in period.titles
+        if t.held_from_date
+    }
+
+
+class TestOffices:
+    """The record starts with the offices the member is known to have held."""
+
+    async def test_leaving_carries_the_offices_and_their_dates(self, db_session, dept):
+        org_id, officer, member = dept
+        left = date.today() - timedelta(days=3)
+        await _held(
+            db_session,
+            org_id,
+            member,
+            "Second Assistant Chief",
+            date(2016, 1, 1),
+            date(2018, 12, 31),
+            started_precision=DatePrecision.YEAR,
+            started_circa=True,
+            ended_precision=DatePrecision.YEAR,
+        )
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        (period,) = person.service_periods
+        assert _titles(period) == {
+            "Second Assistant Chief": (date(2016, 1, 1), date(2018, 1, 1)),
+            "Treasurer": (date(2020, 2, 3), left),
+        }
+        chief = next(
+            t for t in period.titles if t.title.name == "Second Assistant Chief"
+        )
+        assert (chief.held_from_precision, chief.held_from_circa) == (
+            DatePrecision.YEAR,
+            True,
+        )
+        assert "Firefighter" in {t.title.name for t in period.titles}
+
+    async def test_the_draft_is_still_taken_back_when_the_drop_is_undone(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await _change(db_session, officer, member, "dropped_voluntary")
+        assert len(await _records(db_session, org_id)) == 1
+        await _undo(db_session, officer, member)
+        assert await _records(db_session, org_id) == []
+
+    async def test_a_second_spell_and_a_retired_title_go_in_the_notes(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        history = HistoryService(db_session)
+        foreman = await history.create_title(org_id, "Foreman", officer.id)
+        foreman.is_retired = True
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2019, 1, 1), date(2020, 1, 1)
+        )
+        await _held(
+            db_session, org_id, member, "Foreman", date(2018, 5, 1), date(2018, 6, 1)
+        )
+        await _change(db_session, officer, member, "retired")
+
+        (person,) = await _records(db_session, org_id)
+        (period,) = person.service_periods
+        assert _titles(period) == {"Treasurer": (date(2019, 1, 1), date(2020, 1, 1))}
+        assert period.notes == (
+            "Also held: Foreman, May 1, 2018 to June 1, 2018; "
+            "Treasurer, January 1, 2016 to January 1, 2017."
+        )
+
+    async def test_an_office_given_after_a_backdated_leaving_date_does_not_block_it(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        given = date.today() - timedelta(days=2)
+        await _held(db_session, org_id, member, "Treasurer", given, None)
+        await _change(
+            db_session,
+            officer,
+            member,
+            "retired",
+            separation_date=given - timedelta(days=5),
+        )
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {"Treasurer": (given, None)}
+
+    async def test_starting_from_the_member_list_brings_service_and_offices(
+        self, db_session, dept
+    ):
+        org_id, _officer, member = dept
+        position = await _position(
+            db_session,
+            org_id,
+            "Historian",
+            DEFAULT_POSITIONS["historian"]["permissions"],
+        )
+        historian = await _user(db_session, org_id, "Hal", position)
+        await _held(
+            db_session, org_id, member, "Secretary", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await create_person_from_member(member.id, db_session, historian)
+
+        (person,) = await _records(db_session, org_id)
+        (period,) = person.service_periods
+        assert (period.start_date, period.end_date, period.is_ongoing) == (
+            HIRED,
+            None,
+            True,
+        )
+        assert _titles(period) == {
+            "Secretary": (date(2016, 1, 1), date(2017, 1, 1)),
+            "Treasurer": (date(2020, 2, 3), None),
+        }

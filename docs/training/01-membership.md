@@ -4011,16 +4011,21 @@ name, nickname or badge number. Narrow the list with **Decade served**,
 **Title** and **Memorials only**. Each row shows the person's years of
 service and titles, and **Line of duty** where it applies.
 
-**Nobody is added automatically.** Dropping, retiring or archiving a member
-does not create a History record. The historian adds each person by hand.
+**Members who leave are added for you.** Dropping or retiring a member starts
+a draft record with their name, badge number, rank, dates of service and
+_(2026-12-26)_ the offices and committees they held. Nobody outside the
+archive's keepers sees it until you publish it. Add anyone who left before
+December 21, 2026 by hand. To have a member's earlier offices on the record,
+enter them under [Earlier Positions](#earlier-positions-2026-12-26) before the
+record is started. Offices entered later are not added to it.
 
 **To add a person** (needs `history.manage`):
 
 1. Open **Past Members** and select **Add person**.
-2. To copy someone's name from their account, use **Start from the member
+2. To copy someone's details from their account, use **Start from the member
    list**. Choose them under **Current or former member** and select **Start
-   record**. The name, nickname and badge number are copied once. After that
-   the record keeps its own copy.
+   record**. The name, nickname, badge number, dates of service, rank and
+   offices are copied once. After that the record keeps its own copy.
 3. Otherwise, fill in the **Name** fields. Only **Last name (required)** must
    be filled in.
 4. Add a **Biography** if you have one. It is written in Markdown. Select
