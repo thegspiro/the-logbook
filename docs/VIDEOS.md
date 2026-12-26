@@ -724,6 +724,7 @@ YouTube link; an empty one is still to upload.
 - `03-admin-08-maintenance.mp4`: Maintenance & Operations
   - Placed in [Deployment-Production.md](../wiki/Deployment-Production.md) › Updating in Production
   - Placed in [BACKUP.md](../docs/BACKUP.md) › Operational checklist
+  - Placed in [Backup-Recovery.md](../wiki/Backup-Recovery.md) › Turn on backup encryption (once)
 - `03-admin-09-privacy.mp4`: Privacy, Retention & Member Data Rights
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › Privacy, Retention & Data Rights
   - Placed in [Security-Privacy.md](../wiki/Security-Privacy.md) › Overview

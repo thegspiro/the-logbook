@@ -72,6 +72,13 @@ compromise, and the only way back if the drill key is lost. **If both are
 lost, every encrypted backup is unrecoverable.** The script asks you to type
 `SAVED` before it keeps anything.
 
+To encrypt right away and clear the notice, run a backup now instead of waiting
+for the nightly one, then reload the page:
+
+```bash
+docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh
+```
+
 Options: `--import-certificate FILE` to use a certificate whose private key
 you made elsewhere (recommended if you have an offline machine);
 `--private-key-out FILE` to write the private key to a path outside

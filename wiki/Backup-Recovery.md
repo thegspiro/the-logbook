@@ -97,9 +97,13 @@ one-off `RUN_ONCE=1` run now exits non-zero when its drill fails.
 
 ## Turn on backup encryption (once)
 
+<!-- video: 03-admin-08-maintenance.mp4 -->
+<!-- /video -->
+
 Until a key exists, backups are written **unencrypted**, every run logs a
 warning, and administrators see a "Backups are not encrypted" notice. On the
-host, in the install directory:
+server, open a terminal in the install directory (on Unraid,
+`/mnt/user/appdata/the-logbook`) and run:
 
 ```bash
 ./scripts/backup-keygen.sh
@@ -126,6 +130,13 @@ until you type `SAVED`.
 | `--private-key-out FILE`    | Write the private key to a file (outside `backup-keys/`) instead of printing it |
 | `--drill-key-only`          | No certificate — not recommended                                                |
 | `--force`                   | Replace existing keys; older archives still need the old keys                   |
+
+To encrypt right away and clear the notice, run a backup now instead of waiting
+for the nightly one, then reload the page:
+
+```bash
+docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh
+```
 
 From then on each backup is three files that must stay together:
 

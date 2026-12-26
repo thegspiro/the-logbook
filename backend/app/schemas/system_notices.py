@@ -15,6 +15,8 @@ class SystemNotice(BaseModel):
     #: Something an administrator can do here to clear the notice, when there
     #: is one. Most notices clear only when the server's configuration does.
     action: Optional[Literal["confirm_key_custody"]] = None
+    #: The help page section that explains how to clear the notice, if any.
+    help_url: Optional[str] = None
 
 
 class KeyCustodyStatus(BaseModel):
