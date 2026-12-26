@@ -309,6 +309,43 @@ def is_operational(member_class: Optional[str]) -> bool:
     return member_class.strip().lower() == MemberClass.OPERATIONAL
 
 
+def member_rides(member: Any) -> bool:
+    """Whether a member still rides, for a rule that treats riders differently.
+
+    Administrative and social members do not ride, and neither does an
+    operational member whose record says "No longer rides". A class that is not
+    established counts as riding: the callers excuse people who do not ride,
+    and an unknown is no reason to excuse anyone.
+    """
+    if getattr(member, "no_longer_rides", False) is True:
+        return False
+    return effective_member_class(
+        getattr(member, "member_class", None),
+        getattr(member, "membership_type", None),
+    ) not in (MemberClass.ADMINISTRATIVE, MemberClass.SOCIAL)
+
+
+# Standings a chooser of membership types offers that ``membership_type``
+# cannot always say: it has no word for a junior member, and an administrative
+# or social member reads as their class whatever their standing.
+_STANDINGS_BESIDE_TYPE = frozenset({MemberStatus.JUNIOR, MemberStatus.LIFE})
+
+
+def membership_words(member: Any) -> FrozenSet[str]:
+    """Every membership-type word that names this member.
+
+    Rules pick members by the legacy vocabulary (a compliance profile's or a
+    training requirement's member types). A life member is a life member
+    whatever their class (owner decision 2026-12-26), so an administrative one
+    answers to both "administrative" and "life".
+    """
+    words = {getattr(member, "membership_type", None) or "active"}
+    status = canonical_member_status(getattr(member, "member_status", None))
+    if status in _STANDINGS_BESIDE_TYPE:
+        words.add(status)
+    return frozenset(words)
+
+
 #: The member types a voting waiting period is set for, keyed by what
 #: ``voter_type_key`` returns. Class first: an administrative or social member
 #: is judged by class whatever their status; every operational member by

@@ -15,7 +15,7 @@ from typing import Optional
 from app.models.history import DatePrecision
 
 
-def _first_day(value: date, precision: Optional[DatePrecision]) -> date:
+def first_day(value: date, precision: Optional[DatePrecision]) -> date:
     if precision == DatePrecision.YEAR:
         return date(value.year, 1, 1)
     if precision == DatePrecision.MONTH:
@@ -23,7 +23,7 @@ def _first_day(value: date, precision: Optional[DatePrecision]) -> date:
     return value
 
 
-def _last_day(value: date, precision: Optional[DatePrecision]) -> date:
+def last_day(value: date, precision: Optional[DatePrecision]) -> date:
     if precision == DatePrecision.YEAR:
         return date(value.year, 12, 31)
     if precision == DatePrecision.MONTH:
@@ -45,6 +45,6 @@ def ends_before_it_starts(
     A missing precision reads as a year, as the stored columns default."""
     if start is None or end is None:
         return False
-    return _last_day(end, end_precision or DatePrecision.YEAR) < _first_day(
+    return last_day(end, end_precision or DatePrecision.YEAR) < first_day(
         start, start_precision or DatePrecision.YEAR
     )

@@ -65,6 +65,23 @@ describe('VotingEligibilitySection', () => {
     expect(fields.className).not.toMatch(/grid-cols/);
   });
 
+  it('reads the outcome again when the class or status changes, keeping what is typed', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithRouter(
+      <VotingEligibilitySection userId="u1" memberName="Sam Admin" refreshKey="administrative:regular" />
+    );
+    await user.type(await screen.findByLabelText('Reason'), 'Board approved');
+
+    getMemberVotingEligibility.mockResolvedValue({
+      ...structuredClone(waiting),
+      outcomes: [{ meeting_kind: 'regular', state: 'none' }],
+    });
+    rerender(<VotingEligibilitySection userId="u1" memberName="Sam Admin" refreshKey="administrative:life" />);
+
+    await waitFor(() => expect(screen.getByTestId('wait-outcome-regular')).toHaveTextContent('No waiting period'));
+    expect(screen.getByLabelText('Reason')).toHaveValue('Board approved');
+  });
+
   it('requires a reason before waiving the wait', async () => {
     const user = userEvent.setup();
     renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);

@@ -12,7 +12,7 @@
  * endpoint.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { electionService } from '../../services/api';
@@ -26,6 +26,8 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 interface VotingEligibilitySectionProps {
   userId: string;
   memberName: string;
+  /** Changes when the member's class or status does: the wait depends on both. */
+  refreshKey?: string | undefined;
   /** Called after an override is saved or removed, so a page showing the
    *  member's eligibility elsewhere can read it again. */
   onSaved?: (() => void) | undefined;
@@ -48,7 +50,12 @@ const outcomeText = (outcome: MemberVotingEligibility['outcomes'][number]): stri
   }
 };
 
-export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> = ({ userId, memberName, onSaved }) => {
+export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> = ({
+  userId,
+  memberName,
+  refreshKey,
+  onSaved,
+}) => {
   const [data, setData] = useState<MemberVotingEligibility | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState('');
@@ -62,6 +69,9 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
   // of the department's today; the server refuses one too.
   const today = getTodayLocalDate(tz);
 
+  /** The member whose override is being typed and not yet saved. */
+  const draftFor = useRef<string | null>(null);
+
   const adopt = (next: MemberVotingEligibility) => {
     setData(next);
     setStartDate(next.voting_wait_from ?? '');
@@ -72,7 +82,11 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
 
   const load = useCallback(async () => {
     try {
-      adopt(await electionService.getMemberVotingEligibility(userId));
+      const next = await electionService.getMemberVotingEligibility(userId);
+      // A re-read after the member's class or status was saved must not
+      // discard an override being typed here.
+      if (draftFor.current === next.user_id) setData(next);
+      else adopt(next);
       setLoadError(null);
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Failed to load voting eligibility'));
@@ -81,7 +95,16 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, refreshKey]);
+
+  const dirty =
+    data !== null &&
+    (startDate !== (data.voting_wait_from ?? '') ||
+      waived !== data.voting_wait_waived ||
+      reason.trim() !== (data.voting_wait_override_reason ?? ''));
+  useEffect(() => {
+    draftFor.current = dirty ? data.user_id : null;
+  }, [dirty, data]);
 
   if (loadError) {
     return (
@@ -103,11 +126,6 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
     );
   }
 
-  const storedDate = data.voting_wait_from ?? '';
-  const dirty =
-    startDate !== storedDate ||
-    waived !== data.voting_wait_waived ||
-    reason.trim() !== (data.voting_wait_override_reason ?? '');
   const hasOverride = data.voting_wait_from !== null && data.voting_wait_from !== undefined;
   const overridden = hasOverride || data.voting_wait_waived;
 

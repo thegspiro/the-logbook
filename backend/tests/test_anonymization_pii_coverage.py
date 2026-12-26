@@ -57,6 +57,7 @@ _DELIBERATELY_KEPT: dict[str, frozenset[str]] = {
             "membership_type_changed_at",
             "member_class",
             "member_status",
+            "no_longer_rides",
             # When the class / status began, and a secretary's correction or
             # waiver of the voting wait counted from it: dates and a flag about
             # standing. The free-text reason beside them is cleared.

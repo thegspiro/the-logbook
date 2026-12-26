@@ -386,11 +386,16 @@ describe('MemberProfilePage position badges', () => {
       roles: [],
       past_positions: [
         {
+          id: 'term-1',
           position_id: 'role-treasurer',
           name: 'Treasurer',
           kind: 'office',
-          started_at: '2023-03-04T12:00:00Z',
-          ended_at: '2025-01-02T12:00:00Z',
+          started_on: '2023-03-04',
+          started_precision: 'day',
+          started_circa: false,
+          ended_on: '2025-01-02',
+          ended_precision: 'day',
+          ended_circa: false,
         },
       ],
     });
@@ -399,6 +404,16 @@ describe('MemberProfilePage position badges', () => {
     await screen.findByRole('heading', { name: 'Jane Doe' });
     expect(screen.getByText('Earlier positions (1)')).toBeInTheDocument();
     expect(screen.getByText('Treasurer')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /earlier position/ })).not.toBeInTheDocument();
+  });
+
+  it('lets the historian add one, without managing members', async () => {
+    grantedPermissions = ['history.manage'];
+    getUserWithRoles.mockResolvedValue({ ...targetUser, roles: [], past_positions: [] });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('button', { name: 'Add earlier position' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Change status/ })).not.toBeInTheDocument();
   });
 });
 
@@ -608,6 +623,13 @@ describe('MemberProfilePage membership and privacy', () => {
     // An ordinary active status is leadership's concern, not a badge for colleagues.
     expect(screen.queryByText('active')).not.toBeInTheDocument();
     expect(screen.queryByText('Status')).not.toBeInTheDocument();
+  });
+
+  it('says so when an operational member no longer rides', async () => {
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, member_class: 'operational', no_longer_rides: true });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('No longer rides')).toBeInTheDocument();
   });
 
   it('hides a redacted address and an empty Quick Stats from a colleague, in a two-column layout', async () => {

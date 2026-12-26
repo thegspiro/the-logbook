@@ -744,7 +744,7 @@ The **Who Can Vote** groups combine them like this:
 | **All Members**                               | Everyone eligible to vote                        |
 | **Operational Members (Regular status only)** | Operational class **and** regular status         |
 | **Regular Members (status)**                  | Operational class **and** regular or life status |
-| **Life Members (status)**                     | Operational class **and** life status            |
+| **Life Members (status)**                     | Life status, whatever the class                  |
 | **Regular + Life Members (status)**           | Either of the two rows above                     |
 | **Probationary Members (status)**             | Operational class **and** probationary status    |
 | **Administrative Members — any status**       | Administrative class                             |
@@ -758,6 +758,7 @@ The **Who Can Vote** groups combine them like this:
 | Life member, on a **Regular** item                               | **Eligible**                                                                                                                                                                                                                                                     |
 | Probationary member, on an **Operational** item                  | **Not** eligible. They get Probationary items                                                                                                                                                                                                                    |
 | Administrative member with regular status, on a **Regular** item | **Not** eligible: the status groups also need the operational class                                                                                                                                                                                              |
+| Administrative or social member with life status                 | _(2026-12-26)_ **Eligible** for **Life** and **Regular + Life** items. **Not** eligible for **Regular** items, which need the operational class                                                                                                                  |
 | Administrative member holding an operational role                | **Not** eligible for operational items. The class decides, not the role                                                                                                                                                                                          |
 | Member on a department-made tier (for example "senior")          | _(2026-10-29)_ Counts as the status the tier's **Counts as** names. Senior set to Regular gets Regular items, if the member's class is operational. Left unset, the tier matches no status: the member gets **All Members** items and items for their class only |
 | Member with **nothing** recorded                                 | Treated as operational and regular, so they get both those groups. Not the same as the row above                                                                                                                                                                 |

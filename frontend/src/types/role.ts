@@ -4,6 +4,7 @@
 
 import type { NotificationPreferences, ProfileVisibility } from './user';
 import type { PositionKind, UserStatus } from '../constants/enums';
+import type { DatePrecision } from '../modules/history/types';
 
 export interface Role {
   id: string;
@@ -53,12 +54,37 @@ export interface PermissionCategory {
 
 /** One closed term in a position, from `member_position_terms`. */
 export interface PastPosition {
+  id: string;
   /** Null once the position itself has been deleted; `name` is then the name it had. */
   position_id: string | null;
   name: string;
   kind: string | null;
-  started_at: string;
-  ended_at: string;
+  /** Calendar days; with a month or year precision only that much is known. */
+  started_on: string;
+  started_precision: DatePrecision;
+  started_circa: boolean;
+  ended_on: string;
+  ended_precision: DatePrecision;
+  ended_circa: boolean;
+}
+
+export interface PastPositionOption {
+  id: string;
+  name: string;
+  kind: string;
+}
+
+/** Either `position_id`, or `name` and `kind` for a title no longer on the list. */
+export interface PastPositionWrite {
+  position_id: string | null;
+  name: string | null;
+  kind: 'office' | 'committee' | null;
+  started_on: string;
+  started_precision: DatePrecision;
+  started_circa: boolean;
+  ended_on: string;
+  ended_precision: DatePrecision;
+  ended_circa: boolean;
 }
 
 export interface UserWithRoles {
@@ -87,6 +113,7 @@ export interface UserWithRoles {
   /** The pair `membership_type` fuses: operational/administrative/social, and the ladder standing. */
   member_class?: string | null | undefined;
   member_status?: string | null | undefined;
+  no_longer_rides?: boolean | undefined;
   hire_date?: string | undefined;
   /**
    * "Member since": the date credited service runs from — the hire date for a

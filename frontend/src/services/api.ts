@@ -234,6 +234,7 @@ export {
   platformAnalyticsService,
   dashboardService,
   reportsService,
+  memberPastPositionService,
   memberStatusService,
   memberQualificationService,
   qualificationCatalogueService,

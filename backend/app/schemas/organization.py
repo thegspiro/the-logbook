@@ -818,6 +818,13 @@ class MembershipTierBenefits(BaseModel):
         default=False,
         description="Exempt members at this tier from all training requirements",
     )
+    training_exempt_non_riding_only: bool = Field(
+        default=False,
+        description=(
+            "Limit this tier's training exemption to members who do not ride: "
+            "administrative and social members, and those marked No longer rides"
+        ),
+    )
     training_exempt_types: List[str] = Field(
         default_factory=list,
         description="If not fully exempt, exempt only these requirement types (e.g. ['continuing_education'])",
@@ -989,6 +996,7 @@ class MembershipTierSettings(BaseModel):
                 sort_order=3,
                 benefits=MembershipTierBenefits(
                     training_exempt=True,
+                    training_exempt_non_riding_only=True,
                 ),
             ),
         ],

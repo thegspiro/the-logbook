@@ -1278,16 +1278,19 @@ class ElectionService:
         role-slug matching for custom/specific slugs.
 
         The built-in voter categories preserve their legacy election meaning.
-        Status-based categories also require operational class; otherwise an
-        administrative member with regular standing would gain access to
-        ballots restricted to active/life members before the split.
+        "operational", "regular" and "probationary" also require operational
+        class; otherwise an administrative member with regular standing would
+        gain access to ballots restricted to active members before the split.
+        "life" does not: a life member is one whatever their class (owner
+        decision 2026-12-26).
 
         role_types can include:
         - "all" - everyone is eligible
         - "operational" - operational members in regular (active) standing
         - "administrative" - members whose class is administrative
-        - "regular" - regular or life members (the non-probationary voting body)
-        - "life" - life members only (membership_type "life")
+        - "regular" - operational regular or life members (the non-probationary
+          voting body)
+        - "life" - life members of any class
         - "probationary" - probationary members (membership_type "probationary")
         - Specific role slugs like "chief", "president", etc.
         """
@@ -1353,10 +1356,7 @@ class ElectionService:
                 return True
 
         if "life" in role_types:
-            if (
-                member_class == MemberClass.OPERATIONAL
-                and member_status == MemberStatus.LIFE
-            ):
+            if member_status == MemberStatus.LIFE:
                 return True
 
         if "probationary" in role_types:

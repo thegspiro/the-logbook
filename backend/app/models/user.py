@@ -586,6 +586,13 @@ class User(Base):
     archived_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True)
     )  # When the member was archived (after all property returned)
+    # An operational member who has stopped riding (owner decision 2026-12-26).
+    # Not a class: they stay in the operational body and keep its ballots, but
+    # shift signup leaves them out, and a tier whose training exemption is for
+    # members who do not ride covers them. Read through ``member_rides``.
+    no_longer_rides: Mapped[bool] = mapped_column(
+        Boolean, default=False, nullable=False, server_default="0"
+    )
     # Compliance exemption — when True, the member is not evaluated against
     # training requirements, shift minimums, admin-hour targets, or
     # certificate maintenance.  Typical use: retired / honorary members.

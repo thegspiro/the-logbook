@@ -39,6 +39,7 @@ import { MemberClass, MemberStatus, UserStatus, userStatusLabel } from '../const
 import { MemberPhoto } from '../components/member-profile/MemberPhoto';
 import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
 import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
+import { PastPositionsEditor } from '../components/member-profile/PastPositionsEditor';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
 import { SupervisorSection } from '../components/member-profile/SupervisorSection';
@@ -81,6 +82,7 @@ interface FormData {
   member_class: string;
   member_status: string;
   compliance_exempt: boolean;
+  no_longer_rides: boolean;
   email: string;
   phone: string;
   mobile: string;
@@ -117,6 +119,7 @@ function buildInitialForm(
     member_status:
       canonicalMemberStatus(user.member_status) ?? canonicalMemberStatus(user.membership_type) ?? MemberStatus.REGULAR,
     compliance_exempt: user.compliance_exempt || false,
+    no_longer_rides: user.no_longer_rides || false,
     email: user.email || '',
     phone: user.phone || '',
     mobile: user.mobile || '',
@@ -341,7 +344,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   const { tiers } = useMembershipTierOptions();
 
   const handleFlagChange = (
-    field: 'compliance_exempt' | 'email_notifications' | 'sms_notifications',
+    field: 'compliance_exempt' | 'no_longer_rides' | 'email_notifications' | 'sms_notifications',
     checked: boolean
   ) => {
     setSuccessMessage(null);
@@ -538,6 +541,11 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       if (classificationChanged) {
         profileUpdate.member_class = form.member_class as MemberClass;
         profileUpdate.member_status = form.member_status;
+        hasProfileChanges = true;
+      }
+
+      if (form.no_longer_rides !== initialForm.no_longer_rides) {
+        profileUpdate.no_longer_rides = form.no_longer_rides;
         hasProfileChanges = true;
       }
 
@@ -1016,6 +1024,30 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
               />
             </div>
 
+            {/* Administrative and social members don't ride, so the box would
+                say nothing about them. */}
+            {form.member_class === MemberClass.OPERATIONAL && (
+              <div className="card-secondary mt-4 p-4">
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={form.no_longer_rides}
+                    onChange={(e) => handleFlagChange('no_longer_rides', e.target.checked)}
+                    className="form-checkbox border-theme-surface-border mt-0.5"
+                    disabled={saving}
+                  />
+                  <div>
+                    <span className="text-theme-text-primary text-sm font-medium">No longer rides</span>
+                    <p className="text-theme-text-muted mt-1 text-xs">
+                      This member stays operational and keeps their ballots, but cannot sign up for shifts. They are
+                      excused from training if their membership tier excuses members who don&apos;t ride, as the Life
+                      tier does unless your department changed it.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            )}
+
             {/* Compliance Exemption */}
             <div className="card-secondary mt-4 p-4">
               <label className="flex cursor-pointer items-start gap-3">
@@ -1241,6 +1273,19 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             refreshKey={`${user.status}:${user.hire_date ?? ''}`}
             onSaved={() => void refreshMember()}
           />
+          <div className="card p-6">
+            <h2 className="text-theme-text-primary mb-1 text-lg font-semibold">Earlier Positions</h2>
+            <p className="text-theme-text-muted mb-4 text-sm">
+              Offices and committees this member no longer holds. One is added here when a position is taken away; add
+              any from before then yourself.
+            </p>
+            <PastPositionsEditor
+              userId={user.id}
+              positions={user.past_positions ?? []}
+              canEdit
+              onChange={(past) => setUser((prev) => (prev ? { ...prev, past_positions: past } : prev))}
+            />
+          </div>
           <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
           <QualificationsSection
             userId={user.id}
@@ -1250,7 +1295,11 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             canManageTraining={checkPermission('training.manage')}
           />
           {checkPermission('elections.manage') && (
-            <VotingEligibilitySection userId={user.id} memberName={memberDisplayName} />
+            <VotingEligibilitySection
+              userId={user.id}
+              memberName={memberDisplayName}
+              refreshKey={`${user.member_class ?? ''}:${user.member_status ?? ''}`}
+            />
           )}
           {showIdCards && <MemberIdCardsPanel userId={user.id} memberName={memberDisplayName} />}
           {directoryAccount.account && (

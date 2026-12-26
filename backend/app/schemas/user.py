@@ -18,6 +18,7 @@ from pydantic import (
     field_validator,
 )
 
+from app.models.history import DatePrecision
 from app.schemas.base import RefusesNull, UTCResponseBase
 from app.utils.membership import MemberClass, MemberStatus, canonical_member_status
 from app.utils.phone_numbers import validate_contact_phone, validate_member_phone
@@ -505,11 +506,21 @@ class UserUpdate(MembershipClassificationFields, RefusesNull):
     # Emergency contacts
     emergency_contacts: Optional[List[EmergencyContact]] = None
 
+    no_longer_rides: Optional[bool] = Field(
+        None,
+        description=(
+            "An operational member who has stopped riding: left out of shift "
+            "signup, and covered by a training exemption for non-riding members"
+        ),
+    )
+
     # The profile handler skips a null on emergency_contacts (an empty list is
     # how contacts are removed), so a null would answer 200 and change nothing.
     # A null name would clear the member's legal name, which AdminUserCreate
     # never allows to be absent.
-    null_refused = frozenset({"emergency_contacts", "first_name", "last_name"})
+    null_refused = frozenset(
+        {"emergency_contacts", "first_name", "last_name", "no_longer_rides"}
+    )
 
     @field_validator("preferred_name")
     @classmethod
@@ -555,6 +566,7 @@ class _UserResponseFields(_UserBaseFields, UTCResponseBase):
     member_class: Optional[str] = None
     member_status: Optional[str] = None
     compliance_exempt: bool = False
+    no_longer_rides: bool = False
     # Optional so profile redaction can withhold them from directory-only
     # callers (see `_clear_directory_only_profile_metadata` in the users
     # endpoint). None means "not disclosed to this caller" — a neutral False
@@ -636,6 +648,7 @@ class UserListResponse(BaseModel):
     member_class: Optional[str] = None
     member_status: Optional[str] = None
     compliance_exempt: bool = False
+    no_longer_rides: bool = False
     hire_date: Optional[date] = None
 
     # Department info
@@ -839,18 +852,25 @@ class UserProfileResponse(_UserResponseFields):
     model_config = _response_config
 
 
-class PastPositionResponse(UTCResponseBase):
+class PastPositionResponse(BaseModel):
     """An office or committee seat the member held and has since given up.
 
     ``name`` is the position's current name, or the name it had when held if
     the position has since been deleted (then ``position_id`` is null).
     """
 
+    id: str
     position_id: Optional[str] = None
     name: str
     kind: Optional[str] = None
-    started_at: datetime
-    ended_at: datetime
+    # The department's calendar days. With a month or year precision, only
+    # that much of the date is known.
+    started_on: date
+    started_precision: DatePrecision
+    started_circa: bool
+    ended_on: date
+    ended_precision: DatePrecision
+    ended_circa: bool
 
 
 class MemberProfileResponse(UserProfileResponse):
