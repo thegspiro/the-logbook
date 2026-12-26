@@ -154,6 +154,10 @@ EVENT_TITLE_CATEGORIES: frozenset[str] = frozenset(
         # title. Shown by owner decision (2026-12-26); the report then says
         # whose request was approved or not.
         "attendance_request_update",
+        # The notice asking an organizer to review a request. Its subject
+        # names the member who asked as well as the event; shown by the same
+        # owner decision.
+        "attendance_request",
         "event_headcount",
         "event_reminder",
         "event_transfer",
@@ -198,7 +202,6 @@ SUBJECT_HIDDEN_CATEGORIES: frozenset[str] = frozenset(
         # session.
         "action_items",
         # A member's, applicant's, donor's or outside contact's name.
-        "attendance_request",
         "member_archived",
         "outreach_feedback",
         "pledge_reminder",

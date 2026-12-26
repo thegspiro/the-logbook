@@ -569,7 +569,10 @@ What the report does and does not count, settled in review on 2026-12-11:
   restricted after its reminder went out is withheld too, because the check
   reads the event as it is now; for the same reason an event taken back to
   a draft is withheld. **Attendance request decisions are listed
-  too (owner decision, 2026-12-26)**, under the same restricted-event check:
+  too (owner decision, 2026-12-26)**, and so is the request notice an
+  organizer receives, whose subject names the member who asked ("Attendance
+  request — <member>, <event>"). Both go under the same restricted-event
+  check; for a decision,
   the subject reads "Attendance request approved — <event>" or "not
   approved", so where one member received one decision the report shows
   whose request was decided which way. Subjects and recipients are separate
