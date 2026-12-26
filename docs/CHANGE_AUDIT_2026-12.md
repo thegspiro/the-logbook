@@ -5,6 +5,29 @@ section at the top of the current month's file, and a new month starts a
 new file. The plain-language handoff for each pass is in
 [`wiki/Recent-Changes-2026-12.md`](../wiki/Recent-Changes-2026-12.md).
 
+## Change audit: December 24 – 25, 2026
+
+Everything after `859316c5` (where the December 23 – 24 pass stopped) through
+`eee2b8ff` (2026-12-25 13:18 UTC). Apart from that pass's own merge (#5801),
+three pull requests merged, and none changed the app. Two were security reviews
+that found places where the guides promise more than the app does. Those claims
+were checked by reading the code; nothing was run. `CHANGELOG.md` stays closed.
+
+| Change                                                                                    | Guide                                                                     | Disposition                                                                                                                                                                                                       |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Security review of events (#5796): the audit log stores a private meeting's title         | 04, 08, wikis Module-Events and Security-Audit-Logging, KNOWN_LIMITATIONS | **Wrong:** 04 said nobody outside the audience can see what a restricted event is. **Corrected.** The gap also covers 13 meeting and minutes entry types the review did not list; **added** to KNOWN_LIMITATIONS. |
+| The same review: invited members' browsers receive the lists of who was added or left out | 04, wiki Module-Events                                                    | **Undocumented**; **added**.                                                                                                                                                                                      |
+| Security review of training (#5802): officers cannot record their own training            | 02, wiki Module-Training                                                  | **Correct already.** Its one new finding, leftover rows from interrupted uploads, affects no user.                                                                                                                |
+| Test fix for the nightly clock run (#5803)                                                | —                                                                         | Nothing to document.                                                                                                                                                                                              |
+
+**Owner decision needed:** both private-meeting gaps, in
+`docs/KNOWN_LIMITATIONS.md` → "Events — Two Gaps in the Restricted-Meeting
+Audience".
+
+**Screenshots:** none new. The December 23 – 24 queue is still open (11 to
+replace, 9 to create, 6 to check). See
+[`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md).
+
 ## Change audit: December 23 – 24, 2026
 
 Everything after `2940e351` (where the December 22 – 23 pass stopped) through

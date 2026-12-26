@@ -17689,8 +17689,7 @@ the original decision and were not built against it.
   from `events.manage` and seeded onto several officer-rank positions
   independently of it — whether or not they are in the meeting's audience.
   `event_created`/`event_published`/`event_updated`/`event_duplicated`/
-  `event_attendance_reopened` and the rest of `events.py`'s `event_*` audit
-  entries store `event.title` unmasked; `booking_title()`
+  `event_attendance_reopened` store `event.title` unmasked; `booking_title()`
   (`event_audience.py:506-519`), the helper this same feature built to show
   "Private meeting" to a non-manager everywhere else, is not used here. See
   `docs/security-review/EV-16-events-requests.md` (EV-35) for the finding.
@@ -17698,3 +17697,14 @@ the original decision and were not built against it.
   event, restrict `audit.view` of `event_category=events` entries to
   events.manage holders, or accept it as the cost of an unmasked,
   always-verbatim audit trail.
+  **Wider than first recorded (documentation pass, 2026-12-25, read from the
+  code):** the same titles are stored by entries in other categories, so
+  restricting only `events` entries would not close this. In `meetings.py`:
+  `meeting_created`, `meeting_created_from_event`, `meeting_approved`,
+  `meeting_reopened` and `meeting_attendance_waiver_granted`. In `minutes.py`
+  and `minutes_records.py`: `minutes_created`, `minutes_created_from_meeting`,
+  `minutes_submitted`, `minutes_approved`, `minutes_rejected`,
+  `minutes_reopened`, `minutes_recalled` and `minutes_published`. The other
+  `event_*` entries carry ids only. Masking works only for new entries: those
+  already written are sealed in the hash chain. Until this is decided, guide
+  04 tells officers to use a plain title.

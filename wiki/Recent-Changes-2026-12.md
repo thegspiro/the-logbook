@@ -5,6 +5,24 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 24 – 25, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-24--25-2026).
+Nothing in the app changed. Two security reviews finished, and the guides now
+state two limits on private meetings that are not fixed yet:
+
+- **The Audit Log shows a private meeting's title** to anyone who can read the
+  log, invited or not. As installed, that includes the Captain, Lieutenant, Vice
+  President, Treasurer and Board of Directors positions. Until it is settled,
+  give a sensitive meeting a plain title, such as "Executive session". See
+  [Audit Logging](Security-Audit-Logging#titles-of-private-meetings).
+- **The list of who was left out** of a private meeting is not on any screen
+  that invited members see, but it is in the data their browser receives. See
+  [Events](Module-Events#restricted-events).
+
+**Screenshots:** none new; the list from December 23 – 24 is still open.
+
 ## Recent changes: December 23 – 24, 2026
 
 The engineering audit is

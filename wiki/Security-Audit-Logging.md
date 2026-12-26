@@ -340,6 +340,25 @@ rest of 1 February, while `end_date=2026-02-01` includes all of it. The two
 forms may be mixed, one per bound. Any other value, a blank one included, is
 refused with a 422; leave a parameter out to leave that end open.
 
+### Titles of private meetings
+
+_(2026-12-24, EV-35; not fixed)_ The audience rule that hides a restricted event
+(`app/core/event_audience.py`) does not cover `audit_logs`. These entries store
+the title as typed, and every `audit.view` holder can read them, invited or not:
+
+| Category        | Event types                                                                                                                                                                 |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Events          | `event_created`, `event_published`, `event_updated`, `event_duplicated`, `event_attendance_reopened`                                                                        |
+| Meeting records | `meeting_created`, `meeting_created_from_event`, `meeting_approved`, `meeting_reopened`, `meeting_attendance_waiver_granted`                                                |
+| Minutes         | `minutes_created`, `minutes_created_from_meeting`, `minutes_submitted`, `minutes_approved`, `minutes_rejected`, `minutes_reopened`, `minutes_recalled`, `minutes_published` |
+
+The seeded Captain, Lieutenant, Vice President, Treasurer and Board of Directors
+positions hold `audit.view` without `events.manage`. Entries are sealed into the
+hash chain, so a title already written cannot be masked later. Exports carry it
+too.
+
+### Department scope
+
 Results are org-scoped by the `organization_id` column on `audit_logs`:
 stamped at write time (explicitly, or auto-resolved from the acting user),
 backfilled from `user_id` for rows that predate the column, and included in

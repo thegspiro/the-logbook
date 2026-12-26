@@ -1,5 +1,15 @@
 # Screenshot currency
 
+## December 25 documentation pass: nothing new
+
+No screen changed between `859316c5` and `eee2b8ff`, so this pass adds nothing to
+create or replace. Everything in the December 23 – 24 queue below is still open:
+**11 to replace, 9 to create, 6 to check**.
+
+`04-197-event-form-who-can-see-it` and `08-53-audit-log-expanded` sit beside text
+this pass changed. The text describes behavior, not the screen, so neither needs
+retaking.
+
 ## Queued by the December 23 – 24 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-23--24-2026).

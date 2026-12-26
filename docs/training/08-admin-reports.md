@@ -3720,6 +3720,12 @@ The log records significant actions, including:
 - reports sent to Google Sheets (`report_exported`, with the sheet's Drive
   file id) _(2026-12-13)_.
 
+> **Private meetings are named here** _(noted 2026-12-25)_. Entries about a
+> [restricted event](./04-events-meetings.md#restricted-events-who-can-see-an-event-2026-12-20),
+> its meeting record and its minutes can show the real title, to anyone who can
+> open this page, invited or not. Think about this before giving someone **View
+> audit logs**.
+
 ### Reading the log
 
 1. Open **Audit Log**. Cards at the top show **Total events** and the number of

@@ -44,8 +44,9 @@ requests, templates, analytics, and the public outreach request pipeline.
   location
 - **Restricted events** _(2026-12-20, #5478; on the form since 2026-12-22,
   #5524)_ — an event can be limited to an audience of positions and named
-  members; everyone else sees at most that its room is busy, and the event
-  itself never reaches a public or outside reader. See [Restricted Events](#restricted-events)
+  members; everyone else sees at most that its room is busy (but see the audit
+  log exception under Restricted Events), and the event itself never reaches a
+  public or outside reader. See [Restricted Events](#restricted-events)
 - **Virtual and hybrid events** _(2026-12-22, #5524)_ — **How members attend**
   on the event form takes a meeting link, shown as **Join the meeting** on the
   event page. See [Attendance mode](#attendance-mode)
@@ -235,6 +236,20 @@ suggestions, public copies), its attendance waiver requests, and its
 attachment folder under Event Attachments with every document in it. An MCP
 service key (no member behind it) never sees a restricted event; an OAuth
 connection sees what its member sees.
+
+**Two known exceptions** _(found 2026-12-24, EV-34 and EV-35; not fixed)_.
+
+- **The audit log keeps the title.** `event_created`, `event_published`,
+  `event_updated`, `event_duplicated` and `event_attendance_reopened` store the
+  title as typed, and so do several `meeting_*` and `minutes_*` entries. Any
+  `audit.view` holder can read them; see
+  [Audit Logging](Security-Audit-Logging#titles-of-private-meetings).
+- **The audience lists reach invited members' browsers.** `GET /events/{id}`
+  returns all three lists, the removed members included, to anyone who can open
+  the event. No screen shows them to an ordinary member.
+
+Both wait on an owner decision in
+[KNOWN_LIMITATIONS](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md#events--two-gaps-in-the-restricted-meeting-audience-found-by-security-review-ev-16-pass-21-2026-12-24).
 
 **Never outside the department** (`public_event_clause`): the org iCal feed,
 the public portal's events list, room display tablets and badge taps at them,
