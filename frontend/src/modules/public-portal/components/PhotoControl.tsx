@@ -159,12 +159,11 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
       </div>
       <div className="flex flex-wrap gap-2">
         <button ref={addButton} type="button" className="btn-secondary" disabled={disabled || busy} onClick={start}>
-          {photo ? 'Change photo' : 'Add photo'}
-          <span className="sr-only">: {place}</span>
+          {photo ? 'Change photo' : 'Add photo'} <span className="sr-only">for {place}</span>
         </button>
         {photo && (
           <button type="button" className="btn-secondary" disabled={disabled || busy} onClick={() => void takeOut()}>
-            Remove photo<span className="sr-only">: {place}</span>
+            Remove photo <span className="sr-only">for {place}</span>
           </button>
         )}
       </div>

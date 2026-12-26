@@ -55,7 +55,7 @@ describe('PhotoControl', () => {
   it('adds a photo with its description and the part to keep', async () => {
     const user = userEvent.setup();
     renderControl(null);
-    await user.click(screen.getByRole('button', { name: 'Add photo: Home page' }));
+    await user.click(screen.getByRole('button', { name: 'Add photo for Home page' }));
     const dialog = within(await screen.findByRole('dialog'));
     const file = photoFile();
 
@@ -73,7 +73,7 @@ describe('PhotoControl', () => {
   it('asks for the photo and its description before sending anything', async () => {
     const user = userEvent.setup();
     renderControl(null);
-    await user.click(screen.getByRole('button', { name: 'Add photo: Home page' }));
+    await user.click(screen.getByRole('button', { name: 'Add photo for Home page' }));
     const dialog = within(await screen.findByRole('dialog'));
     await user.selectOptions(dialog.getByLabelText('Part to keep in view'), 'The top');
 
@@ -87,7 +87,7 @@ describe('PhotoControl', () => {
   it('refuses a file over the limit before it is sent', async () => {
     const user = userEvent.setup();
     renderControl(null);
-    await user.click(screen.getByRole('button', { name: 'Add photo: Home page' }));
+    await user.click(screen.getByRole('button', { name: 'Add photo for Home page' }));
     const dialog = within(await screen.findByRole('dialog'));
 
     await user.upload(dialog.getByLabelText(/^Photo/), photoFile(15 * 1024 * 1024 + 1));
@@ -99,7 +99,7 @@ describe('PhotoControl', () => {
   it('changes the description without the file again', async () => {
     const user = userEvent.setup();
     renderControl(current);
-    await user.click(screen.getByRole('button', { name: 'Change photo: Home page' }));
+    await user.click(screen.getByRole('button', { name: 'Change photo for Home page' }));
     const dialog = within(await screen.findByRole('dialog'));
     expect(dialog.getByRole('button', { name: 'Save photo' })).toBeDisabled();
 
@@ -115,7 +115,7 @@ describe('PhotoControl', () => {
     const user = userEvent.setup();
     save.mockRejectedValue(createMockApiError('That file could not be read as a photo', 400));
     renderControl(current);
-    await user.click(screen.getByRole('button', { name: 'Change photo: Home page' }));
+    await user.click(screen.getByRole('button', { name: 'Change photo for Home page' }));
     const dialog = within(await screen.findByRole('dialog'));
     await user.type(dialog.getByLabelText(/^Describe the photo/), '!');
     await user.click(dialog.getByRole('button', { name: 'Save photo' }));
@@ -128,11 +128,11 @@ describe('PhotoControl', () => {
   it('asks before it takes a photo off', async () => {
     const user = userEvent.setup();
     renderControl(current);
-    await user.click(screen.getByRole('button', { name: 'Remove photo: Home page' }));
+    await user.click(screen.getByRole('button', { name: 'Remove photo for Home page' }));
     await user.click(await screen.findByRole('button', { name: 'Keep it' }));
     expect(remove).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Remove photo: Home page' }));
+    await user.click(screen.getByRole('button', { name: 'Remove photo for Home page' }));
     await user.click(await screen.findByRole('button', { name: 'Remove photo' }));
     await waitFor(() => expect(onChange).toHaveBeenCalledWith(null));
   });

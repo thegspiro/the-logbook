@@ -42,7 +42,7 @@ describe('WebsitePhotos', () => {
   it('empties only the place whose photo was removed', async () => {
     const user = userEvent.setup();
     renderWithRouter(<WebsitePhotos />);
-    await user.click(await screen.findByRole('button', { name: 'Remove photo: Join us' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove photo for Join us' }));
     await user.click(await screen.findByRole('button', { name: 'Remove photo' }));
 
     await waitFor(() => expect(screen.getAllByRole('button', { name: /^Add photo/ })).toHaveLength(5));
