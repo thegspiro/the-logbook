@@ -2,7 +2,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from 'vitest';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 
 const {
@@ -215,6 +215,21 @@ const rowMenu = (trigger: HTMLElement): HTMLElement =>
 
 // Every block starts from no apparatus on record; a test that needs units
 // states them (CLAUDE.md pitfall 28).
+// The builder lets an edit's autosave finish after it unmounts, so a test that
+// edits a row and ends inside the debounce window would send that save into
+// whichever test is running 1.5 seconds later.
+let setTimeoutSpy: MockInstance<typeof setTimeout>;
+beforeEach(() => {
+  setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+});
+afterEach(() => {
+  setTimeoutSpy.mock.calls.forEach(([, delay], index) => {
+    const timer = setTimeoutSpy.mock.results[index];
+    if (delay === AUTOSAVE_DEBOUNCE_MS && timer?.type === 'return') clearTimeout(timer.value);
+  });
+  setTimeoutSpy.mockRestore();
+});
+
 beforeEach(() => {
   getApparatusOptions.mockReset();
   getApparatusOptions.mockResolvedValue({ options: [], source: 'default' });
