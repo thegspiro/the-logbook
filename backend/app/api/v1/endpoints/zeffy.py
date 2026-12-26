@@ -615,13 +615,16 @@ async def mark_zeffy_payment_handled(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("finance.manage")),
 ):
-    """Clear a payment that needs review, once it has been put right by hand.
+    """Clear a payment waiting on a treasurer, once it is dealt with by hand.
 
-    Owner decision, 2026-12-25. Requires ``finance.manage`` and a note saying
+    Owner decisions, 2026-12-25 and 2026-12-26: one that needs review, or a
+    membership payment awaiting confirmation that was recorded by hand, which
+    can then no longer be confirmed onto a member. Requires ``finance.manage`` and a note saying
     what was done; the audit log records who, and the note. No money moves.
     The payment needs review again only if Zeffy's figure for it changes
     again. 404 for a payment not in the department; 409 for one that does not
-    need review, or whose reason changed since ``reviewedDetail`` was read.
+    need either, or that changed since ``reviewedDetail`` and
+    ``reviewedRefundedAmount`` were read.
     """
     organization_id = str(current_user.organization_id)
     try:
@@ -631,6 +634,7 @@ async def mark_zeffy_payment_handled(
             handled_by=str(current_user.id),
             note=data.note,
             reviewed_detail=data.reviewed_detail,
+            reviewed_refunded_amount=data.reviewed_refunded_amount,
         )
     except ZeffyPaymentNotFound:
         raise HTTPException(status_code=404, detail="Zeffy payment not found")
