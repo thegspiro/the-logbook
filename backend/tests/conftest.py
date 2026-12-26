@@ -227,12 +227,34 @@ def _fail_the_test_that_leaks_a_patch():
 
 
 @pytest.fixture(scope="session")
-async def _initialize_database():
+def _test_schema() -> None:
+    """Build the test database once per session, before the first test needs it."""
+    _ensure_test_database()
+
+
+@pytest.fixture(autouse=True)
+def _schema_before_integration_tests(request) -> None:
+    """Give every integration test the schema, not only those using ``db_session``.
+
+    Migration tests open their own engine and create tables that reference the
+    real ones (``users``, ``organizations``). Test order is random, so on a new
+    database one of them could run before any ``db_session`` test had built
+    those tables, and fail with a foreign key error that a re-run did not show.
+
+    The Docker tests carry the ``integration`` marker too but run in a job with
+    no database, so they are left out.
+    """
+    node = request.node
+    if node.get_closest_marker("integration") and not node.get_closest_marker("docker"):
+        request.getfixturevalue("_test_schema")
+
+
+@pytest.fixture(scope="session")
+async def _initialize_database(_test_schema):
     """
     Initialize database connection for all tests.
     This runs once per test session.
     """
-    _ensure_test_database()
     await database_manager.connect()
     yield
     await database_manager.disconnect()
