@@ -26,8 +26,8 @@ backed up — so run the script while the stack is up. A restore writes the
 files back to the same place.
 
 Destinations: local disk (default `./backups`), S3, Azure Blob, or Google
-Cloud Storage via `--destination`. Old local backups are pruned after
-`BACKUP_RETENTION_DAYS` (default 30).
+Cloud Storage via `--destination`. Old local backups are pruned; see
+[How long backups are kept](#how-long-backups-are-kept).
 
 ```bash
 ./scripts/backup.sh                    # local backup
@@ -41,6 +41,35 @@ Schedule it (02:00 daily shown; align frequency with your RPO, below):
 ```cron
 0 2 * * * /path/to/the-logbook/scripts/backup.sh
 ```
+
+## How long backups are kept
+
+`scripts/backup.sh` and the nightly backup service prune their directory by the
+same rule, after each successful backup:
+
+- **Every backup from the last 30 days** (`BACKUP_RETENTION_DAYS`).
+- **The first backup of each month, for the twelve months before this one**
+  (`BACKUP_RETENTION_MONTHS`, default 12; `0` turns it off). These are for
+  damage that goes unnoticed for longer than 30 days.
+
+The first backup of a month is the earliest one still in the directory, so in
+the month you upgrade it is the oldest backup you have left. Monthly backups
+build up from then on; the ones already pruned do not come back.
+
+Plan for it:
+
+- **Disk space.** Each archive is a full copy of the database and every
+  uploaded file, so allow for up to 12 more of them.
+- **Keys.** Keep any `ENCRYPTION_KEY`, drill key or private key you replace for
+  at least 13 months. An old backup opens only with the keys it was made with.
+- **Member data.** Something deleted from the application stays in the monthly
+  backups for up to 13 months. Lower the number if your records policy is
+  shorter.
+- **Offsite copies** are not pruned by these settings. If your storage has a
+  rule that deletes old files, set it to at least 13 months to keep the monthly
+  backups there too.
+
+If either setting is not a whole number, nothing is pruned and the log says so.
 
 ## Encrypted backups
 
@@ -236,7 +265,7 @@ Production deployments don't need the host cron: `docker-compose.prod.yml`
 includes a `backup` service (`scripts/backup-sidecar.sh`) that runs nightly
 at `BACKUP_TIME` (default 02:00 UTC), writing restore-compatible archives of
 the database, uploads, and audit archives to the `backups` volume, pruning
-after `BACKUP_RETENTION_DAYS`.
+old ones as described in [How long backups are kept](#how-long-backups-are-kept).
 
 **It also drills itself:** every `VERIFY_EVERY_N_BACKUPS` runs (default 7),
 `scripts/verify_backup.sh` decrypts the archive with the drill key, loads the
@@ -410,7 +439,8 @@ recovering them.
 <!-- /video -->
 
 - [ ] Nightly cron installed and writing to an **offsite** destination
-- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (≥30 recommended)
+- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (≥30 recommended),
+      and `BACKUP_RETENTION_MONTHS` (default 12) for the monthly backups
 - [ ] Backup keys created (`scripts/backup-keygen.sh`), the private key and a
       copy of `backup-drill.key` stored away from the server
 - [ ] Secrets (`ENCRYPTION_KEY`, `ENCRYPTION_SALT`, `SECRET_KEY`, DB/Redis

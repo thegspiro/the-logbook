@@ -57,7 +57,14 @@ See [Key Rotation](Security-Key-Rotation).
 | Writes to     | The `backups` volume; on Unraid `/mnt/user/backups/the-logbook`         | `./backups`, or `BACKUP_LOCATION`              |
 | Contents      | Database, uploads, and (production compose only) audit archives         | Database, uploads, a sanitized config template |
 | Restore drill | Every `VERIFY_EVERY_N_BACKUPS` runs (default `7`; `0` disables)         | Run one by hand                                |
-| Prunes after  | `BACKUP_RETENTION_DAYS` (default `30`)                                  | `BACKUP_RETENTION_DAYS`                        |
+| Prunes after  | `BACKUP_RETENTION_DAYS` (default `30`), except one a month; see below   | `BACKUP_RETENTION_DAYS`                        |
+
+**One backup a month is kept for a year.** Pruning leaves the first backup of
+each month in place for the twelve months before this one
+(`BACKUP_RETENTION_MONTHS`, default `12`; `0` turns it off), for damage nobody
+notices within 30 days. Each one is a full copy, so allow disk space for up to
+12 more archives, and keep any encryption or backup key you replace for at
+least 13 months. Offsite copies are not pruned by these settings _(2026-12-26)_.
 
 `BACKUP_TIME` is the container's clock: **UTC** under the production compose,
 the `TZ` setting (default `America/New_York`) on Unraid. There is no on/off
@@ -342,7 +349,8 @@ tighter if the platform is used during activations.
 ## Checklist
 
 - [ ] Backups land **offsite** every night
-- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (30 or more)
+- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (30 or more), and
+      `BACKUP_RETENTION_MONTHS` to how long monthly backups are kept
 - [ ] `./scripts/backup-keygen.sh` run; private key and a copy of
       `backup-drill.key` stored away from the server
 - [ ] `ENCRYPTION_KEY`, `ENCRYPTION_SALT`, `SECRET_KEY` and the passwords stored

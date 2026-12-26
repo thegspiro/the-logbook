@@ -46,6 +46,7 @@ def test_environment_file_is_loaded_without_execution() -> None:
     ]
     assert sourced == [
         'source "$SCRIPT_DIR/backup_crypto.sh"',
+        'source "$SCRIPT_DIR/backup_retention.sh"',
         'source "$SCRIPT_DIR/db_tls.sh"',
     ]
     assert "source .env" not in script

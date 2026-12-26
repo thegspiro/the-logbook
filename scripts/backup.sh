@@ -58,7 +58,7 @@ env_file_get() {
 if [[ -f "$ENV_FILE" ]]; then
     for _key in DB_HOST DB_PORT DB_USER DB_PASSWORD DB_NAME DB_CONTAINER BACKEND_CONTAINER \
         LOGBOOK_CONTAINER_PREFIX \
-        BACKUP_LOCATION BACKUP_RETENTION_DAYS BACKUP_KEYS_DIR \
+        BACKUP_LOCATION BACKUP_RETENTION_DAYS BACKUP_RETENTION_MONTHS BACKUP_KEYS_DIR \
         BACKUP_ENCRYPT_EXISTING VERSION ENVIRONMENT \
         AWS_S3_BUCKET AZURE_STORAGE_ACCOUNT AZURE_STORAGE_CONTAINER \
         GCS_BUCKET; do
@@ -92,6 +92,7 @@ BACKUP_DIR="${BACKUP_LOCATION:-$PROJECT_DIR/backups}"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 BACKUP_NAME="logbook_backup_${TIMESTAMP}"
 RETENTION_DAYS="${BACKUP_RETENTION_DAYS:-30}"
+RETENTION_MONTHS="${BACKUP_RETENTION_MONTHS:-12}"
 export BACKUP_KEYS_DIR="${BACKUP_KEYS_DIR:-$PROJECT_DIR/backup-keys}"
 DESTINATION="${DESTINATION:-local}"
 # Set by compress_backup: the file that was published, and whether it is encrypted.
@@ -100,6 +101,8 @@ ARCHIVE_ENCRYPTED=false
 
 # shellcheck source=backup_crypto.sh
 source "$SCRIPT_DIR/backup_crypto.sh"
+# shellcheck source=backup_retention.sh
+source "$SCRIPT_DIR/backup_retention.sh"
 # shellcheck source=db_tls.sh
 source "$SCRIPT_DIR/db_tls.sh"
 # A remote DB_HOST is reached over TLS when scripts/tls-setup.sh has written
@@ -468,9 +471,9 @@ abandon_backup() {
 }
 
 cleanup_old_backups() {
-    print_info "Cleaning up old backups (older than $RETENTION_DAYS days)..."
+    print_info "Cleaning up old backups (older than $RETENTION_DAYS days, except one a month for $RETENTION_MONTHS months)..."
 
-    find "$BACKUP_DIR" -name "logbook_backup_*.tar.gz*" -type f -mtime +"$RETENTION_DAYS" -delete
+    br_prune "$BACKUP_DIR" "$RETENTION_DAYS" "$RETENTION_MONTHS"
 
     print_success "Old backups removed"
 }
