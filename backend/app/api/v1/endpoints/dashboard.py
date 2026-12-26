@@ -96,6 +96,7 @@ from app.services.dashboard_work_service import (
     rank_items,
     rule_met,
 )
+from app.services.equipment_check_service import EquipmentCheckService
 from app.services.equipment_readiness_service import EquipmentReadinessService
 from app.services.facilities_service import (
     FACILITY_COMPLIANCE_DUE_DAYS,
@@ -1278,6 +1279,97 @@ ASSET_WORK: dict[str, tuple[WorkAreaId, str, str, str]] = {
 URGENT_ASSETS = {"apparatus-service-status"}
 
 
+MEDICAL_WORK: dict[str, tuple[tuple[WorkAreaId, str, str, str], str]] = {
+    "medical-low-stock": (
+        (
+            "gear",
+            "medical supply at or below its reorder point",
+            "medical supplies at or below their reorder point",
+            "Review supplies",
+        ),
+        "/medical-supplies?tab=low",
+    ),
+    "medical-expiring-lots": (
+        (
+            "gear",
+            "medical lot expired or expiring within 30 days",
+            "medical lots expired or expiring within 30 days",
+            "Review lots",
+        ),
+        "/medical-supplies",
+    ),
+    "medical-recalled-lots": (
+        (
+            "gear",
+            "recalled medical lot in the stock room",
+            "recalled medical lots in the stock room",
+            "Pull lots",
+        ),
+        "/medical-supplies",
+    ),
+    "medical-expiring-aboard": (
+        (
+            "gear",
+            "medical supply on apparatus expired or expiring within 30 days",
+            "medical supplies on apparatus expired or expiring within 30 days",
+            "Review supplies",
+        ),
+        "/medical-supplies",
+    ),
+    "medical-recalled-aboard": (
+        (
+            "gear",
+            "recalled medical supply on apparatus",
+            "recalled medical supplies on apparatus",
+            "Pull supplies",
+        ),
+        "/medical-supplies",
+    ),
+}
+URGENT_MEDICAL = {"medical-recalled-lots", "medical-recalled-aboard"}
+
+
+async def _medical_work_counts(
+    db: AsyncSession, org_id: str, include_shelf_lots: bool
+) -> dict[str, int]:
+    """What Medical Supplies has waiting, from the scans its own page reads."""
+    inventory = InventoryService(db)
+    today = await resolve_org_today(db, org_id)
+    aboard = await EquipmentCheckService(db).apparatus_expiring_stock(
+        org_id,
+        list(MEDICAL_ITEM_TYPES),
+        days_ahead=30,
+        today=today,
+        include_recalled=True,
+    )
+    recalled_aboard = sum(1 for row in aboard if row["recalled"])
+    counts = {
+        "medical-low-stock": len(
+            await inventory.get_low_stock_items_for_alerts(
+                org_id, item_types=MEDICAL_ITEM_TYPES
+            )
+        ),
+        "medical-expiring-aboard": len(aboard) - recalled_aboard,
+        "medical-recalled-aboard": recalled_aboard,
+    }
+    if include_shelf_lots:
+        counts["medical-expiring-lots"] = len(
+            await inventory.get_expiring_lots(
+                org_id,
+                30,
+                item_types=MEDICAL_ITEM_TYPES,
+                today=today,
+                include_recalled=False,
+            )
+        )
+        counts["medical-recalled-lots"] = len(
+            await inventory.get_recalled_shelf_lots(
+                org_id, item_types=MEDICAL_ITEM_TYPES
+            )
+        )
+    return counts
+
+
 def _work_item(
     key: str,
     copy: tuple[WorkAreaId, str, str, str],
@@ -1447,59 +1539,33 @@ async def get_dashboard_work(
                 and copy[0] in shown
             )
 
-    # An inventory manager's lots above already include the medical ones; this is
-    # for the officer who keeps medical stock without the rest of Inventory.
-    if (
-        "gear" in shown
-        and rule_met(current_user, enabled, MEDICAL_LOTS_RULE)
-        and not (
+    # Shortages and truck stock are nobody else's rows: the Inventory queue leaves
+    # medical items out, and the lots above are the stock room's alone.
+    if "gear" in shown and rule_met(current_user, enabled, MEDICAL_LOTS_RULE):
+        # Those lots already include the medical ones for an inventory manager;
+        # they are counted here for the officer who keeps only medical stock.
+        shelf_counted = (
             "inventory" in enabled
             and user_has_permission(current_user, "inventory.manage")
             and user_has_permission(current_user, "inventory.view")
         )
-    ):
         try:
-            inventory = InventoryService(db)
-            lots = await inventory.get_expiring_lots(
-                org_id, 30, item_types=MEDICAL_ITEM_TYPES, include_recalled=False
-            )
-            recalled = await inventory.get_recalled_shelf_lots(
-                org_id, item_types=MEDICAL_ITEM_TYPES
-            )
+            counts = await _medical_work_counts(db, org_id, not shelf_counted)
         except Exception as exc:
-            logger.warning("dashboard work: medical lots failed: {}", exc)
+            logger.warning("dashboard work: medical supplies failed: {}", exc)
             unavailable.add("gear")
         else:
-            if lots:
-                items.append(
-                    _work_item(
-                        "medical-expiring-lots",
-                        (
-                            "gear",
-                            "medical lot expired or expiring within 30 days",
-                            "medical lots expired or expiring within 30 days",
-                            "Review lots",
-                        ),
-                        len(lots),
-                        "/medical-supplies",
-                        False,
-                    )
+            items.extend(
+                _work_item(
+                    key,
+                    copy,
+                    counts[key],
+                    href,
+                    key in URGENT_MEDICAL,
                 )
-            if recalled:
-                items.append(
-                    _work_item(
-                        "medical-recalled-lots",
-                        (
-                            "gear",
-                            "recalled medical lot in the stock room",
-                            "recalled medical lots in the stock room",
-                            "Pull lots",
-                        ),
-                        len(recalled),
-                        "/medical-supplies",
-                        True,
-                    )
-                )
+                for key, (copy, href) in MEDICAL_WORK.items()
+                if counts.get(key)
+            )
 
     if "grants" in shown:
         try:

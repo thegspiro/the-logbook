@@ -382,6 +382,47 @@ class TestReadOnlyCounts:
         lots = next(i for i in work.items if i.key == "medical-expiring-lots")
         assert (lots.count, lots.href) == (2, "/medical-supplies")
 
+    @pytest.mark.parametrize("position", ["ems_supply_officer", "quartermaster"])
+    async def test_medical_shortages_and_truck_stock_are_listed(
+        self, db_session, position
+    ):
+        # The Inventory queue leaves medical items out, and the lot rows count
+        # the stock room alone, so nothing else on the dashboard says either.
+        user = await _member(
+            db_session,
+            position,
+            modules={"inventory": True, "medical_supplies": True},
+        )
+        category = InventoryCategory(
+            organization_id=user.organization_id,
+            name="Bandaging",
+            item_type=ItemType.MEDICAL,
+        )
+        db_session.add(category)
+        await db_session.flush()
+        db_session.add(
+            InventoryItem(
+                organization_id=user.organization_id,
+                category_id=category.id,
+                name="Gauze",
+                quantity=2,
+                reorder_point=5,
+            )
+        )
+        await db_session.flush()
+        aboard = [{"recalled": False}, {"recalled": False}, {"recalled": True}]
+        with patch(
+            "app.services.equipment_check_service.EquipmentCheckService"
+            ".apparatus_expiring_stock",
+            AsyncMock(return_value=aboard),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        assert {i.key: (i.count, i.href, i.severity) for i in work.items} == {
+            "medical-low-stock": (1, "/medical-supplies?tab=low", "warning"),
+            "medical-expiring-aboard": (2, "/medical-supplies", "warning"),
+            "medical-recalled-aboard": (1, "/medical-supplies", "critical"),
+        }
+
     async def test_lots_follow_the_list_their_officer_may_open(self, db_session):
         # The stock room list needs `inventory.view`, which managing Inventory
         # does not include. Without it, medical stock is still theirs to see.
