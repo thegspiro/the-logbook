@@ -803,6 +803,32 @@ class TestOverlappingConversions:
         assert result.returncode == 0, result.stderr
         self._intact(work, plain)
 
+    def test_recovery_follows_a_symlinked_backups_directory(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        left = plain.parent / ".converting.abcdef"
+        left.mkdir()
+        plain.rename(left / plain.name)
+        os.utime(left, (0, 0))
+        (work / "link").symlink_to(plain.parent)
+
+        result = _lib(work, f'bk_encrypt_existing "{work}/link"')
+
+        assert result.returncode == 0, result.stderr
+        self._intact(work, plain)
+
+    def test_recovery_never_removes_the_backups_directory_itself(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        backups = work / ".converting.logbook"
+        backups.mkdir()
+        kept = backups / "logbook_backup_20260101_020000.tar.gz.enc"
+        kept.write_text("encrypted")
+        os.utime(backups, (0, 0))
+
+        _lib(work, f'bk_encrypt_existing "{backups}"')
+
+        assert kept.read_text() == "encrypted"
+
     def test_a_folder_still_in_use_is_left_alone(self, work, pair):
         _install_keys(work, pair, cert=True, drill=True)
         plain = self._archive(work)

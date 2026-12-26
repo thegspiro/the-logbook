@@ -248,7 +248,7 @@ bk_recover_interrupted() {
             fi
         done
         compgen -G "$work/logbook_backup_*.tar.gz" >/dev/null || rm -rf "$work"
-    done < <(find "$dir" -maxdepth 1 -type d -name '.converting.*' -mmin +1440 2>/dev/null)
+    done < <(find -H "$dir" -mindepth 1 -maxdepth 1 -type d -name '.converting.*' -mmin +1440 2>/dev/null)
 }
 
 # bk_encrypt_existing DIR
