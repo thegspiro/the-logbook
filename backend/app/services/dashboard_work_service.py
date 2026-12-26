@@ -54,6 +54,15 @@ GRANTS_RULE: AreaRule = (
     (("fundraising.manage",), ("fundraising.view",)),
 )
 
+#: Who may have a finance decision waiting without administering Finance.
+#: `finance.request` is there for the owner of a budget line, who decides the
+#: covers on it. Every member holds that grant, so it opens the area only while
+#: something waits on them, and is not one of the area's rules.
+FINANCE_DECISION_RULE: AreaRule = (
+    "finance",
+    (("finance.approve", "finance.budget_review", "finance.request"),),
+)
+
 AREA_RULES: dict[WorkAreaId, tuple[AreaRule, ...]] = {
     "scheduling": (("scheduling", (("scheduling.manage",),)),),
     "apparatus": (
@@ -84,7 +93,12 @@ AREA_RULES: dict[WorkAreaId, tuple[AreaRule, ...]] = {
             ),
         ),
     ),
-    "finance": (("finance", (("finance.manage",),)),),
+    "finance": (
+        (
+            "finance",
+            (("finance.manage", "finance.approve", "finance.budget_review"),),
+        ),
+    ),
     "grants": (GRANTS_RULE,),
     "communications": (("notifications", (("notifications.manage",),)),),
 }

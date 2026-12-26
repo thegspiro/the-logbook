@@ -58,6 +58,7 @@ from app.models.user import (
     Organization,
     User,
 )
+from app.schemas.admin_hub import AdminAttentionItem
 from app.schemas.dashboard_pulse import (
     DashboardPulseLayout,
     DashboardPulseResponse,
@@ -87,6 +88,7 @@ from app.services.dashboard_work_service import (
     APPARATUS_RULE,
     AREA_FIGURES,
     AREA_HUBS,
+    FINANCE_DECISION_RULE,
     MAX_FIGURES,
     MEDICAL_LOTS_RULE,
     PIPELINE_RULE,
@@ -1279,6 +1281,19 @@ ASSET_WORK: dict[str, tuple[WorkAreaId, str, str, str]] = {
 URGENT_ASSETS = {"apparatus-service-status"}
 
 
+def _attention_item(area: WorkAreaId, entry: AdminAttentionItem) -> WorkItem:
+    return WorkItem(
+        key=f"{area}:{entry.key}",
+        area=area,
+        title=entry.title,
+        detail=entry.detail,
+        action_label=entry.action_label,
+        href=entry.href,
+        severity="critical" if entry.severity == "critical" else "warning",
+        count=entry.count,
+    )
+
+
 MEDICAL_WORK: dict[str, tuple[tuple[WorkAreaId, str, str, str], str]] = {
     "medical-low-stock": (
         (
@@ -1401,8 +1416,8 @@ async def get_dashboard_work(
     """What is waiting on the calling member because of the positions they hold.
 
     Each source keeps its own permission and module checks; this only gathers
-    them. An area the member hid is not read at all. A source that fails names
-    its area in ``unavailable`` and leaves the others standing.
+    them. An area the member hid is left out. A source that fails names its
+    area in ``unavailable`` and leaves the others standing.
     """
     org_id = str(current_user.organization_id)
     enabled = set(
@@ -1410,6 +1425,20 @@ async def get_dashboard_work(
     )
     available = available_areas(current_user, enabled)
     stored = current_user.dashboard_work
+    unavailable: set[WorkAreaId] = set()
+    decisions: list[AdminAttentionItem] = []
+    # A finance manager's come with the Finance queue below.
+    if rule_met(
+        current_user, enabled, FINANCE_DECISION_RULE
+    ) and not user_has_permission(current_user, "finance.manage"):
+        try:
+            decisions = await AdminHubService(db).get_finance_decisions(current_user)
+        except Exception as exc:
+            logger.warning("dashboard work: finance decisions failed: {}", exc)
+            if "finance" in available:
+                unavailable.add("finance")
+        if decisions:
+            available.add("finance")
     personal = normalize_work_layout(stored) is not None
     if not available:
         return DashboardWork(
@@ -1427,7 +1456,6 @@ async def get_dashboard_work(
     )
     shown: list[WorkAreaId] = [area.id for area in areas if area.visible]
     items: list[WorkItem] = []
-    unavailable: set[WorkAreaId] = set()
 
     hub_areas: dict[str, WorkAreaId] = {
         hub: area for area in shown for hub in AREA_HUBS.get(area, ())
@@ -1462,6 +1490,9 @@ async def get_dashboard_work(
             )
         )
 
+    if "finance" in shown:
+        items.extend(_attention_item("finance", entry) for entry in decisions)
+
     if "members" in shown and rule_met(current_user, enabled, PIPELINE_RULE):
         try:
             pipeline = await AdminHubService(db).get_pipeline_queue(current_user)
@@ -1469,19 +1500,7 @@ async def get_dashboard_work(
             logger.warning("dashboard work: pipeline queue failed: {}", exc)
             unavailable.add("members")
         else:
-            items.extend(
-                WorkItem(
-                    key=f"members:{entry.key}",
-                    area="members",
-                    title=entry.title,
-                    detail=entry.detail,
-                    action_label=entry.action_label,
-                    href=entry.href,
-                    severity="warning",
-                    count=entry.count,
-                )
-                for entry in pipeline
-            )
+            items.extend(_attention_item("members", entry) for entry in pipeline)
 
     if any(area in shown for area, *_ in OPERATIONS_WORK.values()):
         try:

@@ -665,3 +665,65 @@ def test_every_line_of_work_names_an_area_and_an_action():
     for area, one, many, action in (*OPERATIONS_WORK.values(), *ASSET_WORK.values()):
         assert area in WORK_AREA_IDS
         assert "" not in (one, many, action)
+
+
+@pytest.mark.integration
+class TestFinanceDecisions:
+    """Deciding a request does not take administering Finance."""
+
+    APPROVALS = "app.services.admin_hub_service._finance_approvals_for"
+
+    async def _holder(self, db, *permissions: str, finance: bool = True) -> User:
+        user = await _member(db, modules={"finance": finance})
+        user.positions = [
+            Position(
+                organization_id=user.organization_id,
+                name="Reviewer",
+                slug="reviewer",
+                permissions=list(permissions),
+            )
+        ]
+        await db.flush()
+        return user
+
+    @pytest.mark.parametrize("permission", ["finance.approve", "finance.request"])
+    async def test_a_waiting_decision_is_listed(self, db_session, permission):
+        user = await self._holder(db_session, permission)
+        with patch(self.APPROVALS, AsyncMock(return_value=(2, None))):
+            work = await get_dashboard_work(db_session, user)
+        assert _area_ids(work) == ["finance"]
+        assert [(i.title, i.href) for i in work.items] == [
+            ("2 requests awaiting approval", "/finance/approvals")
+        ]
+        # The budget figures stay with the finance manager.
+        assert work.figures == []
+
+    async def test_a_budget_reviewer_gets_amendments(self, db_session):
+        user = await self._holder(db_session, "finance.budget_review")
+        with patch(
+            "app.services.admin_hub_service._count_and_oldest",
+            AsyncMock(return_value=(1, None)),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        assert [i.href for i in work.items] == ["/finance/budget-amendments"]
+
+    async def test_a_member_with_nothing_to_decide_has_no_finance_area(
+        self, db_session
+    ):
+        # Every member may make a request, so that grant alone opens nothing.
+        user = await _member(db_session, modules={"finance": True})
+        work = await get_dashboard_work(db_session, user)
+        assert (work.areas, work.items) == ([], [])
+
+    async def test_finance_switched_off_asks_nothing(self, db_session):
+        user = await self._holder(db_session, "finance.approve", finance=False)
+        with patch(self.APPROVALS, AsyncMock(return_value=(2, None))) as read:
+            work = await get_dashboard_work(db_session, user)
+        assert (work.areas, work.items) == ([], [])
+        read.assert_not_awaited()
+
+    async def test_a_failed_read_is_said_to_the_approver(self, db_session):
+        user = await self._holder(db_session, "finance.approve")
+        with patch(self.APPROVALS, AsyncMock(side_effect=RuntimeError)):
+            work = await get_dashboard_work(db_session, user)
+        assert work.unavailable == ["finance"]

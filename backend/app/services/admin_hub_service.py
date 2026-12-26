@@ -2598,7 +2598,12 @@ async def _finance_overdue_dues(ctx: MetricContext) -> tuple[int, Decimal]:
     return len(members), owed
 
 
-async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+async def _finance_decisions(ctx: MetricContext) -> list[AdminAttentionItem]:
+    """What waits on this member's own finance decision.
+
+    Apart from the rest of the Finance queue because an approver, a budget
+    reviewer or a budget line's owner need not administer Finance.
+    """
     items: list[AdminAttentionItem] = []
 
     # Each item links to a page with its own gate, and the hub's
@@ -2631,6 +2636,12 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                     oldest_age_days=age,
                 )
             )
+
+    if not (
+        user_has_permission(ctx.user, "finance.manage")
+        or user_has_permission(ctx.user, "finance.budget_review")
+    ):
+        return items
 
     # An amendment does not move the line's budget until a second officer
     # confirms it, so until then the budget the department reads is wrong.
@@ -2665,6 +2676,11 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                 oldest_age_days=age,
             )
         )
+    return items
+
+
+async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+    items = await _finance_decisions(ctx)
 
     # A submitted request for next year's money is the treasurer's decision.
     requests, oldest_request = await _count_and_oldest(
@@ -3229,6 +3245,14 @@ class AdminHubService:
             for item in await _members_attention(await self._context(user))
             if item.key == "stalled_prospects"
         ]
+
+    async def get_finance_decisions(self, user: User) -> list[AdminAttentionItem]:
+        """The Finance page's decisions waiting on this member, on their own.
+
+        For a member who does not administer Finance; each item checks its own
+        permission, and the caller checks the module is on.
+        """
+        return await _finance_decisions(await self._context(user))
 
     async def _render_metric(
         self, spec: ModuleSpec, key: str, ctx: MetricContext
