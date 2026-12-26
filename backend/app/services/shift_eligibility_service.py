@@ -220,14 +220,16 @@ class ShiftEligibilityService:
         scheduling: dict = (org.settings or {}).get("scheduling", {})
         return scheduling
 
-    def _left_out_of_shifts(self, user: User, org: Organization) -> bool:
+    def _left_out_of_shifts(
+        self, user: User, org: Organization, *, past_record: bool = False
+    ) -> bool:
         """Whether shift signup passes this member over altogether.
 
         Their membership type is one the department leaves out, or their
         record says they no longer ride. An administrative member's own seats
         are answered before this is asked.
         """
-        if getattr(user, "no_longer_rides", False) is True:
+        if not past_record and getattr(user, "no_longer_rides", False) is True:
             return True
         member_type = getattr(user, "membership_type", None) or "active"
         return member_type in self.get_excluded_membership_types(org)
@@ -378,8 +380,14 @@ class ShiftEligibilityService:
         organization_id: str,
         shift_id: Optional[str] = None,
         as_of: Optional[date] = None,
+        *,
+        past_record: bool = False,
     ) -> List[str]:
         """Compute the set of shift positions the user may sign up for.
+
+        ``past_record`` is for a manager recording who worked a past shift. A
+        member who no longer rides may have ridden then, so the box is not
+        read.
 
         ``as_of`` is the day qualifications are read on when no ``shift_id``
         is given, for a caller asking about a shift's date but not its seats.
@@ -426,7 +434,7 @@ class ShiftEligibilityService:
         # eligibility path instead, which is the safe direction: they are
         # judged on rank and training rather than handed every seat.
         # A member who no longer rides is operational and still not on the crew.
-        can_ride = member_rides(user) and is_operational(
+        can_ride = (past_record or member_rides(user)) and is_operational(
             effective_member_class(
                 getattr(user, "member_class", None),
                 getattr(user, "membership_type", None),
@@ -451,7 +459,7 @@ class ShiftEligibilityService:
                 )
 
         # ----- Step 2: Membership type gate -----
-        if self._left_out_of_shifts(user, org):
+        if self._left_out_of_shifts(user, org, past_record=past_record):
             return []
 
         # ----- Step 3: Compute eligible positions -----

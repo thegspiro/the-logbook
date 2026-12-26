@@ -271,8 +271,10 @@ async def department(db_session, _department_today):
     return org_id, members
 
 
-async def _shift(svc, org_id, creator_id, seats=(GRANTED, UNGRANTED, MAPPED)):
-    day = date.today() + timedelta(days=3)
+async def _shift(
+    svc, org_id, creator_id, seats=(GRANTED, UNGRANTED, MAPPED), *, days_ahead=3
+):
+    day = date.today() + timedelta(days=days_ahead)
     shift, err = await svc.create_shift(
         uuid.UUID(org_id),
         {
@@ -426,6 +428,32 @@ class TestOfficerOverride:
         assert "no longer rides" in str(exc.value.detail)
         assert await _assignment(db_session, shift.id, m["firefighter"]) is None
         audit.assert_not_awaited()
+
+    @pytest.mark.usefixtures("_as_manager")
+    async def test_a_past_roster_takes_a_member_who_no_longer_rides(
+        self, db_session, department, audit, monkeypatch
+    ):
+        """They may have ridden that shift; the box says only who rides now."""
+        org_id, m = department
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"], days_ahead=-3)
+        await db_session.execute(
+            text("UPDATE users SET no_longer_rides = 1 WHERE id = :id"),
+            {"id": m["rescue"]},
+        )
+
+        response = await _officer_assigns(
+            db_session,
+            monkeypatch,
+            org_id,
+            shift.id,
+            ShiftAssignmentCreate(user_id=uuid.UUID(m["rescue"]), position=GRANTED),
+            m["manager"],
+        )
+
+        assert response["position"] == GRANTED
+        row = await _assignment(db_session, shift.id, m["rescue"])
+        assert row.position == GRANTED
 
     async def test_the_box_is_read_from_the_locked_member(self, db_session, department):
         """Two connections are needed to race it, so assert the mechanism: a

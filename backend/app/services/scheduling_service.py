@@ -6730,11 +6730,24 @@ class SchedulingService:
                         f"officer can assign you if no trainer is available"
                     )
         candidate: Optional[User] = None
+        past_record = False
         if enforce_position_eligibility:
             candidate = await self._read_seating_candidate(organization_id, user_id)
+            # A manager writing down who worked a past shift: the box says who
+            # rides now, not who rode then.
+            past_record = bool(
+                not require_mutable
+                and not reject_past
+                and shift.shift_date
+                and shift.shift_date < await resolve_org_today(self.db, organization_id)
+            )
             # Before the custom-seat override below, which covers what a member
             # is qualified for; this member is not on the crew at all.
-            if candidate is not None and self._is_off_the_crew(candidate):
+            if (
+                candidate is not None
+                and not past_record
+                and self._is_off_the_crew(candidate)
+            ):
                 return self.NO_LONGER_RIDES
 
         # Headcount cap for a shift with no named seats. Without this a member
@@ -6909,7 +6922,10 @@ class SchedulingService:
                 return "Participating member is no longer active in this organization"
             eligibility = ShiftEligibilityService(self.db)
             eligible = await eligibility.get_eligible_positions(
-                candidate, str(organization_id), str(shift.id)
+                candidate,
+                str(organization_id),
+                str(shift.id),
+                past_record=past_record,
             )
             # Checked on a shift with no named seats too. There, any built-in
             # seat resolves and the eligibility answer is the member's whole
