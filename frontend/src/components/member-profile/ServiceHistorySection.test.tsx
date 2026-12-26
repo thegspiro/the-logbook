@@ -34,6 +34,7 @@ const IMPLIED_STINT: ServicePeriod = {
 const IMPLIED: ServiceHistory = {
   user_id: 'u1',
   hire_date: '2010-01-01',
+  revision: 'r1',
   periods: [IMPLIED_STINT],
   credited_days: 6000,
   credited_years: 16,
@@ -108,22 +109,26 @@ describe('ServiceHistorySection', () => {
     await user.click(screen.getByRole('button', { name: 'Save history' }));
 
     await waitFor(() =>
-      expect(mockReplaceServicePeriods).toHaveBeenCalledWith('u1', [
-        {
-          start_date: null,
-          end_date: '2015-01-01',
-          counts_toward_service: true,
-          separation_status: 'dropped_voluntary',
-          notes: null,
-        },
-        {
-          start_date: '2020-01-01',
-          end_date: null,
-          counts_toward_service: true,
-          separation_status: null,
-          notes: null,
-        },
-      ])
+      expect(mockReplaceServicePeriods).toHaveBeenCalledWith(
+        'u1',
+        [
+          {
+            start_date: null,
+            end_date: '2015-01-01',
+            counts_toward_service: true,
+            separation_status: 'dropped_voluntary',
+            notes: null,
+          },
+          {
+            start_date: '2020-01-01',
+            end_date: null,
+            counts_toward_service: true,
+            separation_status: null,
+            notes: null,
+          },
+        ],
+        'r1'
+      )
     );
     expect(await screen.findByRole('button', { name: 'Edit service history' })).toBeInTheDocument();
   });
@@ -146,16 +151,20 @@ describe('ServiceHistorySection', () => {
     await user.click(screen.getByRole('button', { name: 'Save history' }));
 
     await waitFor(() =>
-      expect(mockReplaceServicePeriods).toHaveBeenCalledWith('u1', [
-        {
-          id: 'p2',
-          start_date: '2020-01-01',
-          end_date: null,
-          counts_toward_service: false,
-          separation_status: null,
-          notes: null,
-        },
-      ])
+      expect(mockReplaceServicePeriods).toHaveBeenCalledWith(
+        'u1',
+        [
+          {
+            id: 'p2',
+            start_date: '2020-01-01',
+            end_date: null,
+            counts_toward_service: false,
+            separation_status: null,
+            notes: null,
+          },
+        ],
+        'r1'
+      )
     );
   });
 
@@ -167,18 +176,22 @@ describe('ServiceHistorySection', () => {
     await user.type(screen.getByLabelText(/^Notes/), 'Joined as a cadet');
     await user.click(screen.getByRole('button', { name: 'Save history' }));
     await waitFor(() => expect(mockReplaceServicePeriods).toHaveBeenCalledTimes(1));
-    expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith('u1', [
-      expect.objectContaining({ start_date: null, notes: 'Joined as a cadet' }),
-    ]);
+    expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith(
+      'u1',
+      [expect.objectContaining({ start_date: null, notes: 'Joined as a cadet' })],
+      'r1'
+    );
 
     await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
     await user.clear(screen.getByLabelText('Start'));
     await user.type(screen.getByLabelText('Start'), '2009-06-01');
     await user.click(screen.getByRole('button', { name: 'Save history' }));
     await waitFor(() => expect(mockReplaceServicePeriods).toHaveBeenCalledTimes(2));
-    expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith('u1', [
-      expect.objectContaining({ start_date: '2009-06-01' }),
-    ]);
+    expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith(
+      'u1',
+      [expect.objectContaining({ start_date: '2009-06-01' })],
+      'r1'
+    );
   });
 
   it('says when an earlier stint will move the hire date, and tells the page after saving', async () => {
@@ -200,6 +213,36 @@ describe('ServiceHistorySection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Save history' }));
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps edits in progress when the hire date is corrected elsewhere on the page', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-01-01" />);
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.type(screen.getByLabelText(/^Notes/), 'Joined as a cadet');
+
+    mockGetServiceHistory.mockResolvedValue({
+      ...IMPLIED,
+      hire_date: '2010-04-01',
+      periods: [{ ...IMPLIED_STINT, start_date: '2010-04-01' }],
+    });
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-04-01" />);
+
+    await waitFor(() => expect(screen.getByLabelText('Start')).toHaveValue('2010-04-01'));
+    expect(screen.getByLabelText(/^Notes/)).toHaveValue('Joined as a cadet');
+  });
+
+  it('saves against the history the edits began from, not one loaded since', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="active" />);
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, revision: 'r2' });
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="retired" />);
+    await waitFor(() => expect(mockGetServiceHistory).toHaveBeenCalledTimes(2));
+    await user.click(await screen.findByRole('button', { name: 'Save history' }));
+
+    await waitFor(() => expect(mockReplaceServicePeriods).toHaveBeenCalledWith('u1', expect.any(Array), 'r1'));
   });
 
   it('refuses a stint with no start before sending anything', async () => {

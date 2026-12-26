@@ -12,7 +12,7 @@
  * endpoint.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { electionService } from '../../services/api';
@@ -26,6 +26,8 @@ import { useConfirm } from '../../contexts/ConfirmContext';
 interface VotingEligibilitySectionProps {
   userId: string;
   memberName: string;
+  /** Changes with anything a waiting period counts from: class, standing, service dates. */
+  refreshKey?: string | undefined;
   /** Called after an override is saved or removed, so a page showing the
    *  member's eligibility elsewhere can read it again. */
   onSaved?: (() => void) | undefined;
@@ -48,7 +50,12 @@ const outcomeText = (outcome: MemberVotingEligibility['outcomes'][number]): stri
   }
 };
 
-export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> = ({ userId, memberName, onSaved }) => {
+export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> = ({
+  userId,
+  memberName,
+  refreshKey,
+  onSaved,
+}) => {
   const [data, setData] = useState<MemberVotingEligibility | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [startDate, setStartDate] = useState('');
@@ -62,8 +69,23 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
   // of the department's today; the server refuses one too.
   const today = getTodayLocalDate(tz);
 
-  const adopt = (next: MemberVotingEligibility) => {
+  const shown = useRef<MemberVotingEligibility | null>(null);
+
+  const adopt = (next: MemberVotingEligibility, keepDraft = false) => {
+    const before = shown.current;
+    shown.current = next;
     setData(next);
+    // A refresh leaves edits in progress alone unless the stored override
+    // itself changed: a new class or standing clears its date, and saving the
+    // one shown before would put it back.
+    if (
+      keepDraft &&
+      before?.user_id === next.user_id &&
+      before.voting_wait_from === next.voting_wait_from &&
+      before.voting_wait_waived === next.voting_wait_waived &&
+      before.voting_wait_override_reason === next.voting_wait_override_reason
+    )
+      return;
     setStartDate(next.voting_wait_from ?? '');
     setWaived(next.voting_wait_waived);
     setReason(next.voting_wait_override_reason ?? '');
@@ -72,7 +94,7 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
 
   const load = useCallback(async () => {
     try {
-      adopt(await electionService.getMemberVotingEligibility(userId));
+      adopt(await electionService.getMemberVotingEligibility(userId), true);
       setLoadError(null);
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Failed to load voting eligibility'));
@@ -81,7 +103,7 @@ export const VotingEligibilitySection: React.FC<VotingEligibilitySectionProps> =
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, refreshKey]);
 
   if (loadError) {
     return (

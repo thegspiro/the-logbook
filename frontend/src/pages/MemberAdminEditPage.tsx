@@ -277,6 +277,8 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   }, [fetchUser]);
 
   /** Re-read the member after one of the parts that save on their own. */
+  const [serviceHistorySaves, setServiceHistorySaves] = useState(0);
+
   const refreshMember = async () => {
     if (!userId) return;
     try {
@@ -292,6 +294,11 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
     } catch (err: unknown) {
       setError(getErrorMessage(err, 'Saved, but the page could not be refreshed. Reload it to see the change.'));
     }
+  };
+
+  const refreshAfterServiceChange = () => {
+    setServiceHistorySaves((saves) => saves + 1);
+    void refreshMember();
   };
 
   useEffect(() => {
@@ -597,7 +604,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
         } catch (err: unknown) {
           // With nothing else saved this is an ordinary failure. Otherwise the
           // profile is already stored, and "not saved" would be untrue of it.
-          if (!hasProfileChanges) throw err;
+          if (!hasProfileChanges && !sendEmail && !notificationsChanged) throw err;
           exemptionError = getErrorMessage(err, 'Unable to change the compliance exemption. Try again.');
         }
       }
@@ -1239,7 +1246,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             canEdit
             tz={tz}
             refreshKey={`${user.status}:${user.hire_date ?? ''}`}
-            onSaved={() => void refreshMember()}
+            onSaved={refreshAfterServiceChange}
           />
           <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
           <QualificationsSection
@@ -1250,7 +1257,17 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             canManageTraining={checkPermission('training.manage')}
           />
           {checkPermission('elections.manage') && (
-            <VotingEligibilitySection userId={user.id} memberName={memberDisplayName} />
+            <VotingEligibilitySection
+              userId={user.id}
+              memberName={memberDisplayName}
+              refreshKey={[
+                user.member_class,
+                user.member_status,
+                user.status,
+                user.hire_date,
+                serviceHistorySaves,
+              ].join(':')}
+            />
           )}
           {showIdCards && <MemberIdCardsPanel userId={user.id} memberName={memberDisplayName} />}
           {directoryAccount.account && (
