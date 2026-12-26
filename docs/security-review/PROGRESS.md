@@ -25,6 +25,22 @@ findings closed (CS7-11, SKT17-1 — both re-verified fixed by direct code
 read, see the findings file's Pass 21 section). Row 19 is already ✅ in the
 table below (set by this PR's own commit). Subscribed to PR activity.
 
+**Watchdog tend (2026-12-26, ~07:06 UTC):** a `check_run.completed` event
+reported `CI Success: failure` on `57b15cb`, this PR's first commit — not a
+real failure. That commit was superseded by `48e9191a90` (pushed ~57s
+later, recording this PR's number in this row), which cancelled the
+in-flight run; every other job on `57b15cb` shows `cancelled`, not
+`failure`. Explained in a PR comment rather than re-litigated here. The
+current head's (`48e9191a90`) own CI run finished fully green
+(`CI Success: success`, every job `success` or correctly `skipped`),
+`mergeable_state: clean`, zero unresolved review threads (the Codex code
+and security reviews both completed with no findings; Devin's review found
+no issues). Attempted to arm auto-merge (`gh api .../pulls/5814/ccr/
+auto_merge -X PUT -f merge_method=squash`); denied by this session's own
+auto-mode permission classifier ("Destructive or Unwanted Actions"), not by
+GitHub. Per the skill's own instruction, not retrying. **PR #5814 is fully
+green and needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 18, Training extended,
 pass 21, PR #5804, merged docs-only, nothing recordable beyond the merge
