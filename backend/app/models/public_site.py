@@ -16,6 +16,8 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Index,
+    Integer,
+    LargeBinary,
     String,
     Text,
     UniqueConstraint,
@@ -36,6 +38,27 @@ class PublicSiteTheme(str, Enum):
     CLASSIC = "classic"
     MODERN = "modern"
     HERITAGE = "heritage"
+    STATION = "station"
+
+
+class PublicSitePhotoSlot(str, Enum):
+    """The places on the website a department may put a photo of its own."""
+
+    MAIN = "main"
+    JOIN = "join"
+    VISIT = "visit"
+    SUPPORT = "support"
+    ABOUT = "about"
+
+
+class PublicSitePhotoFocus(str, Enum):
+    """The part of a photo to keep where a page crops it to fit."""
+
+    CENTER = "center"
+    TOP = "top"
+    BOTTOM = "bottom"
+    LEFT = "left"
+    RIGHT = "right"
 
 
 TAGLINE_MAX_LENGTH = 200
@@ -47,6 +70,13 @@ POST_TITLE_MAX_LENGTH = 200
 # A slug is cut from the title and may gain a "-12" to stay unique.
 POST_SLUG_MAX_LENGTH = 100
 POST_STATUS_MAX_LENGTH = 20
+# "#rrggbb".
+COLOR_LENGTH = 7
+# What fits across the front of the drawn engine and can still be read.
+LETTERING_MAX_LENGTH = 16
+PHOTO_ALT_MAX_LENGTH = 200
+PHOTO_SLOT_MAX_LENGTH = 20
+PHOTO_FOCUS_MAX_LENGTH = 10
 
 
 class PublicSitePostStatus(str, Enum):
@@ -178,6 +208,24 @@ class PublicSiteSettings(Base):
         String(PUBLIC_URL_MAX_LENGTH), nullable=True
     )
 
+    # The fire station look draws the department's own engine in these colors.
+    # NULL is that look's default for the part; every other look ignores them.
+    door_color: Mapped[Optional[str]] = mapped_column(
+        String(COLOR_LENGTH), nullable=True
+    )
+    apparatus_color: Mapped[Optional[str]] = mapped_column(
+        String(COLOR_LENGTH), nullable=True
+    )
+    apparatus_cab_color: Mapped[Optional[str]] = mapped_column(
+        String(COLOR_LENGTH), nullable=True
+    )
+    apparatus_stripe_color: Mapped[Optional[str]] = mapped_column(
+        String(COLOR_LENGTH), nullable=True
+    )
+    apparatus_lettering: Mapped[Optional[str]] = mapped_column(
+        String(LETTERING_MAX_LENGTH), nullable=True
+    )
+
     updated_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -278,3 +326,80 @@ class PublicSitePost(Base):
 
     def __repr__(self) -> str:
         return f"<PublicSitePost(id={self.id}, status={self.status})>"
+
+
+class PublicSitePhoto(Base):
+    """A photo a department put on its public website.
+
+    In one of two places: a ``slot`` (one photo per place on the website), or
+    a news post. Exactly one of ``slot`` and ``post_id`` is set, which
+    PublicSitePhotoService holds; the two unique constraints then allow one
+    photo per place and one per post.
+
+    The pictures are kept in the database, as the store's product photos are,
+    and re-encoded on the way in, so neither copy carries the location a phone
+    writes into a photo. ``data`` is for a wide screen; ``small_data`` is what
+    a phone or a thumbnail is sent.
+    """
+
+    __tablename__ = "public_site_photos"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id", "slot", name="uq_public_site_photos_org_slot"
+        ),
+        UniqueConstraint("post_id", name="uq_public_site_photos_post"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # A string validated against PublicSitePhotoSlot, not a SQL enum, for the
+    # reason the theme is: a new place is then a code change, not an ALTER.
+    slot: Mapped[Optional[str]] = mapped_column(
+        String(PHOTO_SLOT_MAX_LENGTH), nullable=True
+    )
+    post_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("public_site_posts.id", ondelete="CASCADE"),
+        nullable=True,
+    )
+    # What the photo shows, for somebody who cannot see it. Always required.
+    alt_text: Mapped[str] = mapped_column(String(PHOTO_ALT_MAX_LENGTH), nullable=False)
+    focus: Mapped[str] = mapped_column(
+        String(PHOTO_FOCUS_MAX_LENGTH),
+        nullable=False,
+        default=PublicSitePhotoFocus.CENTER.value,
+        server_default=PublicSitePhotoFocus.CENTER.value,
+    )
+    width: Mapped[int] = mapped_column(Integer, nullable=False)
+    height: Mapped[int] = mapped_column(Integer, nullable=False)
+    small_width: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Names the content in the photo's address, so a replaced photo has a new
+    # address and no cache keeps showing the old one.
+    digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    # MEDIUMBLOB: MySQL's default BLOB stops at 64 KB. Deferred, because every
+    # page reads these rows for an address and a description only.
+    data: Mapped[bytes] = mapped_column(
+        LargeBinary(length=16_777_215), nullable=False, deferred=True
+    )
+    small_data: Mapped[bytes] = mapped_column(
+        LargeBinary(length=16_777_215), nullable=False, deferred=True
+    )
+    updated_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+        onupdate=func.now(),
+    )
+
+    def __repr__(self) -> str:
+        return f"<PublicSitePhoto(id={self.id}, slot={self.slot})>"

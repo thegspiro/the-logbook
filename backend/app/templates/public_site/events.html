@@ -1,12 +1,18 @@
 {% extends "base.html" %}
+{% from "_photo.html" import picture %}
 {% block title %}Events | {{ name }}{% endblock %}
 {% block content %}
 <div class="wrap page">
   <h1>Upcoming events</h1>
+  <div class="events-layout{{ " with-callout" if program_request_url }}">
   {% if events %}
   <ul class="events">
     {% for event in events %}
     <li class="card event">
+      {% if station %}
+      <p class="event-date big-type" aria-hidden="true"><span class="date-month">{{ event.month }}</span> <span class="date-day">{{ event.day }}</span></p>
+      <div>
+      {% endif %}
       <h2>{{ event.title }}</h2>
       <dl class="event-facts">
         <div>
@@ -38,6 +44,9 @@
         {% endfor %}
       </div>
       {% endif %}
+      {% if station %}
+      </div>
+      {% endif %}
     </li>
     {% endfor %}
   </ul>
@@ -46,10 +55,16 @@
   {% endif %}
   {% if program_request_url %}
   <section class="callout" aria-labelledby="request-heading">
+    {% if photos.visit %}
+    <div class="photo-frame">
+      {{ picture(photos.visit, "(max-width: 48rem) 100vw, 26rem") }}
+    </div>
+    {% endif %}
     <h2 id="request-heading">Ask us to visit</h2>
     <p>Would you like {{ name }} at your school, business or community event?</p>
     <p><a class="button" href="{{ program_request_url }}">Request a visit or program</a></p>
   </section>
   {% endif %}
+  </div>
 </div>
 {% endblock %}

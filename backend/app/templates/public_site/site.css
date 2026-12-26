@@ -7,8 +7,9 @@
  * which reads the pairs out of this file, so a new theme is checked the day
  * it is added.
  *
- * System fonts only: the site's Content-Security-Policy allows no font or
- * script from anywhere else, and nothing here needs one.
+ * System fonts only. The fire station look has two fonts and a stylesheet of
+ * its own (station.css), sent after this one; its colours below are the ones
+ * that look has before a department chooses its own.
  */
 
 .theme-classic {
@@ -63,6 +64,24 @@
   --notice-text: #3b1d0b;
   --heading-font: Georgia, "Times New Roman", Times, serif;
   --radius: 0.125rem;
+}
+
+.theme-station {
+  --page-bg: #ffffff;
+  --page-text: #1b1716;
+  --muted-text: #453f3d;
+  --surface-bg: #eceeec;
+  --surface-text: #1b1716;
+  --border: #7f8583;
+  --header-bg: #1b1716;
+  --header-text: #ffffff;
+  --hero-bg: #1b1716;
+  --hero-text: #ffffff;
+  --accent: #9e121a;
+  --notice-bg: #ffd23f;
+  --notice-text: #1b1716;
+  --heading-font: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+  --radius: 0;
 }
 
 *,
@@ -555,6 +574,71 @@ a:focus-visible {
 .post-date {
   color: var(--muted-text);
   font-size: 0.9375rem;
+}
+
+/* The department's own photos, cropped to the frame around them. */
+.photo {
+  display: block;
+  object-fit: cover;
+}
+
+.focus-top {
+  object-position: top;
+}
+
+.focus-bottom {
+  object-position: bottom;
+}
+
+.focus-left {
+  object-position: left;
+}
+
+.focus-right {
+  object-position: right;
+}
+
+.photo-frame {
+  max-width: 48rem;
+  margin-bottom: 1.75rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.photo-frame .photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.photo-wide {
+  max-width: none;
+  margin-bottom: 2.25rem;
+}
+
+.photo-wide .photo {
+  aspect-ratio: 21 / 9;
+}
+
+.post-brief.with-photo {
+  display: grid;
+  grid-template-columns: 14rem minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.post-brief .photo {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius);
+}
+
+@media (max-width: 40rem) {
+  .post-brief.with-photo {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
 }
 
 .pager {

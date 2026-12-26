@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**480 tables · 7284 columns · 1593 foreign keys**
+**481 tables · 7304 columns · 1596 foreign keys**
 
 ---
 
@@ -790,8 +790,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
+| [`public_site_photos`](#public_site_photos) | `PublicSitePhoto` | 15 | A photo a department put on its public website. |
 | [`public_site_posts`](#public_site_posts) | `PublicSitePost` | 11 | A news post a department writes for its public website. |
-| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 32 | What a department's public website shows, one row per department. |
+| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 37 | What a department's public website shows, one row per department. |
 
 ### Qualification
 
@@ -11873,6 +11874,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 ## Public_Site
 
+### `public_site_photos`
+
+**PublicSitePhoto** · `app/models/public_site.py`
+
+> A photo a department put on its public website. In one of two places: a ``slot`` (one photo per place on the website), or a news post. Exactly one of ``slot`` and ``post_id`` is set, which PublicSitePhotoService holds; the two unique constraints then allow one photo per place and one per post. The pictures are kept in the database, as the store's product photos are, and re-encoded on the way in, so neither copy carries the location a phone writes into a photo. ``data`` is for a wide screen; ``small_data`` is what a phone or a thumbnail is sent.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `slot` | VARCHAR(20) | yes |  |  |  |
+| `post_id` | VARCHAR(36) | yes | FK |  | → `public_site_posts.id` ON DELETE CASCADE |
+| `alt_text` | VARCHAR(200) | no |  |  |  |
+| `focus` | VARCHAR(10) | no |  | `center` |  |
+| `width` | INTEGER | no |  |  |  |
+| `height` | INTEGER | no |  |  |  |
+| `small_width` | INTEGER | no |  |  |  |
+| `digest` | VARCHAR(64) | no |  |  |  |
+| `data` | BLOB(16777215) | no |  |  |  |
+| `small_data` | BLOB(16777215) | no |  |  |  |
+| `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_public_site_photos_org_slot` (`organization_id`, `slot`)
+- UNIQUE `uq_public_site_photos_post` (`post_id`)
+
 ### `public_site_posts`
 
 **PublicSitePost** · `app/models/public_site.py`
@@ -11938,6 +11968,11 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `join_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `program_request_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `public_url` | VARCHAR(255) | yes |  |  |  |
+| `door_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_cab_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_stripe_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_lettering` | VARCHAR(16) | yes |  |  |  |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -16041,7 +16076,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (558 references)
+### → `users` (559 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16448,6 +16483,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospective_members` | `referred_by` | SET NULL | yes |
 | `prospective_members` | `transferred_user_id` | SET NULL | yes |
 | `public_portal_api_keys` | `created_by` | SET NULL | yes |
+| `public_site_photos` | `updated_by` | SET NULL | yes |
 | `public_site_posts` | `created_by` | SET NULL | yes |
 | `public_site_posts` | `updated_by` | SET NULL | yes |
 | `public_site_settings` | `updated_by` | SET NULL | yes |
@@ -16604,7 +16640,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (387 references)
+### → `organizations` (388 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16889,6 +16925,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_api_keys` | `organization_id` | CASCADE | no |
 | `public_portal_config` | `organization_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `organization_id` | CASCADE | no |
+| `public_site_photos` | `organization_id` | CASCADE | no |
 | `public_site_posts` | `organization_id` | CASCADE | no |
 | `public_site_settings` | `organization_id` | CASCADE | no |
 | `purchase_requests` | `organization_id` | CASCADE | no |
@@ -18442,6 +18479,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `public_portal_access_log` | `api_key_id` | SET NULL | yes |
+
+### → `public_site_posts` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `public_site_photos` | `post_id` | CASCADE | yes |
 
 ### → `purchase_requests` (1 references)
 

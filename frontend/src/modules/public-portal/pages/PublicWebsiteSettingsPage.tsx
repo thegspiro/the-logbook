@@ -22,7 +22,9 @@ import { useConfirm } from '../../../contexts/ConfirmContext';
 import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { blankToNull } from '../../../utils/formValues';
+import { ApparatusColors, LETTERING_MAX_LENGTH } from '../components/ApparatusColors';
 import { PreviewButton } from '../components/PreviewButton';
+import { WebsitePhotos } from '../components/WebsitePhotos';
 import { getPublicSiteSettings, updatePublicSiteSettings } from '../services/publicSiteApi';
 import { WEBSITE_PREVIEW_URL } from '../services/publicSitePreview';
 import type { PublicSiteFormLinks, PublicSiteSettings, PublicSiteSwitches, PublicSiteText } from '../types/publicSite';
@@ -43,6 +45,11 @@ interface FormState extends PublicSiteSwitches {
   paypal_url: string;
   venmo_url: string;
   zeffy_url: string;
+  door_color: string;
+  apparatus_color: string;
+  apparatus_cab_color: string;
+  apparatus_stripe_color: string;
+  apparatus_lettering: string;
   /** A form's id, or '' for none: what a <select> holds. */
   join_form_id: string;
   program_request_form_id: string;
@@ -60,6 +67,11 @@ const MAX_LENGTH: Record<TextField, number> = {
   paypal_url: 255,
   venmo_url: 255,
   zeffy_url: 255,
+  door_color: 7,
+  apparatus_color: 7,
+  apparatus_cab_color: 7,
+  apparatus_stripe_color: 7,
+  apparatus_lettering: LETTERING_MAX_LENGTH,
 };
 
 const FIELDS: FieldSpecs<TextField> = {
@@ -73,6 +85,11 @@ const FIELDS: FieldSpecs<TextField> = {
   paypal_url: { id: 'public-site-paypal-url', label: 'PayPal link' },
   venmo_url: { id: 'public-site-venmo-url', label: 'Venmo link' },
   zeffy_url: { id: 'public-site-zeffy-url', label: 'Zeffy link' },
+  door_color: { id: 'public-site-door_color', label: 'Bay door' },
+  apparatus_color: { id: 'public-site-apparatus_color', label: 'Engine body' },
+  apparatus_cab_color: { id: 'public-site-apparatus_cab_color', label: 'Engine cab' },
+  apparatus_stripe_color: { id: 'public-site-apparatus_stripe_color', label: 'Stripe' },
+  apparatus_lettering: { id: 'public-site-apparatus_lettering', label: 'Name on the cab' },
 };
 
 /** One per provider the backend accepts, in the order the website shows the buttons. */
@@ -101,6 +118,17 @@ const SWITCH_FIELDS: readonly SwitchField[] = [
   'show_fundraising',
 ];
 
+/** The one look that draws an engine; PublicSiteTheme.STATION on the backend. */
+const STATION_THEME = 'station';
+
+const APPARATUS_FIELDS = [
+  'door_color',
+  'apparatus_color',
+  'apparatus_cab_color',
+  'apparatus_stripe_color',
+  'apparatus_lettering',
+] as const;
+
 const TEXT_FIELDS: readonly TextField[] = [
   'tagline',
   'welcome_text',
@@ -112,6 +140,7 @@ const TEXT_FIELDS: readonly TextField[] = [
   'paypal_url',
   'venmo_url',
   'zeffy_url',
+  ...APPARATUS_FIELDS,
 ];
 
 function toForm(settings: PublicSiteSettings): FormState {
@@ -131,6 +160,11 @@ function toForm(settings: PublicSiteSettings): FormState {
     paypal_url: settings.paypal_url ?? '',
     venmo_url: settings.venmo_url ?? '',
     zeffy_url: settings.zeffy_url ?? '',
+    door_color: settings.door_color ?? '',
+    apparatus_color: settings.apparatus_color ?? '',
+    apparatus_cab_color: settings.apparatus_cab_color ?? '',
+    apparatus_stripe_color: settings.apparatus_stripe_color ?? '',
+    apparatus_lettering: settings.apparatus_lettering ?? '',
     join_text: settings.join_text ?? '',
     public_url: settings.public_url ?? '',
     join_form_id: offered(settings.join_form_id),
@@ -241,6 +275,11 @@ const PublicWebsiteSettingsPage: React.FC = () => {
         paypal_url: blankToNull(form.paypal_url),
         venmo_url: blankToNull(form.venmo_url),
         zeffy_url: blankToNull(form.zeffy_url),
+        door_color: blankToNull(form.door_color),
+        apparatus_color: blankToNull(form.apparatus_color),
+        apparatus_cab_color: blankToNull(form.apparatus_cab_color),
+        apparatus_stripe_color: blankToNull(form.apparatus_stripe_color),
+        apparatus_lettering: blankToNull(form.apparatus_lettering),
         join_text: blankToNull(form.join_text),
         public_url: blankToNull(form.public_url),
         join_form_id: blankToNull(form.join_form_id),
@@ -414,7 +453,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
           <h2 id="public-site-look" className="text-theme-text-primary text-lg font-semibold">
             Look
           </h2>
-          <div role="radiogroup" aria-labelledby="public-site-look" className="grid gap-2 sm:grid-cols-3">
+          <div role="radiogroup" aria-labelledby="public-site-look" className="grid gap-2 sm:grid-cols-2">
             {settings.themes.map((theme) => (
               <label
                 key={theme.value}
@@ -438,6 +477,31 @@ const PublicWebsiteSettingsPage: React.FC = () => {
               </label>
             ))}
           </div>
+          <p className="text-theme-text-muted text-sm">
+            Every look can show your own photos. Add them under{' '}
+            <a href="#photos" className="font-semibold underline">
+              Photos
+            </a>
+            , at the end of this page.
+          </p>
+          {form.theme === STATION_THEME && (
+            <ApparatusColors
+              values={{
+                door_color: form.door_color,
+                apparatus_color: form.apparatus_color,
+                apparatus_cab_color: form.apparatus_cab_color,
+                apparatus_stripe_color: form.apparatus_stripe_color,
+                apparatus_lettering: form.apparatus_lettering,
+              }}
+              presets={settings.apparatus_presets}
+              errors={errors}
+              disabled={saving}
+              onChange={(changes) => {
+                setForm((prev) => (prev ? { ...prev, ...changes } : prev));
+                for (const name of APPARATUS_FIELDS) if (name in changes) setError(name, null);
+              }}
+            />
+          )}
         </section>
 
         <section aria-labelledby="public-site-home" className="card space-y-4 p-4">
@@ -468,7 +532,7 @@ const PublicWebsiteSettingsPage: React.FC = () => {
             id={FIELDS.tagline.id}
             label={FIELDS.tagline.label}
             optional
-            hint="One line under the department's name on the home page. Search engines show it too."
+            hint="One line under the department's name on the home page, or the headline there in the Fire station look. Search engines show it too."
             error={errors.tagline}
             maxLength={MAX_LENGTH.tagline}
             count={form.tagline.length}
@@ -835,6 +899,8 @@ const PublicWebsiteSettingsPage: React.FC = () => {
           </button>
         </div>
       </form>
+
+      <WebsitePhotos />
     </div>
   );
 };

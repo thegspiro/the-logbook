@@ -1,0 +1,5 @@
+{# One of the department's own photos. ``sizes`` tells the browser how wide it
+   will be drawn, so a phone is sent the smaller copy. #}
+{% macro picture(photo, sizes, eager=false) %}
+<img class="photo focus-{{ photo.focus }}" src="{{ photo.src }}" srcset="{{ photo.small_src }} {{ photo.small_width }}w, {{ photo.src }} {{ photo.width }}w" sizes="{{ sizes }}" width="{{ photo.width }}" height="{{ photo.height }}" alt="{{ photo.alt }}"{% if not eager %} loading="lazy"{% endif %}>
+{% endmacro %}

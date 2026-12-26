@@ -1,8 +1,14 @@
 {% extends "base.html" %}
+{% from "_photo.html" import picture %}
 {% block title %}About | {{ name }}{% endblock %}
 {% block content %}
 <div class="wrap page">
   <h1>About {{ name }}</h1>
+  {% if photos.about %}
+  <div class="photo-frame">
+    {{ picture(photos.about, "(max-width: 48rem) 100vw, 48rem") }}
+  </div>
+  {% endif %}
   {% if founded_year or county %}
   <dl class="facts">
     {% if founded_year %}

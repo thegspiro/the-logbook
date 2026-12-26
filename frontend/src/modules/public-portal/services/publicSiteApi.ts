@@ -7,6 +7,10 @@
 
 import { createApiClient } from '../../../utils/createApiClient';
 import type {
+  PublicSitePhoto,
+  PublicSitePhotos,
+  PublicSitePhotoSlot,
+  PublicSitePhotoValues,
   PublicSitePost,
   PublicSitePostList,
   PublicSitePostValues,
@@ -14,7 +18,8 @@ import type {
   PublicSiteSettingsUpdate,
 } from '../types/publicSite';
 
-const api = createApiClient('/api/v1/public-site');
+const BASE = '/api/v1/public-site';
+const api = createApiClient(BASE);
 
 export const getPublicSiteSettings = async (): Promise<PublicSiteSettings> => {
   const response = await api.get<PublicSiteSettings>('/settings');
@@ -24,6 +29,59 @@ export const getPublicSiteSettings = async (): Promise<PublicSiteSettings> => {
 export const updatePublicSiteSettings = async (values: PublicSiteSettingsUpdate): Promise<PublicSiteSettings> => {
   const response = await api.put<PublicSiteSettings>('/settings', values);
   return response.data;
+};
+
+/** A picture of the engine and door in these colors; a blank one is the look's own. */
+export const apparatusPreviewUrl = (values: Record<string, string>): string => {
+  const chosen = new URLSearchParams();
+  for (const [name, value] of Object.entries(values)) {
+    if (value.trim()) chosen.set(name, value);
+  }
+  return `${BASE}/apparatus-preview?${chosen.toString()}`;
+};
+
+// ============================================================================
+// Photos
+// ============================================================================
+
+const photoForm = (values: PublicSitePhotoValues): FormData => {
+  const form = new FormData();
+  if (values.file) form.append('file', values.file);
+  form.append('alt_text', values.alt_text);
+  form.append('focus', values.focus);
+  return form;
+};
+
+const uploadPhoto = async (path: string, values: PublicSitePhotoValues): Promise<PublicSitePhoto> => {
+  const response = await api.put<PublicSitePhoto>(path, photoForm(values), {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return response.data;
+};
+
+/** Where a settings screen shows a photo from, whether or not the website is showing it. */
+export const photoImageUrl = (photo: PublicSitePhoto): string =>
+  `${BASE}/photo-images/${photo.id}?v=${encodeURIComponent(photo.version)}`;
+
+export const listPublicSitePhotos = async (): Promise<PublicSitePhotos> => {
+  const response = await api.get<{ photos: PublicSitePhotos }>('/photos');
+  return response.data.photos;
+};
+
+export const savePublicSitePhoto = (
+  slot: PublicSitePhotoSlot,
+  values: PublicSitePhotoValues
+): Promise<PublicSitePhoto> => uploadPhoto(`/photos/${slot}`, values);
+
+export const deletePublicSitePhoto = async (slot: PublicSitePhotoSlot): Promise<void> => {
+  await api.delete(`/photos/${slot}`);
+};
+
+export const savePublicSitePostPhoto = (postId: string, values: PublicSitePhotoValues): Promise<PublicSitePhoto> =>
+  uploadPhoto(`/posts/${postId}/photo`, values);
+
+export const deletePublicSitePostPhoto = async (postId: string): Promise<void> => {
+  await api.delete(`/posts/${postId}/photo`);
 };
 
 // ============================================================================
