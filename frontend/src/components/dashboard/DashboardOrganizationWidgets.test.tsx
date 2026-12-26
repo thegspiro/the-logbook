@@ -196,6 +196,7 @@ describe('DashboardOrganizationWidgets', () => {
     it.each([
       [250, 400, '62% paid', '$250 of $400 expected'],
       [9975, 10000, '99% paid', '$9,975 of $10,000 expected'],
+      [580, 1000, '58% paid', '$580 of $1,000 expected'],
     ])(
       'turns the Dues card to progress when the work lists who is overdue: %d of %d',
       async (paid, due, value, detail) => {
