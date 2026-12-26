@@ -17,7 +17,7 @@ changes from each starting a record (pitfall #27). The Historian's edits do not
 take that lock, so what a decision here rests on is read with locking reads.
 """
 
-from datetime import date
+from datetime import date, timedelta
 from typing import Any, AsyncIterator, Optional
 
 from sqlalchemy import func, or_, select
@@ -70,6 +70,10 @@ def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
         "notes": period.notes,
         "titles": [{"title_id": t.title_id, **title_dates(t)} for t in period.titles],
     }
+
+
+# The importer stamps the status before the database stamps the row.
+_CREATED_TOGETHER = timedelta(minutes=5)
 
 
 def _stint_values(start: Optional[date], end: Optional[date]) -> dict[str, Any]:
@@ -297,10 +301,15 @@ class HistoryMemberSync:
         """Service for a former member with no stints on file: from the hire
         date to the day the member's profile estimates they left. With no hire
         date the start is left blank, so what they held still has a period to
-        sit on."""
+        sit on. An account created for somebody who had already left, as the
+        shift history import does, says nothing about when that was, and its
+        end is left blank."""
+        start = member.hire_date
+        changed, created = member.status_changed_at, member.created_at
+        if changed is None or (created and abs(changed - created) <= _CREATED_TOGETHER):
+            return [{**_stint_values(start, None), "is_ongoing": False}]
         tz = await resolve_scheduling_timezone(self.db, member.organization_id)
         left = implicit_separation_date(member, today_in(tz), tz)
-        start = member.hire_date
         period = _stint_values(start if start and start <= left else None, left)
         return [{**period, "end_circa": True}]
 

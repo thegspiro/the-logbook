@@ -657,6 +657,26 @@ class TestOffices:
         assert period.end_circa is True
         assert _titles(period) == {"Treasurer": (date(2016, 1, 1), date(2017, 1, 1))}
 
+    @pytest.mark.parametrize("hired", [HIRED, None])
+    async def test_an_account_made_for_a_former_member_does_not_date_their_leaving(
+        self, db_session, dept, hired
+    ):
+        """The shift history import archives the account as it makes it, so the
+        status date is the day of the import."""
+        org_id, officer, member = dept
+        made = datetime(2026, 3, 2, 17, tzinfo=timezone.utc)
+        member.hire_date = hired
+        member.status = UserStatus.ARCHIVED
+        member.created_at = member.status_changed_at = member.archived_at = made
+        await _held(db_session, org_id, member, "Treasurer", date(2016, 1, 1), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(hired, None, False)]
+        (period,) = person.service_periods
+        assert period.end_circa is False
+        assert _titles(period) == {"Treasurer": (date(2016, 1, 1), None)}
+
     async def test_the_member_is_locked_before_their_stints(self, db_session, dept):
         """The service editor locks in that order, and the reverse deadlocks."""
         org_id, officer, member = dept
