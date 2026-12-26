@@ -17631,13 +17631,13 @@ it.
   stays, marked reversed, and leaves every total. The member sees it on My
   Dues but is not emailed, and a donation made from an overpayment is not
   changed.
-- **The Approvals queue still lists your own request.** Since 2026-12-22 a
-  request's page withholds **Approve** from its requester and from the officer
-  who raised a cash advance for a member (`approve_refusal`), but
-  `get_pending_approvals` does not apply that check, so such a request still
-  appears in that person's **Approvals** queue as one they can act on, and an
-  approval from there is refused. Decide whether the queue should leave those out,
-  or keep them for **Deny**.
+- ~~**The Approvals queue still lists your own request.**~~ ✅ **Owner decision
+  2026-12-26: leave them out.** Built 2026-12-26 for all three lists on the
+  page (approval steps, requests decided on their own page, and grant covers)
+  and for the Administration reminder that counts them. A request is withdrawn
+  from its own page. An approvals administrator's own request that waits on an
+  emailed link stays listed with no decision, because **Re-send link** is
+  offered nowhere else.
 - **A late fee is charged on the day members are told is still safe.**
   `late_fee_deadline` (`dues_terms.py`) is the due date's local midnight plus
   the grace days, which is the _start_ of the day it names. My Dues and the

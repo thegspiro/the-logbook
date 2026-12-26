@@ -38,7 +38,6 @@ from app.models.event import (
 )
 from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.finance import (
-    ApprovalEntityType,
     BudgetAmendment,
     BudgetAmendmentStatus,
     BudgetPlanningStage,
@@ -2491,12 +2490,16 @@ async def _finance_approvals_for(
     service = FinanceService(ctx.db)
     stamped: list[tuple[str, str, Optional[datetime]]] = []
     if user_has_permission(ctx.user, "finance.approve"):
+        steps = await service.get_pending_approvals(
+            ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+        )
         for row in (
-            *await service.get_pending_approvals(
-                ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
-            ),
+            # Listed so an administrator can re-send its link, not to decide.
+            *(step for step in steps if not step["is_own_request"]),
             *await service.get_unrouted_approvals(
-                ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+                ctx.organization_id,
+                viewer_id=str(ctx.user.id),
+                limit=_FINANCE_APPROVALS_SCAN,
             ),
         ):
             stamped.append(
@@ -2507,12 +2510,7 @@ async def _finance_approvals_for(
                 )
             )
     covers = await service.pending_cover_approvals(ctx.organization_id, ctx.user)
-    own = await _finance_own_requests(ctx, covers)
     for cover in covers:
-        # The requester may never decide their own cover, override or not, so
-        # a treasurer's own request is not a reminder they can act on.
-        if (_enum_text(cover.entity_type), str(cover.entity_id)) in own:
-            continue
         stamped.append(
             (
                 _enum_text(cover.entity_type),
@@ -2527,27 +2525,6 @@ async def _finance_approvals_for(
         if submitted is not None and (oldest is None or submitted < oldest):
             oldest = submitted
     return len(seen), oldest
-
-
-async def _finance_own_requests(ctx: MetricContext, covers) -> set[tuple[str, str]]:
-    """Which of ``covers`` belong to a request this officer made."""
-    own: set[tuple[str, str]] = set()
-    for model, kind in (
-        (PurchaseRequest, ApprovalEntityType.PURCHASE_REQUEST.value),
-        (CheckRequest, ApprovalEntityType.CHECK_REQUEST.value),
-    ):
-        ids = [str(c.entity_id) for c in covers if _enum_text(c.entity_type) == kind]
-        if not ids:
-            continue
-        rows = await ctx.db.execute(
-            select(model.id).where(
-                model.organization_id == ctx.organization_id,
-                model.id.in_(ids),
-                model.requested_by == str(ctx.user.id),
-            )
-        )
-        own.update((kind, str(row_id)) for row_id in rows.scalars())
-    return own
 
 
 def _enum_text(value: Any) -> str:

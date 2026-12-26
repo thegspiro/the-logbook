@@ -377,6 +377,33 @@ class TestPendingList:
         )
         assert {a.entity_id for a in everything} == {row.id, other.id}
 
+    async def test_the_requester_is_not_asked_to_cover_their_own(
+        self, db_session, env, people
+    ):
+        row = await _submit(db_session, env)
+        service = FinanceService(db_session)
+        row.requested_by = people["owner"].id
+        await db_session.flush()
+        assert (
+            await service.pending_cover_approvals(env["org_id"], people["owner"]) == []
+        )
+        # Somebody else still has it to decide.
+        others = await service.pending_cover_approvals(env["org_id"], people["admin"])
+        assert [a.entity_id for a in others] == [row.id]
+
+    async def test_whoever_raised_the_advance_is_not_asked_to_cover_it(
+        self, db_session, env, people
+    ):
+        row = await _submit(db_session, env, CheckRequest)
+        service = FinanceService(db_session)
+        row.raised_by = people["owner"].id
+        await db_session.flush()
+        assert (
+            await service.pending_cover_approvals(env["org_id"], people["owner"]) == []
+        )
+        others = await service.pending_cover_approvals(env["org_id"], people["admin"])
+        assert [a.entity_id for a in others] == [row.id]
+
     async def test_decided_ones_and_other_orgs_are_left_out(
         self, db_session, env, people
     ):

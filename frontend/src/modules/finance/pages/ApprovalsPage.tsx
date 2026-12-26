@@ -9,6 +9,10 @@
  * (`canAct` / `requiresOverride`, from finance_approver_matching.py). This page
  * shows those flags and does not re-derive who matches a step.
  *
+ * A viewer's own requests are left out by the backend, since they may not
+ * approve them. The exception is an approvals admin's own request waiting on an
+ * emailed link (`isOwnRequest`): listed with no decision, so they can re-send it.
+ *
  * Below them, for a `finance.approve` holder, the requests decided on their
  * own page instead (`GET /finance/approvals/unrouted`): ones no approval chain
  * applies to, and ones the dual-approval threshold holds for a second approver
@@ -64,6 +68,10 @@ const PageHeader: React.FC = () => {
               those, you must give a reason, which is recorded in the audit log.
             </span>
           )}
+          <span className="mt-1 block">
+            Your own requests are left out, because another officer has to decide them.
+            {isApprovalsAdmin && ' One that waits on an emailed link stays listed, so you can re-send the link.'}
+          </span>
         </>
       }
     />
@@ -489,6 +497,11 @@ const ApprovalsPage: React.FC = () => {
                           {!row.canAct && row.requiresOverride && (
                             <span className="badge bg-amber-100 text-amber-900 dark:bg-amber-500/20 dark:text-amber-300">
                               Not assigned to you
+                            </span>
+                          )}
+                          {row.isOwnRequest && (
+                            <span className="badge bg-theme-surface-secondary text-theme-text-primary">
+                              Your own request
                             </span>
                           )}
                         </div>

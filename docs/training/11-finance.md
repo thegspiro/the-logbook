@@ -1211,8 +1211,13 @@ waiting on you the page says _"No approval step is waiting on you."_ The dashboa
   refuses the notes or reason, its message is shown under the box and the
   dialog stays open.
 
-If you raised the request yourself, the approval is refused with the
-separation-of-duties message (see [Separation of Duties](#separation-of-duties)).
+Your own requests are left out of the page _(2026-12-26; they used to be listed,
+and approving one was refused)_, and so are cash advances you raised for a
+member, because another officer has to decide them (see
+[Separation of Duties](#separation-of-duties)). You withdraw a request of
+your own from its own page. If you are an approvals administrator, a
+request of your own that waits on an emailed link stays listed, marked **Your
+own request**, with **Re-send link** and no **Approve** or **Deny**.
 
 ![Approvals as the Treasurer, an approvals administrator: "Requests waiting on you." and the administrator line above a table whose first rows wait on the Treasurer with Approve and Deny, and whose later rows wait on the Captain position, marked Not assigned to you with Approve as admin and Deny as admin](./images/11-21-approvals-admin-view.png)
 

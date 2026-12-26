@@ -941,6 +941,11 @@ export interface PendingApproval {
   canAct: boolean;
   /** The viewer is an approvals admin who is not the named approver, and must give an override reason to act. */
   requiresOverride: boolean;
+  /**
+   * The viewer's own request, or a cash advance they raised. They may not
+   * decide it; it is listed only so an approvals admin can re-send its link.
+   */
+  isOwnRequest?: boolean;
   /** Expense reports: lines submitted after the substantiation deadline; approving must acknowledge them. */
   lateLineCount?: number;
   /** How far it would take its restricted funds past what they have left; null when it fits. */
