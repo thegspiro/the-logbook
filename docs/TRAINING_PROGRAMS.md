@@ -59,7 +59,7 @@ original for members who joined before the effective date
 after. All three columns are `NULL` on existing rows, which keeps the old
 behaviour. Field-level detail is in `backend/app/docs/TRAINING_MODULE.md`
 (TrainingRequirement → Grandfathering Fields); the officer's view is in
-[Training & Certification › Existing Members](training/02-training.md#existing-members--exempting-or-giving-a-catch-up-deadline).
+[Training & Certification › Existing Members](training/02-training.md#existing-members-exempting-or-giving-a-catch-up-deadline).
 
 **Three requirement rules changed on 2026-10-05.**
 

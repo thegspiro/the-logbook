@@ -25,7 +25,7 @@ without a signal, push notifications, scanning, and fixing common problems.
 12. [Tips for Mobile Use](#tips-for-mobile-use)
 13. [Check Your Understanding](#check-your-understanding)
 14. [Troubleshooting](#troubleshooting)
-15. [Realistic Example](#realistic-example-mobile-workflow--event-check-in-equipment-scan--offline-queue)
+15. [Realistic Example](#realistic-example-mobile-workflow-event-check-in-equipment-scan--offline-queue)
 16. [If You Learned an Older Version](#if-you-learned-an-older-version)
 
 ---
@@ -335,11 +335,11 @@ checks this, so a new control cannot be too small.
 On a computer with a mouse, controls keep their desktop size. A mouse pointer
 does not need the target a fingertip does.
 
-![The Submit Training form at 375px — full-width text fields, a certification checkbox whose whole row is the tap target, and the edit and delete icon buttons on the submission below it, all sized for a fingertip](./images/10-20-submit-training-touch-targets.png)
+![The Submit Training form at 375px: full-width text fields, a certification checkbox whose whole row is the tap target, and the edit and delete icon buttons on the submission below it, all sized for a fingertip](./images/10-20-submit-training-touch-targets.png)
 
 _The Submit Training form on a phone. Almost every control on it is 44 pixels
-or taller. The two that are not — the drawn checkbox square and a hidden file
-picker — each sit inside a label that takes the tap. The whole certification
+or taller. The two that are not (the drawn checkbox square and a hidden file
+picker) each sit inside a label that takes the tap. The whole certification
 row is one tap target, so selecting anywhere on it ticks the box. To check this
 yourself, open the form on a phone and try it._
 
@@ -440,13 +440,13 @@ screens adapt:
 
 ![A member's records on the History tab of My Training on a 390px phone: each row has become a stacked card, every value carrying its own column label, with nothing to scroll sideways](./images/10-18-training-table-phone.png)
 
-![The same records at desktop width — one row each across Course, Type, Date, Hours, Source and Status](./images/10-19-training-table-desktop.png)
+![The same records at desktop width: one row each across Course, Type, Date, Hours, Source and Status](./images/10-19-training-table-desktop.png)
 
 _The same page and the same three records, on a phone and at desktop width.
 On the phone every value keeps the column heading that named it, and there is
 nothing to scroll sideways._
 
-![A dialog taller than the phone screen, scrolled to its Cancel and Save row — the bottom navigation bar is gone while it is open, so both buttons are reachable](./images/10-17-tall-dialog-action-row.png)
+![A dialog taller than the phone screen, scrolled to its Cancel and Save row: the bottom navigation bar is gone while it is open, so both buttons are reachable](./images/10-17-tall-dialog-action-row.png)
 
 The dashboard stacks its panels into a single column:
 
@@ -487,7 +487,7 @@ same page margin as every other page. On a phone, a hub's sections are a
 **sideways-scrolling row of chips**, with the chosen section's description
 beneath. A fade and a round arrow at an edge show there is more. Select the
 arrow to move along. See _Administration hubs_ in
-[08 — Admin & Reports](./08-admin-reports.md).
+[08: Admin & Reports](./08-admin-reports.md).
 
 **Header buttons on an administration page** _(2026-12-14)_ are laid out as
 on every other page. When they do not fit beside the title, they move to
@@ -567,8 +567,8 @@ is worse than one that was never switched on.
 
 ### Dark Mode on Public Pages
 
-Pages people reach without signing in — a public form, the ballot voting page
-and an applicant's status page — follow dark mode like the rest of the app.
+Pages people reach without signing in (a public form, the ballot voting page
+and an applicant's status page) follow dark mode like the rest of the app.
 
 ![The public form page in dark mode, readable on the themed background](./images/10-11-public-form-dark.png)
 
@@ -717,9 +717,9 @@ someone signs out (see
 
 Inside an open app or tab, The Logbook keeps what you just looked at for a
 minute or so, so moving between screens does not reload everything. Anything
-you save clears the related copies. Member-level information — profiles, the
+you save clears the related copies. Member-level information (profiles, the
 roster, scheduling, individual training records, medical and emergency-contact
-details, notifications and the like — is never kept this way and is always
+details, notifications and the like) is never kept this way and is always
 loaded fresh. The short-term copy disappears when you close the tab, and when
 anyone signs in or out.
 
@@ -761,8 +761,8 @@ problems.
   equipment checks are saved on this device. Open the equipment check to send
   them."**
 - **Only real connection failures are saved for later.** If The Logbook
-  **rejects** an equipment check — a missing answer, a permission you no longer
-  have, a shift already checked — you see the real error straight away.
+  **rejects** an equipment check (a missing answer, a permission you no longer
+  have, a shift already checked), you see the real error straight away.
 
 **What happens to an item The Logbook keeps rejecting** depends on its kind:
 
@@ -869,7 +869,7 @@ officer screen as well. If the server has not confirmed the sign-out, for
 example with no signal, the reload waits until it does.
 
 On your own phone this rarely matters, because you stay signed in. It matters
-on the shared terminal in the bay — exactly where someone is most likely to
+on the shared terminal in the bay, exactly where someone is most likely to
 sign out mid-shift.
 
 ### Queued Work Is Sent Only by the Member Who Saved It
@@ -1041,7 +1041,7 @@ the tag.
 Tags can be set up for:
 
 - **event check-in**,
-- **room check-in** — checks you in to whichever event is open for check-in in
+- **room check-in**: checks you in to whichever event is open for check-in in
   that room,
 - **admin hours clock-in**,
 - **shift check-in** on an apparatus, and
@@ -1141,7 +1141,7 @@ settings to look for a switch that is not there.
 
 The message stays on screen until you try again, so you have time to read it.
 
-![Member ID scan on a phone when the camera cannot be started — the Member ID code box for entering the code by hand, the red banner naming the failure, and Start Scanning still offered](./images/10-14-scan-camera-denied.png)
+![Member ID scan on a phone when the camera cannot be started: the Member ID code box for entering the code by hand, the red banner naming the failure, and Start Scanning still offered](./images/10-14-scan-camera-denied.png)
 
 On the **Scan Member ID** page, the message replaces nothing. **Start
 Scanning** stays where it was, so retrying is the same tap, and the "How to
@@ -1283,12 +1283,12 @@ had open.
 | Sign-in page says "Too many failed attempts"              | Wait for the countdown to finish before trying again.                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | A page shows "could not load" or "Something went wrong"   | Often station Wi-Fi with a sign-in page, or a carrier page, answering instead of The Logbook. Get a proper connection and select retry. If it keeps happening, note the page and report it; your IT manager can see these failures on the **Error Monitor** page.                                                                                                                                                                                                           |
 | Error message after a load, save or delete fails          | An error now says why _(2026-11-18)_. **"Check your connection"** means no answer came back: often station Wi-Fi with a sign-in page; get a proper connection and retry. **"You do not have permission"** is a refusal; ask an administrator. **"The server hit a problem on its end"** is a fault on the server, not your phone; try again in a moment and, if it repeats, give IT the **Error code** shown. Before, most screens blamed the connection for every failure. |
-| A button is hard to hit, or text is too small, on a phone | Every control should be at least 44 pixels on a phone or tablet, and ordinary text at least 12 pixels. If you find one that is not, report it — it is a fault, not a known gap.                                                                                                                                                                                                                                                                                             |
+| A button is hard to hit, or text is too small, on a phone | Every control should be at least 44 pixels on a phone or tablet, and ordinary text at least 12 pixels. If you find one that is not, report it: it is a fault, not a known gap.                                                                                                                                                                                                                                                                                             |
 | The camera preview froze after switching apps             | The scanner releases the camera when you leave and resumes when you return. If it stays frozen, close and reopen the scanner, and report it.                                                                                                                                                                                                                                                                                                                                |
 
 ---
 
-## Realistic Example: Mobile Workflow — Event Check-In, Equipment Scan & Offline Queue
+## Realistic Example: Mobile Workflow (Event Check-In, Equipment Scan & Offline Queue)
 
 Follow **FF Sarah Chen** using The Logbook on her phone during a busy training
 day.
@@ -1326,9 +1326,9 @@ item's status and condition, with **Back**, **Print Barcode** and (for a
 manager) **Edit**. It has no checkout button: items go out through the
 **Distribute Items** dialog, as above.
 
-![An inventory item's detail page on a phone — the status and condition badges under the name, with the Basic Info and Location cards stacked](./images/10-16-mobile-item-detail.png)
+![An inventory item's detail page on a phone: the status and condition badges under the name, with the Basic Info and Location cards stacked](./images/10-16-mobile-item-detail.png)
 
-### Part 3: Offline Training Submission (Afternoon — No Signal)
+### Part 3: Offline Training Submission (Afternoon, No Signal)
 
 The refresher ends at noon. Sarah is driving to a rural training site for an
 afternoon exercise, where she knows there is no signal. Before she leaves the
@@ -1365,7 +1365,7 @@ itself and shows **"Synced 2 pending items"**.
 Sarah checks: her training submission shows **Pending Review** in Training,
 waiting for an officer. Her RSVP shows **Going** on the event.
 
-> **Edge case:** Suppose The Logbook had rejected the training submission —
+> **Edge case:** Suppose The Logbook had rejected the training submission,
 > for example, because of a problem with what was entered. The app tries again
 > each time it reconnects. After five rejections it deletes the item and shows
 > **"1 pending item failed permanently and was discarded"**. Sarah would then

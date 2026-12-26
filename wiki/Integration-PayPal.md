@@ -187,6 +187,6 @@ members to a different PayPal account marks those orders paid by hand.
 
 ## See Also
 
-- [Training: Integrations → PayPal](https://github.com/thegspiro/the-logbook/blob/main/docs/training/16-integrations.md#paypal--store-payment-reconciliation)
+- [Training: Integrations → PayPal](https://github.com/thegspiro/the-logbook/blob/main/docs/training/16-integrations.md#paypal-store-payment-reconciliation)
 - [Training: Department Store](https://github.com/thegspiro/the-logbook/blob/main/docs/training/18-storefront.md)
 - [Zeffy Integration](Integration-Zeffy), the fundraising counterpart

@@ -156,7 +156,7 @@ open, the items could not be sorted at all.
 
 ![The inventory item list on a tablet: the Sort list and its direction button above the items, which are shown as cards](./images/05-158-inventory-items-tablet-sort.png)
 
-![The inventory items table on a phone — each row stacked into a card with the field name on the left and its value on the right](./images/05-70-inventory-table-mobile.png)
+![The inventory items table on a phone: each row stacked into a card with the field name on the left and its value on the right](./images/05-70-inventory-table-mobile.png)
 
 ---
 
@@ -211,7 +211,7 @@ add them again. Each step also links to its own full page for doing the work
 in bulk. The page remembers which step you are on, so you can bookmark it or
 reload it without losing your place.
 
-### Step 1 — Rooms
+### Step 1: Rooms
 
 A room is the place an item is kept: a station bay, a gear room, a supply
 closet. Only the name is required. The building and room number are optional;
@@ -227,7 +227,7 @@ they help you tell two similar rooms apart.
 
 ![Step 1 of the inventory setup workflow, with no rooms declared yet](./images/05-73-setup-rooms.png)
 
-### Step 2 — Storage areas
+### Step 2: Storage areas
 
 Choose the room, then add an area for each place gear actually sits. On the
 full **Storage Areas** page you can nest areas inside each other later (rack,
@@ -235,7 +235,7 @@ then shelf, then box). This step keeps to one level so you can get started.
 
 ![Step 2 of the setup workflow, adding storage areas to the selected room](./images/05-77-setup-storage.png)
 
-### Step 3 — Categories
+### Step 3: Categories
 
 This step saves the most time. Instead of inventing your own groups, pick from
 the standard fire-service categories: turnout gear, SCBA, helmets, station
@@ -258,7 +258,7 @@ set.
 
 ![Step 3 offering the standard fire-service starter categories, one of them already added](./images/05-74-setup-categories.png)
 
-### Step 4 — First items
+### Step 4: First items
 
 Choose the room, storage area and category for your first items. **Add an
 item** then opens the item form with all three already selected. If your
@@ -268,7 +268,7 @@ catalog is already in a spreadsheet, use **Import from CSV** beside it.
 
 ![The Add Item form opened from the setup workflow with room, storage area and category pre-filled](./images/05-75-setup-item-prefilled.png)
 
-### Step 5 — What to set up next
+### Step 5: What to set up next
 
 The last step sums up what was created. It points to what most departments need
 next: issuance allowances, gear kits, the impact planner, and barcode labels.
@@ -727,7 +727,7 @@ planning orders, and the request form uses them to pick the right size.
      **Boot Width**, **Glove Size**, **Hat Size**
 3. Select **Save Sizes**.
 
-If a member has never saved sizes, the form simply opens blank. Fields you leave
+If a member has never saved sizes, the form opens blank. Fields you leave
 empty are not stored.
 
 _(2026-11-15)_ If one size is refused, the others still save. The window stays
@@ -802,7 +802,7 @@ your department.
 
 ![An item's barcode and asset tag on its detail page](./images/05-61-item-barcode-fields.png)
 
-![An item with a barcode but no asset tag — the empty field showing its -- placeholder rather than being hidden](./images/05-67-empty-asset-tag.png)
+![An item with a barcode but no asset tag: the empty field showing its -- placeholder rather than being hidden](./images/05-67-empty-asset-tag.png)
 
 ![An item's Basic Info card, its sequential barcode value beside the asset tag](./images/05-56-item-barcode-value.png)
 
@@ -1185,13 +1185,13 @@ Gear** walkthrough.
 _(2026-12-10)_ If your gear itself fails to load, the page says so, with the
 reason and **Try again**, in place of the tiles and lists. Before, a failed
 load showed three tiles at 0 and "Nothing has been issued to you yet.", which
-told you that you held nothing when the page simply had not loaded.
+told you that you held nothing when the page had not loaded.
 
 ![My Issued Gear shows that the equipment could not be loaded and offers Try again](./images/05-162-my-equipment-load-failed.png)
 
 The gear widget on your dashboard uses the same counts and words as this page.
 
-![My Issued Gear as an ordinary member — the count tiles and their permanent assignments](./images/05-66-my-equipment.png)
+![My Issued Gear as an ordinary member: the count tiles and their permanent assignments](./images/05-66-my-equipment.png)
 
 ![My Issued Gear for a member who holds nothing: the subtitle, the Issued to me, Temporary loans and Pending requests tiles at 0, Nothing has been issued to you yet with the link to the Learning Center walkthrough, and the Active Temporary Loans explanation](./images/05-98-my-equipment-empty.png)
 
@@ -2744,7 +2744,7 @@ a barcode that scans is to avoid any scaling.
 size cards are the label printer (when one is set up), copies per item, what
 prints on the label, and the direction settings.
 
-![The label settings panel — size presets, auto-rotate, and the test-label download](./images/05-64-label-settings.png)
+![The label settings panel: size presets, auto-rotate, and the test-label download](./images/05-64-label-settings.png)
 
 ### Direct printing to a network label printer
 
@@ -2872,7 +2872,7 @@ any fault or warning the printer reported.
   labels are whatever roll is loaded, and the settings panel says so.
 
 > **Why sizes still matter.** Direct printing does not shrink anything to fit.
-> An oversized layout simply prints past the edge of the label.
+> An oversized layout prints past the edge of the label.
 
 > **Sheet sizes are not offered.** _Letter Paper (Grid)_ is an Avery sheet of 30
 > labels and means nothing on a roll. Choosing it turns off direct printing.
@@ -3213,7 +3213,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 3. Switch on **NFPA Tracking Enabled**.
 4. Save.
 
-### Item Detail — NFPA Tabs
+### Item Detail: NFPA Tabs
 
 An item in an NFPA-tracked category has these extra tabs on its page:
 
@@ -3409,7 +3409,7 @@ chip appears beside the member list heading. Members needing a replacement count
 toward **Need the item** in the summary cards, not toward **Already have one**,
 because you must buy for them.
 
-![The Impact Planner's Impacted Members table with replacement-aware analysis on — each member badged Has item, Replace or Needs item against the chosen category](./images/05-71-impact-planner-replacement.png)
+![The Impact Planner's Impacted Members table with replacement-aware analysis on: each member badged Has item, Replace or Needs item against the chosen category](./images/05-71-impact-planner-replacement.png)
 
 ### Allowance-Aware Warnings
 
@@ -4440,12 +4440,12 @@ NFPA 1851 §6.3 requires.
 She opens the coat's page, goes to the **Inspections** tab and selects **+ Add
 Record**. She chooses **Record inspection**:
 
-| Field                   | Value                                                                                                                   |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Result**              | Pass                                                                                                                    |
-| **Completion date**     | September 15, 2026                                                                                                      |
-| **Technician / Vendor** | Capt. Elena Torres                                                                                                      |
-| **Task Description**    | All seams intact. Moisture barrier tested — no leaks. Reflective trim in good condition. Thermal liner shows no damage. |
+| Field                   | Value                                                                                                                  |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Result**              | Pass                                                                                                                   |
+| **Completion date**     | September 15, 2026                                                                                                     |
+| **Technician / Vendor** | Capt. Elena Torres                                                                                                     |
+| **Task Description**    | All seams intact. Moisture barrier tested, no leaks. Reflective trim in good condition. Thermal liner shows no damage. |
 
 The inspection is added to the item's history. The next inspection due date is
 worked out from the coat's own **Inspection Interval (days)**: 365 days after
