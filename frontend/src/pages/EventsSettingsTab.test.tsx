@@ -37,6 +37,18 @@ vi.mock('react-hot-toast', () => ({
   default: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
 
+const access = vi.hoisted(() => ({ permissions: new Set<string>(), minutesOn: true }));
+vi.mock('../stores/authStore', () => ({
+  useAuthStore: (select: (state: unknown) => unknown) =>
+    select({ checkPermission: (permission: string) => access.permissions.has(permission) }),
+}));
+vi.mock('../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ isModuleOn: (key: string) => key !== 'minutes' || access.minutesOn }),
+}));
+vi.mock('./training/SessionWaiverSettingsPanel', () => ({
+  SessionWaiverSettingsPanel: ({ workflow }: { workflow: { key: string } }) => <p>policy form: {workflow.key}</p>,
+}));
+
 import { renderWithRouter } from '../test/utils';
 import EventsSettingsTab from './EventsSettingsTab';
 
@@ -223,6 +235,64 @@ describe('EventsSettingsTab', () => {
     } finally {
       window.history.pushState({}, '', '/');
     }
+  });
+
+  describe('meeting waivers, a page of Attendance', () => {
+    const LINK = '/events/admin?tab=settings&section=attendance&page=meeting_waivers';
+    const POLICY_FORM = 'policy form: business_meeting';
+
+    beforeEach(() => {
+      access.permissions = new Set(['events.manage', 'meetings.manage']);
+      access.minutesOn = true;
+      window.history.pushState({}, '', '/events/admin?tab=settings');
+      return () => {
+        access.permissions = new Set();
+        window.history.pushState({}, '', '/');
+      };
+    });
+
+    it('is reached from Attendance, beside the attendance settings', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventsSettingsTab />);
+      await screen.findByRole('heading', { name: 'Event Settings' });
+
+      await user.click(screen.getByRole('button', { name: 'Attendance' }));
+      expect(screen.getByRole('heading', { name: 'Attendee list' })).toBeInTheDocument();
+
+      const pages = screen.getByRole('navigation', { name: 'Attendance pages' });
+      await user.click(within(pages).getByRole('button', { name: /^Meeting waivers/ }));
+      expect(screen.getByText(POLICY_FORM)).toBeInTheDocument();
+      expect(screen.queryByRole('heading', { name: 'Attendee list' })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Waiver requests' })).toHaveAttribute(
+        'href',
+        '/meetings/waiver-requests'
+      );
+    });
+
+    it('opens from a link, and drops the link once the visitor moves on', async () => {
+      const user = userEvent.setup();
+      window.history.pushState({}, '', LINK);
+      renderWithRouter(<EventsSettingsTab />);
+      expect(await screen.findByText(POLICY_FORM)).toBeInTheDocument();
+
+      const pages = screen.getByRole('navigation', { name: 'Attendance pages' });
+      await user.click(within(pages).getByRole('button', { name: /^Attendance/ }));
+      expect(screen.getByRole('heading', { name: 'Attendee list' })).toBeInTheDocument();
+      expect(window.location.search).toBe('?tab=settings');
+    });
+
+    it.each([
+      ['an officer without meetings.manage', () => access.permissions.delete('meetings.manage')],
+      ['a department with Meeting Minutes off', () => (access.minutesOn = false)],
+    ])('is not offered to %s, even by a link', async (_who, arrange) => {
+      arrange();
+      window.history.pushState({}, '', LINK);
+      renderWithRouter(<EventsSettingsTab />);
+
+      expect(await screen.findByRole('heading', { name: 'Attendee list' })).toBeInTheDocument();
+      expect(screen.queryByText(POLICY_FORM)).not.toBeInTheDocument();
+      expect(screen.queryByRole('navigation', { name: 'Attendance pages' })).not.toBeInTheDocument();
+    });
   });
 
   describe('public requests section', () => {

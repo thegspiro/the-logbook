@@ -11904,8 +11904,9 @@ deleting an event) and the moved-start one.
 - ~~**The meeting screens are not built yet.**~~ **No longer true:** the
   queue and decision page are at `/meetings/waiver-requests` and
   `/meetings/waiver-requests/{id}` (the path a decider's in-app prompt links
-  to), and the policy is set at `/minutes/attendance/waiver-settings`
-  (`MeetingWaiverSettingsPage`, `meetings.manage`). The policy is off until a
+  to), and the policy is set in Events settings, Attendance, **Meeting
+  waivers** (`meetings.manage`; `/minutes/attendance/waiver-settings` forwards
+  there). The policy is off until a
   department turns it on there; once it is on, deciders are prompted as in
   training. The member's notice still links to the event.
 - **A moved start reopens a decided request, even when the move is a

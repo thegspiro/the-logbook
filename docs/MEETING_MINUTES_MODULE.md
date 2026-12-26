@@ -1524,8 +1524,11 @@ and `docs/UPGRADING.md`.
   not read as a meeting id. An approved request writes the waiver onto the
   attendee row, "Excused: approved request" plus the category, never the
   member's reason, and links it by `meeting_attendees.waiver_request_id`. The
-  screens are `/minutes/attendance/waiver-settings` and
-  `/meetings/waiver-requests`.
+  policy screen is a page of Events settings
+  (`/events/admin?tab=settings&section=attendance&page=meeting_waivers`, moved
+  2026-12-26). `/minutes/attendance/waiver-settings` forwards there, or draws
+  the screen itself for an officer with `meetings.manage` but not
+  `events.manage`. The queue is `/meetings/waiver-requests`.
 - **Waiver rules of 2026-11-23** (#4608, #4619). Cancelling or deleting the
   meeting's event voids an approved request too, and `_unapply_meeting_waiver`
   takes its row off the minutes (only a row the request wrote, by
