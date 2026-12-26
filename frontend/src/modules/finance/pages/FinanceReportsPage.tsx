@@ -1080,9 +1080,9 @@ const FundBalances: React.FC = () => {
               </table>
             </div>
             <p className="text-theme-text-secondary mt-3 text-xs">
-              Received is completed donations to the campaign; pledges count once they are paid. Spent is payments made;
-              committed is approved and not yet paid. Available is received less both. Awaiting approval is shown, not
-              subtracted.
+              Received is completed donations to the campaign, plus what its fundraising events made after expenses;
+              pledges count once they are paid. Spent is payments made; committed is approved and not yet paid.
+              Available is received less both. Awaiting approval is shown, not subtracted.
             </p>
           </>
         ))}

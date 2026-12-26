@@ -51,7 +51,7 @@ const FIGURES: readonly { name: Figure; label: string; hint: string }[] = [
   {
     name: 'publicShowRaised',
     label: 'Show the amount raised',
-    hint: 'The total of completed donations, as this page shows it.',
+    hint: 'Completed donations, plus what linked fundraising events made after expenses, as this page shows it.',
   },
   {
     name: 'publicShowProgress',

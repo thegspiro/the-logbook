@@ -3054,8 +3054,8 @@ Open **Finance > Reports** (the **Reports** area card). You need to be a finance
 - **Functional expenses** -- a period's payments by what they were for:
   program services, management & general, and fundraising, each by budget
   category. See [Classifying Expenses](#classifying-expenses).
-- **Restricted funds** -- each restricted fund's balance today: what donors
-  gave, what has been spent or committed, and what is left. See
+- **Restricted funds** -- each restricted fund's balance today: what it has
+  received, what has been spent or committed, and what is left. See
   [Restricted Funds](#restricted-funds).
 - **Outside the accountable plan** -- every expense reimbursed in a period that
   was claimed after the department's deadline, with who confirmed it. See
@@ -3292,13 +3292,13 @@ more than the fund has left, the form says so before it is saved.
 
 **What a fund has:**
 
-| Figure                | What it counts                                                                                                         |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Received**          | Completed donations to the campaign. Pending, failed, refunded and cancelled ones, and unpaid pledges, are not counted |
-| **Spent**             | Purchases paid, checks issued (a voided check stops counting), expense lines on paid reports                           |
-| **Committed**         | Approved and not yet paid                                                                                              |
-| **Available**         | Received less spent and committed                                                                                      |
-| **Awaiting approval** | Submitted and not yet decided -- shown, but not subtracted                                                             |
+| Figure                | What it counts                                                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Received**          | Completed donations to the campaign, plus what its fundraising events made after expenses. Pending, failed, refunded and cancelled donations, and unpaid pledges, are not counted |
+| **Spent**             | Purchases paid, checks issued (a voided check stops counting), expense lines on paid reports                                                                                      |
+| **Committed**         | Approved and not yet paid                                                                                                                                                         |
+| **Available**         | Received less spent and committed                                                                                                                                                 |
+| **Awaiting approval** | Submitted and not yet decided -- shown, but not subtracted                                                                                                                        |
 
 **When a payment is more than its fund has left**, the department's rule on
 **Finance > Settings > Approval Chains** decides (a settings administrator
@@ -3312,7 +3312,7 @@ changes it):
   saying by how much it is over.
 - **Off** -- funds are not checked.
 
-> **Hint:** A fund's balance is worked out from the donations and payments
+> **Hint:** A fund's balance is worked out from the donations, events and payments
 > themselves, every time, so it always agrees with them. If a donation is
 > refunded, the fund's balance drops straight away -- and a payment already
 > approved against it may now show the fund as **Overspent** on the report.

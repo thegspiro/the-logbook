@@ -126,7 +126,11 @@ organization as well as on the permissions below.
   refunding it moves them back by the difference.
 - **Fundraising events** — dinners, galas, auctions, raffles, golf outings and
   walkathons, with ticketing, attendance, revenue goal, actual revenue and
-  expenses; optionally linked to a calendar event.
+  expenses; optionally linked to a calendar event. _(2026-12-26)_ An event
+  linked to a campaign adds its actual revenue less expenses, never below zero,
+  to the campaign's raised total, the main dashboard's campaign progress and a
+  restricted fund's received. The Grants dashboard's **Total Raised** and the
+  Fundraising report count donations only.
 - **Zeffy** _(2026-11-01)_ — donations, event tickets and memberships sold
   through [Zeffy](Integration-Zeffy) are read in and recorded on a linked
   fundraising campaign, fundraising event or dues schedule. Read-only: nothing
@@ -546,7 +550,10 @@ The full column list for each table is in the generated
   break quietly once the campaign reads as not found.
 - **Money edits are audit-logged** _(2026-12-22, GF2-29)_: hand edits to
   donations, pledges, budget lines and expenditures, as Zeffy's own writes
-  already were. A row names a changed donor only as a changed field. _(2026-12-05, GF2-31)_ A campaign's public-website
+  already were. A row names a changed donor only as a changed field.
+  _(2026-12-26)_ A fundraising event's revenue, expenses and campaign are
+  recorded the same way, since they count toward the campaign.
+  _(2026-12-05, GF2-31)_ A campaign's public-website
   choices are: `campaign_public_website_changed` names the user and each
   changed choice's old and new value. _(2026-12-10, GF2-45)_ The **Donors**
   choice (`public_donor_display`) is in that record too; before, it was the

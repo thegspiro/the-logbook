@@ -1695,6 +1695,8 @@ progress** when a campaign has a goal. The Cash flow, Application stages and
 Community engagement cards were removed; those figures are on the Finance, Grants
 and Outreach Impact pages. A member who sees the pulse on **Personal** does not
 get a card that **Your work** already lists there.
+**Campaign progress** counts only campaigns that are active during the period,
+for both the money and the goals.
 
 The **Dues** and **Budget threshold** cards link to Finance only if you also
 hold **finance.view**. With **finance.manage** alone they show their figures but

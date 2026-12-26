@@ -749,7 +749,7 @@ class GrantService:
         if application.opportunity_id:
             category = await self.db.scalar(
                 select(GrantOpportunity.category).where(
-                    GrantOpportunity.id == application.opportunity_id,
+                    GrantOpportunity.id == str(application.opportunity_id),
                     GrantOpportunity.organization_id == application.organization_id,
                 )
             )

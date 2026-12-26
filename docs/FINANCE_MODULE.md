@@ -1464,13 +1464,13 @@ else, or spending more than was given, breaches the donor's terms. A
 **Balance** (`fund_balances`, `app/services/restricted_funds.py`), computed
 from the records rather than kept as a running total, so it cannot drift:
 
-| Figure            | Counts                                                                                                       |
-| ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| received          | `donations` with `payment_status = completed` — the campaign's raised total                                  |
-| spent             | purchase requests `paid` (actual, else estimate), checks `issued`, lines on `paid` reports                   |
-| committed         | purchase requests `approved`/`ordered`/`received` (estimate), checks `approved`, lines on `approved` reports |
-| awaiting approval | `submitted` / `pending_approval` — reported, not subtracted                                                  |
-| available         | received − spent − committed                                                                                 |
+| Figure            | Counts                                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| received          | `donations` with `payment_status = completed`, plus each linked `fundraising_events` row's `actual_revenue − expenses`, never below zero _(2026-12-26)_ — the campaign's raised total (`app/services/campaign_money.py`) |
+| spent             | purchase requests `paid` (actual, else estimate), checks `issued`, lines on `paid` reports                                                                                                                               |
+| committed         | purchase requests `approved`/`ordered`/`received` (estimate), checks `approved`, lines on `approved` reports                                                                                                             |
+| awaiting approval | `submitted` / `pending_approval` — reported, not subtracted                                                                                                                                                              |
+| available         | received − spent − committed                                                                                                                                                                                             |
 
 **Overspending** — organization setting `finance.fund_overspend_mode`
 (`app/utils/finance_settings.py`): `warn` (default), `block` or `off`, written

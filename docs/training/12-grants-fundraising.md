@@ -692,9 +692,9 @@ each goal, rounded down so it reads 100% only once the goal is met. Filter by st
 3. Select **Create Campaign**.
 
 The new campaign's card shows its type and status, **$0 of** the goal **(0%)**
-and its dates. Only a **Completed** donation filed under the campaign moves
-the bar; a pledge counts as its gifts are recorded, and a fundraising event's
-money raised stays on the event.
+and its dates. Two things move the bar: a **Completed** donation filed under the
+campaign, and what a [fundraising event](#tracking-results) linked to it made
+after expenses _(2026-12-26)_. A pledge counts as its gifts are recorded.
 
 **Restricted funds.** A restricted campaign appears in the Finance module's
 **Restricted funds** report, and payments can be charged to it. See
@@ -751,8 +751,8 @@ it, campaign by campaign and figure by figure.
 3. Under **Figures the public may see**, tick any you want shown:
    - **Show the goal**: "The amount the campaign is trying to
      raise. The progress bar needs it."
-   - **Show the amount raised**: "The total of completed donations, as this
-     page shows it."
+   - **Show the amount raised**: "Completed donations, plus what linked
+     fundraising events made after expenses, as this page shows it."
    - **Show a progress bar**: "How far along the campaign is, as a
      percentage of its goal. Shown only while the goal is: beside the
      amount raised it would give a hidden goal away."
@@ -811,8 +811,9 @@ if you unmark it later, so a link you have printed or shared keeps working.
 - **The website must list goals too.** An officer with settings access turns
   on **List fundraising goals** in the Public Website settings. See
   [Administration → Fundraising goals on the Support page](./08-admin-reports.md#fundraising-goals-on-the-support-page-2026-12-05).
-- **The amount raised is the campaign's own total of completed donations**,
-  the figure on this screen. A pending donation is not counted.
+- **The amount raised is the campaign's own total**, the figure on this screen:
+  completed donations, plus what linked fundraising events made after expenses.
+  A pending donation is not counted.
 - **Nothing about a donor is shown unless you choose it under Donors.** Even
   then the page never shows an amount per gift, a date or a dedication. A
   count includes anonymous gifts, because a number names nobody. A refunded or
@@ -1230,9 +1231,23 @@ shows, sets:
 
 Select **Save event**. The event's card then shows **Raised**, **Expenses**,
 **Net** (money raised less expenses) and **Attendance** (as "214 of 250" when
-the event has a capacity). Money raised stays on the event: it is not added to
-the campaign's raised total, the dashboard or the Fundraising report, which
-count completed donations.
+the event has a capacity).
+
+**The net counts toward the event's campaign** _(2026-12-26)_. If the event is
+linked to a campaign, its money raised less its expenses is added to the
+campaign's raised total as soon as you save, and follows the event if you change
+its campaign. It also shows in the campaign progress on the main dashboard, on
+the event's date, and, for a restricted campaign, in what the fund has received.
+
+- **Do not also record the takings as a donation**, or they count twice. Either
+  leave a gift out of **Money raised** and record it as a donation, so the donor
+  gets a giving history, or leave it in and record no donation.
+- **An event that lost money adds nothing.** It never takes away from what
+  donors gave.
+- **Do not charge an event's costs to a restricted fund as well.** They already
+  come off through **Expenses**.
+- **Total Raised** on the Grants dashboard and the Fundraising report still count
+  completed donations only.
 
 The form has no place for sponsors or a link to a calendar event.
 

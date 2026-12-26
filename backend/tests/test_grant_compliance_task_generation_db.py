@@ -232,16 +232,18 @@ async def test_an_opportunity_chosen_with_the_award_is_the_one_read(db_session, 
         {"name": "AFG", "agency": "FEMA", "category": "equipment"},
         dept.user_id,
     )
+    # As the API sends it: a UUID, not its text.
+    chosen = uuid.UUID(opportunity.id)
     application = await _create(dept, application_status="submitted", **DATES)
     await _update(
         dept,
         application,
         application_status="awarded",
-        opportunity_id=opportunity.id,
+        opportunity_id=chosen,
     )
-    assert "Grant-Funded Equipment Inventory" in await _tasks(
-        db_session, application.id
-    )
+    entered_as_awarded = await _create(dept, opportunity_id=chosen, **DATES)
+    for grant in (application, entered_as_awarded):
+        assert "Grant-Funded Equipment Inventory" in await _tasks(db_session, grant.id)
 
 
 @pytest.mark.usefixtures("_initialize_database")

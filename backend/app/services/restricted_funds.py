@@ -5,9 +5,10 @@ charged to it, and what it has left.
 A donor who gives to a campaign for a stated purpose — new turnout gear, a
 specific apparatus — restricts that gift to it, and spending it on anything
 else breaches the donor's terms. A campaign marked ``is_restricted`` is such a
-fund. Its money in is its **completed** donations, the same figure as the
-campaign's raised total (``FundraisingService._update_campaign_total``); a
-pledge not yet paid has not been received and cannot be spent. Its money out is
+fund. Its money in is what the campaign has raised, worked out by the same rule
+as its raised total (``app/services/campaign_money.py``): its **completed**
+donations and what its fundraising events made after expenses. A pledge not yet
+paid has not been received and cannot be spent. Its money out is
 every payment charged to it through ``fund_campaign_id``:
 
 * **spent** — a purchase request paid (its actual amount, else its estimate), a
@@ -50,7 +51,8 @@ from app.models.finance import (
     PurchaseRequest,
     PurchaseRequestStatus,
 )
-from app.models.grant import Donation, FundraisingCampaign, PaymentStatus
+from app.models.grant import FundraisingCampaign
+from app.services.campaign_money import raised_by_campaign
 
 ZERO = Decimal("0.00")
 
@@ -166,15 +168,12 @@ async def fund_balances(
             if fund_id is not None
         }
 
-    received = await totals(
-        select(Donation.campaign_id, func.sum(Donation.amount))
-        .where(
-            Donation.organization_id == org_id,
-            Donation.campaign_id.in_(ids),
-            Donation.payment_status == PaymentStatus.COMPLETED.value,
-        )
-        .group_by(Donation.campaign_id)
-    )
+    received = {
+        fund_id: _money(total)
+        for fund_id, total in (
+            await raised_by_campaign(db, org_id, ids, lock=lock)
+        ).items()
+    }
 
     def purchases(statuses, amount, *, unless_report_approved: bool = False):
         statement = (

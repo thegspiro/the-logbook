@@ -50,6 +50,10 @@ def _scalars(items):
     return r
 
 
+def _rows(rows):
+    return MagicMock(all=MagicMock(return_value=rows))
+
+
 def _row(values):
     return MagicMock(one=MagicMock(return_value=values))
 
@@ -118,10 +122,11 @@ class TestFundraisingReport:
 class TestUpdateCampaignTotal:
     async def test_sets_current_amount_from_sum(self):
         campaign = SimpleNamespace(id="c1", current_amount=0)
-        # Campaign row lock happens first, then the (also locking) SUM read.
-        db = _db([_one(campaign), _scalar(750)])
+        # Campaign row lock happens first, then the (also locking) SUM reads:
+        # donations, then the linked events' net.
+        db = _db([_one(campaign), _rows([("c1", 750)]), _rows([("c1", 250)])])
         await FundraisingService(db)._update_campaign_total("c1", "org-1")
-        assert campaign.current_amount == 750
+        assert campaign.current_amount == 1000
 
     async def test_missing_campaign_is_noop(self):
         db = _db([_one(None)])

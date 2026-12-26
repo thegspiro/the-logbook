@@ -350,8 +350,9 @@ follows from the amount raised and the percentage. A campaign's end date counts
 in full, and the campaign leaves the website the day after without anybody
 closing it.
 
-The amount raised is the campaign's own total of completed donations, the
-figure the Campaigns screen shows. The percentage is rounded down, so a bar
+The amount raised is the campaign's own total, the figure the Campaigns screen
+shows: completed donations, plus what linked fundraising events made after
+expenses _(2026-12-26)_. The percentage is rounded down, so a bar
 reads 100% only once the goal is met; past the goal the bar is full and the
 percentage is the true one. A campaign with no goal has no goal line and no
 bar. Amounts are written in whole dollars where there are no cents. Campaigns
