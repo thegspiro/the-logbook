@@ -61,7 +61,7 @@ file next year's budget requests for their lines and decide cover approvals.
 
 **Nobody approves their own request.** Whoever holds `finance.approve`, the
 requester can never approve or issue their own purchase, check or report — they
-may still deny (withdraw) it.
+may still deny (withdraw) it. Their **Approvals** page leaves it out _(2026-12-26)_.
 
 ## Pages
 
