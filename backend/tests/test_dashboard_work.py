@@ -30,6 +30,7 @@ from app.models.inventory import (
     InventoryCategory,
     InventoryItem,
     ItemType,
+    NFPAItemCompliance,
 )
 from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
 from app.models.training import Shift, ShiftStatus
@@ -438,6 +439,52 @@ class TestReadOnlyCounts:
         assert [(i.title, i.href) for i in work.items] == [
             ("1 category low on stock", "/inventory?stock=low")
         ]
+
+    async def test_stock_rows_need_the_grant_their_lists_need(self, db_session):
+        # The lists behind these rows load only with `inventory.view`.
+        user = await _member(db_session, "quartermaster", modules={"inventory": True})
+        category = InventoryCategory(
+            organization_id=user.organization_id,
+            name="Gloves",
+            item_type=ItemType.PPE,
+            low_stock_threshold=5,
+        )
+        db_session.add(category)
+        await db_session.flush()
+        item = InventoryItem(
+            organization_id=user.organization_id,
+            category_id=category.id,
+            name="Structural gloves",
+            quantity=2,
+            reorder_point=5,
+        )
+        db_session.add(item)
+        await db_session.flush()
+        db_session.add(
+            NFPAItemCompliance(
+                organization_id=user.organization_id,
+                item_id=item.id,
+                expected_retirement_date=date.today() - timedelta(days=30),
+            )
+        )
+        await db_session.flush()
+        work = await get_dashboard_work(db_session, user)
+        assert {i.key for i in work.items} == {
+            "inventory:below_par",
+            "inventory:past_service_life",
+            "inventory-low-stock",
+        }
+
+        user.positions = [
+            Position(
+                organization_id=user.organization_id,
+                name="Stock",
+                slug="stock",
+                permissions=["inventory.manage"],
+            )
+        ]
+        await db_session.flush()
+        assert (await get_dashboard_work(db_session, user)).items == []
 
     async def test_medical_lots_survive_inventory_being_switched_off(self, db_session):
         user = await _member(

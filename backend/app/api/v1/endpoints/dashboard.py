@@ -378,11 +378,20 @@ async def get_asset_widgets(
                 overdue_checkout_clause(datetime.now(timezone.utc)),
             )
         )
-        lot_widgets: list[AssetWidget] = []
-        # The stock room list they open is `inventory.view`'s, which managing
-        # Inventory does not include.
+        stock_widgets: list[AssetWidget] = []
+        # The item and stock room lists they open are `inventory.view`'s, which
+        # managing Inventory does not include.
         if user_has_permission(current_user, "inventory.view"):
-            lot_widgets = [
+            stock_widgets = [
+                AssetWidget(
+                    id="inventory-low-stock",
+                    module="inventory",
+                    title="Low stock",
+                    count=len(low_stock),
+                    href="/inventory?stock=low",
+                    empty_state="All stocked categories are above their reorder thresholds.",
+                    severity="warning",
+                ),
                 AssetWidget(
                     id="inventory-expiring-lots",
                     module="inventory",
@@ -409,16 +418,7 @@ async def get_asset_widgets(
             ]
         widgets.extend(
             [
-                AssetWidget(
-                    id="inventory-low-stock",
-                    module="inventory",
-                    title="Low stock",
-                    count=len(low_stock),
-                    href="/inventory?stock=low",
-                    empty_state="All stocked categories are above their reorder thresholds.",
-                    severity="warning",
-                ),
-                *lot_widgets,
+                *stock_widgets,
                 AssetWidget(
                     id="inventory-equipment-requests",
                     module="inventory",
@@ -1191,6 +1191,11 @@ OPERATIONS_WORK: dict[str, tuple[WorkAreaId, str, str, str]] = {
         "Approve hours",
     ),
 }
+# Pages open to `inventory.manage` whose records only load with `inventory.view`.
+INVENTORY_VIEW_PAGES = frozenset(
+    {"/inventory/admin/items", "/inventory/admin/maintenance"}
+)
+
 # Equipment requests are absent because the Inventory queue already lists them,
 # with their age. Low stock here is by category; that queue's is by item, from a
 # reorder point set apart from the category's threshold.
@@ -1359,6 +1364,10 @@ async def get_dashboard_work(
             # Read below instead: the pipeline has a module and a permission of
             # its own, and managing members neither includes nor is needed for it.
             if entry.key != "stalled_prospects"
+            and (
+                entry.href.partition("?")[0] not in INVENTORY_VIEW_PAGES
+                or user_has_permission(current_user, "inventory.view")
+            )
         )
 
     if "members" in shown and rule_met(current_user, enabled, PIPELINE_RULE):
