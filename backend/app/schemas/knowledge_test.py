@@ -16,6 +16,7 @@ config (pairs, items, zones, blanks, ...) are chosen by the author's client so
 the key can refer to them; they must be unique within the question.
 """
 
+import json
 import math
 import re
 from datetime import datetime
@@ -41,6 +42,9 @@ MAX_QUESTIONS_PER_TEST = 500
 MAX_LINKS = 25
 MAX_DRAW_RULES = 50
 MAX_ANSWER_JSON = 20_000
+# Leaving a sitting this many times submits it, unless the author changes it.
+DEFAULT_LEAVE_LIMIT = 3
+MAX_LEAVE_LIMIT = 20
 
 QuestionTypeStr = Literal[
     "single_choice",
@@ -559,6 +563,7 @@ class KnowledgeTestBase(_TestSettings):
     retake_fresh_draw: bool = True
     retake_cooldown_hours: Optional[int] = Field(None, ge=1, le=8760)
     retake_requires_unlock: bool = False
+    leave_limit: Optional[int] = Field(DEFAULT_LEAVE_LIMIT, ge=1, le=MAX_LEAVE_LIMIT)
 
 
 class KnowledgeTestCreate(KnowledgeTestBase):
@@ -587,6 +592,7 @@ class KnowledgeTestUpdate(_TestSettings):
     retake_fresh_draw: Optional[bool] = None
     retake_cooldown_hours: Optional[int] = Field(None, ge=1, le=8760)
     retake_requires_unlock: Optional[bool] = None
+    leave_limit: Optional[int] = Field(None, ge=1, le=MAX_LEAVE_LIMIT)
     status: Optional[TestStatusStr] = None
 
     @model_validator(mode="after")
@@ -871,6 +877,7 @@ class KnowledgeTestResponse(UTCResponseBase):
     retake_fresh_draw: bool = True
     retake_cooldown_hours: Optional[int] = None
     retake_requires_unlock: bool = False
+    leave_limit: Optional[int] = None
     status: str
     active_question_count: int = 0
     attempt_count: int = 0
@@ -930,6 +937,11 @@ class AttemptSummary(UTCResponseBase):
     credited: bool = False
     credit_note: Optional[str] = None
     reviewed_at: Optional[datetime] = None
+    # Times the member left the test while it was open, and for how long.
+    leave_count: int = 0
+    away_seconds: int = 0
+    leave_limit: Optional[int] = None
+    ended_by_leaving: bool = False
 
 
 class ScenarioDelivered(BaseModel):
@@ -998,6 +1010,21 @@ class AttemptResponse(AttemptSummary):
     evidence: List[EvidenceFile] = Field(default_factory=list)
     # Seconds left on a timed attempt, from the server's clock.
     seconds_remaining: Optional[int] = None
+    # Set while the member is away: the leave their return will end.
+    open_leave_id: Optional[str] = None
+
+
+def _bounded_answers(v: Dict[str, Any]) -> Dict[str, Any]:
+    for key, value in v.items():
+        if len(key) > 36:
+            raise ValueError("Answer is malformed")
+        try:
+            size = len(json.dumps(value))
+        except (TypeError, ValueError):
+            raise ValueError("Answer is malformed") from None
+        if size > MAX_ANSWER_JSON:
+            raise ValueError("Answer is too long")
+    return v
 
 
 class AnswersUpdate(BaseModel):
@@ -1007,21 +1034,27 @@ class AnswersUpdate(BaseModel):
 
     answers: Dict[str, Any] = Field(..., max_length=MAX_QUESTIONS_PER_TEST)
 
+    _bounded = field_validator("answers")(_bounded_answers)
+
+
+class AttemptLeave(BaseModel):
+    """The member left an open test. The browser makes the id, and sends the
+    same one again on return in case the first report never arrived."""
+
+    leave_id: UUID
+    # How long ago they left, for a report that could only be sent afterwards.
+    seconds_ago: int = Field(0, ge=0, le=86400)
+    # Answers not saved yet, so the leave that submits the test grades them.
+    answers: Optional[Dict[str, Any]] = Field(None, max_length=MAX_QUESTIONS_PER_TEST)
+
     @field_validator("answers")
     @classmethod
-    def _bounded(cls, v: Dict[str, Any]) -> Dict[str, Any]:
-        import json
+    def _bounded(cls, v: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        return None if v is None else _bounded_answers(v)
 
-        for key, value in v.items():
-            if len(key) > 36:
-                raise ValueError("Answer is malformed")
-            try:
-                size = len(json.dumps(value))
-            except (TypeError, ValueError):
-                raise ValueError("Answer is malformed") from None
-            if size > MAX_ANSWER_JSON:
-                raise ValueError("Answer is too long")
-        return v
+
+class AttemptReturn(BaseModel):
+    leave_id: UUID
 
 
 class ReviewGrade(BaseModel):

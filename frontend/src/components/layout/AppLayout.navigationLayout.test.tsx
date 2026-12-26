@@ -9,7 +9,8 @@
  * and no screen anywhere could change it. See KNOWN_LIMITATIONS ONBOARD-5.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { useEffect, useState } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const { getBranding } = vi.hoisted(() => ({ getBranding: vi.fn() }));
@@ -34,7 +35,10 @@ vi.mock('../../hooks/useKeyboardShortcuts', () => ({ useNavigationShortcuts: () 
 vi.mock('../../hooks/useNotificationCount', () => ({ useNotificationPoller: () => undefined }));
 vi.mock('../../hooks/useOfflineSyncEngine', () => ({ useOfflineSyncEngine: () => undefined }));
 vi.mock('../../hooks/useKeyboardInset', () => ({ useKeyboardInset: () => 0 }));
-vi.mock('../../hooks/useOverlaySurface', () => ({ useAnyOverlaySurface: () => false }));
+vi.mock('../../hooks/useOverlaySurface', () => ({
+  useAnyOverlaySurface: () => false,
+  useOverlaySurface: () => undefined,
+}));
 vi.mock('../../hooks/useScrollToTopOnNavigate', () => ({ useScrollToTopOnNavigate: () => undefined }));
 vi.mock('../../hooks/usePullToRefresh', () => ({
   usePullToRefresh: () => ({ pulling: false, refreshing: false, pullDistance: 0 }),
@@ -62,6 +66,7 @@ vi.mock('../ux', () => ({
 }));
 
 import { AppLayout } from './AppLayout';
+import { useFocusedTask } from '../../hooks/useFocusedTask';
 import { ConfirmProvider } from '../../contexts/ConfirmContext';
 
 // ConfirmProvider sits above the router in App.tsx; the sign-out guard asks
@@ -115,6 +120,42 @@ describe('the shell arrangement', () => {
     await waitFor(() => expect(getBranding).toHaveBeenCalled());
     expect(await screen.findByTestId('top-nav')).toBeInTheDocument();
   });
+
+  it.each(['left', 'top'])(
+    'drops the %s navigation while a focused task shows, without remounting it',
+    async (layout) => {
+      getBranding.mockResolvedValue({ name: 'Engine Co.', navigation_layout: layout });
+      const mounted = vi.fn();
+      const Task = () => {
+        const [on, setOn] = useState(false);
+        useFocusedTask(on);
+        useEffect(() => {
+          mounted();
+        }, []);
+        return <button onClick={() => setOn((was) => !was)}>toggle</button>;
+      };
+      render(
+        <ConfirmProvider>
+          <MemoryRouter>
+            <AppLayout>
+              <Task />
+            </AppLayout>
+          </MemoryRouter>
+        </ConfirmProvider>
+      );
+      const nav = layout === 'left' ? 'side-nav' : 'top-nav';
+      expect(await screen.findByTestId(nav)).toBeInTheDocument();
+      const before = mounted.mock.calls.length;
+
+      fireEvent.click(screen.getByText('toggle'));
+      await waitFor(() => expect(screen.queryByTestId(nav)).not.toBeInTheDocument());
+      expect(screen.queryByRole('contentinfo')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByText('toggle'));
+      expect(await screen.findByTestId(nav)).toBeInTheDocument();
+      expect(mounted).toHaveBeenCalledTimes(before);
+    }
+  );
 
   it('caches the answer so the next load paints in the right shape', async () => {
     getBranding.mockResolvedValue({ name: 'Engine Co.', navigation_layout: 'top' });

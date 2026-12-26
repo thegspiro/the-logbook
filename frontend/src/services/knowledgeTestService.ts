@@ -9,6 +9,7 @@ import api from './apiClient';
 import { asArray } from '../utils/asArray';
 import type {
   KnowledgeAttempt,
+  KnowledgeAttemptLeave,
   KnowledgeAttemptReview,
   KnowledgeAttemptSummary,
   KnowledgeAnswersUpdate,
@@ -36,6 +37,8 @@ const libraryPath = '/training/knowledge-test-library';
 const banksPath = `${libraryPath}/banks`;
 const categoriesPath = `${libraryPath}/categories`;
 const attemptsPath = `${testsPath}/attempts`;
+/** Browsers refuse a keepalive request over 64 KiB. */
+const KEEPALIVE_MAX_BYTES = 60_000;
 
 export const knowledgeTestService = {
   async list(status?: KnowledgeTestStatus): Promise<KnowledgeTest[]> {
@@ -111,6 +114,25 @@ export const knowledgeTestService = {
       answers,
     });
     return response.data;
+  },
+
+  /** `keepalive` lets the report outlive the page when it is being closed. */
+  async reportLeave(
+    attemptId: string,
+    data: KnowledgeAttemptLeave,
+    options?: { keepalive?: boolean }
+  ): Promise<KnowledgeAttempt> {
+    const url = `${attemptsPath}/${attemptId}/leave`;
+    const fits = new Blob([JSON.stringify(data)]).size <= KEEPALIVE_MAX_BYTES;
+    const response =
+      options?.keepalive && fits
+        ? await api.post<KnowledgeAttempt>(url, data, { adapter: 'fetch', fetchOptions: { keepalive: true } })
+        : await api.post<KnowledgeAttempt>(url, data);
+    return response.data;
+  },
+
+  async reportReturn(attemptId: string, leaveId: string): Promise<KnowledgeAttempt> {
+    return (await api.post<KnowledgeAttempt>(`${attemptsPath}/${attemptId}/return`, { leave_id: leaveId })).data;
   },
 
   async submitAttempt(attemptId: string): Promise<KnowledgeAttempt> {

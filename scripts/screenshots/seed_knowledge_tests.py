@@ -382,6 +382,9 @@ def seed_knowledge_tests(seeder, reviewer_id):
         ],
         shuffle_questions=False,
         scoring_mode="partial",
+        # The guide's screenshots open and close one paper many times, which
+        # would otherwise submit it.
+        leave_limit=None,
     )
     test_path = f"{TESTS}/{test['id']}"
     test = admin.get(test_path)

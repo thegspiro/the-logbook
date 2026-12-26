@@ -9,6 +9,8 @@ import toast from 'react-hot-toast';
 import { knowledgeTestService } from '../../services/knowledgeTestService';
 import { EmptyState } from '../../components/ux/EmptyState';
 import { TrainingPageHeader } from '../../components/training/TrainingPageHeader';
+import { StartTestDialog } from '../../components/training/knowledgeTests/taker/StartTestDialog';
+import { enterFullScreen, exitFullScreen } from '../../components/training/knowledgeTests/taker/fullScreen';
 import { getErrorMessage } from '../../utils/errorHandling';
 import { formatDate, formatDateTime } from '../../utils/dateFormatting';
 import { useTimezone } from '../../hooks/useTimezone';
@@ -20,6 +22,7 @@ export const MyKnowledgeTestsPage: React.FC = () => {
   const [tests, setTests] = useState<KnowledgeTest[]>([]);
   const [loading, setLoading] = useState(true);
   const [starting, setStarting] = useState<string | null>(null);
+  const [asking, setAsking] = useState<KnowledgeTest | null>(null);
   const [loadError, setLoadError] = useState('');
   const [refresh, setRefresh] = useState(0);
 
@@ -58,10 +61,15 @@ export const MyKnowledgeTestsPage: React.FC = () => {
 
   const start = async (test: KnowledgeTest) => {
     setStarting(test.id);
+    // Asked for before anything is awaited, while the click still allows it.
+    const fullScreen = enterFullScreen();
     try {
       const attempt = await knowledgeTestService.startAttempt(test.id);
+      await fullScreen;
       void navigate(`/training/knowledge-tests/attempts/${attempt.id}`);
     } catch (err: unknown) {
+      exitFullScreen();
+      setAsking(null);
       toast.error(getErrorMessage(err, 'Could not start the test'));
       setRefresh((old) => old + 1);
     } finally {
@@ -174,7 +182,7 @@ export const MyKnowledgeTestsPage: React.FC = () => {
                       type="button"
                       className="btn-primary inline-flex items-center gap-2"
                       disabled={starting !== null}
-                      onClick={() => void start(test)}
+                      onClick={() => (open ? void start(test) : setAsking(test))}
                     >
                       {starting === test.id ? (
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -189,6 +197,14 @@ export const MyKnowledgeTestsPage: React.FC = () => {
             );
           })}
         </ul>
+      )}
+      {asking && (
+        <StartTestDialog
+          test={asking}
+          starting={starting !== null}
+          onStart={() => void start(asking)}
+          onClose={() => setAsking(null)}
+        />
       )}
     </div>
   );

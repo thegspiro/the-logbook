@@ -12,6 +12,7 @@ import { useNotificationPoller } from '../../hooks/useNotificationCount';
 import { useOfflineSyncEngine } from '../../hooks/useOfflineSyncEngine';
 import { useSkillsLogoutGuard } from '../../hooks/useSkillsLogoutGuard';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
+import { useIsFocusedTask } from '../../hooks/useFocusedTask';
 import { useAnyOverlaySurface } from '../../hooks/useOverlaySurface';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
 import { usePullToRefreshContext } from '../../contexts/PullToRefreshContext';
@@ -163,6 +164,10 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
   // after the page, so left up it paints over the dialog rather than under it.
   const overlayOpen = useAnyOverlaySurface();
 
+  // An open knowledge test: the page stands alone, with no way out but its own.
+  // Each piece is dropped in place so the page itself is never remounted.
+  const focused = useIsFocusedTask();
+
   const content = children ?? <Outlet />;
 
   // `no-print`: the shell's footer is chrome, not content. Printed, it put the
@@ -204,10 +209,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     </footer>
   );
 
+  const notices = focused ? null : (
+    <>
+      <MfaGraceBanner />
+      <SystemNoticesBanner />
+      <HeldOfflineItemsNotice />
+    </>
+  );
+
   if (navigationLayout === 'left') {
     return (
       <div
-        className="has-bottom-nav has-side-nav flex min-h-screen flex-col"
+        className={`${focused ? '' : 'has-bottom-nav has-side-nav'} flex min-h-screen flex-col`}
         data-nav-collapsed={navCollapsed ? 'true' : 'false'}
         style={{
           // The first two layers repeat SideNavigation's background and right
@@ -218,39 +231,45 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
           // footer otherwise showed the page gradient. See `--side-nav-width`
           // in index.css.
           background: [
-            'linear-gradient(var(--surface-border), var(--surface-border)) calc(var(--side-nav-width) - 1px) 0 / 1px 100% no-repeat',
-            'linear-gradient(var(--nav-bg), var(--nav-bg)) 0 0 / var(--side-nav-width) 100% no-repeat',
+            ...(focused
+              ? []
+              : [
+                  'linear-gradient(var(--surface-border), var(--surface-border)) calc(var(--side-nav-width) - 1px) 0 / 1px 100% no-repeat',
+                  'linear-gradient(var(--nav-bg), var(--nav-bg)) 0 0 / var(--side-nav-width) 100% no-repeat',
+                ]),
             'linear-gradient(to bottom right, var(--bg-gradient-from), var(--bg-gradient-via), var(--bg-gradient-to))',
           ].join(', '),
         }}
       >
         <TopProgressBar />
         <PullToRefreshIndicator pulling={pulling} refreshing={refreshing} pullDistance={pullDistance} />
-        <CommandPalette />
-        <SideNavigation
-          departmentName={departmentName}
-          logoPreview={logoPreview}
-          onLogout={handleLogoutClick}
-          onCollapsedChange={setNavCollapsed}
-        />
+        {!focused && <CommandPalette />}
+        {!focused && (
+          <SideNavigation
+            departmentName={departmentName}
+            logoPreview={logoPreview}
+            onLogout={handleLogoutClick}
+            onCollapsedChange={setNavCollapsed}
+          />
+        )}
         {/* Offset by the width the nav occupies, which narrows with the
             collapsed rail; the transition matches the nav's own 300ms. */}
-        <div className="mobile-header-offset flex min-h-screen flex-col transition-[margin-left] duration-300 motion-reduce:transition-none md:ml-(--side-nav-width)">
+        <div
+          className={`flex min-h-screen flex-col ${focused ? '' : 'mobile-header-offset transition-[margin-left] duration-300 motion-reduce:transition-none md:ml-(--side-nav-width)'}`}
+        >
           {/* At least a screen tall, so the footer starts below the fold. A
               page is short while its code or data loads, and with flex-1
               alone the footer sat mid-screen until the content arrived and
               pushed it away: a layout shift on every route, about 0.05-0.1
               on a phone and all of /events' 0.12. */}
           <main className="min-h-dvh flex-1" id="main-content" tabIndex={-1}>
-            <MfaGraceBanner />
-            <SystemNoticesBanner />
-            <HeldOfflineItemsNotice />
+            {notices}
             <PageTransition>{content}</PageTransition>
           </main>
           {/* Reserve room so the fixed bottom bar never covers the footer. */}
-          <div className="pb-[var(--bottom-nav-height,0px)] md:ml-0">{footer}</div>
+          {!focused && <div className="pb-[var(--bottom-nav-height,0px)] md:ml-0">{footer}</div>}
         </div>
-        <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />
+        {!focused && <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />}
         <ConfirmDialog
           isOpen={showLogoutModal}
           onConfirm={() => {
@@ -268,7 +287,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
 
   return (
     <div
-      className="has-bottom-nav flex min-h-screen flex-col"
+      className={`${focused ? '' : 'has-bottom-nav'} flex min-h-screen flex-col`}
       style={{
         background:
           'linear-gradient(to bottom right, var(--bg-gradient-from), var(--bg-gradient-via), var(--bg-gradient-to))',
@@ -276,18 +295,18 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
     >
       <TopProgressBar />
       <PullToRefreshIndicator pulling={pulling} refreshing={refreshing} pullDistance={pullDistance} />
-      <CommandPalette />
-      <TopNavigation departmentName={departmentName} logoPreview={logoPreview} onLogout={handleLogoutClick} />
+      {!focused && <CommandPalette />}
+      {!focused && (
+        <TopNavigation departmentName={departmentName} logoPreview={logoPreview} onLogout={handleLogoutClick} />
+      )}
       {/* A screen tall for the same reason as the left-nav layout's. */}
       <main className="min-h-dvh flex-1" id="main-content" tabIndex={-1}>
-        <MfaGraceBanner />
-        <SystemNoticesBanner />
-        <HeldOfflineItemsNotice />
+        {notices}
         <PageTransition>{content}</PageTransition>
       </main>
       {/* Reserve room so the fixed bottom bar never covers the footer. */}
-      <div className="pb-[var(--bottom-nav-height,0px)]">{footer}</div>
-      <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />
+      {!focused && <div className="pb-[var(--bottom-nav-height,0px)]">{footer}</div>}
+      {!focused && <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />}
       <ConfirmDialog
         isOpen={showLogoutModal}
         onConfirm={() => {

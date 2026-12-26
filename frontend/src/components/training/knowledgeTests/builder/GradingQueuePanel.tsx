@@ -6,6 +6,7 @@ import type { KnowledgeAttempt, KnowledgeAttemptSummary } from '@/types/knowledg
 import { formatDateTime } from '@/utils/dateFormatting';
 import { AttemptReviewDialog } from '../grading/AttemptReviewDialog';
 import { RetakeUnlockDialog } from '../grading/RetakeUnlockDialog';
+import { describeLeaves } from '../shared/leaves';
 import { SelectField } from './BuilderFields';
 import { useBuilderLoad } from './useBuilderLoad';
 
@@ -58,6 +59,9 @@ export function GradingQueuePanel() {
                   ` · ${saved.points_earned} of ${saved.points_possible} points`}
                 {pendingCount !== undefined && ` · ${pendingCount} awaiting review`}
               </p>
+              {attempt.leave_count > 0 && (
+                <p className="text-theme-text-secondary text-sm">Left the test: {describeLeaves(attempt)}</p>
+              )}
             </div>
             {attempt.status !== 'in_progress' && (
               <div className="flex flex-wrap gap-2">
