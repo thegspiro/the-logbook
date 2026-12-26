@@ -14,7 +14,7 @@
  * Module sections are conditionally rendered on the department's enabled modules.
  */
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router';
 import {
   userService,
@@ -27,7 +27,7 @@ import { adminHoursEntryService, adminHoursComplianceService } from '../modules/
 import type { AdminHoursComplianceItem } from '../modules/admin-hours/types';
 import type { AdminHoursSummary } from '../modules/admin-hours/types';
 import type { LeaveOfAbsenceResponse } from '../services/api';
-import { CreditCard, EyeOff, Pencil } from 'lucide-react';
+import { CreditCard, Pencil } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../utils/errorHandling';
@@ -58,14 +58,7 @@ import type {
 import type { TrainingRecord, ComplianceSummary } from '../types/training';
 import { useMemberRequirements } from '../hooks/useMemberRequirements';
 import { useEnabledModules } from '../hooks/useEnabledModules';
-import { MAX_AVATAR_SIZE } from '../constants/config';
-import {
-  ANONYMIZABLE_STATUSES,
-  ITEM_CONDITION_OPTIONS,
-  SEPARATED_STATUSES,
-  UserStatus,
-  userStatusLabel,
-} from '../constants/enums';
+import { ITEM_CONDITION_OPTIONS, UserStatus, userStatusLabel } from '../constants/enums';
 import TrainingSection from '../components/member-profile/TrainingSection';
 import AdminHoursSection from '../components/member-profile/AdminHoursSection';
 import EventAttendanceRequirementsSection from '../components/member-profile/EventAttendanceRequirementsSection';
@@ -73,33 +66,27 @@ import { useEventCountProgress } from '../hooks/useEventCountProgress';
 import ContactInfoSection from '../components/member-profile/ContactInfoSection';
 import EmergencyContactsSection from '../components/member-profile/EmergencyContactsSection';
 import { VisibilityControl } from '../components/member-profile/VisibilityControl';
-import { useDialog } from '../hooks/useDialog';
 import { canViewMemberIdCard } from '../utils/memberIdCardAccess';
 import { MyHoursSummary } from './scheduling/MyHoursSummary';
 import { MemberIdCardsPanel } from '../modules/membership/components/MemberIdCardsPanel';
 import { GoogleAccountPanel } from '../modules/membership/components/GoogleAccountPanel';
 import { DIRECTORY_INTEGRATIONS } from '../modules/membership/constants/googleAccount';
 import { useMemberGoogleAccount } from '../modules/membership/hooks/useMemberGoogleAccount';
-import { ReactivateMemberModal } from '../components/ReactivateMemberModal';
-import { AnonymizeMemberModal } from '../components/AnonymizeMemberModal';
-import { ACCESS_REMOVED_NOTICE } from '../utils/rejoinAccess';
-import { RejoinServiceFields } from '../components/RejoinServiceFields';
-import { useRejoinServiceOptions } from '../hooks/useRejoinServiceOptions';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
 import { SupervisorSection } from '../components/member-profile/SupervisorSection';
+import { MemberPhoto } from '../components/member-profile/MemberPhoto';
+import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
+import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
+import { statusDialogFor, type MemberStatusDialog } from '../utils/memberStatusDialog';
 import { PastPositions } from '../components/member-profile/PastPositions';
-import { StatusChangeReason } from '../components/member-profile/StatusChangeReason';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ElectionEligibilityCard } from '../components/member-profile/ElectionEligibilityCard';
 import { VotingEligibilitySection } from '../components/member-profile/VotingEligibilitySection';
-import { UndoDropControl } from '../components/member-profile/UndoDropControl';
-import { PropertyReturnPreview } from '../components/member-profile/PropertyReturnPreview';
 import { isCertificationExpired, isCertificationExpiringSoon } from '../utils/certificationExpiry';
 import { blankToNull } from '../utils/formValues';
-import { displayNameOf, givenName } from '../utils/memberName';
+import { displayNameOf } from '../utils/memberName';
 import { getWaiverStatusBadge } from '../utils/waiverStatus';
 import { leaveRequestService } from '../services/leaveRequestService';
-import { useConfirm } from '../contexts/ConfirmContext';
 
 // Types for inventory data
 interface InventoryItem {
@@ -176,16 +163,12 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
     },
   });
 
-  // Photo upload state
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadingPhoto, setUploadingPhoto] = useState(false);
-  // Each with its own message: the page's one `error` is drawn only inside
-  // the contact editors and the status dialog, so a refused address save or
-  // photo did nothing visible, and the message turned up later in whichever
-  // of those opened next (app-review ORU6-F1).
+  // Photo and address each keep their own message: the page's one `error` is
+  // drawn only inside the contact editors, so a refused address save or photo
+  // did nothing visible, and the message turned up later in whichever of those
+  // opened next (app-review ORU6-F1).
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [addressError, setAddressError] = useState<string | null>(null);
-  const { confirm } = useConfirm();
 
   // Address edit state
   const [editingAddress, setEditingAddress] = useState(false);
@@ -224,26 +207,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const [adminHoursLoading, setAdminHoursLoading] = useState(false);
   const [adminHoursCompliance, setAdminHoursCompliance] = useState<AdminHoursComplianceItem[]>([]);
 
-  // Status change modal state
-  const [statusModalOpen, setStatusModalOpen] = useState(false);
-  const [reactivateModalOpen, setReactivateModalOpen] = useState(false);
-  const [anonymizeModalOpen, setAnonymizeModalOpen] = useState(false);
-  const [statusChanging, setStatusChanging] = useState(false);
-  const [statusError, setStatusError] = useState<string | null>(null);
-  // Escape stays off mid-save so the dialog cannot vanish while the request
-  // it started is still deciding the member's status.
-  const statusDialogRef = useDialog<HTMLDivElement>({
-    isOpen: statusModalOpen,
-    onClose: () => setStatusModalOpen(false),
-    closeOnEscape: !statusChanging,
-  });
-  const [newStatus, setNewStatus] = useState<string>('');
-  // What the server will take from the current status (W11-14). null until it
-  // answers, or if it cannot: the dialog then offers every status, as before,
-  // and the server's refusal still explains a disallowed choice.
-  const [allowedNextStatuses, setAllowedNextStatuses] = useState<string[] | null>(null);
-  const [statusReason, setStatusReason] = useState('');
-  const [separationDate, setSeparationDate] = useState('');
+  const [statusDialog, setStatusDialog] = useState<MemberStatusDialog | null>(null);
 
   // The department's own switches, not the static module catalogue: that
   // read `true` for every module, so a department with Training off saw an
@@ -507,69 +471,6 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
     !integrationsLoading && DIRECTORY_INTEGRATIONS.some((type) => isIntegrationConnected(type));
   const googleAccount = useMemberGoogleAccount(userId, canManageMembers && googleWorkspaceEnabled);
 
-  const handleOpenStatusModal = () => {
-    if (!user) return;
-    // No ordinary status change leads out of `archived` -- the backend
-    // refuses every one -- so the only useful control is reactivation.
-    if (user.status === UserStatus.ARCHIVED) {
-      setReactivateModalOpen(true);
-      return;
-    }
-    setNewStatus(user.status);
-    setStatusReason('');
-    setStatusError(null);
-    setSeparationDate(getTodayLocalDate(tz));
-    setAllowedNextStatuses(null);
-    setStatusModalOpen(true);
-    if (userId) {
-      memberStatusService
-        .getStatusChange(userId)
-        .then((record) => setAllowedNextStatuses(record.allowed_next_statuses ?? null))
-        .catch(() => {
-          // Non-critical: see allowedNextStatuses.
-        });
-    }
-  };
-
-  // A dropped or retired member brought back opens a new service stint, so the
-  // dialog asks how their earlier service counts. Loaded whenever the dialog
-  // opens on such a member, and shown once the chosen status is a rejoin.
-  const isSeparatedStatus = (s: string | undefined) =>
-    s !== undefined && (SEPARATED_STATUSES as readonly string[]).includes(s);
-  const statusDialogMayRejoin = statusModalOpen && isSeparatedStatus(user?.status);
-  const rejoin = useRejoinServiceOptions(userId ?? null, statusDialogMayRejoin, tz);
-  const isRejoining = statusDialogMayRejoin && newStatus !== '' && !isSeparatedStatus(newStatus);
-  // The reverse: a current member dropped or retired has their service stint
-  // closed, on the date the officer gives here rather than always today.
-  const isLeaving = statusModalOpen && !isSeparatedStatus(user?.status) && isSeparatedStatus(newStatus);
-
-  const handleStatusChange = async () => {
-    if (!userId || !newStatus || !user) return;
-    if (newStatus === user.status || (isRejoining && (rejoin.loading || rejoin.hasInvalidDates))) return;
-
-    try {
-      setStatusChanging(true);
-      setStatusError(null);
-      const result = await memberStatusService.changeStatus(userId, {
-        new_status: newStatus,
-        reason: statusReason.trim() || undefined,
-        ...(isRejoining ? rejoin.options : {}),
-        ...(isLeaving ? { separation_date: separationDate || undefined } : {}),
-      });
-      if (result.property_return_error) toast.error(result.property_return_error);
-      if (result.access_removed) {
-        toast.success(`This member is back as a regular member. ${ACCESS_REMOVED_NOTICE}`, { duration: 10000 });
-      }
-      // Re-fetch user to get the updated status
-      await fetchUserData(userId);
-      setStatusModalOpen(false);
-    } catch (err: unknown) {
-      setStatusError(getErrorMessage(err, 'Unable to change member status. Try again.'));
-    } finally {
-      setStatusChanging(false);
-    }
-  };
-
   const handleEditClick = () => {
     // The SMS preference in this form is meaningless without the member's own
     // consent, so load it alongside. Read-only: staff can see the consent and
@@ -658,62 +559,6 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
         },
       };
     });
-  };
-
-  // Photo upload handlers
-  const handlePhotoClick = () => {
-    fileInputRef.current?.click();
-  };
-
-  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file || !userId) return;
-
-    // Client-side validation
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      setPhotoError('Choose a JPEG, PNG, or WebP image.');
-      return;
-    }
-    if (file.size > MAX_AVATAR_SIZE) {
-      setPhotoError('Image must be under 5MB.');
-      return;
-    }
-
-    try {
-      setUploadingPhoto(true);
-      setPhotoError(null);
-      const result = await userService.uploadPhoto(userId, file);
-      setUser((prev) => (prev ? { ...prev, photo_url: result.photo_url } : prev));
-    } catch (err: unknown) {
-      setPhotoError(getErrorMessage(err, 'Unable to upload photo.'));
-    } finally {
-      setUploadingPhoto(false);
-      if (fileInputRef.current) fileInputRef.current.value = '';
-    }
-  };
-
-  const handlePhotoRemove = async () => {
-    if (!userId) return;
-    const confirmed = await confirm({
-      title: 'Remove profile photo?',
-      message: isSelf
-        ? 'Your photo is removed from your profile and the roster. You can upload a new one at any time.'
-        : 'This member’s photo is removed from their profile and the roster. A new one can be uploaded at any time.',
-      confirmLabel: 'Remove photo',
-      cancelLabel: 'Keep it',
-    });
-    if (!confirmed) return;
-    try {
-      setUploadingPhoto(true);
-      setPhotoError(null);
-      await userService.deletePhoto(userId);
-      setUser((prev) => (prev ? { ...prev, photo_url: undefined } : prev));
-    } catch (err: unknown) {
-      setPhotoError(getErrorMessage(err, 'Unable to remove photo.'));
-    } finally {
-      setUploadingPhoto(false);
-    }
   };
 
   // Address edit handlers
@@ -976,58 +821,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
           <div className="card p-6">
             <div className="page-header gap-3 sm:items-start">
               <div className="page-header-title flex items-center gap-4">
-                {/* Profile Photo with Upload */}
-                <div className="group relative">
-                  {user.photo_url ? (
-                    <img
-                      src={user.photo_url}
-                      alt={displayNameOf(user) || user.username}
-                      className="h-20 w-20 rounded-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-20 w-20 items-center justify-center rounded-full bg-indigo-100">
-                      <span className="text-2xl font-bold text-indigo-600">
-                        {(givenName(user)[0] || user.username?.[0] || '?').toUpperCase()}
-                      </span>
-                    </div>
-                  )}
-                  {canEditPhoto && (
-                    <div className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/50 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="hidden"
-                        onChange={(e) => {
-                          void handlePhotoUpload(e);
-                        }}
-                      />
-                      {uploadingPhoto ? (
-                        <span className="text-xs text-white">Uploading...</span>
-                      ) : (
-                        <button
-                          onClick={handlePhotoClick}
-                          className="absolute inset-0 rounded-full text-xs font-medium text-white"
-                          aria-label={user.photo_url ? 'Change photo' : 'Upload photo'}
-                        >
-                          {user.photo_url ? 'Change' : 'Upload'}
-                        </button>
-                      )}
-                    </div>
-                  )}
-                  {canEditPhoto && user.photo_url && (
-                    <button
-                      onClick={() => {
-                        void handlePhotoRemove();
-                      }}
-                      className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-red-800 text-xs text-white transition-opacity hover:bg-red-900 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
-                      aria-label="Remove photo"
-                      title="Remove photo"
-                    >
-                      &times;
-                    </button>
-                  )}
-                </div>
+                <MemberPhoto
+                  member={user}
+                  canEdit={canEditPhoto}
+                  isSelf={isSelf}
+                  onChange={(photoUrl) => setUser((prev) => (prev ? { ...prev, photo_url: photoUrl } : prev))}
+                  onError={setPhotoError}
+                />
                 <div>
                   <h1 className="text-theme-text-primary text-2xl font-bold sm:text-3xl">
                     {displayNameOf(user) || user.username}
@@ -1093,10 +893,19 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                     ID Card
                   </Link>
                 )}
+                {canManageMembers && (
+                  <Link
+                    to={`/members/admin/edit/${userId}`}
+                    className="btn-secondary inline-flex items-center gap-1.5 text-sm"
+                  >
+                    <Pencil className="h-4 w-4" />
+                    Edit Member
+                  </Link>
+                )}
                 {canManageMembers ? (
                   <button
                     type="button"
-                    onClick={handleOpenStatusModal}
+                    onClick={() => setStatusDialog(statusDialogFor(user.status))}
                     className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold transition hover:ring-2 hover:ring-blue-400 hover:ring-offset-1 ${
                       user.status === UserStatus.ACTIVE
                         ? 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-400'
@@ -1600,55 +1409,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                   )}
                 {canManageMembers && (
                   <div className="border-theme-surface-border border-t pt-3">
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Status</p>
-                    <div className="mt-1 flex items-center gap-2">
-                      <p className="text-theme-text-primary text-sm">{userStatusLabel(user.status)}</p>
-                      <button
-                        type="button"
-                        onClick={handleOpenStatusModal}
-                        className="text-theme-text-muted transition hover:text-blue-500"
-                        title={user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status'}
-                        aria-label={user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status'}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-                    {userId && <StatusChangeReason userId={userId} tz={tz} refreshKey={user.status} />}
-                    {user.status === UserStatus.ACTIVE && (
-                      <p className="text-theme-text-muted mt-1 text-xs">
-                        You see this because you manage members. Other members see a status only when it is not Active.
-                      </p>
-                    )}
-                    {/* W15-3: a drop made by mistake can be undone for a week;
-                        the control asks the server whether it still can. */}
-                    {!isSelf &&
-                      userId &&
-                      (user.status === UserStatus.DROPPED_VOLUNTARY ||
-                        user.status === UserStatus.DROPPED_INVOLUNTARY) && (
-                        <UndoDropControl
-                          userId={userId}
-                          memberName={displayNameOf(user) || user.username}
-                          tz={tz}
-                          onUndone={() => fetchUserData(userId)}
-                        />
-                      )}
-                    {/* What a drop would ask the member to return, before the
-                        officer drops them; read-only, same grant as the drop. */}
-                    {!isSelf && userId && !(SEPARATED_STATUSES as readonly string[]).includes(user.status) && (
-                      <PropertyReturnPreview userId={userId} memberName={displayNameOf(user) || user.username} />
-                    )}
-                    {/* Only a departed member can be anonymized; the backend
-                        refuses every other status and the caller's own record. */}
-                    {!isSelf && (ANONYMIZABLE_STATUSES as readonly string[]).includes(user.status) && (
-                      <button
-                        type="button"
-                        onClick={() => setAnonymizeModalOpen(true)}
-                        className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-red-700 hover:underline dark:text-red-400"
-                      >
-                        <EyeOff className="h-4 w-4" />
-                        Anonymize member
-                      </button>
-                    )}
+                    <MemberStatusControls
+                      member={user}
+                      isSelf={isSelf}
+                      tz={tz}
+                      onOpenDialog={setStatusDialog}
+                      onUndone={() => fetchUserData(user.id)}
+                    />
                   </div>
                 )}
               </div>
@@ -1818,145 +1585,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
           </div>
         </div>
 
-        {/* Status Change Modal */}
-        {statusModalOpen && (
-          <div className="modal-overlay z-50 flex items-center justify-center">
-            <div
-              ref={statusDialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="status-dialog-title"
-              className="bg-theme-surface-modal modal-panel-scroll mx-4 w-full max-w-md rounded-lg p-6 shadow-xl"
-            >
-              <h3 id="status-dialog-title" className="text-theme-text-primary mb-4 text-lg font-semibold">
-                Change Member Status
-              </h3>
-              <div className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="status-new-status"
-                    className="text-theme-text-secondary mb-1 block text-sm font-medium"
-                  >
-                    New Status
-                  </label>
-                  <select
-                    id="status-new-status"
-                    value={newStatus}
-                    onChange={(e) => setNewStatus(e.target.value)}
-                    className="form-input px-3 text-sm focus:ring-blue-500"
-                  >
-                    {/* Archiving has its own endpoint and preconditions; the status
-                        change rejects it, so offering it here only produces an error. */}
-                    {Object.values(UserStatus)
-                      .filter((s) => s !== UserStatus.ARCHIVED)
-                      .filter((s) => !allowedNextStatuses || s === user?.status || allowedNextStatuses.includes(s))
-                      .map((s) => (
-                        <option key={s} value={s}>
-                          {userStatusLabel(s)}
-                        </option>
-                      ))}
-                  </select>
-                  <p className="text-theme-text-muted mt-1 text-xs">
-                    Probationary follows the member&rsquo;s membership type: setting the type to Probationary on their
-                    record, or the tier ladder advancing them off it, moves this status on its own. A status set here
-                    holds until the type is next changed.
-                  </p>
-                </div>
-                <div>
-                  <label htmlFor="status-reason" className="text-theme-text-secondary mb-1 block text-sm font-medium">
-                    Reason (optional)
-                  </label>
-                  <textarea
-                    id="status-reason"
-                    value={statusReason}
-                    onChange={(e) => setStatusReason(e.target.value)}
-                    rows={3}
-                    placeholder="Why is the status changing?"
-                    className="form-input px-3 text-sm focus:ring-blue-500"
-                  />
-                </div>
-                {isRejoining && <RejoinServiceFields state={rejoin} disabled={statusChanging} />}
-                {isLeaving && (
-                  <div>
-                    <label
-                      htmlFor="status-separation-date"
-                      className="text-theme-text-secondary mb-1 block text-sm font-medium"
-                    >
-                      Effective date
-                    </label>
-                    <input
-                      id="status-separation-date"
-                      type="date"
-                      value={separationDate}
-                      min={user?.hire_date ?? undefined}
-                      max={getTodayLocalDate(tz)}
-                      onChange={(e) => setSeparationDate(e.target.value)}
-                      disabled={statusChanging}
-                      aria-describedby="status-separation-date-hint"
-                      className="form-input px-3 text-sm focus:ring-blue-500"
-                    />
-                    <p id="status-separation-date-hint" className="text-theme-text-muted mt-1 text-xs">
-                      The day they left. Their service history ends on this date.
-                    </p>
-                  </div>
-                )}
-                {(newStatus === UserStatus.DROPPED_VOLUNTARY || newStatus === UserStatus.DROPPED_INVOLUNTARY) && (
-                  <p className="rounded-md border border-yellow-500/20 bg-yellow-500/10 p-2 text-xs text-yellow-800 dark:text-yellow-400">
-                    Dropping a member creates a property return report and may send an email notification.
-                  </p>
-                )}
-                {statusError && (
-                  <p role="alert" className="text-sm text-red-800 dark:text-red-300">
-                    {statusError}
-                  </p>
-                )}
-              </div>
-              <div className="mt-6 flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => void handleStatusChange()}
-                  disabled={
-                    statusChanging ||
-                    newStatus === user?.status ||
-                    (isRejoining && (rejoin.loading || rejoin.hasInvalidDates))
-                  }
-                  className="flex-1 rounded-md bg-red-800 px-4 py-2 text-sm font-medium text-white transition hover:bg-red-900 disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {statusChanging ? 'Saving...' : 'Update Status'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setStatusModalOpen(false)}
-                  disabled={statusChanging}
-                  className="btn-secondary text-theme-text-secondary flex-1 text-sm font-medium transition"
-                >
-                  Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {canManageMembers && user && userId && (
-          <ReactivateMemberModal
-            isOpen={reactivateModalOpen}
-            onClose={() => setReactivateModalOpen(false)}
-            member={{
-              id: userId,
-              name: displayNameOf(user) || user.username,
-            }}
-            onReactivated={() => fetchUserData(userId)}
-          />
-        )}
-
-        {canManageMembers && user && userId && (
-          <AnonymizeMemberModal
-            isOpen={anonymizeModalOpen}
-            onClose={() => setAnonymizeModalOpen(false)}
-            member={{
-              id: userId,
-              name: displayNameOf(user) || user.username,
-            }}
+        {canManageMembers && (
+          <MemberStatusDialogs
+            member={user}
+            open={statusDialog}
+            onClose={() => setStatusDialog(null)}
+            tz={tz}
+            onChanged={() => fetchUserData(user.id)}
             onAnonymized={() => navigate('/members')}
           />
         )}
