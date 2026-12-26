@@ -6807,7 +6807,7 @@ async def generate_export(
             data.date_range_end,
             data.file_format,
             include_exported=data.include_exported,
-            confirm_reimport=data.confirm_reimport,
+            deleted_export_ids=data.deleted_export_ids,
         )
         # Named for the department's calendar days it covers, so a month's
         # file does not overwrite the last one in the treasurer's downloads.
@@ -6826,7 +6826,7 @@ async def generate_export(
     except ReimportConfirmationRequired as e:
         raise CodedHTTPException(
             status_code=409,
-            detail=str(e),
+            detail={"message": str(e), "exportIds": e.export_ids},
             error_code=ErrorCode.FIN_REIMPORT_CONFIRMATION_REQUIRED,
         )
     except (BudgetLimitExceededError, ExportInProgressError) as e:
@@ -6859,7 +6859,7 @@ async def confirm_export_imported(
 
     Only a complete export can be confirmed (400 otherwise). Once confirmed,
     sending its payments again is refused (409, ``LB-FIN-001``) unless the
-    request says ``confirmReimport``.
+    request names it in ``deletedExportIds``.
     """
     org_id = str(current_user.organization_id)
     service = FinanceService(db)

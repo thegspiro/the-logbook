@@ -137,10 +137,10 @@ class TestSendingAgain:
 
     async def test_confirming_the_resend_produces_the_file(self, db_session, books):
         await _export(db_session, books)
-        await _confirm(db_session, books)
+        log = await _confirm(db_session, books)
 
         rows = await _export(
-            db_session, books, include_exported=True, confirm_reimport=True
+            db_session, books, include_exported=True, deleted_export_ids=[log.id]
         )
 
         assert _numbers(rows) == ALL
@@ -213,12 +213,88 @@ class TestSentInMoreThanOneFile:
         """The Treasurer confirmed the first file's entries were deleted in
         QuickBooks, and the file sent in their place was never imported."""
         await _export(db_session, books)
-        await _confirm(db_session, books)
-        await _export(db_session, books, include_exported=True, confirm_reimport=True)
+        log = await _confirm(db_session, books)
+        await _export(
+            db_session, books, include_exported=True, deleted_export_ids=[log.id]
+        )
 
         rows = await _export(db_session, books, include_exported=True)
 
         assert _numbers(rows) == ALL
+
+    async def test_importing_a_replaced_file_again_protects_it_again(
+        self, db_session, books
+    ):
+        """Deleted in QuickBooks and sent again, but the Treasurer then
+        imported the original file rather than the new one."""
+        await _export(db_session, books)
+        log = await _confirm(db_session, books)
+        await _export(
+            db_session, books, include_exported=True, deleted_export_ids=[log.id]
+        )
+        service = FinanceService(db_session)
+        await service.withdraw_export_imported(books["org_id"], log.id)
+        await service.confirm_export_imported(books["org_id"], log.id, books["user_id"])
+
+        with pytest.raises(ReimportConfirmationRequired) as refused:
+            await _export(db_session, books, include_exported=True)
+
+        assert refused.value.count == 3
+        assert refused.value.export_ids == [log.id]
+
+    async def test_a_file_marked_imported_while_the_question_was_open_is_asked_about(
+        self, db_session, books
+    ):
+        """The answer covers the files the question named, and no others."""
+        first = await _file(db_session, books)
+        second = await _file(db_session, books, include_exported=True)
+        service = FinanceService(db_session)
+        await service.confirm_export_imported(books["org_id"], first, books["user_id"])
+        with pytest.raises(ReimportConfirmationRequired) as asked:
+            await _export(db_session, books, include_exported=True)
+        assert asked.value.export_ids == [first]
+        await service.confirm_export_imported(books["org_id"], second, books["user_id"])
+
+        with pytest.raises(ReimportConfirmationRequired) as again:
+            await _export(
+                db_session, books, include_exported=True, deleted_export_ids=[first]
+            )
+
+        assert again.value.export_ids == [second]
+        assert (
+            _numbers(
+                await _export(
+                    db_session,
+                    books,
+                    include_exported=True,
+                    deleted_export_ids=[first, second],
+                )
+            )
+            == ALL
+        )
+
+    async def test_a_file_marked_imported_while_the_export_ran_stays_protected(
+        self, db_session, books
+    ):
+        first = await _file(db_session, books)
+        second = await _file(db_session, books, include_exported=True)
+        service = FinanceService(db_session)
+        await service.confirm_export_imported(books["org_id"], first, books["user_id"])
+        stream = await service.generate_export(
+            books["org_id"],
+            books["user_id"],
+            *RANGE,
+            include_exported=True,
+            deleted_export_ids=[first],
+        )
+        await service.confirm_export_imported(books["org_id"], second, books["user_id"])
+        async for _chunk in stream:
+            pass
+
+        with pytest.raises(ReimportConfirmationRequired) as refused:
+            await _export(db_session, books, include_exported=True)
+
+        assert refused.value.export_ids == [second]
 
     async def test_a_voided_checks_reversal_is_followed_separately(
         self, db_session, books
@@ -261,7 +337,8 @@ class TestEndpoints:
         assert confirmed.json()["importedByName"]
         assert history.json()[0]["importedAt"]
         assert refused.status_code == 409
-        assert "confirmed as imported" in refused.json()["detail"]
+        assert "confirmed as imported" in refused.json()["detail"]["message"]
+        assert refused.json()["detail"]["exportIds"] == [log.id]
         assert withdrawn.status_code == 200
         assert withdrawn.json()["importedAt"] is None
 

@@ -2412,6 +2412,11 @@ class ExportEntry(Base):
         ForeignKey("organizations.id", ondelete="CASCADE"),
         nullable=False,
     )
+    # The Treasurer said this file's entry was deleted in QuickBooks before
+    # sending the payment again. Marking the file as imported anew clears it.
+    deleted_in_quickbooks: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
 
     __table_args__ = (
         UniqueConstraint(

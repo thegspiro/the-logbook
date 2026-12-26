@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**480 tables · 7283 columns · 1593 foreign keys**
+**480 tables · 7284 columns · 1593 foreign keys**
 
 ---
 
@@ -348,7 +348,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
 | [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
 | [`expense_reports`](#expense_reports) | `ExpenseReport` | 30 | Expense report submitted by a member for reimbursement |
-| [`finance_export_entries`](#finance_export_entries) | `ExportEntry` | 5 | One payment, or the reversal of one, that a complete export carried. |
+| [`finance_export_entries`](#finance_export_entries) | `ExportEntry` | 6 | One payment, or the reversal of one, that a complete export carried. |
 | [`finance_export_logs`](#finance_export_logs) | `ExportLog` | 14 | Log of an export attempt, including interrupted streams. |
 | [`finance_export_mappings`](#finance_export_mappings) | `ExportMapping` | 9 | Mapping between internal budget categories and QuickBooks accounts |
 | [`finance_qb_chart_accounts`](#finance_qb_chart_accounts) | `QuickBooksChartAccount` | 6 | One account of the department's QuickBooks chart of accounts, as the |
@@ -5678,6 +5678,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `entry_type` | ENUM(`purchase_request`, `expense_report`, `check_request`, `check_void`, `dues_payment`, `dues_reversal`, `advance_return`) | no |  |  |  |
 | `entry_id` | VARCHAR(36) | no |  |  |  |
 | `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `deleted_in_quickbooks` | BOOL | no |  | `0` |  |
 
 **Indexes**
 

@@ -91,6 +91,12 @@ def _create_table() -> None:
             ),
             nullable=False,
         ),
+        sa.Column(
+            "deleted_in_quickbooks",
+            sa.Boolean(),
+            nullable=False,
+            server_default="0",
+        ),
         sa.UniqueConstraint(
             "export_log_id",
             "entry_type",

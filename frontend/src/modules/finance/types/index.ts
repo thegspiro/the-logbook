@@ -1609,8 +1609,11 @@ export interface ExportRunPayload {
   dateRangeEnd: string;
   /** Send again payments an earlier export already carried. */
   includeExported: boolean;
-  /** Send them even where their file was confirmed as imported (otherwise a 409, `LB-FIN-001`). */
-  confirmReimport?: boolean;
+  /**
+   * Files confirmed as imported whose entries were deleted in QuickBooks since. Payments any other imported
+   * file holds are refused with a 409, `LB-FIN-001`, whose detail names those files in `exportIds`.
+   */
+  deletedExportIds?: string[];
 }
 
 export interface ExportReadiness {
