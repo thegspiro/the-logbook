@@ -16435,10 +16435,11 @@ class Seeder:
         out and names the members it skipped. Producing a *partial* skip needs
         two membership types on file and an item that admits only one of them —
         `ADMINISTRATIVE_USERNAMES` supplies the first, this supplies the second.
-        Sending skips those two and the Senior Members, whose tier counts as no
-        built-in status and so as no voter type. All of them are off the roll
-        frozen at opening, which is the reason the send gives: a member who can
-        vote on no item is not on it.
+        Sending skips those two. They are off the roll frozen at opening, which
+        is the reason the send gives: a member who can vote on no item is not
+        on it. On a database seeded before 2026-12-26 it skips the Senior
+        Members as well, because the ladder stored there leaves Senior counting
+        as no built-in status and so as no voter type.
 
         The restriction is set at creation because an open election refuses
         ballot edits — "Only end_date can be updated while voting is active" —
