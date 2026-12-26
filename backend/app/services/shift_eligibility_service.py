@@ -452,7 +452,7 @@ class ShiftEligibilityService:
                 # "Open to all" opens the crew's seats. A training seat stays
                 # a seat for members in the program, here as anywhere.
                 training_only = await self._training_seat_grants(
-                    user, organization_id, [shift], org
+                    user, organization_id, [shift], org, past_record=past_record
                 )
                 return open_seats + sorted(
                     training_only.get(str(shift.id), set()) - set(open_seats)
@@ -517,7 +517,7 @@ class ShiftEligibilityService:
             # After the intersection: a training seat is not one of the shift's
             # crew positions, so narrowing to those would always remove it.
             training_grants = await self._training_seat_grants(
-                user, organization_id, [shift], org
+                user, organization_id, [shift], org, past_record=past_record
             )
             eligible = eligible | training_grants.get(str(shift.id), set())
 
@@ -1259,6 +1259,8 @@ class ShiftEligibilityService:
         organization_id: str,
         shifts: List[Shift],
         org: Organization,
+        *,
+        past_record: bool = False,
     ) -> Dict[str, Set[str]]:
         """shift id -> the training-seat tokens this member may take on it.
 
@@ -1276,7 +1278,7 @@ class ShiftEligibilityService:
         }
         if not any(seats_by_shift.values()):
             return {}
-        if self._left_out_of_shifts(user, org):
+        if self._left_out_of_shifts(user, org, past_record=past_record):
             return {}
         in_training = await self.get_training_seat_programs(
             str(user.id), str(organization_id)

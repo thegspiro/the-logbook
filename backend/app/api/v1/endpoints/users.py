@@ -171,6 +171,20 @@ from app.utils.phone_numbers import validate_contact_phone, validate_member_phon
 from app.utils.security_notifications import notify_security_event
 
 
+def _refused_field(field: str, error: ValueError) -> RequestValidationError:
+    """A 422 on one field, in the shape of any other validation failure, so the
+    form flags it and saves the rest."""
+    return RequestValidationError(
+        [
+            {
+                "loc": ("body", field),
+                "msg": safe_error_detail(error),
+                "type": "value_error",
+            }
+        ]
+    )
+
+
 def _request_origin(request: Request) -> dict[str, Optional[str]]:
     """Where an audited change came from: the caller's address and browser.
 
@@ -2441,9 +2455,7 @@ async def update_user_profile(
                 exclude_user_id=str(user_id),
             )
         except ValueError as e:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
-            ) from e
+            raise _refused_field("membership_number", e) from e
 
     # Eligibility and assignment fields are restricted to leadership,
     # the secretary, or the membership coordinator — including on a member's
@@ -2593,17 +2605,7 @@ async def update_user_profile(
                     user, update_data["hire_date"]
                 )
             except ValueError as e:
-                # A 422 on the field, in the shape of any other validation
-                # failure, so the form flags the date and saves the rest.
-                raise RequestValidationError(
-                    [
-                        {
-                            "loc": ("body", "hire_date"),
-                            "msg": safe_error_detail(e),
-                            "type": "value_error",
-                        }
-                    ]
-                ) from e
+                raise _refused_field("hire_date", e) from e
 
     # A directory account's first password is mailed to `personal_email`, and
     # a retry resends a fresh one there while `credentials_sent` is false. The

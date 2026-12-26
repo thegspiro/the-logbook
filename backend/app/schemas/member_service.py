@@ -35,6 +35,9 @@ class ServiceHistoryResponse(BaseModel):
     user_id: str
     hire_date: Optional[date] = None
     periods: List[ServicePeriodResponse]
+    revision: str = Field(
+        ..., description="Sent back with an edit, so one made from an older list fails"
+    )
     credited_days: int
     credited_years: int
     prior_days: int
@@ -71,6 +74,9 @@ class ServicePeriodItem(BaseModel):
 
 class ServiceHistoryReplace(BaseModel):
     periods: List[ServicePeriodItem] = Field(..., max_length=100)
+    revision: str = Field(
+        ..., max_length=64, description="The revision the history was read with"
+    )
 
 
 class RejoinServiceOptions(BaseModel):

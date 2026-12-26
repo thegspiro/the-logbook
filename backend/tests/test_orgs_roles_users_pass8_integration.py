@@ -151,6 +151,7 @@ async def test_a_stint_replacement_does_not_reopen_a_drop_made_meanwhile(
 ):
     from app.api.v1.endpoints.member_service_history import replace_service_periods
     from app.schemas.member_service import ServiceHistoryReplace
+    from app.services.member_service_history_service import history_revision
 
     setup, org_id = committed_org
     admin_id = await _admin(setup, org_id)
@@ -165,6 +166,7 @@ async def test_a_stint_replacement_does_not_reopen_a_drop_made_meanwhile(
     setup.add(stint)
     await setup.commit()
     stint_id = stint.id
+    revision = history_revision([stint])
     session_a, session_b = two_sessions
 
     # The officer's save has authenticated before the drop commits.
@@ -178,7 +180,10 @@ async def test_a_stint_replacement_does_not_reopen_a_drop_made_meanwhile(
     await session_a.commit()
 
     payload = ServiceHistoryReplace.model_validate(
-        {"periods": [{"id": stint_id, "start_date": None, "end_date": None}]}
+        {
+            "periods": [{"id": stint_id, "start_date": None, "end_date": None}],
+            "revision": revision,
+        }
     )
     with pytest.raises(HTTPException) as refused:
         await replace_service_periods(

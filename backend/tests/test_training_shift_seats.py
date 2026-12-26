@@ -1873,3 +1873,51 @@ class TestWhetherATraineeFillsTheSeatTheyRideIn:
                 .all()
             ):
                 await svc.delete_assignment(uuid.UUID(row), dept.org)
+
+
+@pytest.mark.integration
+class TestAMemberWhoNoLongerRides:
+    """Owner decision 2026-12-26: the box says who rides now. A roster written
+    once the shift is over records who rode then."""
+
+    async def _stopped(self, db_session, dept, name) -> None:
+        await db_session.execute(
+            text("UPDATE users SET no_longer_rides = 1 WHERE id = :id"),
+            {"id": dept.users[name]},
+        )
+
+    # Hours from now to the start; every shift runs 12 hours.
+    @pytest.mark.parametrize(
+        ("starts_in", "taken"), [(-13, True), (-11, False), (24, False)]
+    )
+    async def test_a_seat_is_recorded_only_once_the_shift_is_over(
+        self, db_session, dept, starts_in, taken
+    ):
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=CREW, days=starts_in / 24)
+        await self._stopped(db_session, dept, "dana")
+
+        _seat, error = await _assign(svc, dept, shift, "dana", "driver")
+        assert error == (None if taken else SchedulingService.NO_LONGER_RIDES)
+
+    async def test_a_past_training_seat_is_recorded_too(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _training_shift(svc, dept, positions=CREW, days=-3)
+        await self._stopped(db_session, dept, "cody")
+
+        seat, error = await _assign(svc, dept, shift, "cody", "training:driver")
+        assert error is None
+        assert seat.position == "training:driver"
+
+    async def test_a_generated_past_shift_does_not_seat_them(self, db_session, dept):
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, dept, positions=CREW, days=-3)
+        assert await svc._seat_generated_member(
+            dept.org, shift, dept.users["dana"], "driver"
+        ) == ("driver", None)
+        await self._stopped(db_session, dept, "dana")
+
+        seat, reason = await svc._seat_generated_member(
+            dept.org, shift, dept.users["dana"], "driver"
+        )
+        assert (seat, reason) == (None, SchedulingService.NO_LONGER_RIDES)
