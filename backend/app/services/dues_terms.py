@@ -250,12 +250,14 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
             update(MemberDues)
             .where(
                 MemberDues.id == dues_id,
+                MemberDues.organization_id == org_id,
                 MemberDues.late_fee_applied.is_(None),
                 MemberDues.status.in_(OWING_STATUSES),
                 MemberDues.amount_paid < MemberDues.amount_due,
                 select(DuesSchedule.id)
                 .where(
                     DuesSchedule.id == MemberDues.dues_schedule_id,
+                    DuesSchedule.organization_id == MemberDues.organization_id,
                     DuesSchedule.is_active.is_(True),
                 )
                 .exists(),
