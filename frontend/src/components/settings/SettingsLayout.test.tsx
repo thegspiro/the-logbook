@@ -237,8 +237,11 @@ describe('SettingsLayout', () => {
 
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
       expect(screen.getByRole('heading', { level: 1, name: 'Group header' })).toBeInTheDocument();
-      // Once, on the line that describes the open section, not as a subtitle too.
-      expect(screen.getAllByText('Who gets told')).toHaveLength(1);
+      // On the line that describes the open section, not as a subtitle too.
+      const shown = screen.getAllByText('Who gets told').filter((element) => !element.hasAttribute('hidden'));
+      expect(shown).toHaveLength(1);
+      // Each section button is described by its own text, open or not.
+      expect(screen.getByRole('button', { name: 'Alerts' })).toHaveAccessibleDescription('Who gets told');
       expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Who gets told');
       expect(screen.queryByRole('button', { name: 'Back to tests' })).not.toBeInTheDocument();
       expect(screen.getByRole('navigation', { name: 'Test settings sections' })).toBeInTheDocument();

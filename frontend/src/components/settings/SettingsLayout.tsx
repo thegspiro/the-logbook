@@ -21,7 +21,7 @@
  * supplies the section list, the active keys, and the active panel's content.
  */
 
-import React, { useEffect, useRef } from 'react';
+import React, { Fragment, useEffect, useId, useRef } from 'react';
 import { Settings as SettingsIcon, ArrowLeft } from 'lucide-react';
 import SaveStatusPill, { type SaveState } from './SaveStatusPill';
 import { Breadcrumbs, type BreadcrumbItem } from '../ux/Breadcrumbs';
@@ -179,6 +179,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
   const subPages = current?.subPages ?? [];
   const hasSubPages = subPages.length > 0;
 
+  const sectionHintId = useId();
   const sectionStrip = useRef<HTMLElement>(null);
   const subPageStrip = useRef<HTMLElement>(null);
   // On a phone both strips scroll sideways, and a section reached by a link or
@@ -303,22 +304,27 @@ export function SettingsLayout<K extends string, S extends string = string>({
                 {sections.map(({ key, label, description, icon: Icon }) => {
                   const isActive = activeSection === key;
                   return (
-                    <button
-                      key={key}
-                      type="button"
-                      data-hub-label={label}
-                      data-hub-hint={description}
-                      onClick={() => onSectionChange(key)}
-                      className={
-                        inHub
-                          ? adminPagePill(isActive)
-                          : `focus:ring-theme-focus-ring touch:min-h-11 gap-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap focus:ring-2 focus:outline-hidden focus:ring-inset ${adminTabLook(isActive)}`
-                      }
-                      aria-current={isActive ? 'page' : undefined}
-                    >
-                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {label}
-                    </button>
+                    <Fragment key={key}>
+                      <button
+                        aria-describedby={`${sectionHintId}-${key}`}
+                        type="button"
+                        data-hub-label={label}
+                        data-hub-hint={description}
+                        onClick={() => onSectionChange(key)}
+                        className={
+                          inHub
+                            ? adminPagePill(isActive)
+                            : `focus:ring-theme-focus-ring touch:min-h-11 gap-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap focus:ring-2 focus:outline-hidden focus:ring-inset ${adminTabLook(isActive)}`
+                        }
+                        aria-current={isActive ? 'page' : undefined}
+                      >
+                        <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                        {label}
+                      </button>
+                      <span id={`${sectionHintId}-${key}`} hidden>
+                        {description}
+                      </span>
+                    </Fragment>
                   );
                 })}
               </ScrollCueRow>

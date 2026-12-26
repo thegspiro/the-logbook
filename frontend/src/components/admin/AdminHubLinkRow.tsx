@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Fragment, useId } from 'react';
 import { Link } from 'react-router';
 import { ArrowUpRight, type LucideIcon } from 'lucide-react';
 import { ScrollCueRow } from '../ux/ScrollCueRow';
@@ -30,45 +30,54 @@ interface AdminHubLinkRowProps {
   attentionCounts?: Record<string, number> | undefined;
 }
 
-export const AdminHubLinkRow: React.FC<AdminHubLinkRowProps> = ({ links, activeId, label, attentionCounts = {} }) => (
-  <div className={ADMIN_PAGE_ROW_BAND}>
-    {/* The scroller itself carries the landmark and its name, as the mobile
+export const AdminHubLinkRow: React.FC<AdminHubLinkRowProps> = ({ links, activeId, label, attentionCounts = {} }) => {
+  const idPrefix = useId();
+  return (
+    <div className={ADMIN_PAGE_ROW_BAND}>
+      {/* The scroller itself carries the landmark and its name, as the mobile
         pass requires of a declared scroll region. */}
-    <ScrollCueRow
-      className={ADMIN_TAB_ROW}
-      role="navigation"
-      aria-label={label}
-      revealKey={`${label}-${activeId ?? ''}`}
-      data-mobile-scroll-region
-    >
-      {links.map(({ id, label: name, hint, path, icon: Icon, outside }) => {
-        const isActive = id === activeId;
-        const count = attentionCounts[id] ?? 0;
-        return (
-          <Link
-            key={id}
-            to={path}
-            data-hub-label={name}
-            data-hub-hint={hint}
-            aria-current={isActive ? 'page' : undefined}
-            title={outside ? `${name} opens its own page` : undefined}
-            className={adminPagePill(isActive)}
-          >
-            <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {name}
-            {outside && (
-              <>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="sr-only"> (opens its own page)</span>
-              </>
-            )}
-            {count > 0 && <AdminCountBadge count={count} onRed={isActive} />}
-          </Link>
-        );
-      })}
-    </ScrollCueRow>
-  </div>
-);
+      <ScrollCueRow
+        className={ADMIN_TAB_ROW}
+        role="navigation"
+        aria-label={label}
+        revealKey={`${label}-${activeId ?? ''}`}
+        data-mobile-scroll-region
+      >
+        {links.map(({ id, label: name, hint, path, icon: Icon, outside }) => {
+          const isActive = id === activeId;
+          const count = attentionCounts[id] ?? 0;
+          return (
+            <Fragment key={id}>
+              <Link
+                to={path}
+                aria-describedby={`${idPrefix}-${id}`}
+                data-hub-label={name}
+                data-hub-hint={hint}
+                aria-current={isActive ? 'page' : undefined}
+                title={outside ? `${name} opens its own page` : undefined}
+                className={adminPagePill(isActive)}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {name}
+                {outside && (
+                  <>
+                    <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="sr-only"> (opens its own page)</span>
+                  </>
+                )}
+                {count > 0 && <AdminCountBadge count={count} onRed={isActive} />}
+              </Link>
+              {/* Beside the link, not in it, so its name stays the page's name. */}
+              <span id={`${idPrefix}-${id}`} hidden>
+                {hint}
+              </span>
+            </Fragment>
+          );
+        })}
+      </ScrollCueRow>
+    </div>
+  );
+};
 
 export const AdminCountBadge: React.FC<{ count: number; onRed: boolean }> = ({ count, onRed }) => (
   <span

@@ -66,6 +66,14 @@ describe('AdminHubAreaNav', () => {
     onTabChange.mockReset();
   });
 
+  // The line under the tabs is quiet while it previews, so the tab has to say
+  // it to a screen reader itself.
+  it('describes each page tab with what the page holds', () => {
+    renderNav();
+
+    expect(screen.getByRole('tab', { name: 'People' })).toHaveAccessibleDescription('Everyone on the roster');
+  });
+
   it('draws every area and the active area’s pages', () => {
     renderNav();
 
@@ -94,7 +102,7 @@ describe('AdminHubAreaNav', () => {
     renderNav('rules');
 
     expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Rules: What members owe');
-    expect(screen.queryByText('Waiting for review')).not.toBeInTheDocument();
+    expect(screen.getByText('Waiting for review')).not.toBeVisible();
   });
 
   // One page is no choice: a row of one pill would repeat the area's name.

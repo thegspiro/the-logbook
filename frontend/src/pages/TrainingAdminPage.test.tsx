@@ -137,7 +137,7 @@ describe('TrainingAdminPage', () => {
 
     expect(areaTab('Overview')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Dashboard' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Compliance, hours and what needs you')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Dashboard: Compliance, hours and what needs you');
     expect(await screen.findByTestId('lazy-component')).toHaveTextContent('Dashboard');
   });
 

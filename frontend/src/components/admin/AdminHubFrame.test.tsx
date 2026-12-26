@@ -74,8 +74,8 @@ describe('AdminHubFrame', () => {
 
     const metrics = await screen.findByRole('list', { name: 'Headline metrics' });
     expect(within(metrics).getAllByRole('listitem')).toHaveLength(3);
-    expect(within(metrics).getByText('87%').closest('li')).toHaveTextContent(
-      'Compliance 87%, 124 of 142 members current'
+    expect(within(metrics).getByRole('button', { name: 'Compliance 87%' })).toHaveAccessibleDescription(
+      '124 of 142 members current'
     );
     // The numbers take the description's line.
     expect(screen.queryByText('Approve hours, track certifications, run programs')).not.toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('AdminHubFrame', () => {
 
     const metrics = await screen.findByRole('list', { name: 'Headline metrics' });
     expect(within(metrics).getByText('2').closest('li')).toHaveTextContent('Needs attention 2');
-    expect(screen.queryByRole('button', { name: /attention/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /needs? attention$/ })).not.toBeInTheDocument();
   });
 
   it('says nothing about attention when nothing needs it', async () => {

@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { Fragment, useRef } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import AdminHubCardTabs from './AdminHubCardTabs';
 import AdminHubNavCard from './AdminHubNavCard';
@@ -151,27 +151,33 @@ export function AdminHubAreaNav<A extends string, T extends string, D extends Ad
               const isActive = destination.id === activeTab;
               const count = attentionCounts[destination.id] ?? 0;
               return (
-                <button
-                  key={destination.id}
-                  id={tabId(activeArea.id, destination.id)}
-                  ref={(element) => {
-                    destinationRefs.current[destination.id] = element;
-                  }}
-                  type="button"
-                  role="tab"
-                  data-hub-label={titleOf?.(destination) ?? destination.label}
-                  data-hub-hint={hintOf(destination)}
-                  aria-selected={isActive}
-                  aria-controls={tabPanelId(activeArea.id, destination.id)}
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => onTabChange(destination.id)}
-                  onKeyDown={(event) => handleKeyDown(event, destination.id)}
-                  className={adminPagePill(isActive)}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {destination.label}
-                  {count > 0 && <AdminCountBadge count={count} onRed={isActive} />}
-                </button>
+                <Fragment key={destination.id}>
+                  <button
+                    aria-describedby={`${tabId(activeArea.id, destination.id)}-description`}
+                    id={tabId(activeArea.id, destination.id)}
+                    ref={(element) => {
+                      destinationRefs.current[destination.id] = element;
+                    }}
+                    type="button"
+                    role="tab"
+                    data-hub-label={titleOf?.(destination) ?? destination.label}
+                    data-hub-hint={hintOf(destination)}
+                    aria-selected={isActive}
+                    aria-controls={tabPanelId(activeArea.id, destination.id)}
+                    tabIndex={isActive ? 0 : -1}
+                    onClick={() => onTabChange(destination.id)}
+                    onKeyDown={(event) => handleKeyDown(event, destination.id)}
+                    className={adminPagePill(isActive)}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    {destination.label}
+                    {count > 0 && <AdminCountBadge count={count} onRed={isActive} />}
+                  </button>
+                  {/* Beside the tab, not in it, so its name stays the page's name. */}
+                  <span id={`${tabId(activeArea.id, destination.id)}-description`} hidden>
+                    {hintOf(destination)}
+                  </span>
+                </Fragment>
               );
             })}
           </ScrollCueRow>
