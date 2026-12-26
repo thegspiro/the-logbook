@@ -23,7 +23,7 @@ from unittest.mock import AsyncMock
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select, text
+from sqlalchemy import event, select, text
 from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints import scheduling as scheduling_endpoint
@@ -426,6 +426,41 @@ class TestOfficerOverride:
         assert "no longer rides" in str(exc.value.detail)
         assert await _assignment(db_session, shift.id, m["firefighter"]) is None
         audit.assert_not_awaited()
+
+    async def test_the_box_is_read_from_the_locked_member(self, db_session, department):
+        """Two connections are needed to race it, so assert the mechanism: a
+        member already loaded is read again, and by a locking read."""
+        org_id, m = department
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"])
+        loaded = await _user(db_session, m["firefighter"])
+        assert loaded.no_longer_rides is False
+        await db_session.execute(
+            text("UPDATE users SET no_longer_rides = 1 WHERE id = :id"),
+            {"id": m["firefighter"]},
+        )
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_):
+            statements.append(" ".join(statement.split()))
+
+        engine = db_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            refusal = await svc._validate_assignment_candidate(
+                organization_id=org_id,
+                shift=shift,
+                user_id=m["firefighter"],
+                position=GRANTED,
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+        assert refusal == SchedulingService.NO_LONGER_RIDES
+        [read] = [
+            s for s in statements if "FROM users" in s and "users.no_longer_rides" in s
+        ]
+        assert read.endswith("FOR UPDATE")
 
     @pytest.mark.usefixtures("_as_manager")
     async def test_a_granted_seat_is_never_overridable(

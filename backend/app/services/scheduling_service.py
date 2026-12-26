@@ -6414,6 +6414,27 @@ class SchedulingService:
             )
         return outcome
 
+    async def _read_seating_candidate(
+        self, organization_id: UUID | str, user_id: Any
+    ) -> Optional[User]:
+        """The member as committed now, for deciding whether to seat them.
+
+        A locking read: a plain one answers from the snapshot taken before
+        this waited for the member's lock, and would miss "No longer rides"
+        saved in between.
+        """
+        result = await self.db.execute(
+            select(User)
+            .where(
+                User.id == str(user_id),
+                User.organization_id == str(organization_id),
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        member: Optional[User] = result.scalar_one_or_none()
+        return member
+
     NO_LONGER_RIDES = "This member no longer rides, so they cannot be put on a shift"
 
     @staticmethod
@@ -6710,13 +6731,7 @@ class SchedulingService:
                     )
         candidate: Optional[User] = None
         if enforce_position_eligibility:
-            user_result = await self.db.execute(
-                select(User).where(
-                    User.id == str(user_id),
-                    User.organization_id == str(organization_id),
-                )
-            )
-            candidate = user_result.scalar_one_or_none()
+            candidate = await self._read_seating_candidate(organization_id, user_id)
             # Before the custom-seat override below, which covers what a member
             # is qualified for; this member is not on the crew at all.
             if candidate is not None and self._is_off_the_crew(candidate):
@@ -10487,11 +10502,8 @@ class SchedulingService:
                         # Waiving qualifications skips the check that would
                         # refuse this, and it does not put someone back on
                         # the crew.
-                        member = await self.db.scalar(
-                            select(User).where(
-                                User.id == str(user_id),
-                                User.organization_id == str(organization_id),
-                            )
+                        member = await self._read_seating_candidate(
+                            organization_id, user_id
                         )
                         if member is not None and self._is_off_the_crew(member):
                             return await reject(self.NO_LONGER_RIDES)
