@@ -25,6 +25,7 @@ import { purgeLocalMemberData, releaseHeldWorkFor } from '../utils/purgeLocalMem
 import { allowDraftSaves, blockDraftSaves } from '../utils/shiftReportDrafts';
 import type { PurgeOptions, PurgeResult } from '../utils/purgeLocalMemberData';
 import { clearQueuedReports } from '../services/errorReporting';
+import { BACKGROUND_REQUEST_CONFIG } from '../utils/backgroundRequest';
 import { SESSION_CHECK_BUSY_WAIT_MS } from '../constants/config';
 import { invalidateRanksCache } from '../hooks/ranksCache';
 // Safe to import here: the scheduling store reaches only the API services and
@@ -324,6 +325,12 @@ interface AuthState {
   sessionCheckBlocked: SessionCheckBlock | null;
   /** Epoch ms before which the check must not run again: a rate limit counts refused requests too. */
   sessionCheckRetryAt: number;
+  /**
+   * When a person last asked for the check that got no answer (epoch ms), kept
+   * once a background check opens the app: `useIdleTimer` counts from here, so
+   * an app that opened with nobody there still signs out on time.
+   */
+  unattendedSince: number | null;
 
   // Brute-force tracking (client-side defense-in-depth), per account typed
   loginLockouts: Record<string, LoginLockout>;
@@ -372,7 +379,11 @@ interface AuthState {
    * drops whatever the caller wanted to say on the sign-in screen.
    */
   endSessionLocally: (options?: PurgeOptions) => Promise<PurgeResult | null>;
-  loadUser: () => Promise<void>;
+  /**
+   * `background` is for a check nobody asked for (`useSessionCheckRetry`): it
+   * does not count as activity, so it cannot hold an unattended session open.
+   */
+  loadUser: (options?: { background?: boolean }) => Promise<void>;
   clearError: () => void;
   clearLogoutPurgeNotice: () => void;
   checkPermission: (permission: string) => boolean;
@@ -430,6 +441,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   error: null,
   sessionCheckBlocked: null,
   sessionCheckRetryAt: 0,
+  unattendedSince: null,
   loginLockouts: initialLockouts,
   mfaRequired: false,
   mfaToken: null,
@@ -507,7 +519,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // account boundary, so the previous holder's offline work goes now.
         await claimDeviceForMember(normalizedUser.id);
         allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null });
+        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
       } else {
         await get().loadUser();
       }
@@ -588,7 +600,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         };
         await claimDeviceForMember(normalizedUser.id);
         allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null });
+        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
       } else {
         await get().loadUser();
       }
@@ -711,12 +723,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       isAuthenticated: false,
       error: null,
       sessionCheckBlocked: null,
+      unattendedSince: null,
     });
     if (resetFailure) throw resetFailure.error;
     return purge.unsyncedDiscarded > 0 ? purge : null;
   },
 
-  loadUser: async () => {
+  loadUser: async (options) => {
+    const background = options?.background === true;
+    const askedAt = Date.now();
     // SEC: We no longer store tokens in localStorage. The httpOnly cookie
     // is the sole auth credential. Check for a lightweight session flag
     // to decide whether to attempt an API call on page load.
@@ -739,7 +754,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ isLoading: true });
 
     try {
-      const user = await authService.getCurrentUser();
+      const user = await (background
+        ? authService.getCurrentUser(BACKGROUND_REQUEST_CONFIG)
+        : authService.getCurrentUser());
       // Ensure new taxonomy fields have safe defaults for backward compatibility
       const normalizedUser: CurrentUser = {
         ...user,
@@ -757,6 +774,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         isAuthenticated: true,
         isLoading: false,
         sessionCheckBlocked: null,
+        // A member already on screen has an idle timer running.
+        unattendedSince: background && !get().user ? get().unattendedSince : null,
       });
     } catch (err: unknown) {
       // 401/403 are expected when the session has expired or user is not
@@ -780,7 +799,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const retryAfter = appError.details?.retryAfter;
         const wait =
           blocked !== 'busy' ? 0 : typeof retryAfter === 'number' ? retryAfter * 1_000 : SESSION_CHECK_BUSY_WAIT_MS;
-        set({ isLoading: false, sessionCheckBlocked: blocked, sessionCheckRetryAt: Date.now() + wait });
+        set({
+          isLoading: false,
+          sessionCheckBlocked: blocked,
+          sessionCheckRetryAt: Date.now() + wait,
+          ...(background ? {} : { unattendedSince: askedAt }),
+        });
         return;
       }
 

@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockGetCurrentUser = vi.fn();
 vi.mock('../services/api', () => ({
-  authService: { getCurrentUser: () => mockGetCurrentUser() as unknown },
+  authService: { getCurrentUser: (...args: unknown[]) => mockGetCurrentUser(...args) as unknown },
 }));
 vi.mock('../utils/purgeLocalMemberData', () => ({
   purgeLocalMemberData: () => Promise.resolve({ unsyncedDiscarded: 0 }),
@@ -15,6 +15,7 @@ vi.mock('../utils/purgeLocalMemberData', () => ({
 import { ProtectedRoute } from './ProtectedRoute';
 import { SESSION_CHECK_RETRY_MS } from '../constants/config';
 import { useAuthStore } from '../stores/authStore';
+import { BACKGROUND_REQUEST_CONFIG } from '../utils/backgroundRequest';
 import { useSessionCheckRetry } from '../hooks/useSessionCheckRetry';
 
 const member = { id: 'u1', username: 'alex', permissions: [], roles: [], positions: [] };
@@ -110,6 +111,28 @@ describe('opening the app without signal', () => {
     mockGetCurrentUser.mockRejectedValue(Object.assign(new Error('Bad'), { response: { status: 502 } }));
     await openApp();
     expect(screen.getByRole('heading', { name: 'The Logbook is not responding' })).toBeInTheDocument();
+  });
+
+  it('does not count its own checks as somebody using the app', async () => {
+    const openedAt = Date.now();
+    await openApp();
+    expect(mockGetCurrentUser).toHaveBeenLastCalledWith();
+    await flush(SESSION_CHECK_RETRY_MS);
+    expect(mockGetCurrentUser).toHaveBeenLastCalledWith(BACKGROUND_REQUEST_CONFIG);
+
+    mockGetCurrentUser.mockResolvedValue(member);
+    await flush(SESSION_CHECK_RETRY_MS);
+    expect(screen.getByText('Events page')).toBeInTheDocument();
+    expect(useAuthStore.getState().unattendedSince).toBe(openedAt);
+  });
+
+  it('counts pressing Try again as somebody using the app', async () => {
+    await openApp();
+    mockGetCurrentUser.mockResolvedValue(member);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    await flush();
+    expect(mockGetCurrentUser).toHaveBeenLastCalledWith();
+    expect(useAuthStore.getState().unattendedSince).toBeNull();
   });
 
   it('makes no request of any kind before a rate limit has passed', async () => {

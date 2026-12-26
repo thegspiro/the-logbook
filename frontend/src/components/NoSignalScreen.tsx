@@ -13,11 +13,11 @@ import { retrySessionCheck, useSessionCheckRetry } from '../hooks/useSessionChec
 const COPY: Record<SessionCheckBlock, { title: string; body: string }> = {
   'no-signal': {
     title: 'No signal',
-    body: 'The Logbook needs a connection to open. You are still signed in, and it will open by itself when your signal returns.',
+    body: 'The Logbook needs a connection to open. You are still signed in, and it will open by itself when your signal returns. After a long wait you may need to sign in again.',
   },
   server: {
     title: 'The Logbook is not responding',
-    body: 'You are still signed in, and it will open by itself when the server is back.',
+    body: 'You are still signed in, and it will open by itself when the server is back. After a long wait you may need to sign in again.',
   },
   busy: {
     title: 'The Logbook is busy',
@@ -44,7 +44,7 @@ export const NoSignalScreen: React.FC<{ reason: SessionCheckBlock }> = ({ reason
             aria-disabled rather than disabled: the timer's own checks would
             otherwise take focus off the button every few seconds. */}
         {reason !== 'busy' && (
-          <button type="button" aria-disabled={isLoading} onClick={retrySessionCheck} className="btn-primary">
+          <button type="button" aria-disabled={isLoading} onClick={() => retrySessionCheck()} className="btn-primary">
             {isLoading ? 'Checking…' : 'Try again'}
           </button>
         )}
