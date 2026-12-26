@@ -56,8 +56,14 @@ def upgrade() -> None:
     if "organizations" not in sa.inspect(bind).get_table_names():
         return
 
+    # Locked until the migration commits: in a rolling upgrade the previous
+    # release still serves requests, and a settings save landing between this
+    # read and the write below would be overwritten with the older copy.
+    organizations = sa.table("organizations", sa.column("id"), sa.column("settings"))
     rows = bind.execute(
-        sa.text("SELECT id, settings FROM organizations WHERE settings IS NOT NULL")
+        sa.select(organizations.c.id, organizations.c.settings)
+        .where(organizations.c.settings.is_not(None))
+        .with_for_update()
     ).fetchall()
     for org_id, raw in rows:
         settings = _load(raw)

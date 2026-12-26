@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import pytest
 import sqlalchemy as sa
+from sqlalchemy.dialects import mysql
 
 pytestmark = pytest.mark.unit
 
@@ -112,3 +113,19 @@ def test_a_second_run_changes_nothing(bind):
 
 def test_a_database_without_the_table_is_skipped(bind):
     _upgrade(bind)
+
+
+def test_rows_are_locked_while_they_are_rewritten(bind):
+    # A settings save during a rolling upgrade must wait, not be overwritten.
+    # SQLite has no row locks, so the statement is checked as MySQL gets it.
+    _store(bind, json.dumps({"auth": {"provider": "google", **UNUSED}}))
+    selects = []
+
+    @sa.event.listens_for(bind, "before_execute")
+    def record(connection, statement, multiparams, params, options):
+        if isinstance(statement, sa.Select):
+            selects.append(str(statement.compile(dialect=mysql.dialect())))
+
+    _upgrade(bind)
+    assert len(selects) == 1
+    assert selects[0].endswith("FOR UPDATE")
