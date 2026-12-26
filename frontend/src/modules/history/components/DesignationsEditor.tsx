@@ -32,7 +32,7 @@ export const DesignationsEditor: React.FC<DesignationsEditorProps> = ({
       {value.length === 0 && <p className="text-theme-text-secondary text-sm">No unit numbers recorded yet.</p>}
       {value.map((designation, index) => (
         <fieldset key={index} className="card-secondary space-y-3 rounded-md p-3" disabled={disabled}>
-          <legend className="text-theme-text-primary font-medium">Unit number {index + 1}</legend>
+          <legend className="legend-inside text-theme-text-primary font-medium">Unit number {index + 1}</legend>
           <div className="grid gap-3 md:grid-cols-2">
             <label className="block">
               <span className="form-label">Unit number</span>

@@ -112,7 +112,7 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
                       className="card space-y-3 p-4"
                       disabled={disabled || q.locked || (q.question_type === 'file_upload' && operation === 'save')}
                     >
-                      <legend className="text-theme-text-primary font-medium break-words whitespace-pre-wrap">
+                      <legend className="legend-inside text-theme-text-primary font-medium break-words whitespace-pre-wrap">
                         <span className="text-theme-text-muted mr-2">{index + 1}.</span>
                         {template ? 'Complete the passage' : prompt}
                       </legend>
