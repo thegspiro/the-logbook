@@ -114,7 +114,7 @@ const SHIPPED_LADDER: TierConfig = {
       years_required: 10,
       sort_order: 2,
       benefits: benefits(),
-      ranks_as: null,
+      ranks_as: 'regular',
     },
     {
       id: 'life',

@@ -2169,11 +2169,11 @@ Two things follow from this:
 > **What if a member has a custom membership tier, such as Senior?** A custom
 > tier matches none of the built-in voter groups until you say what it counts
 > as. Open **Members Admin → Settings → Membership Tiers** and set the tier's
-> **Counts as** to the built-in status it stands in for (Senior counts as
-> Regular, say) and its members get every ballot that status gets. Left
-> unset, the tier matches nothing, which is how it has always behaved; add the
-> member to the ballot another way, such as by position or an explicit voter
-> list.
+> **Counts as** to the built-in status it stands in for and its members get
+> every ballot that status gets. The Senior tier a new department starts with
+> already counts as Regular _(2026-12-26)_; a tier you add yourself starts
+> unset. Left unset, the tier matches nothing; add the member to the ballot
+> another way, such as by position or an explicit voter list.
 
 ### Honorary members are the "social" class
 
@@ -3204,8 +3204,10 @@ rules (the voter groups above, the probationary account status) are keyed on
 the built-in statuses. **Counts as** names the built-in status the tier stands
 in for: set Senior to count as Regular and its members get every ballot a
 regular member gets. Left unset, the tier counts as nothing, which is how a
-custom tier has always behaved; the shipped Senior tier is left unset when you
-upgrade, so no ballot widens without a decision. The Probationary, Active and
+tier you add yourself starts. The Senior tier a new department starts with
+counts as Regular _(2026-12-26)_; change it on the row if your bylaws treat
+senior members differently. A ladder saved before that date keeps what it had:
+Senior stays unset there until someone sets it. The Probationary, Active and
 Life rungs are the built-in statuses themselves and need nothing here.
 
 **Rules the screen enforces:**

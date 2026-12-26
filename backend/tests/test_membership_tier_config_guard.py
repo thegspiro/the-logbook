@@ -31,6 +31,7 @@ from app.api.v1.endpoints.member_status import (
 from app.models.user import Organization, User
 from app.schemas.organization import MembershipTierSettings
 from app.services.onboarding import OnboardingService
+from app.utils.membership import ranks_as_from_tiers
 
 pytestmark = [pytest.mark.integration]
 
@@ -301,13 +302,12 @@ class TestTheEditorIsToldWhoIsOnEachRung:
             )
         assert "ranks_as" in exc.value.detail
 
-    async def test_the_shipped_senior_tier_counts_as_nothing(self):
-        """Left unset on purpose (owner decision 2026-10-29): widening a
-        department's electorate is the department's call, made in the editor."""
-        from app.schemas.organization import MembershipTierSettings
-
-        senior = next(t for t in MembershipTierSettings().tiers if t.id == "senior")
-        assert senior.ranks_as is None
+    async def test_the_shipped_senior_tier_counts_as_regular(self):
+        """Owner decision 2026-12-26, reversing 2026-10-29: a senior member is
+        a regular member with more years in, so the shipped rung votes with
+        the regular members unless the department says otherwise."""
+        ladder = MembershipTierSettings().model_dump()["tiers"]
+        assert ranks_as_from_tiers(ladder) == {"senior": "regular"}
 
     async def test_a_reported_count_is_not_stored_back(self, db_session: AsyncSession):
         """member_counts is a report, not configuration.

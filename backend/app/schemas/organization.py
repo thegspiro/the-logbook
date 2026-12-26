@@ -885,8 +885,10 @@ class MembershipTier(BaseModel):
     # named here wherever a rule is keyed on status -- ballots restricted to
     # regular members, the probationary account-status mirror -- and as
     # nothing at all when unset, which is what such a tier matched before
-    # the setting existed. Left unset on the shipped `senior` rung on
-    # purpose: widening a department's electorate is the department's call.
+    # the setting existed. The shipped `senior` rung counts as regular
+    # (owner decision 2026-12-26): a senior member is a regular member with
+    # more years in, and unset they were left off every ballot restricted by
+    # status. A department whose bylaws differ changes it in the editor.
     ranks_as: Optional[str] = Field(
         default=None,
         description=(
@@ -977,6 +979,7 @@ class MembershipTierSettings(BaseModel):
                 name="Senior Member",
                 years_required=10,
                 sort_order=2,
+                ranks_as="regular",
                 benefits=MembershipTierBenefits(),
             ),
             MembershipTier(
