@@ -1355,17 +1355,17 @@ The payer's email address is never shown here. Filter by status with the
 buttons above the list. _(2026-12-05)_ If the list cannot be loaded it says so
 with **Try again**, instead of "No Zeffy payments".
 
-| Status                    | Meaning                                                                                                                                                 | What to do                                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Applied**               | Recorded on the linked record; the line under it says which kind                                                                                        | Nothing                                                                                                                |
-| **Processing**            | Zeffy has not finished the payment                                                                                                                      | Nothing; it is applied once Zeffy reports it succeeded                                                                 |
-| **Campaign not linked**   | Its Zeffy campaign has no link, or the record it was linked to was deleted                                                                              | Link the campaign. Waiting payments are applied at once                                                                |
-| **Before link start**     | Made before the link's start date                                                                                                                       | Nothing, unless it should count; then move the start date back                                                         |
-| **Awaiting confirmation** | A dues payment waiting for someone with finance access to confirm whose dues it pays. The line under it says whether the payer's email matches a member | **Confirm member** (see below). Generate the member's dues first if they have none open, or record the payment by hand |
-| **Not counted**           | Failed, deleted, or refunded before anything was applied                                                                                                | Nothing                                                                                                                |
-| **Reversed**              | Applied, then refunded, deleted in Zeffy, or lost to a dispute, and taken back                                                                          | Nothing                                                                                                                |
-| **Needs review**          | Changed in Zeffy after it was applied, in a way The Logbook will not undo by itself                                                                     | The line under the status says what changed. Put the record right by hand, then **Mark as handled** (see below)        |
-| **Handled**               | Needed review, and a treasurer has dealt with it. The line under it says who, when and what was done                                                    | Nothing                                                                                                                |
+| Status                    | Meaning                                                                                                                                                 | What to do                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Applied**               | Recorded on the linked record; the line under it says which kind                                                                                        | Nothing                                                                                                                                          |
+| **Processing**            | Zeffy has not finished the payment                                                                                                                      | Nothing; it is applied once Zeffy reports it succeeded                                                                                           |
+| **Campaign not linked**   | Its Zeffy campaign has no link, or the record it was linked to was deleted                                                                              | Link the campaign. Waiting payments are applied at once                                                                                          |
+| **Before link start**     | Made before the link's start date                                                                                                                       | Nothing, unless it should count; then move the start date back                                                                                   |
+| **Awaiting confirmation** | A dues payment waiting for someone with finance access to confirm whose dues it pays. The line under it says whether the payer's email matches a member | **Confirm member** (see below). Generate the member's dues first if they have none open, or record the payment by hand, then **Mark as handled** |
+| **Not counted**           | Failed, deleted, or refunded before anything was applied                                                                                                | Nothing                                                                                                                                          |
+| **Reversed**              | Applied, then refunded, deleted in Zeffy, or lost to a dispute, and taken back                                                                          | Nothing                                                                                                                                          |
+| **Needs review**          | Changed in Zeffy after it was applied, in a way The Logbook will not undo by itself                                                                     | The line under the status says what changed. Put the record right by hand, then **Mark as handled** (see below)                                  |
+| **Handled**               | Needed review or a confirmation, and a treasurer has dealt with it by hand. The line under it says who, when and what was done                          | Nothing                                                                                                                                          |
 
 ### Confirming a Dues Payment
 
@@ -1393,13 +1393,14 @@ confirmation** until you say whose dues it pays.
    and shows **Applied**.
 
 If no current member has open dues on the schedule, the window says so.
-Generate the dues first, or record the payment by hand in Finance.
+Generate the dues first, or record the payment by hand in Finance and then mark
+it as handled here (see below).
 
 **More than they owe.** If the payment is larger than the chosen member's
 balance, the window says by how much. **Credit dues** stays greyed out until you
 tick **Record the extra … as a donation from** that member. If the extra should
-not be a donation, leave the payment unconfirmed and record it by hand in
-Finance.
+not be a donation, record the payment by hand in Finance, then mark it as
+handled here instead of confirming it.
 
 **Not your own dues.** You cannot confirm a payment onto your own dues; ask
 another treasurer.
@@ -1429,8 +1430,16 @@ The payment now shows **Handled**, with your name, the date and your note under
 it. People who can only view fundraising see your name and the date, not the
 note. The audit log keeps all three.
 
+**A membership payment you recorded by hand.** _(2026-12-26)_ A payment at
+**Awaiting confirmation** has **Mark as handled** too, beside **Confirm
+member**. Use it when you have already recorded the payment in Finance, so it
+does not wait here for good. It credits nobody's dues, and afterwards no member
+can be credited from that payment, so do not use it on one that still needs to
+be recorded.
+
 If Zeffy changes the payment while the window is open, it is not marked. The
-window shows the new reason, so you can check it and try again. If Zeffy changes
+window shows the new reason and any amount refunded, so you can check it and try
+again. If Zeffy changes
 the payment later, for example with a second refund, it goes back to **Needs
 review**.
 

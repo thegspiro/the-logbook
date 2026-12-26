@@ -43,7 +43,9 @@ Effects by link target:
   the treasurer, never reversed automatically: the dues ledger has no
   reversal, and undoing a payment a member has been told was received is a
   human decision. Once it is put right they mark the payment as handled
-  (``mark_handled``), and only a new figure from Zeffy asks again.
+  (``mark_handled``), and only a new figure from Zeffy asks again. A payment
+  still held can be marked too, when the treasurer recorded it by hand instead
+  of confirming a member; it is then never credited here.
 """
 
 from dataclasses import dataclass, replace
@@ -167,6 +169,7 @@ AWAITING_NO_SUGGESTION = (
     "No member has the email address the payer used."
 )
 ZEFFY_REFUND_DETAIL = "Marked refunded after Zeffy refunded or removed it."
+HANDLED_BY_HAND = "Dealt with by hand; nothing was credited from it here."
 NOT_AWAITING = "This payment is not waiting for a dues confirmation."
 NOT_FOR_REVIEW = "This payment does not need review."
 REVIEW_CHANGED = (
@@ -353,6 +356,9 @@ class ZeffySyncService:
         if row.applied_target_type is not None:
             await self._adjust_applied(row, parsed, net, tickets)
             return
+        if row.handled_net is not None:
+            self._follow_handled(row, net)
+            return
 
         if parsed is None or not counts:
             row.state = (
@@ -388,6 +394,26 @@ class ZeffySyncService:
             await self._apply_event(row, link, net, tickets)
         else:
             await self._hold_dues(row, parsed)
+
+    @staticmethod
+    def _follow_handled(row: ZeffyPayment, net: Decimal) -> None:
+        """Keep a payment dealt with by hand out of every link's reach.
+
+        Nothing was credited from it here, and nothing may be: its money is
+        already recorded somewhere this service cannot see. All it can do is
+        say when Zeffy's figure no longer matches what was recorded.
+        """
+        if net == row.handled_net:
+            if row.state != ZeffyPaymentState.HANDLED:
+                row.state = ZeffyPaymentState.HANDLED
+                row.state_detail = HANDLED_BY_HAND
+            return
+        row.state = ZeffyPaymentState.NEEDS_REVIEW
+        row.state_detail = (
+            f"Changed in Zeffy after it was marked as handled at "
+            f"${row.handled_net:.2f}; it now stands at ${net:.2f}. "
+            "Correct what was recorded by hand."
+        )
 
     @staticmethod
     def _net_held(parsed: Optional[ParsedPayment]) -> Decimal:
@@ -783,20 +809,34 @@ class ZeffySyncService:
         handled_by: str,
         note: str,
         reviewed_detail: str,
+        reviewed_refunded_amount: Decimal,
     ) -> ZeffyPayment:
-        """Clear a payment that needs review, once somebody has dealt with it.
+        """Clear a payment waiting on a person, once one has dealt with it.
 
-        Moves no money: the correction itself was made by hand, on the dues,
-        the donation or the event. Runs under the payment's row lock, so it
+        Either it needs review, or it is a membership payment held for
+        ``confirm_dues`` that the treasurer recorded by hand instead (owner
+        decision, 2026-12-26). Moves no money: the correction itself was made
+        by hand, on the dues, the donation or the event. Runs under the payment's row lock, so it
         cannot cross a sync or a webhook, and a second press finds nothing to
         review.
         """
         row = await self._locked_row(organization_id, zeffy_payment_id)
         if row is None:
             raise ZeffyPaymentNotFound("Zeffy payment not found")
-        if row.state != ZeffyPaymentState.NEEDS_REVIEW:
+        held = row.state == ZeffyPaymentState.UNMATCHED
+        if held:
+            try:
+                await self._held_dues_payment(row)
+            except ValueError:
+                raise ValueError(NOT_FOR_REVIEW)
+        elif row.state != ZeffyPaymentState.NEEDS_REVIEW:
             raise ValueError(NOT_FOR_REVIEW)
-        if (row.state_detail or "") != reviewed_detail:
+        # A held payment's words say only whether its email matches a member,
+        # and stay the same when part of it is refunded. The refunded amount
+        # is what tells the treasurer's figure from a newer one.
+        if (row.refunded_amount or Decimal("0")) != reviewed_refunded_amount or (
+            not held and (row.state_detail or "") != reviewed_detail
+        ):
             raise ValueError(REVIEW_CHANGED)
         row.handled_net = self._net_held(
             parse_payment(row.raw_payload)
@@ -807,6 +847,8 @@ class ZeffySyncService:
         row.handled_at = datetime.now(timezone.utc)
         row.handled_note = note
         row.state = ZeffyPaymentState.HANDLED
+        if held:
+            row.state_detail = HANDLED_BY_HAND
         await self.db.flush()
         return row
 

@@ -74,7 +74,8 @@ class ZeffyPaymentState(str, enum.Enum):
     # Changed in Zeffy after it was applied in a way the Logbook will not undo
     # on its own (a refund of dues already credited, a deleted target record).
     NEEDS_REVIEW = "needs_review"
-    # Needed review, and a treasurer has said it is dealt with. Goes back to
+    # Needed review, or was held for a member to be confirmed, and a treasurer
+    # has said it is dealt with by hand. Goes (back) to
     # needs_review only if Zeffy's figure for the payment moves again.
     HANDLED = "handled"
 

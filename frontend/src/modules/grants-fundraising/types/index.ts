@@ -977,6 +977,8 @@ export interface ZeffyMarkHandledPayload {
   note: string;
   /** The `stateDetail` on screen; refused when it no longer matches. */
   reviewedDetail: string;
+  /** The `refundedAmount` on screen; refused when it no longer matches. */
+  reviewedRefundedAmount: ZeffyAmount;
 }
 
 /** A current member with open dues on the schedule a payment's campaign feeds. */

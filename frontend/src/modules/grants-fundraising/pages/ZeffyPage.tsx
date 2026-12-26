@@ -528,7 +528,7 @@ const ZeffyPage: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => setConfirming(payment)}
-                            className="btn-secondary mt-1 px-2 text-xs lg:px-4"
+                            className="btn-secondary mt-1 mr-1 px-2 text-xs lg:px-4"
                             aria-label={`Confirm member dues for ${payment.payerName ?? 'this payment'}`}
                           >
                             Confirm member
@@ -541,16 +541,17 @@ const ZeffyPage: React.FC = () => {
                             {payment.handledNote ? `: ${payment.handledNote}` : ''}
                           </span>
                         )}
-                        {payment.state === ZeffyPaymentState.NEEDS_REVIEW && canManageFinance && (
-                          <button
-                            type="button"
-                            onClick={() => setHandling(payment)}
-                            className="btn-secondary mt-1 px-2 text-xs lg:px-4"
-                            aria-label={`Mark as handled: payment from ${payment.payerName ?? 'this payer'}`}
-                          >
-                            Mark as handled
-                          </button>
-                        )}
+                        {(payment.state === ZeffyPaymentState.NEEDS_REVIEW || payment.awaitingDuesConfirmation) &&
+                          canManageFinance && (
+                            <button
+                              type="button"
+                              onClick={() => setHandling(payment)}
+                              className="btn-secondary mt-1 px-2 text-xs lg:px-4"
+                              aria-label={`Mark as handled: payment from ${payment.payerName ?? 'this payer'}`}
+                            >
+                              Mark as handled
+                            </button>
+                          )}
                       </div>
                     </td>
                   </tr>
