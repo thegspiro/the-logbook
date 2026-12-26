@@ -3123,10 +3123,9 @@ class AdminHubService:
         ctx = await self._context(user)
 
         try:
-            attention = await spec.attention(ctx)
-            for permission, resolve in spec.extra_attention:
-                if user_has_permission(user, permission):
-                    attention.extend(await resolve(ctx))
+            attention: Optional[list[AdminAttentionItem]] = await self._attention(
+                spec, ctx
+            )
         except Exception as exc:
             # A broken exception query must not take the page down with it —
             # the tab body below is still the admin's work.
@@ -3164,6 +3163,60 @@ class AdminHubService:
             metrics=metrics,
             attention=attention,
         )
+
+    @staticmethod
+    async def _attention(
+        spec: ModuleSpec, ctx: MetricContext
+    ) -> list[AdminAttentionItem]:
+        items = await spec.attention(ctx)
+        for permission, resolve in spec.extra_attention:
+            if user_has_permission(ctx.user, permission):
+                items.extend(await resolve(ctx))
+        return items
+
+    async def get_dashboard_feed(
+        self,
+        user: User,
+        module_keys: Sequence[str],
+        figures: Sequence[tuple[str, str]],
+    ) -> tuple[dict[str, Optional[list[AdminAttentionItem]]], list[AdminMetric]]:
+        """The queues and chosen figures of several pages, for the dashboard.
+
+        Read by the member's own access: a page they do not administer, or
+        whose module is off, is left out. A queue that could not be read is
+        ``None``, never an empty list, so the dashboard does not call it clear.
+        """
+        ctx = await self._context(user)
+
+        def _open(module_key: str) -> bool:
+            spec = self.get_module(module_key)
+            # The Members and Events specs name no module because their pages
+            # are core; the dashboard still respects either being switched off.
+            module = spec.requires_module or module_key
+            return module in ctx.enabled_modules and user_has_permission(
+                user, spec.permission
+            )
+
+        queues: dict[str, Optional[list[AdminAttentionItem]]] = {}
+        for module_key in module_keys:
+            if not _open(module_key):
+                continue
+            try:
+                queues[module_key] = await self._attention(
+                    self.get_module(module_key), ctx
+                )
+            except Exception as exc:
+                logger.warning(
+                    "dashboard work: {} attention queue failed: {}", module_key, exc
+                )
+                queues[module_key] = None
+
+        rendered = [
+            await self._render_metric(self.get_module(module_key), metric_key, ctx)
+            for module_key, metric_key in figures
+            if _open(module_key)
+        ]
+        return queues, rendered
 
     async def _render_metric(
         self, spec: ModuleSpec, key: str, ctx: MetricContext

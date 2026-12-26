@@ -505,6 +505,14 @@ class User(Base):
         JSON, nullable=True
     )
 
+    # The member's order for the dashboard's "Your work" areas, and which they
+    # hid, as ``{"areas": [{"id", "visible"}]}``. NULL means never chosen, and
+    # their positions decide. Written as a whole by ``PUT
+    # /dashboard/work-layout`` and read through ``normalize_work_layout``.
+    dashboard_work: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        JSON, nullable=True
+    )
+
     # Department Membership (one per member, no permissions – purely classification)
     #
     # Three columns, two facts. ``member_class`` (operational / administrative

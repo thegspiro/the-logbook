@@ -1,10 +1,4 @@
-export type ChiefWidgetKey =
-  | 'operational_readiness'
-  | 'critical_exceptions'
-  | 'membership_health'
-  | 'upcoming_command_dates'
-  | 'period_trends'
-  | 'pending_approvals';
+export type ChiefWidgetKey = 'critical_exceptions' | 'pending_approvals';
 
 export interface ChiefWidgetDefinition {
   key: ChiefWidgetKey;
@@ -16,9 +10,13 @@ export interface ChiefWidgetDefinition {
  * Chief-facing widgets are delegated by ownership of their underlying data.
  * `settings.manage` is intentionally absent: organization configuration is not
  * authority to inspect schedules, member health, minutes, or approvals.
+ *
+ * Both widgets list things waiting on somebody. Totals (members, events ahead,
+ * shifts today, training records) are left off the dashboard by owner rule,
+ * 2026-12-26, so holding members.manage alone no longer opens My Department:
+ * that member's queue is "Your work" on the Personal tab.
  */
 export const CHIEF_WIDGET_REGISTRY: readonly ChiefWidgetDefinition[] = [
-  { key: 'operational_readiness', title: 'Operational readiness', requiredAnyPermission: ['scheduling.manage'] },
   {
     key: 'critical_exceptions',
     title: 'Critical exceptions',
@@ -30,9 +28,6 @@ export const CHIEF_WIDGET_REGISTRY: readonly ChiefWidgetDefinition[] = [
       'notifications.manage',
     ],
   },
-  { key: 'membership_health', title: 'Membership health', requiredAnyPermission: ['members.manage'] },
-  { key: 'upcoming_command_dates', title: 'Upcoming command dates', requiredAnyPermission: ['events.manage'] },
-  { key: 'period_trends', title: 'Period-over-period trends', requiredAnyPermission: ['training.manage'] },
   { key: 'pending_approvals', title: 'Pending approvals', requiredAnyPermission: ['admin_hours.manage'] },
 ] as const;
 

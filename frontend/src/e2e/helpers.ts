@@ -248,6 +248,44 @@ const enrollments = () => [
  */
 const requestDay = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
 
+const workItem = (key: string, area: string, title: string, actionLabel: string, severity = 'warning') => ({
+  key,
+  area,
+  title,
+  detail: 'Oldest has waited 12 days',
+  action_label: actionLabel,
+  href: '/dashboard',
+  severity,
+  count: 2,
+});
+const DASHBOARD_WORK = {
+  titles: ['Assistant Membership Coordinator', 'Apparatus Officer'],
+  areas: [
+    { id: 'members', visible: true },
+    { id: 'apparatus', visible: true },
+    { id: 'scheduling', visible: true },
+  ],
+  personal: false,
+  items: [
+    workItem('apparatus-service-status', 'apparatus', '2 apparatus out of service', 'View apparatus', 'critical'),
+    workItem('stalled_prospects', 'members', '2 applications waiting over 30 days', 'Review applications'),
+    workItem('scheduling_understaffed', 'scheduling', '2 shifts short of minimum staffing', 'Review staffing'),
+    workItem('apparatus-overdue-checks', 'apparatus', '2 apparatus inspections expired', 'View inspections'),
+    workItem('admin_hours', 'members', '2 admin hours entries to approve', 'Approve hours'),
+    workItem('apparatus-maintenance', 'apparatus', '2 apparatus due for maintenance', 'View maintenance'),
+  ],
+  figures: [
+    {
+      key: 'shifts_needing_closeout',
+      area: 'scheduling',
+      label: 'Needs closeout',
+      value: '3',
+      context: 'oldest ended 9 days ago',
+    },
+  ],
+  unavailable: [],
+};
+
 /**
  * The Outreach Impact report, shaped as
  * backend/app/api/v1/endpoints/dashboard.py returns it. Without it the tab
@@ -6508,6 +6546,10 @@ const routes = ({
     `**/api/v1/event-requests/${request.id}`,
     () => ({ ...request, ...EVENT_REQUEST_DETAIL }),
   ]),
+  // Backend DashboardWork. The dashboard asks for it on every visit; without it
+  // the catch-all's `{}` throws. Six rows, one urgent, so the sweeps measure
+  // the list, its chips and its figures.
+  ['**/api/v1/dashboard/work', () => DASHBOARD_WORK],
   ['**/api/v1/dashboard/community-engagement**', () => COMMUNITY_ENGAGEMENT],
   // After the glob above, which also matches this URL: the per-event list is an
   // array, and answered with the summary object the printable report's

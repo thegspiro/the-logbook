@@ -7,6 +7,7 @@ import type {
   MainDashboardWidgets,
   PulseCardId,
   PulseCardPreference,
+  WorkAreaId,
   WidgetPeriod,
 } from '../../services/communicationsServices';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -24,12 +25,9 @@ const periods: Array<{ value: WidgetPeriod; label: string }> = [
 
 const BUILT_IN_TITLES: Record<PulseCardId, string> = {
   dues: 'Dues',
-  cash_flow: 'Cash flow',
   budget_threshold: 'Budget threshold',
   grant_deadlines: 'Grant deadlines',
-  application_stages: 'Application stages',
   campaign_progress: 'Campaign progress',
-  community_engagement: 'Community engagement',
   public_requests: 'Public requests',
 };
 
@@ -62,6 +60,10 @@ function Card({ title, value, detail, to }: { title: string; value: string; deta
  * The cards the server returned data for, keyed by id. A block it returned as
  * null — no permission, or the department switched the module off — yields no
  * card, whatever a saved layout says.
+ *
+ * Neither does a count of nothing, or a percentage with no target behind it: a
+ * card is something to follow up or progress against a goal (owner rule,
+ * 2026-12-26).
  */
 function availableCards(
   data: MainDashboardWidgets,
@@ -76,50 +78,39 @@ function availableCards(
     const budgeted = Number(f.budgeted ?? 0);
     const spent = Number(f.spent ?? 0);
     const encumbered = Number(f.encumbered ?? 0);
-    cards.dues = {
-      value: formatCurrencyWhole(f.dues_paid),
-      detail: `${formatCurrencyWhole(f.dues_due)} due · ${f.overdue_dues} overdue`,
-      to: canViewFinance ? `/finance?period=${period}#dues` : undefined,
-    };
-    cards.cash_flow = {
-      value: formatCurrencyWhole(f.net_cash_flow),
-      detail: `${formatCurrencyWhole(f.cash_in)} in · ${formatCurrencyWhole(f.cash_out)} out`,
-      to: canViewFinance ? `/finance?period=${period}#cash-flow` : undefined,
-    };
-    cards.budget_threshold = {
-      value: budgeted > 0 ? `${Math.round(((spent + encumbered) / budgeted) * 100)}%` : '—',
-      detail: `${budgeted > 0 ? '' : 'No budget set · '}${formatCurrencyWhole(f.spent)} spent · ${formatCurrencyWhole(f.encumbered)} committed`,
-      to: canViewFinance ? `/finance?period=${period}#budget-health` : undefined,
-    };
+    if (f.overdue_dues > 0) {
+      cards.dues = {
+        value: `${f.overdue_dues} overdue`,
+        detail: `${formatCurrencyWhole(f.dues_due)} still due · ${formatCurrencyWhole(f.dues_paid)} paid`,
+        to: canViewFinance ? `/finance?period=${period}#dues` : undefined,
+      };
+    }
+    if (budgeted > 0) {
+      cards.budget_threshold = {
+        value: `${Math.round(((spent + encumbered) / budgeted) * 100)}%`,
+        detail: `of the budget used · ${formatCurrencyWhole(f.spent)} spent · ${formatCurrencyWhole(f.encumbered)} committed`,
+        to: canViewFinance ? `/finance?period=${period}#budget-health` : undefined,
+      };
+    }
   }
   if (g) {
     const goal = Number(g.campaign_goal);
-    const activeApps = Object.values(g.application_stages).reduce((sum, count) => sum + count, 0);
-    cards.grant_deadlines = {
-      value: String(g.grant_deadlines_30_days),
-      detail: 'Due in the next 30 days',
-      to: `/grants?period=${period}#deadlines`,
-    };
-    cards.application_stages = {
-      value: String(activeApps),
-      detail: 'Applications started in this period',
-      to: `/grants?period=${period}#pipeline`,
-    };
-    cards.campaign_progress = {
-      value: goal > 0 ? `${Math.round((Number(g.campaign_raised) / goal) * 100)}%` : '—',
-      detail:
-        goal > 0
-          ? `${formatCurrencyWhole(g.campaign_raised)} of ${formatCurrencyWhole(g.campaign_goal)}`
-          : `No goal set · ${formatCurrencyWhole(g.campaign_raised)} raised`,
-      to: `/grants?period=${period}#campaigns`,
-    };
+    if (g.grant_deadlines_30_days > 0) {
+      cards.grant_deadlines = {
+        value: String(g.grant_deadlines_30_days),
+        detail: 'Due in the next 30 days',
+        to: `/grants?period=${period}#deadlines`,
+      };
+    }
+    if (goal > 0) {
+      cards.campaign_progress = {
+        value: `${Math.round((Number(g.campaign_raised) / goal) * 100)}%`,
+        detail: `${formatCurrencyWhole(g.campaign_raised)} of ${formatCurrencyWhole(g.campaign_goal)}`,
+        to: `/grants?period=${period}#campaigns`,
+      };
+    }
   }
-  if (c) {
-    cards.community_engagement = {
-      value: String(c.public_events),
-      detail: `${c.member_attendees + c.external_attendees} attendees at public events`,
-      to: `/events/admin?tab=community&period=${period}`,
-    };
+  if (c && c.pending_public_requests > 0) {
     cards.public_requests = {
       value: String(c.pending_public_requests),
       detail: 'Pending outreach requests',
@@ -129,7 +120,23 @@ function availableCards(
   return cards;
 }
 
-export default function DashboardOrganizationWidgets() {
+const PULSE_AREA: Record<PulseCardId, WorkAreaId> = {
+  dues: 'finance',
+  budget_threshold: 'finance',
+  grant_deadlines: 'grants',
+  campaign_progress: 'grants',
+  public_requests: 'events',
+};
+// "Your work" lists these itself, so the pulse beside it would say them twice.
+const LISTED_AS_WORK: ReadonlySet<PulseCardId> = new Set(['dues', 'grant_deadlines', 'public_requests']);
+const NO_AREAS: ReadonlySet<WorkAreaId> = new Set();
+
+interface DashboardOrganizationWidgetsProps {
+  /** Areas shown in "Your work" on the same screen. */
+  coveredAreas?: ReadonlySet<WorkAreaId> | undefined;
+}
+
+export default function DashboardOrganizationWidgets({ coveredAreas = NO_AREAS }: DashboardOrganizationWidgetsProps) {
   const { confirm } = useConfirm();
   const canViewFinance = useAuthStore((state) => state.checkPermission('finance.view'));
   // The same pair the server accepts on /dashboard/pulse-layout/default.
@@ -203,11 +210,23 @@ export default function DashboardOrganizationWidgets() {
   if (!data || (!data.finance && !data.fundraising && !data.community)) return null;
 
   const available = availableCards(data, period, canViewFinance);
-  const availableIds = new Set(Object.keys(available) as PulseCardId[]);
+  const shows = (id: PulseCardId) => !(coveredAreas.has(PULSE_AREA[id]) && LISTED_AS_WORK.has(id));
+  // What the member may arrange: by the sections they were sent, not by which
+  // cards have something to say today.
+  const availableIds = new Set(
+    (Object.keys(BUILT_IN_TITLES) as PulseCardId[]).filter((id) => {
+      const area = PULSE_AREA[id];
+      const sent = area === 'finance' ? data.finance : area === 'grants' ? data.fundraising : data.community;
+      return Boolean(sent) && shows(id);
+    })
+  );
   const layoutCards: PulseCardPreference[] =
     pulse?.layout.cards ??
     (Object.keys(BUILT_IN_TITLES) as PulseCardId[]).map((id) => ({ id, visible: true, title: null }));
-  const visibleCards = layoutCards.filter((card) => card.visible && available[card.id]);
+  const visibleCards = layoutCards.filter((card) => card.visible && availableIds.has(card.id) && available[card.id]);
+  const everyCardHidden = layoutCards.every((card) => !card.visible || !availableIds.has(card.id));
+  // Beside "Your work" an empty pulse adds nothing, so it makes no room for itself.
+  if (coveredAreas.size > 0 && visibleCards.length === 0 && !customizing && !failed) return null;
 
   const apply = (response: DashboardPulseResponse) => {
     setPulse(response);
@@ -340,7 +359,11 @@ export default function DashboardOrganizationWidgets() {
           </button>
         </div>
       ) : visibleCards.length === 0 ? (
-        <p className="text-theme-text-muted text-sm">All cards are hidden. Choose Customize to show some.</p>
+        <p className="text-theme-text-muted text-sm">
+          {everyCardHidden
+            ? 'All cards are hidden. Choose Customize to show some.'
+            : 'Nothing to follow up for this period.'}
+        </p>
       ) : (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {visibleCards.map((card) => {

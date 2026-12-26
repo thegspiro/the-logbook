@@ -63,6 +63,7 @@ const {
   mockCheckPermission,
   mockGetAdminSummary,
   mockGetOperations,
+  mockGetWork,
   mockGetAssetWidgets,
   mockGetSetupChecklist,
   mockGetUserInventory,
@@ -94,6 +95,7 @@ const {
   mockCheckPermission: vi.fn(),
   mockGetAdminSummary: vi.fn(),
   mockGetOperations: vi.fn(),
+  mockGetWork: vi.fn(),
   mockGetAssetWidgets: vi.fn(),
   mockGetSetupChecklist: vi.fn(),
   mockGetUserInventory: vi.fn(),
@@ -167,6 +169,7 @@ vi.mock('../services/api', () => ({
     getStats: vi.fn().mockResolvedValue({}),
     getAdminSummary: mockGetAdminSummary,
     getOperations: mockGetOperations,
+    getWork: mockGetWork,
     getAssetWidgets: mockGetAssetWidgets,
     getActionItems: vi.fn().mockResolvedValue([]),
     getCommunityEngagement: vi.fn().mockResolvedValue({}),
@@ -274,6 +277,7 @@ const ALL_SERVICE_MOCKS = [
   mockCheckPermission,
   mockGetAdminSummary,
   mockGetOperations,
+  mockGetWork,
   mockGetAssetWidgets,
   mockGetSetupChecklist,
   mockGetUserInventory,
@@ -341,7 +345,16 @@ describe('Dashboard', () => {
     mockGetTrainingEnrollments.mockResolvedValue([]);
     mockGetEnrollmentProgress.mockResolvedValue({});
     mockGetAdminHoursSummary.mockResolvedValue({ totalHours: 0 });
-    mockGetAdminSummary.mockResolvedValue({});
+    mockGetAdminSummary.mockResolvedValue({ training_completion_pct: 80 });
+    // Default: a member whose positions carry no department work.
+    mockGetWork.mockResolvedValue({
+      titles: [],
+      areas: [],
+      personal: false,
+      items: [],
+      figures: [],
+      unavailable: [],
+    });
     mockGetOperations.mockReset();
     mockGetOperations.mockResolvedValue({ generated_at: '2026-08-12T12:00:00Z', timezone: 'UTC', sections: [] });
     mockGetAssetWidgets.mockReset();
@@ -390,7 +403,7 @@ describe('Dashboard', () => {
       expect(await screen.findByText('Some schedule information could not be verified.')).toBeInTheDocument();
       expect(await screen.findByText('Updates could not be fully verified.')).toBeInTheDocument();
       expect(await screen.findByText('Training progress could not be verified.')).toBeInTheDocument();
-      expect(await screen.findByText('Issued gear could not be verified.')).toBeInTheDocument();
+      expect(await screen.findByText('Gear on loan to you could not be verified.')).toBeInTheDocument();
       expect(await screen.findByText('Hours could not be fully verified.')).toBeInTheDocument();
       expect(screen.getByText('Readiness could not be fully verified.')).toBeInTheDocument();
       expect(screen.queryByText(/Nothing scheduled through/)).not.toBeInTheDocument();
@@ -1011,18 +1024,18 @@ describe('Dashboard', () => {
         recovered: () => screen.findByText('Live Fire Drill'),
       },
       {
-        name: 'issued gear',
+        name: 'gear to return',
         arm: () => {
           mockGetUserInventory.mockRejectedValueOnce(new Error('offline')).mockResolvedValue({
-            permanent_assignments: [{ id: 'a1' }],
-            active_checkouts: [],
+            permanent_assignments: [],
+            active_checkouts: [{ checkout_id: 'co-1', is_overdue: false }],
             issued_items: [],
           });
         },
         region: 'Next 30 Days',
-        retry: 'Retry issued gear',
-        banner: 'Issued gear could not be verified.',
-        recovered: () => screen.findByText('1'),
+        retry: 'Retry gear to return',
+        banner: 'Gear on loan to you could not be verified.',
+        recovered: () => screen.findByText('1 item on loan to you'),
       },
     ];
 
@@ -2990,87 +3003,90 @@ describe('Dashboard', () => {
     });
   });
 
+  describe('Your work', () => {
+    const captain = {
+      titles: ['Captain'],
+      areas: [{ id: 'scheduling', visible: true }],
+      personal: false,
+      items: [
+        {
+          key: 'unassigned_shift_officers',
+          area: 'scheduling',
+          title: '2 shifts without an officer',
+          detail: '',
+          action_label: 'Assign officer',
+          href: '/scheduling',
+          severity: 'critical',
+          count: 2,
+        },
+      ],
+      figures: [],
+      unavailable: [],
+    };
+
+    it('shows an officer what is waiting on them, on the Personal view', async () => {
+      mockGetWork.mockResolvedValue(captain);
+      renderWithRouter(<Dashboard />);
+
+      const work = await screen.findByRole('region', { name: 'Your work as Captain' });
+      expect(within(work).getByRole('link', { name: /2 shifts without an officer/ })).toHaveAttribute(
+        'href',
+        '/scheduling'
+      );
+    });
+
+    it('takes no room for a member whose positions carry none', async () => {
+      renderWithRouter(<Dashboard />);
+
+      await waitFor(() => expect(mockGetWork).toHaveBeenCalled());
+      expect(await screen.findByText('Dashboard content loaded.')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: /^Your (work|department work)/ })).not.toBeInTheDocument();
+    });
+
+    it('says so, with a way to try again, when it cannot be loaded', async () => {
+      mockGetWork.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(captain);
+      const user = userEvent.setup();
+      renderWithRouter(<Dashboard />);
+
+      expect(await screen.findByText('Your department work could not be checked.')).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Retry your work' }));
+
+      expect(await screen.findByRole('region', { name: 'Your work as Captain' })).toBeInTheDocument();
+      expect(screen.queryByText('Your department work could not be checked.')).not.toBeInTheDocument();
+    });
+  });
+
   describe('Organization tab', () => {
-    it('keeps a leader’s personal equipment totals separate from organization inventory', async () => {
-      mockCheckPermission.mockImplementation((permission: string) => permission === 'settings.manage');
+    // How much gear a member holds asks nothing of them; gear to bring back does.
+    it('says nothing about gear that is simply issued', async () => {
       mockGetUserInventory.mockResolvedValue({
-        permanent_assignments: [{ item_id: 'item-1', quantity: 1 }],
+        permanent_assignments: [{ item_id: 'coat', quantity: 1 }],
         active_checkouts: [],
-        issued_items: [],
-      });
-      mockGetInventorySummary.mockResolvedValue({
-        total_items: 99,
-        total_value: 1000,
-        active_checkouts: 12,
-        overdue_checkouts: 3,
-        maintenance_due_count: 4,
+        issued_items: [{ item_id: 'gloves', quantity_issued: 3 }],
       });
 
       renderWithRouter(<Dashboard />);
 
-      const equipment = await screen.findByRole('region', { name: 'My Issued Gear' });
-      expect(within(equipment).getByText('1')).toBeInTheDocument();
-      expect(within(equipment).queryByText('99')).not.toBeInTheDocument();
+      await waitFor(() => expect(mockGetUserInventory).toHaveBeenCalled());
+      expect(await screen.findByText('Dashboard content loaded.')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Gear to Return' })).not.toBeInTheDocument();
+    });
+
+    it('counts the gear on loan and how much of it is overdue', async () => {
+      mockGetUserInventory.mockResolvedValue({
+        permanent_assignments: [{ item_id: 'coat', quantity: 1 }],
+        active_checkouts: [
+          { checkout_id: 'co-1', item_id: 'camera', is_overdue: false },
+          { checkout_id: 'co-2', item_id: 'radio', is_overdue: true },
+        ],
+        issued_items: [],
+      });
+
+      renderWithRouter(<Dashboard />);
+
+      const gear = await screen.findByRole('region', { name: 'Gear to Return' });
+      expect(gear).toHaveTextContent('2 items on loan to you, 1 overdue');
       expect(mockGetInventorySummary).not.toHaveBeenCalled();
-    });
-
-    // Each permanent assignment is one physical unit. The response's quantity
-    // field historically carried the catalog's on-hand stock, so a single
-    // assignment of an item with 50 units in stock displayed as 50.
-    it('counts assignment rows, not any stock quantity the response carries', async () => {
-      mockGetUserInventory.mockResolvedValue({
-        permanent_assignments: [
-          { item_id: 'item-1', quantity: 50 },
-          { item_id: 'item-2', quantity: 1 },
-        ],
-        active_checkouts: [],
-        issued_items: [],
-      });
-
-      renderWithRouter(<Dashboard />);
-
-      const equipment = await screen.findByRole('region', { name: 'My Issued Gear' });
-      expect(within(equipment).getByText('2')).toBeInTheDocument();
-      expect(within(equipment).queryByText('51')).not.toBeInTheDocument();
-    });
-
-    // The rail and /inventory/my-equipment carry the same "Issued to me"
-    // label, so they have to reach the same number. That page's tile and its
-    // section header both count list entries; summing `quantity_issued` here
-    // put 7 beside the page's 4 for one locker.
-    it('counts an issuance once however many units it covers', async () => {
-      mockGetUserInventory.mockResolvedValue({
-        permanent_assignments: [
-          { item_id: 'coat', quantity: 1 },
-          { item_id: 'helmet', quantity: 1 },
-        ],
-        active_checkouts: [],
-        issued_items: [
-          { item_id: 'gloves', quantity_issued: 3 },
-          { item_id: 'shirt', quantity_issued: 2 },
-        ],
-      });
-
-      renderWithRouter(<Dashboard />);
-
-      const equipment = await screen.findByRole('region', { name: 'My Issued Gear' });
-      expect(within(equipment).getByText('Issued to me')).toBeInTheDocument();
-      expect(within(equipment).getByText('4')).toBeInTheDocument();
-      expect(within(equipment).queryByText('7')).not.toBeInTheDocument();
-    });
-
-    it('names the loan row as the gear page does', async () => {
-      mockGetUserInventory.mockResolvedValue({
-        permanent_assignments: [],
-        active_checkouts: [{ checkout_id: 'co-1', item_id: 'camera', is_overdue: false }],
-        issued_items: [],
-      });
-
-      renderWithRouter(<Dashboard />);
-
-      const equipment = await screen.findByRole('region', { name: 'My Issued Gear' });
-      expect(within(equipment).getByText('Temporary loans')).toBeInTheDocument();
-      expect(within(equipment).queryByText('Checked out')).not.toBeInTheDocument();
     });
 
     // Every permission here is granted to DEFAULT_POSITIONS["member"], so gating
@@ -3099,7 +3115,7 @@ describe('Dashboard', () => {
       });
       expect(screen.queryByRole('tab', { name: 'My Department' })).not.toBeInTheDocument();
       expect(
-        screen.queryByText('Department-wide staffing, compliance, events, action items, and operations.')
+        screen.queryByText('What needs attention across the department, and progress against its targets.')
       ).not.toBeInTheDocument();
       expect(mockGetAdminSummary).not.toHaveBeenCalled();
       expect(mockGetSetupChecklist).not.toHaveBeenCalled();
@@ -3137,18 +3153,58 @@ describe('Dashboard', () => {
       });
     });
 
-    // DASH-40: the tile counts open items, so it opens the list on the same
-    // open rule rather than on every item the department ever recorded.
-    it('opens the Action Items list on the open items the tile counts', async () => {
+    // Open items on schedule ask for nothing, so only the overdue ones show.
+    it('opens the overdue action items its tile counts, and shows no totals', async () => {
       mockCheckPermission.mockImplementation((permission: string) => permission === 'settings.manage');
-      mockGetAdminSummary.mockResolvedValue({ open_action_items: 4, overdue_action_items: 1 });
+      mockGetAdminSummary.mockResolvedValue({
+        active_members: 42,
+        upcoming_events_count: 7,
+        open_action_items: 4,
+        overdue_action_items: 1,
+      });
       window.history.replaceState({}, '', '/dashboard?tab=department');
       const user = userEvent.setup();
 
       renderWithRouter(<Dashboard />);
 
-      await user.click(await screen.findByRole('button', { name: 'Action Items: 4 open, 1 overdue' }));
-      expect(mockNavigate).toHaveBeenCalledWith('/action-items?status=open');
+      await user.click(await screen.findByRole('button', { name: 'Overdue Action Items: 1' }));
+      expect(mockNavigate).toHaveBeenCalledWith('/action-items?status=overdue');
+      for (const total of ['Active Members', 'Upcoming Events', 'Admin Hours']) {
+        expect(screen.queryByText(total)).not.toBeInTheDocument();
+      }
+    });
+
+    it('does not repeat overdue items the operations summary already lists', async () => {
+      mockCheckPermission.mockImplementation((permission: string) =>
+        ['settings.manage', 'meetings.manage'].includes(permission)
+      );
+      mockGetAdminSummary.mockResolvedValue({ training_completion_pct: 80, overdue_action_items: 2 });
+      mockGetOperations.mockResolvedValue({
+        generated_at: '2026-01-01T00:00:00Z',
+        timezone: 'America/New_York',
+        sections: [
+          {
+            key: 'critical_exceptions',
+            title: 'Critical exceptions',
+            items: [
+              {
+                key: 'overdue_action_items',
+                label: 'Overdue action items',
+                severity: 'critical',
+                count: 2,
+                href: '/action-items?source=meeting&status=overdue',
+              },
+            ],
+          },
+        ],
+      });
+      window.history.replaceState({}, '', '/dashboard?tab=department');
+
+      renderWithRouter(<Dashboard />);
+
+      expect(await screen.findByText('Overdue action items')).toBeInTheDocument();
+      expect(await screen.findByText('80%')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Overdue Action Items:/ })).not.toBeInTheDocument();
     });
 
     it.each(['overview', 'organization'])('keeps legacy %s bookmarks working', async (legacyTab) => {

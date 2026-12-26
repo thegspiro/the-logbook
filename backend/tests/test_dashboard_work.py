@@ -1,0 +1,428 @@
+"""The dashboard's "Your work" section (``GET /dashboard/work``).
+
+Owner decisions of 2026-12-26: a member sees what is waiting on them because of
+the positions they hold, each member chooses the order of the areas and which to
+hide, a module that is switched off shows nothing, and every number is something
+to act on or progress against a target.
+"""
+
+import uuid
+from datetime import date, datetime, time, timedelta, timezone
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+import pydantic
+import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
+
+from app.api.v1.endpoints.dashboard import (
+    ASSET_WORK,
+    OPERATIONS_WORK,
+    get_dashboard_work,
+    reset_my_work_layout,
+    set_my_work_layout,
+)
+from app.core.permissions import DEFAULT_POSITIONS
+from app.models.grant import GrantOpportunity
+from app.models.training import Shift, ShiftStatus
+from app.models.user import Organization, Position, User, UserStatus
+from app.schemas.dashboard_work import (
+    WORK_AREA_IDS,
+    DashboardWorkLayout,
+    WorkItem,
+    merged_work_layout,
+    normalize_work_layout,
+    resolve_work_areas,
+)
+from app.services.admin_hub_service import MODULE_REGISTRY
+from app.services.dashboard_work_service import (
+    AREA_FIGURES,
+    AREA_HUBS,
+    AREA_RULES,
+    POSITION_AREAS,
+    available_areas,
+    default_area_order,
+    rank_items,
+)
+
+DASHBOARD = "app.api.v1.endpoints.dashboard"
+
+
+def _item(key: str, area: str, severity: str = "warning", count: int = 1) -> WorkItem:
+    return WorkItem(
+        key=key,
+        area=area,
+        title=key,
+        action_label="Open",
+        href="/",
+        severity=severity,
+        count=count,
+    )
+
+
+@pytest.mark.unit
+class TestOrder:
+    def test_two_positions_take_turns(self):
+        assert default_area_order(["lieutenant", "apparatus_officer"])[:4] == [
+            "scheduling",
+            "apparatus",
+            "training",
+            "gear",
+        ]
+
+    def test_an_unlisted_position_uses_the_built_in_order(self):
+        assert default_area_order(["custom_role"]) == list(WORK_AREA_IDS)
+
+    def test_urgent_items_come_first_then_areas_take_turns(self):
+        ranked = rank_items(
+            [
+                _item("shift-a", "scheduling", count=9),
+                _item("shift-b", "scheduling", count=8),
+                _item("training-a", "training"),
+                _item("gear-urgent", "gear", "critical"),
+            ],
+            ["scheduling", "training", "gear"],
+        )
+        assert [item.key for item in ranked] == [
+            "gear-urgent",
+            "shift-a",
+            "training-a",
+            "shift-b",
+        ]
+
+
+@pytest.mark.unit
+class TestLayout:
+    def test_refuses_a_duplicate_or_unknown_area(self):
+        with pytest.raises(pydantic.ValidationError):
+            DashboardWorkLayout(areas=[{"id": "gear"}, {"id": "gear"}])
+        with pytest.raises(pydantic.ValidationError):
+            DashboardWorkLayout(areas=[{"id": "nope"}])
+
+    @pytest.mark.parametrize("stored", [None, [], "x", {}, {"areas": "gear"}])
+    def test_unusable_values_read_as_not_set(self, stored):
+        assert normalize_work_layout(stored) is None
+
+    def test_bad_entries_are_dropped_not_fatal(self):
+        layout = normalize_work_layout(
+            {"areas": ["gear", {"id": "nope"}, {"id": "gear", "visible": 0}]}
+        )
+        assert layout is not None
+        assert [(a.id, a.visible) for a in layout.areas] == [("gear", True)]
+
+    def test_an_area_gained_later_is_appended_visible(self):
+        areas = resolve_work_areas(
+            {"gear", "training"},
+            ["training", "gear"],
+            {"areas": [{"id": "gear", "visible": False}]},
+        )
+        assert [(a.id, a.visible) for a in areas] == [
+            ("gear", False),
+            ("training", True),
+        ]
+
+    def test_saving_keeps_the_choice_for_an_area_not_on_screen(self):
+        saved = merged_work_layout(
+            DashboardWorkLayout(areas=[{"id": "gear"}]),
+            {"areas": [{"id": "finance", "visible": False}, {"id": "gear"}]},
+        )
+        assert saved == {
+            "areas": [
+                {"id": "gear", "visible": True},
+                {"id": "finance", "visible": False},
+            ]
+        }
+
+
+@pytest.mark.unit
+class TestTables:
+    """A typo in one of these would silently drop an area or a count."""
+
+    def test_positions_and_areas_exist(self):
+        assert set(POSITION_AREAS) <= set(DEFAULT_POSITIONS)
+        assert set(AREA_RULES) == set(WORK_AREA_IDS)
+
+    def test_hubs_and_figures_are_registered(self):
+        assert {hub for hubs in AREA_HUBS.values() for hub in hubs} <= set(
+            MODULE_REGISTRY
+        )
+        for figures in AREA_FIGURES.values():
+            for hub, key in figures:
+                assert key in {m.key for m in MODULE_REGISTRY[hub].metrics}
+
+    def test_only_follow_ups_and_targets_are_figures(self):
+        """Adding a figure is a decision, not a drift: a total does not belong."""
+        assert {key for figs in AREA_FIGURES.values() for _, key in figs} == {
+            "shifts_needing_closeout",
+            "compliance_rate",
+            "ready_for_pickup",
+            "total_remaining",
+            "dues_collection",
+        }
+
+    def test_a_position_leads_only_with_areas_it_can_have(self):
+        for slug, areas in POSITION_AREAS.items():
+            held = SimpleNamespace(
+                id="u",
+                rank=None,
+                positions=[
+                    SimpleNamespace(permissions=DEFAULT_POSITIONS[slug]["permissions"])
+                ],
+            )
+            with patch(
+                "app.services.dashboard_work_service.user_has_permission",
+                side_effect=lambda user, permission: _holds(
+                    user.positions[0].permissions, permission
+                ),
+            ):
+                every_module = {
+                    module
+                    for rules in AREA_RULES.values()
+                    for module, _ in rules
+                    if module
+                }
+                assert set(areas) <= available_areas(held, every_module), slug
+
+
+def _holds(permissions: list[str], wanted: str) -> bool:
+    module = wanted.split(".")[0]
+    return bool({wanted, f"{module}.*", "*"} & set(permissions))
+
+
+async def _member(db, *slugs: str, modules: dict[str, bool] | None = None) -> User:
+    """A member holding the shipped positions, in a department of their own."""
+    handle = uuid.uuid4().hex[:8]
+    org = Organization(
+        name="Work FD",
+        slug=f"work-{handle}",
+        timezone="America/New_York",
+        settings={"modules": {"scheduling": True, **(modules or {})}},
+    )
+    db.add(org)
+    await db.flush()
+    positions = [
+        Position(
+            organization_id=org.id,
+            name=DEFAULT_POSITIONS[slug]["name"],
+            slug=slug,
+            priority=DEFAULT_POSITIONS[slug]["priority"],
+            permissions=list(DEFAULT_POSITIONS[slug]["permissions"]),
+        )
+        for slug in ("member", *slugs)
+    ]
+    user = User(
+        organization_id=org.id,
+        username=f"m-{handle}",
+        email=f"m-{handle}@example.org",
+        first_name="Work",
+        last_name="Member",
+        status=UserStatus.ACTIVE,
+    )
+    user.positions = positions
+    db.add(user)
+    await db.flush()
+    return user
+
+
+async def _shift_without_officer(db, user: User) -> None:
+    day = date.today() + timedelta(days=3)
+    db.add(
+        Shift(
+            organization_id=user.organization_id,
+            shift_date=day,
+            start_time=datetime.combine(day, time(12), timezone.utc),
+            status=ShiftStatus.SCHEDULED,
+        )
+    )
+    await db.flush()
+
+
+async def _grant_deadline(db, user: User) -> None:
+    db.add(
+        GrantOpportunity(
+            organization_id=user.organization_id,
+            name="Assistance to Firefighters",
+            agency="FEMA",
+            deadline_date=date.today() + timedelta(days=10),
+            is_active=True,
+        )
+    )
+    await db.flush()
+
+
+def _area_ids(work) -> list[str]:
+    return [area.id for area in work.areas]
+
+
+@pytest.mark.integration
+class TestModulesAndPositions:
+    async def test_a_treasurer_with_finance_on_sees_finance(self, db_session):
+        user = await _member(
+            db_session, "treasurer", modules={"finance": True, "grants": True}
+        )
+        work = await get_dashboard_work(db_session, user)
+        assert work.titles == ["Treasurer"]
+        assert _area_ids(work) == ["finance", "grants"]
+        assert work.unavailable == []
+
+    async def test_finance_off_leaves_a_treasurer_only_grants(self, db_session):
+        """The department keeps its books in QuickBooks."""
+        user = await _member(
+            db_session, "treasurer", modules={"finance": False, "grants": True}
+        )
+        await _grant_deadline(db_session, user)
+        work = await get_dashboard_work(db_session, user)
+        assert work.titles == ["Treasurer"]
+        assert _area_ids(work) == ["grants"]
+        assert [item.key for item in work.items] == ["grant-deadlines"]
+        assert work.figures == []
+
+    async def test_nothing_they_handle_is_on_means_no_section(self, db_session):
+        user = await _member(
+            db_session, "treasurer", modules={"finance": False, "grants": False}
+        )
+        work = await get_dashboard_work(db_session, user)
+        assert (work.titles, work.areas, work.items, work.figures) == ([], [], [], [])
+
+    async def test_a_captain_treasurer_with_finance_off_is_a_captain(self, db_session):
+        user = await _member(
+            db_session,
+            "captain",
+            "treasurer",
+            modules={"finance": False, "grants": False},
+        )
+        await _shift_without_officer(db_session, user)
+        work = await get_dashboard_work(db_session, user)
+        assert work.titles == [DEFAULT_POSITIONS["captain"]["name"]]
+        assert _area_ids(work)[:3] == ["scheduling", "training", "members"]
+        assert not {"finance", "grants"} & set(_area_ids(work))
+        assert "unassigned_shift_officers" in {item.key for item in work.items}
+
+    async def test_the_baseline_member_position_has_no_section(self, db_session):
+        work = await get_dashboard_work(db_session, await _member(db_session))
+        assert (work.titles, work.areas) == ([], [])
+
+    async def test_every_shipped_position_loads_without_a_failed_source(
+        self, db_session
+    ):
+        """Every query in the section runs, for the widest set of areas."""
+        everything = {
+            module: True
+            for rules in AREA_RULES.values()
+            for module, _ in rules
+            if module and module not in ("members", "events")
+        }
+        user = await _member(db_session, "fire_chief", "treasurer", modules=everything)
+        await _shift_without_officer(db_session, user)
+        work = await get_dashboard_work(db_session, user)
+        assert set(_area_ids(work)) == set(WORK_AREA_IDS)
+        assert work.unavailable == []
+        assert all(item.count > 0 for item in work.items)
+        assert all(figure.value not in ("0", "—") for figure in work.figures)
+
+
+@pytest.mark.integration
+class TestReadOnlyCounts:
+    async def test_an_apparatus_officer_gets_the_fleets_counts(self, db_session):
+        user = await _member(
+            db_session, "apparatus_officer", modules={"apparatus": True}
+        )
+        widgets = [
+            SimpleNamespace(
+                id="apparatus-service-status",
+                module="apparatus",
+                title="Out of service",
+                count=1,
+                href="/apparatus?serviceStatus=unavailable",
+                severity="neutral",
+            )
+        ]
+        with patch(f"{DASHBOARD}._apparatus_widgets", AsyncMock(return_value=widgets)):
+            work = await get_dashboard_work(db_session, user)
+        assert work.titles[0] == DEFAULT_POSITIONS["apparatus_officer"]["name"]
+        first = work.items[0]
+        assert (first.title, first.severity) == (
+            "1 apparatus out of service",
+            "critical",
+        )
+
+    async def test_an_ems_supply_officer_gets_medical_lots(self, db_session):
+        user = await _member(
+            db_session,
+            "ems_supply_officer",
+            modules={"inventory": True, "medical_supplies": True},
+        )
+        with patch(
+            f"{DASHBOARD}.InventoryService.get_expiring_lots",
+            AsyncMock(return_value=[("lot", "Gauze"), ("lot", "Tape")]),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        lots = next(i for i in work.items if i.key == "medical-expiring-lots")
+        assert (lots.count, lots.href) == (2, "/medical-supplies")
+
+
+@pytest.mark.integration
+class TestTheMembersChoice:
+    async def test_order_and_hidden_areas_follow_the_saved_choice(self, db_session):
+        user = await _member(db_session, "captain")
+        await _shift_without_officer(db_session, user)
+        user_id = user.id
+        before = await get_dashboard_work(db_session, user)
+        assert before.personal is False
+
+        await set_my_work_layout(
+            DashboardWorkLayout(
+                areas=[{"id": "training"}, {"id": "scheduling", "visible": False}]
+            ),
+            db_session,
+            user,
+        )
+        db_session.expire_all()
+        stored = (
+            await db_session.execute(
+                select(User)
+                .where(User.id == user_id)
+                .options(selectinload(User.positions))
+            )
+        ).scalar_one()
+        after = await get_dashboard_work(db_session, stored)
+        assert after.personal is True
+        assert _area_ids(after)[:2] == ["training", "scheduling"]
+        assert "scheduling" not in {item.area for item in after.items}
+        assert "scheduling" not in {figure.area for figure in after.figures}
+
+        await reset_my_work_layout(db_session, stored)
+        again = await get_dashboard_work(db_session, stored)
+        assert again.personal is False
+        assert _area_ids(again)[0] == "scheduling"
+
+    async def test_naming_an_area_they_may_not_have_shows_nothing(self, db_session):
+        user = await _member(db_session, "treasurer", modules={"finance": False})
+        await set_my_work_layout(
+            DashboardWorkLayout(areas=[{"id": "finance"}]), db_session, user
+        )
+        assert _area_ids(await get_dashboard_work(db_session, user)) == []
+
+
+@pytest.mark.integration
+class TestAFailedSource:
+    async def test_it_names_its_areas_and_leaves_the_rest(self, db_session):
+        user = await _member(
+            db_session, "captain", "treasurer", modules={"grants": True}
+        )
+        await _shift_without_officer(db_session, user)
+        with patch(
+            f"{DASHBOARD}.DashboardWidgetService.fundraising",
+            AsyncMock(side_effect=RuntimeError("query failed")),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        assert work.unavailable == ["grants"]
+        assert "scheduling" in {item.area for item in work.items}
+
+
+@pytest.mark.unit
+def test_every_line_of_work_names_an_area_and_an_action():
+    for area, one, many, action in (*OPERATIONS_WORK.values(), *ASSET_WORK.values()):
+        assert area in WORK_AREA_IDS
+        assert "" not in (one, many, action)

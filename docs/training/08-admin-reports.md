@@ -1682,21 +1682,28 @@ positions do not reach it.
 When assigning positions, note that **full settings access is not money
 access**:
 
-- money totals (dues, cash flow, budget, grants) need **finance.manage**
+- the money cards (dues, budget) need **finance.manage**
   ("Manage budgets, fiscal years, categories, and process payments");
 - fundraising needs **fundraising.view** ("View fundraising data");
 - outreach needs permission to manage all events.
 
-The **Dues**, **Cash flow** and **Budget threshold** cards link to Finance only
-if you also hold **finance.view**. With **finance.manage** alone they show
-their figures but are not links. **Budget threshold** shows a dash and **No
-budget set** when there is no budget, and **Campaign progress** shows a dash and
-**No goal set** when no campaign has a goal.
+_(2026-12-26)_ Every card is something to follow up or progress against a
+target. **Dues** shows how many are overdue, and **Grant deadlines** and
+**Public requests** count what is waiting; each appears only when there is
+something. **Budget threshold** appears when there is a budget and **Campaign
+progress** when a campaign has a goal. The Cash flow, Application stages and
+Community engagement cards were removed; those figures are on the Finance, Grants
+and Outreach Impact pages. A member who sees the pulse on **Personal** does not
+get a card that **Your work** already lists there.
+
+The **Dues** and **Budget threshold** cards link to Finance only if you also
+hold **finance.view**. With **finance.manage** alone they show their figures but
+are not links.
 
 Asset cards show counts and links only — never facility codes, accounts,
 budgets or leases.
 
-![The dashboard's Department pulse as an administrator holding finance.manage: dues, cash flow, budget and grant cards among the operational ones](./images/08-75-org-dashboard-with-finance.png)
+![The dashboard's Department pulse as an administrator holding finance.manage: dues, budget and grant cards among the operational ones](./images/08-75-org-dashboard-with-finance.png)
 
 ![The same dashboard as a member holding none of finance.manage, fundraising.view or events.manage: Department pulse is not rendered at all, rather than shown with empty money cards](./images/08-76-org-dashboard-without-finance.png)
 
@@ -1733,9 +1740,9 @@ show some."
 ### Scheduling Operations tiles
 
 Officers with **scheduling.manage**, with the Scheduling module on, see a
-**Scheduling Operations** group on the **My Department** view. It has six
-tiles: Today's Staffing, Future Coverage Gaps, Open Slots, Pending Changes,
-Incomplete Closeouts and Workload Balance.
+**Scheduling Operations** group on the **My Department** view. It has four
+tiles: Future Coverage Gaps, Open Slots, Pending Changes and Incomplete
+Closeouts.
 
 Each tile opens its scheduling tab **already filtered to what it counted**: the
 tile's platoon and number of days. _(2026-12-22; before, the tab opened unfiltered.)_ A label reads, for
@@ -1748,8 +1755,7 @@ its own time range and filters, saved per person: pick the tile under
 **Platoon** filter lists the platoons your shifts actually carry, with **All
 platoons** first, and is not shown when there are none. _(2026-12-23)_ There is
 no Special Operations tile or **Station** filter any more: no shift records
-either. **Today’s Staffing** counts today alone, so its tile reads
-**Today** whatever its **Days** setting.
+either.
 
 ### My Hours and the Next 30 Days list
 
