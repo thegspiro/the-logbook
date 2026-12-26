@@ -186,6 +186,15 @@ def test_two_runs_pruning_at_once_keep_the_same_archives(backups):
     assert _names(backups) == kept
 
 
+def test_an_archive_another_run_is_converting_is_left_alone(backups):
+    converting = backups / ".converting.a1b2c3"
+    converting.mkdir()
+    _add(converting, "20260801", parts=(".tar.gz",))
+
+    assert _prune(backups).returncode == 0
+    assert _names(converting) == {"logbook_backup_20260801_020000"}
+
+
 def test_other_files_in_the_directory_are_left_alone(backups):
     dump = backups / "preupdate_20200101.sql.gz"
     dump.write_text("x")

@@ -58,7 +58,9 @@ br_prune() {
     fi
     months=$((10#$months))
     monthly="$(br_monthly_archives "$dir" "$months")" || return 1
-    old="$(find "$dir" -name 'logbook_backup_*.tar.gz*' -type f -mtime +"$days")" || return 1
+    # Top level only: an archive being encrypted by an overlapping run sits in a
+    # subfolder, where the monthly rule above cannot see it to protect it.
+    old="$(find "$dir" -maxdepth 1 -name 'logbook_backup_*.tar.gz*' -type f -mtime +"$days")" || return 1
     while IFS= read -r f; do
         [[ -n "$f" ]] || continue
         name="${f##*/}"
