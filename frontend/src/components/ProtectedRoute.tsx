@@ -125,8 +125,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
     return <NoSignalScreen reason={sessionCheckBlocked} />;
   }
 
-  // Show loading state while checking authentication
-  if (isLoading) {
+  // Show loading state while checking authentication. Not for a member already
+  // loaded: refreshing their profile must not unmount the page they are on.
+  if (isLoading && !user) {
     return (
       <div className="flex min-h-screen items-center justify-center">
         <div className="text-center">

@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useEffect } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 
 const mockGetCurrentUser = vi.fn();
@@ -14,6 +15,7 @@ vi.mock('../utils/purgeLocalMemberData', () => ({
 import { ProtectedRoute } from './ProtectedRoute';
 import { SESSION_CHECK_RETRY_MS } from '../constants/config';
 import { useAuthStore } from '../stores/authStore';
+import { useSessionCheckRetry } from '../hooks/useSessionCheckRetry';
 
 const member = { id: 'u1', username: 'alex', permissions: [], roles: [], positions: [] };
 const unauthorized = Object.assign(new Error('Unauthorized'), { response: { status: 401 } });
@@ -46,7 +48,13 @@ describe('opening the app without signal', () => {
     mockGetCurrentUser.mockReset();
     mockGetCurrentUser.mockRejectedValue(new Error('Network Error'));
     localStorage.setItem('has_session', '1');
-    useAuthStore.setState({ user: null, isAuthenticated: false, isLoading: false, sessionCheckBlocked: null });
+    useAuthStore.setState({
+      user: null,
+      isAuthenticated: false,
+      isLoading: false,
+      sessionCheckBlocked: null,
+      sessionCheckRetryAt: 0,
+    });
   });
 
   afterEach(() => {
@@ -102,5 +110,74 @@ describe('opening the app without signal', () => {
     mockGetCurrentUser.mockRejectedValue(Object.assign(new Error('Bad'), { response: { status: 502 } }));
     await openApp();
     expect(screen.getByRole('heading', { name: 'The Logbook is not responding' })).toBeInTheDocument();
+  });
+
+  it('makes no request of any kind before a rate limit has passed', async () => {
+    mockGetCurrentUser.mockRejectedValue(
+      Object.assign(new Error('Busy'), { response: { status: 429, headers: { 'retry-after': '60' } } })
+    );
+    await openApp();
+    expect(screen.getByRole('heading', { name: 'The Logbook is busy' })).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+
+    mockGetCurrentUser.mockResolvedValue(member);
+    await flush(55_000);
+    window.dispatchEvent(new Event('online'));
+    document.dispatchEvent(new Event('visibilitychange'));
+    await flush();
+    expect(mockGetCurrentUser).toHaveBeenCalledTimes(1);
+
+    await flush(SESSION_CHECK_RETRY_MS);
+    expect(screen.getByText('Events page')).toBeInTheDocument();
+  });
+});
+
+describe('a member already on screen whose profile could not be refreshed', () => {
+  let mounts = 0;
+  const Layout = () => {
+    useSessionCheckRetry();
+    useEffect(() => {
+      mounts += 1;
+    }, []);
+    return <div>Page</div>;
+  };
+
+  it('refreshes it when the signal returns, without unmounting the page', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    mounts = 0;
+    localStorage.setItem('has_session', '1');
+    mockGetCurrentUser.mockReset();
+    mockGetCurrentUser.mockResolvedValue({ ...member, mfa_enrollment_required: true });
+    await act(() => useAuthStore.getState().loadUser());
+    render(
+      <MemoryRouter initialEntries={['/account']}>
+        <Routes>
+          <Route
+            path="/account"
+            element={
+              <ProtectedRoute>
+                <Layout />
+              </ProtectedRoute>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    );
+
+    // Two-factor is set up, and the refresh that follows is lost.
+    mockGetCurrentUser.mockRejectedValue(new Error('Network Error'));
+    await act(() => useAuthStore.getState().loadUser());
+    expect(useAuthStore.getState().user?.mfa_enrollment_required).toBe(true);
+    expect(screen.getByText('Page')).toBeInTheDocument();
+
+    mockGetCurrentUser.mockResolvedValue({ ...member, mfa_enrollment_required: false });
+    window.dispatchEvent(new Event('online'));
+    await flush();
+    expect(useAuthStore.getState().user?.mfa_enrollment_required).toBe(false);
+    expect(mounts).toBe(1);
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    localStorage.clear();
   });
 });

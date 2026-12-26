@@ -4,11 +4,11 @@
  * for opens by itself once a check gets through.
  */
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { CloudOff } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import type { SessionCheckBlock } from '../stores/authStore';
-import { SESSION_CHECK_RETRY_MS } from '../constants/config';
+import { retrySessionCheck, useSessionCheckRetry } from '../hooks/useSessionCheckRetry';
 
 const COPY: Record<SessionCheckBlock, { title: string; body: string }> = {
   'no-signal': {
@@ -19,31 +19,17 @@ const COPY: Record<SessionCheckBlock, { title: string; body: string }> = {
     title: 'The Logbook is not responding',
     body: 'You are still signed in, and it will open by itself when the server is back.',
   },
+  busy: {
+    title: 'The Logbook is busy',
+    body: 'Too many devices on this network checked in at once. You are still signed in, and it will open by itself in about a minute.',
+  },
 };
 
 export const NoSignalScreen: React.FC<{ reason: SessionCheckBlock }> = ({ reason }) => {
   const isLoading = useAuthStore((s) => s.isLoading);
   const { title, body } = COPY[reason];
 
-  useEffect(() => {
-    const retry = () => {
-      if (document.visibilityState === 'hidden') return;
-      const { isLoading: checking, loadUser } = useAuthStore.getState();
-      if (!checking) void loadUser();
-    };
-    // The browser's `online` event only reports that a network is attached: a
-    // phone in a dead spot can stay "online" throughout, so the timer is what
-    // finds the signal coming back. A phone also freezes timers while the app
-    // is in the background, hence the check on return.
-    const timer = window.setInterval(retry, SESSION_CHECK_RETRY_MS);
-    window.addEventListener('online', retry);
-    document.addEventListener('visibilitychange', retry);
-    return () => {
-      window.clearInterval(timer);
-      window.removeEventListener('online', retry);
-      document.removeEventListener('visibilitychange', retry);
-    };
-  }, []);
+  useSessionCheckRetry();
 
   return (
     <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center p-4">
@@ -53,18 +39,15 @@ export const NoSignalScreen: React.FC<{ reason: SessionCheckBlock }> = ({ reason
         <p role="status" className="text-theme-text-secondary mb-6">
           {body}
         </p>
-        {/* aria-disabled rather than disabled: the timer's own checks would
+        {/* No button while the server has asked for a wait: another request
+            before then would only extend it.
+            aria-disabled rather than disabled: the timer's own checks would
             otherwise take focus off the button every few seconds. */}
-        <button
-          type="button"
-          aria-disabled={isLoading}
-          onClick={() => {
-            if (!isLoading) void useAuthStore.getState().loadUser();
-          }}
-          className="btn-primary"
-        >
-          {isLoading ? 'Checking…' : 'Try again'}
-        </button>
+        {reason !== 'busy' && (
+          <button type="button" aria-disabled={isLoading} onClick={retrySessionCheck} className="btn-primary">
+            {isLoading ? 'Checking…' : 'Try again'}
+          </button>
+        )}
       </div>
     </main>
   );

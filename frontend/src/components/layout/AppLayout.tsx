@@ -11,6 +11,7 @@ import { useNavigationShortcuts } from '../../hooks/useKeyboardShortcuts';
 import { useNotificationPoller } from '../../hooks/useNotificationCount';
 import { useOfflineSyncEngine } from '../../hooks/useOfflineSyncEngine';
 import { useSkillsLogoutGuard } from '../../hooks/useSkillsLogoutGuard';
+import { useSessionCheckRetry } from '../../hooks/useSessionCheckRetry';
 import { useKeyboardInset } from '../../hooks/useKeyboardInset';
 import { useAnyOverlaySurface } from '../../hooks/useOverlaySurface';
 import { usePullToRefresh } from '../../hooks/usePullToRefresh';
@@ -30,6 +31,7 @@ interface AppLayoutProps {
 }
 
 export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
+  useSessionCheckRetry();
   const navigate = useNavigate();
   const logout = useAuthStore((s) => s.logout);
   const mayLogOut = useSkillsLogoutGuard();

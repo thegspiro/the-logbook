@@ -25,6 +25,7 @@ import { purgeLocalMemberData, releaseHeldWorkFor } from '../utils/purgeLocalMem
 import { allowDraftSaves, blockDraftSaves } from '../utils/shiftReportDrafts';
 import type { PurgeOptions, PurgeResult } from '../utils/purgeLocalMemberData';
 import { clearQueuedReports } from '../services/errorReporting';
+import { SESSION_CHECK_BUSY_WAIT_MS } from '../constants/config';
 import { invalidateRanksCache } from '../hooks/ranksCache';
 // Safe to import here: the scheduling store reaches only the API services and
 // shared utils, none of which import this store, so there is no cycle.
@@ -294,7 +295,7 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   writeDeviceMember(userId);
 };
 
-export type SessionCheckBlock = 'no-signal' | 'server';
+export type SessionCheckBlock = 'no-signal' | 'server' | 'busy';
 
 /**
  * Why a failed sign-in check says nothing about the session, or null when the
@@ -302,7 +303,8 @@ export type SessionCheckBlock = 'no-signal' | 'server';
  */
 function sessionCheckBlockFor(status: number | undefined): SessionCheckBlock | null {
   if (status === undefined) return 'no-signal';
-  return status >= 500 || status === 408 || status === 429 ? 'server' : null;
+  if (status === 429) return 'busy';
+  return status >= 500 || status === 408 ? 'server' : null;
 }
 
 interface AuthState {
@@ -314,10 +316,14 @@ interface AuthState {
   /**
    * Set when the startup sign-in check got no usable answer, so the session is
    * neither confirmed nor refused: `no-signal` when nothing answered, `server`
-   * when the server answered with a fault. `ProtectedRoute` shows
-   * `NoSignalScreen` while it holds. Left set while a retry is running.
+   * when the server answered with a fault, `busy` when it is limiting requests.
+   * With nobody loaded, `ProtectedRoute` shows `NoSignalScreen`; a member
+   * already on screen keeps their page. `useSessionCheckRetry` checks again in
+   * both cases. Left set while a retry is running.
    */
   sessionCheckBlocked: SessionCheckBlock | null;
+  /** Epoch ms before which the check must not run again: a rate limit counts refused requests too. */
+  sessionCheckRetryAt: number;
 
   // Brute-force tracking (client-side defense-in-depth), per account typed
   loginLockouts: Record<string, LoginLockout>;
@@ -423,6 +429,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isLoading: false,
   error: null,
   sessionCheckBlocked: null,
+  sessionCheckRetryAt: 0,
   loginLockouts: initialLockouts,
   mfaRequired: false,
   mfaToken: null,
@@ -770,7 +777,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         console.error('Sign-in check got no answer:', appError.message);
         // A member already on screen stays there: loadUser also runs after a
         // profile save, and a dropped connection must not take their page.
-        set({ isLoading: false, sessionCheckBlocked: get().user ? null : blocked });
+        const retryAfter = appError.details?.retryAfter;
+        const wait =
+          blocked !== 'busy' ? 0 : typeof retryAfter === 'number' ? retryAfter * 1_000 : SESSION_CHECK_BUSY_WAIT_MS;
+        set({ isLoading: false, sessionCheckBlocked: blocked, sessionCheckRetryAt: Date.now() + wait });
         return;
       }
 

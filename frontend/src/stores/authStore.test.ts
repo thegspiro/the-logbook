@@ -847,7 +847,7 @@ describe('authStore', () => {
         ['no connection', new Error('Network Error'), 'no-signal'],
         ['a server fault', httpError(500), 'server'],
         ['a gateway timeout', httpError(504), 'server'],
-        ['a rate limit', httpError(429), 'server'],
+        ['a rate limit', httpError(429), 'busy'],
       ])('keeps the session after %s', async (_name, error, reason) => {
         mockGetCurrentUser.mockRejectedValue(error);
         await act(async () => {
@@ -887,7 +887,8 @@ describe('authStore', () => {
         });
         expect(getState().user).toEqual(fakeUser);
         expect(getState().isAuthenticated).toBe(true);
-        expect(getState().sessionCheckBlocked).toBeNull();
+        // Still recorded, so the profile is fetched again once there is signal.
+        expect(getState().sessionCheckBlocked).toBe('no-signal');
       });
 
       it('does not bring back a session that a failed refresh already ended', async () => {
