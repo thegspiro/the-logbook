@@ -933,7 +933,7 @@ navigation showing all enabled modules.]**
 
 > "Welcome to your dashboard. You can see the sidebar on the left with all the
 > modules you enabled. The main area shows your dashboard widgets — upcoming
-> events, recent activity, quick stats."
+> shifts, drills and meetings, and anything waiting on you."
 
 **[SCREEN: Hover over sidebar items, show the navigation structure]**
 

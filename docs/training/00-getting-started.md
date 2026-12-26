@@ -429,7 +429,12 @@ your department uses.
   sees both. Anything your department has switched off is left out, so a
   Treasurer whose department keeps its books elsewhere sees no dues or budget.
   Members whose positions carry no department work do not see the section. An
-  item listed here is not repeated in the cards below it.
+  item listed here is not repeated in the cards below it. When there is nothing
+  to do it says **Nothing is waiting on you.** Shift, training, store and
+  finance officers may also see a few figures under the list, such as the
+  training compliance rate or the budget remaining. If part of the list could
+  not be loaded, a line names it and offers **Retry**, so an empty list is never
+  mistaken for a clear one.
   Select **Choose areas** to change the order or hide an area. Only you see that
   choice, and **Use the order for my positions** undoes it.
 - **Upcoming events** and **upcoming shifts.** What's next for you.
@@ -446,7 +451,8 @@ your department uses.
   on a day with nothing.
 - **Needs you.** Anything waiting for you to act. For example, a department
   message that asks you to confirm you have read it has an **Acknowledge**
-  button here. An officer who must sign off on an applicant sees _"(name) is
+  button here. An amber edge marks what is waiting, and a red edge what is
+  already past due _(2026-12-26)_. An officer who must sign off on an applicant sees _"(name) is
   waiting on your sign-off"_ with a **Review** button.
 - **My Updates.** Department messages and your notifications in one list, with
   a count of unread items. Pinned messages come first, then _persistent_

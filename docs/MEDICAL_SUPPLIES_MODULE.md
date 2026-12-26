@@ -384,7 +384,9 @@ check, a "report used" and a recount. The list's On hand shows "+N on trucks" an
 takes Low from the server (`is_low_stock`).
 
 - **Expiring**: `GET /medical-supplies/expiring-stock` lists truck stock beside
-  shelf lots; `/lots/expiring` is unchanged. The summary adds
+  shelf lots; `/lots/expiring` is unchanged. A position counted to 0
+  (`quantity_on_truck == 0`) is left out _(2026-12-26)_, because counting it empty
+  leaves its date behind; one never counted stays listed. The summary adds
   `expiring_soon_on_apparatus` and `expired_on_apparatus` and keeps its existing
   fields. Next expiry takes the soonest of the shelf and the trucks and reports
   `next_expiration_location` and `next_expiration_where`; a tie goes to the shelf.

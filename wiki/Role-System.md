@@ -352,9 +352,15 @@ groups the Role Management screen shows.
   other records inside a facility. The **Add Member** page (`/members/add`)
   needs only `users.create`, the grant `POST /users` checks, so a delegated
   creator reaches the form without the Members Administration hub
-  (`members.manage`). The dashboard's **Dues**, **Cash flow** and **Budget
+  (`members.manage`). The dashboard's **Dues** and **Budget
   threshold** cards link to Finance only for `finance.view` holders; with
   `finance.manage` alone they show their figures without a link.
+- **A position's permissions decide what is on its holder's dashboard**
+  _(2026-12-26)_. **Your work** on the **Personal** tab lists what is waiting in
+  each area the member's rank and positions manage, with the module switched on.
+  The section grants nothing: a member still needs the permission the linked
+  page asks for. Low stock and expiring items also need `inventory.view`, which
+  `inventory.manage` does not include.
 - **Grant expenditures are a finance write.** Recording, editing or deleting a
   hand-entered grant expenditure, and setting a grant budget line's posting
   accounts, need `finance.manage`; `fundraising.manage` does not cover them.

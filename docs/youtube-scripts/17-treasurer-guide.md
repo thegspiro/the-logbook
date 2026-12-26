@@ -447,11 +447,31 @@ amendment.]**
 
 > "You can't record or waive your own dues. Have another officer do yours."
 
+### WHEN A CHECK BOUNCES (NOT FILMED YET)
+
+**[SCREEN: Payment history on one row. Reverse payment on the bounced check, with
+the reason "Check returned unpaid". The payment is crossed out and marked
+Reversed, and the row reads Overdue again.]**
+
+> "Checks bounce. When one does, open that member's payment history, find the
+> check by its number, and choose Reverse payment. Say why. The payment stays on
+> the list, marked Reversed, and the member owes the money again. They'll see it
+> on My Dues, but nobody emails them, so give them a call first."
+
+**[PRODUCTION NOTE — 2026-12-26. New beat for #5815. A reversal cannot be undone
+and takes back the whole payment; for a partial refund, reverse it and record
+the part that was kept. Do not say it can be edited.]**
+
 ### ZEFFY (1:22 – 1:45)
 
 **[SCREEN: Grants & Fundraising → Zeffy. A payment marked Awaiting confirmation. Confirm member, then Credit dues.]**
 
 > "If your members pay through Zeffy, those payments wait for you too. Open Zeffy, under Grants and Fundraising. Check that it matched the right person, confirm the member, and credit the dues. Matching names is a guess. You're the one who knows there are two Mike Sullivans."
+
+**[NOT FILMED YET — 2026-12-26, #5809 and #5819]**
+
+> "Already entered that payment by hand? Don't confirm it, or it counts twice.
+> Choose Mark as handled and write what you did."
 
 **[PRODUCTION NOTE — 2026-12-21. Use invented members only, and do not film a
 waiver reason that names an illness or a family matter. Since
