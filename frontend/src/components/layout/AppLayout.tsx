@@ -247,8 +247,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
             <HeldOfflineItemsNotice />
             <PageTransition>{content}</PageTransition>
           </main>
-          {/* Reserve room so the fixed bottom bar never covers the footer. */}
-          <div className="pb-[var(--bottom-nav-height,0px)] md:ml-0">{footer}</div>
+          {/* Reserve room so neither the fixed bottom bar nor the home indicator covers the footer. */}
+          <div className="pb-[calc(var(--bottom-nav-height,0px)+env(safe-area-inset-bottom))] md:ml-0">{footer}</div>
         </div>
         <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />
         <ConfirmDialog
@@ -285,8 +285,8 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         <HeldOfflineItemsNotice />
         <PageTransition>{content}</PageTransition>
       </main>
-      {/* Reserve room so the fixed bottom bar never covers the footer. */}
-      <div className="pb-[var(--bottom-nav-height,0px)]">{footer}</div>
+      {/* Reserve room so neither the fixed bottom bar nor the home indicator covers the footer. */}
+      <div className="pb-[calc(var(--bottom-nav-height,0px)+env(safe-area-inset-bottom))]">{footer}</div>
       <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />
       <ConfirmDialog
         isOpen={showLogoutModal}

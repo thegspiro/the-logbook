@@ -5938,7 +5938,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
       >
         <DialogPanel
           onClose={() => setDrawerOpen(false)}
-          className="bg-theme-surface-modal border-theme-surface-border animate-slide-in-right h-full w-[440px] max-w-[92vw] overflow-y-auto rounded-none border-0 border-l px-5 py-5 shadow-2xl"
+          className="bg-theme-surface-modal border-theme-surface-border animate-slide-in-right h-full w-[440px] max-w-[92vw] overflow-y-auto rounded-none border-0 border-l pt-[calc(1.25rem+env(safe-area-inset-top))] pr-[calc(1.25rem+env(safe-area-inset-right))] pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-5 shadow-2xl"
         >
           <div className="mb-1 flex items-start justify-between gap-3">
             <h2 id="template-details-title" className="text-theme-text-primary text-[17px] font-bold">
@@ -6683,7 +6683,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
         ref={topBarRef}
         /* `mobile-header-inset` parks it below the fixed mobile header, which
            only exists under 768px — hence the md override back to the top. */
-        className="surface-opaque border-theme-surface-border mobile-header-inset sticky z-30 border-b md:top-0"
+        className="surface-opaque border-theme-surface-border mobile-header-inset sticky z-30 border-b md:top-[env(safe-area-inset-top)]"
         style={{
           marginInline: 'calc(var(--page-gutter-inline) * -1)',
           marginTop: 'calc(var(--page-gutter-block) * -1)',
@@ -7542,7 +7542,7 @@ const EquipmentCheckTemplateBuilder: React.FC = () => {
               >
                 <DialogPanel
                   onClose={closeEditor}
-                  className="flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border-0"
+                  className="safe-top flex h-[100dvh] w-full flex-col overflow-hidden rounded-none border-0"
                 >
                   <header className="modal-header-sticky flex shrink-0 items-start gap-3 px-4 py-3">
                     <button

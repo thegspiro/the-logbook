@@ -447,7 +447,7 @@ export const BallotVotingPage: React.FC = () => {
   const offersWriteIn = ballotItems.some((item) => itemAllowsWriteIn(item, election.allow_write_ins));
 
   return (
-    <div className="from-theme-bg-from via-theme-bg-via to-theme-bg-to min-h-screen bg-linear-to-br">
+    <div className="from-theme-bg-from via-theme-bg-via to-theme-bg-to safe-top min-h-screen bg-linear-to-br pb-[env(safe-area-inset-bottom)]">
       {/* Header */}
       <header className="bg-red-800 text-white">
         <div className="mx-auto max-w-2xl px-4 py-8 text-center">

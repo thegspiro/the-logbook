@@ -1889,9 +1889,9 @@ input:is(.form-checkbox, [class~='h-4']) {
      but hand-built consumers apply modal-body directly to their only surface.
      dvh follows the visual viewport when a software keyboard opens. */
   @apply overflow-y-auto;
-  max-height: calc(100dvh - 2rem);
+  max-height: var(--dialog-max-height);
   @media (min-width: 640px) {
-    max-height: calc(100dvh - 4rem);
+    max-height: calc(var(--dialog-max-height) - 2rem);
   }
 }
 
@@ -1943,7 +1943,7 @@ input:is(.form-checkbox, [class~='h-4']) {
 
      dvh rather than vh so the cap tracks the visible viewport as mobile browser
      chrome retracts; the 2rem allows for the container's own p-4. */
-  max-height: calc(100dvh - 2rem);
+  max-height: var(--dialog-max-height);
   overflow-y: auto;
 }
 
@@ -2511,6 +2511,13 @@ input:is(.form-checkbox, [class~='h-4']) {
 :root {
   --mobile-header-height: 4rem;
 }
+
+/* The tallest a centred dialog can be: the screen, less the parts the device
+ * keeps (clock, notch, home indicator) and less the 1rem each side that
+ * dialog containers pad by. */
+:root {
+  --dialog-max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 2rem);
+}
 @media (max-width: 767px) and (max-height: 480px) {
   :root {
     --mobile-header-height: 3rem;
@@ -2520,11 +2527,12 @@ input:is(.form-checkbox, [class~='h-4']) {
 @utility mobile-header-offset {
   /* Top padding for content sitting below the fixed mobile header,
      grown by the status-bar inset so it clears the header in standalone mode.
-     Pairs with `safe-top` on the header itself. Desktop (>=768px) has no fixed
-     mobile header, so the offset collapses to 0. */
+     Pairs with `safe-top` on the header itself. From 768px there is no fixed
+     mobile header, so only the status bar is left to clear: an iPad's, and 0
+     on a desktop. */
   padding-top: calc(var(--mobile-header-height) + env(safe-area-inset-top));
   @media (min-width: 768px) {
-    padding-top: 0;
+    padding-top: env(safe-area-inset-top);
   }
 }
 
@@ -2595,6 +2603,7 @@ input:is(.form-checkbox, [class~='h-4']) {
 
   /* Navigation */
   --nav-bg: #ffffff; /* white */
+  --status-bar-bg: #0f172a; /* slate-900: iOS draws the clock in white over it */
   --nav-border: #e2e8f0; /* slate-200 */
 
   /* Inputs. The border is the whole visible edge of a field — its white fill
@@ -2722,6 +2731,7 @@ input:is(.form-checkbox, [class~='h-4']) {
 
   /* Navigation */
   --nav-bg: #0f172a; /* slate-900 */
+  --status-bar-bg: #0f172a;
   --nav-border: rgba(255, 255, 255, 0.1); /* white/10 */
 
   /* Inputs. 3:1 against both neighbours of the edge: the slate-800 fill and
@@ -2823,6 +2833,7 @@ input:is(.form-checkbox, [class~='h-4']) {
 
   /* Navigation */
   --nav-bg: #000000;
+  --status-bar-bg: #000000;
   --nav-border: #ffffff;
 
   /* Inputs */
@@ -3077,6 +3088,62 @@ option {
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
+}
+
+/* The parts of the screen the device keeps for itself, for everything that is
+ * positioned against the viewport and so gets nothing from the body padding
+ * above. Every inset is 0 in a browser tab and on a device without cut-outs,
+ * and each rule below then does nothing. Unlayered, so a call site's own
+ * spacing utilities cannot undo them. `e2e/safe-area.spec.ts` drives them with
+ * an iPhone's and an iPad's insets. */
+
+/* A solid strip behind the clock and battery. `black-translucent` (index.html)
+ * lets the page show through there and iOS always draws those in white, so on
+ * the light theme's white header they could not be read, and on a tablet the
+ * page scrolled past underneath them. The colour is the launch screen's. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 200;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--status-bar-bg);
+  pointer-events: none;
+}
+
+/* Dialogs. A transparent border rather than padding: it adds to whatever
+ * padding the call site chose, and the scrim's background still paints under
+ * it. Sheets (`items-end`) and side drawers (`justify-end`) are left out: they
+ * run to the edge of the screen on purpose and pad their own content. */
+:is(.modal-overlay, .fixed.inset-0):is(.flex, .overflow-y-auto):not(.items-end, .justify-end, .flex-col) {
+  border: 0 solid transparent;
+  border-width: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px)
+    env(safe-area-inset-left, 0px);
+}
+/* The cap most hand-built panels use. 90% of a phone's height is more than the
+ * room left between the clock and the home indicator. */
+.max-h-\[90dvh\] {
+  max-height: min(90dvh, var(--dialog-max-height));
+}
+
+/* The side navigation runs under the notch of a phone held sideways, so it
+ * widens by the notch and keeps its links clear of it. The page beside it has
+ * already moved over by the same amount, through the body padding. Logout is the
+ * last thing in it, so it also ends above the home indicator. */
+.mobile-navigation-drawer {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 768px) {
+  .has-side-nav .mobile-navigation-drawer {
+    width: calc(var(--side-nav-width) + env(safe-area-inset-left, 0px));
+    padding-left: env(safe-area-inset-left, 0px);
+  }
+}
+
+/* A bottom action bar, whose left edge is measured from the side navigation. */
+.fixed.action-bar-safe {
+  margin-left: env(safe-area-inset-left, 0px);
+  padding-right: max(1rem, env(safe-area-inset-right, 0px));
 }
 
 /* Mobile touch optimizations */
@@ -3766,6 +3833,8 @@ tbody tr:last-child {
      discounting fixed layers above text) reports as "overlapped by another
      element" on every route's bottom navigation. */
   bottom: auto !important;
+  right: calc(1rem + env(safe-area-inset-right)) !important;
+  left: calc(1rem + env(safe-area-inset-left)) !important;
   z-index: 110 !important;
 }
 .app-toast {

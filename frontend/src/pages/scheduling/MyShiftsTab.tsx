@@ -647,7 +647,7 @@ export const MyShiftsTab: React.FC<MyShiftsTabProps> = ({ onViewShift, refreshKe
           <div className="space-y-6">
             {upcomingMonths.map((group) => (
               <section key={group.key} aria-labelledby={`upcoming-shifts-${group.key}-heading`} className="space-y-3">
-                <div className="surface-secondary-opaque border-theme-surface-border sticky top-0 z-10 flex items-baseline justify-between gap-3 rounded-lg border px-4 py-2">
+                <div className="surface-secondary-opaque border-theme-surface-border mobile-header-inset sticky z-10 flex items-baseline justify-between gap-3 rounded-lg border px-4 py-2 md:top-[env(safe-area-inset-top)]">
                   <h3
                     id={`upcoming-shifts-${group.key}-heading`}
                     className="text-theme-text-primary text-sm font-semibold tracking-wide uppercase"
