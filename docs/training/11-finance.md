@@ -2650,9 +2650,12 @@ does reach dues already generated that still owe and have not been charged
 the fee. _(Corrected 2026-12-22: this guide said every change applies to dues
 generated afterwards only.)_ Untick **Active** to retire a schedule — it stays
 in the list, marked inactive, with its dues records, and **Generate dues** is
-turned off until you tick **Active** again. Retiring stops new billing only:
-dues already generated still owe, and still get the late fee and the dues
-emails.
+turned off until you tick **Active** again. Dues already generated are still
+owed and can still be paid, but no late fee is added to them and no dues emails
+go out _(2026-12-26; both used to continue)_. A late fee added before you
+retired the schedule stays. If you tick **Active** again, the emails and late
+fees start again from that day: dues whose grace period ended while the schedule
+was retired are not charged the fee.
 
 ### Generating Member Dues
 
@@ -2950,24 +2953,24 @@ a list of only their own dues.
 
 ### Edge Cases
 
-| Scenario                                                           | Behavior                                                                                                                                                  |
-| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Generating dues when records already exist                         | Only members without dues for that schedule are billed                                                                                                    |
-| Member joins mid-period                                            | Their dues are not automatically generated. Run Generate Dues again -- the system will only create records for members who do not already have one        |
-| Partial payment followed by additional payment                     | Both are kept as separate entries in the payment history. The amount paid is the sum of them. If the total reaches the amount due, status changes to Paid |
-| The same payment entered twice with the same transaction reference | The second submission is ignored and the record returned unchanged -- the member is not charged twice, and the audit log shows one payment                |
-| Two cash payments of the same amount, neither with a reference     | Both are recorded. Without a reference there is nothing to tell a duplicate from a genuine second payment, and dropping one would lose money              |
-| A later payment entered without a method or notes                  | Recorded as-is. Earlier payments keep their own detail                                                                                                    |
-| Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver or remove the exemption first                                                                       |
-| Waiver reversed                                                    | Status returns to whatever the payment history says -- Pending, Partial or Paid. The original waive reason is erased and not copied to the audit log      |
-| Waiving dues that are already waived                               | Refused: "These dues are already waived." The first waiver's officer, date and reason stay. Reverse it first to record a new one                          |
-| Partial payment followed by waiver                                 | The waiver sets the status to Waived. The amount already paid is not refunded and stays in Total Collected; only the unpaid rest counts as waived         |
-| Two officers select Generate dues at the same moment               | The second run waits for the first and skips the members it billed. Before 2026-11-27 both could bill every member                                        |
-| Which members Generate Dues bills                                  | Active members of the membership types the schedule applies to; every active member when none is ticked, or for a schedule not saved since 2026-11-06     |
-| Changing the dues amount on a schedule                             | Only affects dues generated afterwards. Existing dues keep their original amount                                                                          |
-| Member status changes to inactive                                  | Existing dues records are not automatically waived or cancelled. An officer should manually waive them if appropriate                                     |
-| Late fees                                                          | Added once by a daily check to dues still owing once the last day of the grace period has ended; never for a schedule not saved since 2026-11-06          |
-| Dues summary with no records                                       | Returns zeroes for all metrics and 0% collection rate                                                                                                     |
+| Scenario                                                           | Behavior                                                                                                                                                              |
+| ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Generating dues when records already exist                         | Only members without dues for that schedule are billed                                                                                                                |
+| Member joins mid-period                                            | Their dues are not automatically generated. Run Generate Dues again -- the system will only create records for members who do not already have one                    |
+| Partial payment followed by additional payment                     | Both are kept as separate entries in the payment history. The amount paid is the sum of them. If the total reaches the amount due, status changes to Paid             |
+| The same payment entered twice with the same transaction reference | The second submission is ignored and the record returned unchanged -- the member is not charged twice, and the audit log shows one payment                            |
+| Two cash payments of the same amount, neither with a reference     | Both are recorded. Without a reference there is nothing to tell a duplicate from a genuine second payment, and dropping one would lose money                          |
+| A later payment entered without a method or notes                  | Recorded as-is. Earlier payments keep their own detail                                                                                                                |
+| Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver or remove the exemption first                                                                                   |
+| Waiver reversed                                                    | Status returns to whatever the payment history says -- Pending, Partial or Paid. The original waive reason is erased and not copied to the audit log                  |
+| Waiving dues that are already waived                               | Refused: "These dues are already waived." The first waiver's officer, date and reason stay. Reverse it first to record a new one                                      |
+| Partial payment followed by waiver                                 | The waiver sets the status to Waived. The amount already paid is not refunded and stays in Total Collected; only the unpaid rest counts as waived                     |
+| Two officers select Generate dues at the same moment               | The second run waits for the first and skips the members it billed. Before 2026-11-27 both could bill every member                                                    |
+| Which members Generate Dues bills                                  | Active members of the membership types the schedule applies to; every active member when none is ticked, or for a schedule not saved since 2026-11-06                 |
+| Changing the dues amount on a schedule                             | Only affects dues generated afterwards. Existing dues keep their original amount                                                                                      |
+| Member status changes to inactive                                  | Existing dues records are not automatically waived or cancelled. An officer should manually waive them if appropriate                                                 |
+| Late fees                                                          | Added once by a daily check to dues still owing once the last day of the grace period has ended; never for a schedule that is inactive, or not saved since 2026-11-06 |
+| Dues summary with no records                                       | Returns zeroes for all metrics and 0% collection rate                                                                                                                 |
 
 ---
 
@@ -2987,7 +2990,8 @@ while to appear. You see only your own dues.
 
 **Dues reminder emails.** You are emailed a week before your dues fall due,
 and once when they become overdue (with any late fee and when it is added).
-Each is sent once per dues record. They are the **Your dues** emails on your
+Each is sent once per dues record, and neither is sent for dues from a schedule
+the Treasurer has retired. They are the **Your dues** emails on your
 email preferences: on unless you turn them off, unless your department has made
 them required. No text messages are sent about dues.
 
@@ -3618,7 +3622,7 @@ The Treasurer regularly:
 | "Deleting a category removed its budgets"                             | It no longer does. A category that budget lines, budget requests or approval chains use is deactivated instead, and keeps its lines and history. Only a category nothing uses is deleted. See [Retiring a Category](#retiring-a-category).                                                                                                                      |
 | "Should I delete an old approval chain?"                              | Turn it off instead: **Edit chain**, untick **Active**. A chain any request has been routed through cannot be deleted, because that would erase those requests' approval history.                                                                                                                                                                               |
 | "Encumbered amount not released after denial"                         | This is expected behavior. Denial happens during the approval flow, before the request reaches Approved status, so no encumbrance was ever created. The budget was never affected.                                                                                                                                                                              |
-| "Late fee not applied"                                                | Check the schedule has a **Late fee** and that its **Grace period (days)** has ended. A daily check adds it, once. A schedule set up before 2026-11-06 adds none until it is saved, and then only for lateness after the save.                                                                                                                                  |
+| "Late fee not applied"                                                | Check the schedule has a **Late fee** and that its **Grace period (days)** has ended. A daily check adds it, once. A schedule set up before 2026-11-06 adds none until it is saved, and then only for lateness after the save. An inactive schedule adds none.                                                                                                  |
 | "I need to change the amount on an approved purchase request"         | The estimated amount cannot be changed after the request leaves Draft/Submitted status. However, when marking the request as **Paid**, you can enter the **actual amount**, which is what gets recorded against the budget. The difference between estimated (encumbered) and actual (spent) is reconciled automatically.                                       |
 | "External email approver link expired"                                | Emailed approval links are valid for 7 days. If the link has expired, the request must be handled through the system by an internal approver, or the approval chain can be modified to add a new step.                                                                                                                                                          |
 | "Payment recorded but status still shows Partial"                     | Payments add up. The status changes to Paid only when the total paid reaches the amount due. Record another payment for the remaining balance to reach the full amount.                                                                                                                                                                                         |

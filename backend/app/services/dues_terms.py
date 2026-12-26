@@ -29,6 +29,11 @@ charged no longer matches for the next, or for a run racing it — the database
 decides, not a read made earlier. The fee is charged once per dues record and
 never recomputed: changing the schedule's fee later does not re-price a fee
 already charged.
+
+A schedule that is not active is retired (owner decision 2026-12-26): dues
+already billed under it are still owed, but no fee is added and no reminder is
+sent. Making it active again puts its terms into effect from that moment, so a
+grace period that ended while it was retired is not charged for.
 """
 
 from __future__ import annotations
@@ -163,11 +168,37 @@ def due_date_outside_year(
     return None
 
 
+def upcoming_late_fee(
+    dues: MemberDues, schedule: DuesSchedule, tz: ZoneInfo
+) -> Optional[tuple[Decimal, datetime]]:
+    """The fee ``apply_late_fees`` will add to ``dues`` if it stays unpaid, and
+    the last day it can be paid without it; None when no fee is coming.
+
+    What a member is told, on My Dues and in the reminder email. It answers no
+    wherever the daily task would never charge: a retired schedule, terms not
+    in effect, and a grace period that had ended before they took effect.
+    """
+    if (
+        not schedule.is_active
+        or schedule.terms_effective_at is None
+        or not schedule.late_fee_amount
+        or Decimal(schedule.late_fee_amount) <= 0
+        or dues.late_fee_applied is not None
+        or dues.status not in OWING_STATUSES
+        or dues.amount_paid >= dues.amount_due
+    ):
+        return None
+    last_day = last_day_before_late_fee(dues.due_date, schedule.grace_period_days, tz)
+    if last_day < overdue_cutoff(schedule.terms_effective_at, tz):
+        return None
+    return Decimal(schedule.late_fee_amount), last_day
+
+
 async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> int:
     """Charge each overdue dues record its schedule's late fee, once.
 
-    A record is charged when its schedule's terms are in effect and carry a
-    positive late fee, it still owes money, and its grace period ended both
+    A record is charged when its schedule is active, its terms are in effect
+    and carry a positive late fee, it still owes money, and its grace period ended both
     before ``now`` and after the terms took effect — so saving an old schedule
     never charges a fee for a lateness that predates the decision to charge
     one. Returns how many records were charged; commits.
@@ -186,6 +217,7 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
             .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
             .where(
                 DuesSchedule.organization_id == MemberDues.organization_id,
+                DuesSchedule.is_active.is_(True),
                 DuesSchedule.terms_effective_at.isnot(None),
                 DuesSchedule.late_fee_amount > 0,
                 MemberDues.late_fee_applied.is_(None),
@@ -212,8 +244,8 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
             continue
         fee = Decimal(fee).quantize(Decimal("0.01"))
         # The guard columns are repeated here rather than trusted from the
-        # read above: a payment, a waiver or another run may have landed in
-        # between, and this statement is what decides.
+        # read above: a payment, a waiver, another run or the schedule being
+        # retired may have landed in between, and this statement decides.
         result = await db.execute(
             update(MemberDues)
             .where(
@@ -221,6 +253,12 @@ async def apply_late_fees(db: AsyncSession, now: Optional[datetime] = None) -> i
                 MemberDues.late_fee_applied.is_(None),
                 MemberDues.status.in_(OWING_STATUSES),
                 MemberDues.amount_paid < MemberDues.amount_due,
+                select(DuesSchedule.id)
+                .where(
+                    DuesSchedule.id == MemberDues.dues_schedule_id,
+                    DuesSchedule.is_active.is_(True),
+                )
+                .exists(),
             )
             .values(
                 late_fee_applied=fee,

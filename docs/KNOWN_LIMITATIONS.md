@@ -17607,12 +17607,13 @@ it.
   a prepaid order would need. The handbook and short 8JE describe the screen.
   Decide whether the screen should offer payment from Approved and Ordered, or
   the server should require Received.
-- **A retired dues schedule still charges late fees and sends reminders.**
-  Clearing **Active** stops the schedule generating dues, but neither
-  `dues_terms.apply_late_fees` nor `dues_reminders.send_dues_reminders` checks
-  `is_active`, so dues already generated from it still get the late fee and
-  the dues emails. The dialog and handbook now say retiring stops new billing
-  only. Decide whether retiring should also stop those.
+- ~~**A retired dues schedule still charges late fees and sends reminders.**~~
+  ✅ **Owner decision 2026-12-26: retiring stops both.** Built 2026-12-26:
+  `apply_late_fees` and `send_dues_reminders` skip a schedule that is not
+  active, and My Dues no longer announces a fee that will not be added. Dues
+  already billed are still owed. Making the schedule active again moves
+  `terms_effective_at` to that moment, so a grace period that ended while it
+  was retired is not charged for.
 - **A cash advance's payee can be edited, and nothing on the server ties it to
   the holder.** The advance form leaves **Payee Name** editable. Decide whether
   to lock it to the member the advance is for.

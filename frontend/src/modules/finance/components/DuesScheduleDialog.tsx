@@ -661,8 +661,8 @@ export const DuesScheduleDialog: React.FC<DuesScheduleDialogProps> = ({ schedule
               }}
             />
             <span className="text-theme-text-primary">
-              Active — an inactive schedule is listed last and cannot generate dues; dues already generated from it
-              still count.
+              Active — an inactive schedule is listed last, generates no dues, adds no late fees and sends no reminders.
+              Dues already generated from it are still owed.
             </span>
           </label>
         )}

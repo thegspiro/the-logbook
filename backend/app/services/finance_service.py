@@ -10137,12 +10137,18 @@ class FinanceService:
                 "The frequency cannot change once members have been billed under "
                 "this schedule. Create a new schedule instead."
             )
+        was_active = schedule.is_active
         apply_updates(schedule, kwargs)
         # Saving a schedule from before the 2026-11-01 decision puts its
         # stored terms into effect: the edit form now shows them, so the
         # Treasurer saving it has seen what they are. A later save leaves the
         # instant alone — moving it would excuse late fees already due.
-        if schedule.terms_effective_at is None:
+        # Bringing a retired schedule back does move it: no fee was added while
+        # it was retired, and the member was told none was coming, so the next
+        # daily check must not charge for that time (owner decision 2026-12-26).
+        if schedule.terms_effective_at is None or (
+            schedule.is_active and not was_active
+        ):
             schedule.terms_effective_at = datetime.now(timezone.utc)
         await self._check_dues_fiscal_year(schedule, org_id, generating=False)
         await self.db.flush()

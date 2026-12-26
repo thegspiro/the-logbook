@@ -739,6 +739,9 @@ a transaction reference cannot be recorded twice.
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
   owing when the last day of the grace period (the due date plus its days) has
   ended.
+- **Retiring a schedule** (clearing **Active**) stops its late fees and dues
+  emails as well as its billing _(2026-12-26)_. Dues already billed are still
+  owed. Making it active again charges nothing for the time it was retired.
 - **Overdue** starts the day after the due date, when the due day has ended in
   the department's timezone _(2026-12-22, FIN2-6; it was the due date itself)_.
 - **Summary totals** _(2026-11-27)_: **Total Waived** is the unpaid part of
