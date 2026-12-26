@@ -735,7 +735,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [UPGRADING.md](../docs/UPGRADING.md) › Before every upgrade: back up, and do not downgrade to fix a fork
   - Placed in [Security-Audit-Logging.md](../wiki/Security-Audit-Logging.md) › Hash Chain Integrity
 - `03-admin-13-claude.mp4`: Claude (MCP): An Integration That Is Off
-  - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Claude (MCP) — asking questions of your Logbook
+  - Placed in [16-integrations.md](../docs/training/16-integrations.md) › Claude (MCP): asking questions of your Logbook
   - Placed in [Integration-Claude-MCP.md](../wiki/Integration-Claude-MCP.md) › Setting it up
 - `03-admin-14-brute-force.mp4`: Brute-Force Protection
   - Placed in [Configuration-Security.md](../wiki/Configuration-Security.md) › Brute-Force Controls _(2026-08-17)_
@@ -796,7 +796,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Event Reminders
 - `04-chief-10-expiring.mp4`: What's Expiring on Your Trucks
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › Supply Tracking: the Shelf and the Truck as One Loop
-  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Expiring on Apparatus — the supply officer's worklist
+  - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Expiring on Apparatus: the supply officer's worklist
 - `04-chief-11-analytics.mp4`: Attendance Trends
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Analytics
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Attendance Trends
@@ -1002,7 +1002,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Member notification controls
 - `8ay-required-email-vertical.mp4`: Make an Optional Email Required
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Member emails and notification stacks _(2026-09-28)_
-  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Which emails are required — Member Emails & Texts
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Which emails are required: Member Emails & Texts
 - `8az-compliance-box-vertical.mp4`: Your Department Already Has a Compliance Box
   - Placed in [Module-Communications.md](../wiki/Module-Communications.md) › Suggestion Boxes _(2026-09-23)_
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Suggestion Boxes
@@ -1340,7 +1340,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [13-medical-screening.md](../docs/training/13-medical-screening.md) › Reminder Emails _(2026-11-10)_
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › Rules and gotchas
 - `8ff-course-links-vertical.mp4`: Training Records That Name No Course
-  - Placed in [02-training.md](../docs/training/02-training.md) › Course Links — Records That Name No Course _(2026-11-16)_
+  - Placed in [02-training.md](../docs/training/02-training.md) › Course Links: Records That Name No Course _(2026-11-16)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Course Links: records that name no course _(2026-11-16, #4345)_
 - `8fg-website-events-page-vertical.mp4`: Your Events on the Public Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › The Events page _(2026-11-30)_
@@ -1349,7 +1349,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Capacity and guests
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Volunteers for an outreach event you created yourself _(2026-11-21)_
 - `8fi-months-on-leave-vertical.mp4`: How Months on Leave Count
-  - Placed in [02-training.md](../docs/training/02-training.md) › Months on leave — the department rule _(2026-11-02)_
+  - Placed in [02-training.md](../docs/training/02-training.md) › Months on leave: the department rule _(2026-11-02)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Members on leave
 - `8fj-website-news-posts-vertical.mp4`: News Posts on Your Public Website
   - Placed in [08-admin-reports.md](../docs/training/08-admin-reports.md) › News posts _(2026-11-30)_
@@ -1383,7 +1383,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-History.md](../wiki/Module-History.md) › Apparatus _(2026-11-21)_
   - Placed in [Module-History.md](../wiki/Module-History.md) › Timeline _(2026-11-21)_
 - `8ft-attend-a-share-of-drills-vertical.mp4`: Attend 60% of the Drills
-  - Placed in [02-training.md](../docs/training/02-training.md) › Session Attendance — Attend a Share of the Linked Drills _(2026-11-04)_
+  - Placed in [02-training.md](../docs/training/02-training.md) › Session Attendance: Attend a Share of the Linked Drills _(2026-11-04)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Types, frequency and targeting
 - `8fu-the-last-review-vertical.mp4`: See Last Year's Review While You Write This One
   - Placed in [02-training.md](../docs/training/02-training.md) › The last review _(2026-11-20)_
@@ -1462,7 +1462,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [14-elections.md](../docs/training/14-elections.md) › Rules Every Voter Must Meet _(2026-10-29)_
 - `8gu-i-was-there-vertical.mp4`: I Was There — Asking to Be Marked Present
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Attendance Requests ("I was there")
-  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there" — asking to be marked present
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there": asking to be marked present
 - `8gv-past-shifts-lock-vertical.mp4`: Why a Past Shift Is Locked
   - Placed in [Module-Scheduling.md](../wiki/Module-Scheduling.md) › The shift detail panel
   - Placed in [03-scheduling.md](../docs/training/03-scheduling.md) › Past shifts lock
@@ -1685,7 +1685,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Reports
   - Placed in [Module-Medical-Screening.md](../wiki/Module-Medical-Screening.md) › 1. Set up requirements
 - `8jo-my-dues-vertical.mp4`: Checking Your Own Dues
-  - Placed in [11-finance.md](../docs/training/11-finance.md) › My Dues — for every member
+  - Placed in [11-finance.md](../docs/training/11-finance.md) › My Dues: for every member
   - Placed in [Module-Finance.md](../wiki/Module-Finance.md) › Dues
 - `8jp-expense-deadline-vertical.mp4`: The Deadline for Claiming Expenses
   - Placed in [11-finance.md](../docs/training/11-finance.md) › The Deadline for Claiming Expenses
@@ -1805,7 +1805,7 @@ YouTube link; an empty one is still to upload.
 - `8x-own-file-vertical.mp4`: An Applicant Can't Read Their Own File
   - Placed in [15-prospective-members.md](../docs/training/15-prospective-members.md) › After Conversion, the File Stays Confidential
 - `8y-freshness-vertical.mp4`: Taken Within the Last 180 Days
-  - Placed in [02-training.md](../docs/training/02-training.md) › Freshness Window — "taken within the last N days"
+  - Placed in [02-training.md](../docs/training/02-training.md) › Freshness Window: "taken within the last N days"
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Freshness window
 - `8z-course-ids-vertical.mp4`: Your Course Requirement Shows Everyone Incomplete
   - Placed in [02-training.md](../docs/training/02-training.md) › Picking Courses from the Library
@@ -2001,7 +2001,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Two statuses, not one
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Order lifecycle
 - `13g-unpaid-rule-vertical.mp4`: Your Department's Rule on Unpaid Orders
-  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Unpaid orders — your department's rule
+  - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Unpaid orders: your department's rule
   - Placed in [STOREFRONT_MODULE.md](../docs/STOREFRONT_MODULE.md) › Payment policy
 - `13h-record-how-paid-vertical.mp4`: They Said Venmo and Paid Cash — Record It Right
   - Placed in [18-storefront.md](../docs/training/18-storefront.md) › Record how they _actually_ paid
@@ -2055,12 +2055,12 @@ YouTube link; an empty one is still to upload.
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Your scoring saves itself
 - `15-skills-05-visibility.mp4`: Who Sees the Result
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Who sees a result
-  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who Sees a Result — Disclosure Settings
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Who Sees a Result: Disclosure Settings
 - `15-skills-06-release.mp4`: Who Else, and Releasing One
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Releasing a withheld result
 - `15-skills-07-withdraw.mp4`: When a Result Shouldn't Stand
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Void, cancel, delete
-  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Withdrawing a Result — Void, Cancel, Delete
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Withdrawing a Result: Void, Cancel, Delete
 - `15-skills-08-practice.mp4`: Practice Tests
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Practice mode
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Practice Mode
@@ -2078,13 +2078,13 @@ YouTube link; an empty one is still to upload.
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › What the member sees
 - `15b-void-cancel-delete-vertical.mp4`: Void, Cancel, Delete: Which One?
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Void, cancel, delete
-  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Withdrawing a Result — Void, Cancel, Delete
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Withdrawing a Result: Void, Cancel, Delete
 - `15c-deliver-in-person-vertical.mp4`: Deliver a Failure in Person
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Who sees a result
-  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › When they see it — Release
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › When they see it: Release
 - `15d-scores-only-vertical.mp4`: Your Notes Aren't Always for the Candidate
   - Placed in [Module-Skills-Testing.md](../wiki/Module-Skills-Testing.md) › Who sees a result
-  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › What the member sees — Results disclosure
+  - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › What the member sees: Results disclosure
 - `15e-autosave-vertical.mp4`: Stop Losing Scoring When Your Phone Locks
   - Placed in [09-skills-testing.md](../docs/training/09-skills-testing.md) › Your scoring saves itself
   - Placed in [SKILLS_TESTING_FEATURE.md](../docs/SKILLS_TESTING_FEATURE.md) › 17.3 Autosave
@@ -2286,7 +2286,7 @@ YouTube link; an empty one is still to upload.
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Ending and Finalizing an Event
 - `19-events-12-i-was-there.mp4`: "But I Was There"
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Attendance Requests ("I was there")
-  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there" — asking to be marked present
+  - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › "I was there": asking to be marked present
 - `19-events-13-hours.mp4`: Decide Where the Hours Go
   - Placed in [Module-Events.md](../wiki/Module-Events.md) › Training and Admin Hours Integration
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Event-to-Admin-Hours Integration
@@ -2473,7 +2473,7 @@ YouTube link; an empty one is still to upload.
 - `26-communications-04-schedule.mp4`: Schedule It, Pin It, Take It Down
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Scheduling a message
 - `26-communications-05-optout.mp4`: What Members Can Turn Off
-  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Which emails are required — Member Emails & Texts
+  - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Which emails are required: Member Emails & Texts
 - `26-communications-06-rules.mp4`: Switch Off a Notification for Everybody
   - Placed in [07-documents-forms.md](../docs/training/07-documents-forms.md) › Notification Rules
 - `26-communications-07-email.mp4`: Make Sure Email Works

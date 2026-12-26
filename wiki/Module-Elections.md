@@ -8,37 +8,37 @@ certified results, audit logging and ballot forensics.
 ---
 
 > **Developers:** routes, API endpoints, the data model and the frontend
-> architecture are on [Elections Module — Developer Reference](Module-Elections-Developer).
+> architecture are on [Elections Module: Developer Reference](Module-Elections-Developer).
 
 ## Key Features
 
-- **Ranked-Choice Voting** — Members rank candidates by preference; automatic
+- **Ranked-Choice Voting**: Members rank candidates by preference; automatic
   runoff rounds
-- **Multiple Election Types** — Officer elections, bylaw votes, membership
+- **Multiple Election Types**: Officer elections, bylaw votes, membership
   approvals, general votes
-- **Ballot Builder** — Drag-and-drop ballot items, reusable saved ballot
+- **Ballot Builder**: Drag-and-drop ballot items, reusable saved ballot
   templates, printable paper ballots
-- **Ballot Forensics** — Signed, hash-chained votes with integrity
+- **Ballot Forensics**: Signed, hash-chained votes with integrity
   verification and a forensic report
-- **Election Packages** — Auto-generated from prospective member pipeline
+- **Election Packages**: Auto-generated from prospective member pipeline
   stages
-- **Voting Eligibility** — Based on member class and status, meeting
-  attendance and membership tier rules — enforced both when ballots are issued
+- **Voting Eligibility**: Based on member class and status, meeting
+  attendance and membership tier rules, enforced both when ballots are issued
   and when votes are submitted
-- **Secret Ballots** — Anonymous voting via per-election salted voter hashes
+- **Secret Ballots**: Anonymous voting via per-election salted voter hashes
   (no voter ID stored on votes); voters receive a cryptographic receipt they
   can verify without revealing their choice
-- **Real-Time Results** — Live tallying with round-by-round breakdowns and a
+- **Real-Time Results**: Live tallying with round-by-round breakdowns and a
   live turnout dashboard
-- **Audit Logging** — Complete trail of election creation, voting, and result
+- **Audit Logging**: Complete trail of election creation, voting, and result
   certification
-- **Meeting Link** — Elections can be linked to a meeting record or an event
+- **Meeting Link**: Elections can be linked to a meeting record or an event
   for procedural compliance
-- **Voter Overrides** — Secretary can grant voting eligibility overrides for
+- **Voter Overrides**: Secretary can grant voting eligibility overrides for
   individual members
-- **Proxy Voting** — Proxy voting authorization management for absent members
-- **Paper Ballots** — In-room paper tallies with officer attestation
-- **Ballot-Item Elections** — Support for elections with only ballot items
+- **Proxy Voting**: Proxy voting authorization management for absent members
+- **Paper Ballots**: In-room paper tallies with officer attestation
+- **Ballot-Item Elections**: Support for elections with only ballot items
   (approval votes, resolutions) and no candidates
 
 ---
@@ -56,12 +56,12 @@ certified results, audit logging and ballot forensics.
 - **Sections by path.** `/elections/:id` is the **Overview**;
   `/elections/:id/<section>` opens one section (`ballot`, `nominations`,
   `candidates`, `eligibility`, `attendance`, `overrides`, `proxies`, `voting`,
-  `results`, `integrity`). Old `?tab=` links — including the nominations link
-  the backend emails — are permanently forwarded to the section path. A
+  `results`, `integrity`). Old `?tab=` links (including the nominations link
+  the backend emails) are permanently forwarded to the section path. A
   section the viewer may not open falls back to the Overview.
 - **Election header card.** The lifecycle stepper, when voting opens or
   closes with the time left, turnout (when the API returns it), the winner
-  rule, and — for managers — the section links. The step that moves the
+  rule, and, for managers, the section links. The step that moves the
   election on (**Open Election**, **Close Nominations**, **Close Election**,
   **Certified Results (PDF)**) sits beside the status badge; every other
   control stays on the Overview. Forensics is now the **Integrity & Audit**
@@ -87,20 +87,20 @@ certified results, audit logging and ballot forensics.
 <!-- video: 8e-election-vertical.mp4 -->
 <!-- /video -->
 
-1. **Create Election** — Set title, type, candidates, voting period,
+1. **Create Election**: Set title, type, candidates, voting period,
    eligibility rules, and optionally link to a meeting or event
-2. **Nominations (optional)** — Open a nomination phase where members nominate
+2. **Nominations (optional)**: Open a nomination phase where members nominate
    candidates and nominees accept or decline; closing nominations returns the
    election to draft
-3. **Open Voting** — Members vote in the app, or receive an emailed ballot
+3. **Open Voting**: Members vote in the app, or receive an emailed ballot
    link (ballot-item-only elections supported)
-4. **Cast Ballots** — Members rank candidates (ranked-choice), select
+4. **Cast Ballots**: Members rank candidates (ranked-choice), select
    candidates, or vote Approve/Deny on ballot items
-5. **Close Voting** — Automatically at the scheduled end time or manually by
+5. **Close Voting**: Automatically at the scheduled end time or manually by
    an officer
-6. **Certify Results** — Officers review results, round-by-round tallies, and
+6. **Certify Results**: Officers review results, round-by-round tallies, and
    download the certified results package
-7. **Archive** — Election and all ballots are preserved for audit
+7. **Archive**: Election and all ballots are preserved for audit
 
 ### Election Statuses
 
@@ -121,7 +121,7 @@ required) moves an election back one step: `closed` → `open` or `open` →
 per-transition `rollback_effect` sentence (how many ballot links were
 invalidated and how many ballots need re-sending). Reopening a closed
 **anonymous** election that has votes is refused, because its anonymity salt
-was destroyed at close and prior voters could vote again undetected — create a
+was destroyed at close and prior voters could vote again undetected; create a
 new election instead. With zero votes a reopen mints a fresh salt; the old
 ballot links are retired (`superseded_at`) and new ones must be sent. When the
 election's end has passed, a reopen needs `new_end_date`: without one the
@@ -232,7 +232,7 @@ position and no ballot item are skipped at send time with a reason.
 
 Beyond standing, a member may also be restricted by:
 
-- **Membership tier rules** (version 1 elections only) — Organization settings
+- **Membership tier rules** (version 1 elections only): Organization settings
   (`membership_tiers[].benefits`) can mark a tier as not voting-eligible
   (`voting_eligible`) or require a minimum meeting attendance percentage
   (`voting_requires_meeting_attendance`, `voting_min_attendance_pct`). Both
@@ -241,19 +241,19 @@ Beyond standing, a member may also be restricted by:
   (`voter_rules.TIER_ATTENDANCE_MEETING_TYPES`); it counted every meeting
   type, so unattended board, trustee and committee meetings lowered it. See
   [Voting Attendance Window](#voting-attendance-window)
-- **Attendance requirement** — Individual ballot items can require the voter
+- **Attendance requirement**: Individual ballot items can require the voter
   to be checked in as present at the meeting (`require_attendance`). The roll
   is frozen at open, so a member checked in after opening is recorded present
   but cannot vote without an override
-- **Election-wide rules** — `elections.eligibility_rules` holds, since
+- **Election-wide rules**: `elections.eligibility_rules` holds, since
   2026-11-13, a row of rules per member type (see
   [Voter Rules by Member Type](#voter-rules-by-member-type-version-2-2026-11-13));
   older elections hold a meeting-attendance requirement and a waiting period
   per member type (see
   [Election-Wide Voter Rules](#election-wide-voter-rules))
-- **Restricted voter list** — An election can be limited to a specific
+- **Restricted voter list**: An election can be limited to a specific
   `eligible_voters` list. An empty list is stored as `NULL` (no restriction)
-- **Secretary overrides** — The secretary can grant eligibility overrides for
+- **Secretary overrides**: The secretary can grant eligibility overrides for
   individual members, chosen by name in the **Overrides** section, bypassing
   tier, attendance and role checks for both ballot items and plain positions.
   On an election restricted to an `eligible_voters` list, an override
@@ -527,16 +527,16 @@ and unchanged.
 
 ### Eligibility Edge Cases
 
-| Scenario                                                         | Behavior                                                                                                                                                                               |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Member with role `emt` but member class `administrative`         | Not eligible for `operational` ballot items                                                                                                                                            |
-| Neither class/status nor membership type set on member           | **Treated as operational + regular.** `split_membership_type(None)` returns the defaults, so an entirely blank standing qualifies for `operational` **and** `regular` — not just `all` |
-| Member on an org-configured tier (e.g. the shipped `senior`)     | Matches **no** class and no status — eligible for `all` (and any role-slug rule) only                                                                                                  |
-| Life member, on an `operational` ballot item                     | **Not** eligible — `operational` requires regular status. They are eligible for `regular` and `life` items                                                                             |
-| Life member, on a `regular` ballot item                          | **Eligible**                                                                                                                                                                           |
-| Administrative member with regular standing, on a `regular` item | **Not** eligible — status categories also require the operational class                                                                                                                |
-| Secretary override on an ineligible member                       | Blue roster row with override badge; eligible for all items                                                                                                                            |
-| Eligibility roster with 0 members                                | Empty state with message                                                                                                                                                               |
+| Scenario                                                         | Behavior                                                                                                                                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Member with role `emt` but member class `administrative`         | Not eligible for `operational` ballot items                                                                                                                                           |
+| Neither class/status nor membership type set on member           | **Treated as operational + regular.** `split_membership_type(None)` returns the defaults, so an entirely blank standing qualifies for `operational` **and** `regular`, not just `all` |
+| Member on an org-configured tier (e.g. the shipped `senior`)     | Matches **no** class and no status; eligible for `all` (and any role-slug rule) only                                                                                                  |
+| Life member, on an `operational` ballot item                     | **Not** eligible: `operational` requires regular status. They are eligible for `regular` and `life` items                                                                             |
+| Life member, on a `regular` ballot item                          | **Eligible**                                                                                                                                                                          |
+| Administrative member with regular standing, on a `regular` item | **Not** eligible: status categories also require the operational class                                                                                                                |
+| Secretary override on an ineligible member                       | Blue roster row with override badge; eligible for all items                                                                                                                           |
+| Eligibility roster with 0 members                                | Empty state with message                                                                                                                                                              |
 
 ---
 
@@ -616,7 +616,7 @@ Enforced on create and update:
 - voter-type lists are de-duplicated and `'all'` cannot be combined with
   other types;
 - position names are unique case-insensitively;
-- quorum is cross-validated — `quorum_value` is required when quorum is
+- quorum is cross-validated: `quorum_value` is required when quorum is
   enabled; a **percentage** quorum caps at 100 while a **count** quorum may
   exceed it.
 
@@ -642,11 +642,11 @@ Enforced on create and update:
 | Quorum type       | `none`, `percentage`, `count`                                        |
 | Tie policy        | `co_winners` (default), `runoff`, `revote`, `chair_decides`          |
 
-The election card describes the method in plain words — "One choice per
-voter", "Ranked choice" or "Approval" — with a **Winner** row from
+The election card describes the method in plain words ("One choice per
+voter", "Ranked choice" or "Approval") with a **Winner** row from
 `getVictoryDescription`.
 
-- **Seats per race** — `seats_per_position` (1–50): a multi-seat race marks
+- **Seats per race**: `seats_per_position` (1–50): a multi-seat race marks
   up to that many winners. The victory condition decides who qualifies,
   measured against ballots cast rather than vote rows; a tie on the last seat
   follows the tie policy. Refused with ranked choice (on the election or any
@@ -655,8 +655,8 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   `supermajority` or `threshold` goes through the same seat count with one
   seat, so two qualifiers (an approval ballot, a low threshold) no longer
   both win; a tie for the seat follows the tie policy.
-- **Ranked-choice ties** _(2026-12-12)_ — when the last two candidates in
-  an instant runoff finish level, the race is a tie: both are flagged
+- **Ranked-choice ties** _(2026-12-12)_: when the last two candidates in
+  an instant runoff finish level, the race is a tie. Both are flagged
   `is_tied` and the tie policy decides it, as in a plurality race. The count
   used to eliminate one of them by candidate id and report a 5-5 race as
   10-0. A ranked race with no ballots elects nobody. _(2026-12-15, #5255)_
@@ -677,7 +677,7 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   unknown reads `earlier_rounds`); clones and runoff rounds copy the parent's.
   The results screen, close report and certified PDF say "tie for last place"
   rather than describing co-winners.
-- **Exact two-thirds** _(2026-12-15, #5276; owner decision D3)_ —
+- **Exact two-thirds** _(2026-12-15, #5276; owner decision D3)_:
   `two_thirds` carries a candidate or question when `votes × 3 ≥ votes cast ×
 2` (`_clears_two_thirds`), the comparison two-thirds motions in the minutes
   use; no whole percentage expresses it (a 67% bar fails 2 of 3, 66% passes
@@ -688,7 +688,7 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   (set percentage)**; `getVictoryDescription` reads "Two-thirds of votes".
   The pre-meeting package prints a percentage only beside a condition graded
   on one. The column is a free `String(50)`, so no migration.
-- **Percentage bars on the count** _(2026-12-14, #5249)_ — `supermajority`
+- **Percentage bars on the count** _(2026-12-14, #5249)_: `supermajority`
   and a `threshold` given as `victory_percentage` are checked as
   `votes × 100 ≥ bar × total_votes` (`_clears_bar`); no votes never clears a
   bar. A candidate's `percentage` is cut, not rounded, to two decimals
@@ -697,18 +697,18 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   decimals (67.00), which passed it. The emailed results report prints that
   two-decimal share with trailing zeros dropped ("70%", "66.99%") instead of
   one decimal. Turnout is still rounded (`round_percentage`).
-- **Approve/Deny items on a ranked ballot** _(2026-11-24, ELEC2-11)_ — a
+- **Approve/Deny items on a ranked ballot** _(2026-11-24, ELEC2-11)_: a
   motion or membership item is never counted by instant runoff, whatever the
   election's method: it takes the plurality/threshold path with one seat and
   its own victory condition.
-- **Approve/Deny items on an approval ballot** _(2026-12-16, #5397)_ — a
+- **Approve/Deny items on an approval ballot** _(2026-12-16, #5397)_: a
   motion is single-choice under any method, so its bar is graded over its
   answers (its votes cast), not the ballot count: 4 of 6 answers clears
   two-thirds though 8 sheets were cast. The share-bar count rule below does
   not apply to it. For turnout from uncounted paper batches in a multi-vote
   election, a motion's Approve and Deny add (they are distinct sheets); the
   bound is the largest motion, never a sum across motions.
-- **Yes/No ties** _(2026-12-16, #5368, #5568; ELEC2-40)_ — a single-seat
+- **Yes/No ties** _(2026-12-16, #5368, #5568; ELEC2-40)_: a single-seat
   Approve/Deny item never has two winners: tied under `most_votes` with any
   tie policy, or both clearing a bar of 50% or less, it declares none, so
   the motion fails and the package sync marks the applicant not elected. The
@@ -717,7 +717,7 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   question does not carry" with **Motion failed**, and the certified PDF the
   same. Candidate races keep co-winners. Under a failed quorum a motion's
   verdict reads "No valid vote (quorum not met)" (ELEC2-41).
-- **Tie policy** — Under `co_winners` tied candidates all win and the result
+- **Tie policy**: Under `co_winners` tied candidates all win and the result
   is still flagged `is_tie`. The other policies declare no winner on a tie,
   flag it in results and the UI, and audit `election_tie_detected` at close.
   _(2026-12-05, ELEC2-39)_ When `quorum_met` is false the tally has cleared
@@ -727,7 +727,7 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   runoff of a tied candidate race anyway, the close report's line reads
   "Tie — quorum was not met, so no winner is declared; runoff round
   created"; a tied question under a failed quorum is unchanged.
-- **Write-ins** — Stored as typed. Spelling variants are consolidated under
+- **Write-ins**: Stored as typed. Spelling variants are consolidated under
   one candidate via an audited alias (`merged_into_candidate_id`,
   `POST /elections/{id}/write-ins/merge`); signed vote rows are never
   mutated, so integrity verification still passes. _(2026-11-24, ELEC2-12)_
@@ -745,7 +745,7 @@ voter", "Ranked choice" or "Approval" — with a **Winner** row from
   candidate in the same contest"). Checking "Write-in
   candidate" on the candidate form auto-fills the name and clears the linked
   member.
-- **Candidate edits after votes** — Changing the name, position or acceptance
+- **Candidate edits after votes**: Changing the name, position or acceptance
   of a candidate with (non-test) votes is refused; values are compared, so a
   statement edit still saves. Statements are capped at 5,000 characters, and a
   cleared statement is sent as `null`.
@@ -760,12 +760,12 @@ A secretary who runs the same officer slate every year saves the ballot as a
 rebuilding it item by item.
 
 - **Configuration only, by construction.** A template snapshots the ballot
-  _structure_ — items, positions, voting methods, victory conditions,
-  eligibility types — and never candidates, voter rosters, votes, tokens,
+  _structure_ (items, positions, voting methods, victory conditions,
+  eligibility types), and never candidates, voter rosters, votes, tokens,
   attendance, or lifecycle state. The create schema is `extra="forbid"`, so a
   payload carrying any of those is rejected with 422 rather than stored.
 - **Org-scoped, `elections.manage` only.** List, save, and delete all require
-  `elections.manage` and filter to the caller's organization — there is no
+  `elections.manage` and filter to the caller's organization; there is no
   `elections.view`-level read. Cross-org ids 404. An organization may hold up
   to 200 templates.
 - **Case-insensitive unique names.** Uniqueness is enforced per org on
@@ -780,7 +780,7 @@ rebuilding it item by item.
   2026-12-20 a ranked template on a draft whose condition is two-thirds,
   supermajority or threshold is refused (see Ballot Definition Rules) rather
   than leaving a bar the count ignores.
-- **Survives its author.** `created_by` is `SET NULL` — deleting the member
+- **Survives its author.** `created_by` is `SET NULL`: deleting the member
   who saved a template leaves the department's template intact.
 - Audit events `ballot_template_created` / `ballot_template_deleted`
   (category `elections`).
@@ -801,9 +801,9 @@ rebuilding it item by item.
 
 **Clone Election** ("run it again", `POST /elections/{id}/clone`) creates a
 fresh draft from the setup with new dates. It copies ballot items
-(deep-copied), positions, position eligibility, seats and rules — never votes,
-tokens, attendees, overrides, proxy authorizations or the salt (a fresh salt
-is generated) — and optionally copies accepted candidates.
+(deep-copied), positions, position eligibility, seats and rules (never votes,
+tokens, attendees, overrides, proxy authorizations or the salt with a fresh salt
+generated), and optionally copies accepted candidates.
 `results_visible_immediately` is reset. The clone opens on its Ballot section (`/elections/<id>/ballot`).
 
 ---
@@ -829,8 +829,8 @@ ballot atomically in the same shape as the emailed ballot. With
 holds (named elections only). `POST /vote` and `POST /vote/bulk` remain for
 single and atomic multi-vote submissions.
 
-Casting a vote refetches the election in place — the loading skeleton shows
-only until the election has loaded once — so the ballot and its receipt stay
+Casting a vote refetches the election in place; the loading skeleton shows
+only until the election has loaded once, so the ballot and its receipt stay
 on screen. _(2026-11-30, ELEC2-24)_ The receipt is issued once, with the cast,
 so it also stays on screen when the refetch after a successful cast fails.
 
@@ -1053,8 +1053,8 @@ When the **nominations** feature is enabled, an officer opens a nomination
 phase (`POST /elections/{id}/open-nominations`). Any member can nominate a
 member or themselves; the nominee accepts or declines (a declined entry is
 removed). A member may have at most 10 pending third-party nominations per
-election. Closing nominations — manually or automatically at
-`nomination_deadline` — returns the election to draft for the secretary to
+election. Closing nominations (manually or automatically at
+`nomination_deadline`) returns the election to draft for the secretary to
 finalize the ballot. No screen sets `nomination_deadline`; it is reachable
 only through the API, so in the app nominations stay open until an officer
 closes them.
@@ -1116,7 +1116,7 @@ given, each Approve/Deny item's answers in the batch must not exceed it:
 ballots. Double-check the tally." (checked per item, since one sheet can
 answer several).
 
-With attestations required (default **2**, configurable 0–3 — e.g. the
+With attestations required (default **2**, configurable 0–3; e.g. the
 secretary records, the President and Chief or their designees validate), a
 recorded batch starts **pending**: its votes are signed and chained
 immediately but excluded from results and stats. Officers with
@@ -1184,7 +1184,7 @@ ballots count. A disputed batch is voided with a reason.
 <!-- /video -->
 
 Closing (manual or automatic) finalizes results, evaluates runoff conditions,
-stamps `closed_at` / `closed_by`, and — on anonymous elections — erases
+stamps `closed_at` / `closed_by`, and, on anonymous elections, erases
 per-vote IP address and user agent and destroys the anonymity salt. Runoffs
 are evaluated on every close, including an early close.
 
@@ -1199,9 +1199,9 @@ are evaluated on every close, including an early close.
 A runoff is created for a tie or a missing majority only _(#5568, ELEC2-20)_:
 never after a failed quorum or for unfilled seats.
 
-Auto-created runoffs inherit the parent's rules — quorum, position
+Auto-created runoffs inherit the parent's rules (quorum, position
 eligibility, the meeting/event link, attendees, voter overrides, tie policy,
-seats and the parent's candidate-selection items — and generate their own
+seats and the parent's candidate-selection items), and generate their own
 anonymity salt. The description names the tie. The
 `runoff_election_created` audit event is written on the parent with a mirror
 on the child. The `RunoffChain` component shows a multi-stage election as a
@@ -1297,8 +1297,8 @@ a manager's Overview is the meeting-night dashboard described under
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | Election closed before its end date with no winner  | Runoff still created (when runoffs enabled)                                                                |
 | Runoff opened at the meeting (default start is +1h) | Opening clamps a future start to "now"; draft dates are also editable via **Edit Dates**                   |
-| Opening an election whose end date already passed   | Refused — update the dates first                                                                           |
-| Reopen closed anonymous election with votes         | Refused — create a new election instead                                                                    |
+| Opening an election whose end date already passed   | Refused; update the dates first                                                                            |
+| Reopen closed anonymous election with votes         | Refused; create a new election instead                                                                     |
 | Runoff chain for standalone election                | Shows single-node chain                                                                                    |
 | Closed election opened                              | Opens the Overview (since 2026-11-15); managers select **Results**, members' Overview includes the results |
 
@@ -1382,7 +1382,7 @@ election is still running.
 <!-- /video -->
 
 Secretaries generate and distribute a **pre-meeting package** for annual and
-special meetings — a print-ready PDF containing the linked meeting's details
+special meetings: a print-ready PDF containing the linked meeting's details
 and agenda, the election configuration (voting method, victory condition,
 quorum, proxy availability, runoffs), a full ballot preview with candidates
 and statements, the voter-eligibility roster and a per-item eligibility block
@@ -1393,8 +1393,8 @@ and statements, the voter-eligibility roster and a per-item eligibility block
   per-member ineligibility reasons and granted overrides. Membership-tier and
   attendance details are never broadcast to the general membership
 - **Editable recipients**: the send modal prefills from leadership or the
-  eligible-voter roster, and the secretary edits the list freely — remove
-  anyone, add outside addresses (e.g. board counsel). Each recipient gets
+  eligible-voter roster, and the secretary edits the list freely. They can
+  remove anyone, add outside addresses (e.g. board counsel). Each recipient gets
   their own email, so nobody sees another's address, and the confirmation
   names any address the package could not be sent to. The send runs in the
   background, so a long list does not time out
@@ -1550,16 +1550,16 @@ visibility have no default and are set on each election.
 by default; stored in `org.settings.election_features`; enforced in the
 service layer, hidden in the UI):
 
-- `nominations_enabled` — nomination phase and member nominations
-- `paper_ballots_enabled` — officer paper-tally entry
-- `reminders_enabled` — manual and automatic non-voter reminders
-- `auto_open_enabled` — scheduled opening of flagged drafts
-- `paper_ballot_attestations_required` — officers (besides the recorder) who
+- `nominations_enabled`: nomination phase and member nominations
+- `paper_ballots_enabled`: officer paper-tally entry
+- `reminders_enabled`: manual and automatic non-voter reminders
+- `auto_open_enabled`: scheduled opening of flagged drafts
+- `paper_ballot_attestations_required`: officers (besides the recorder) who
   must confirm each paper batch before it counts (0–3, default **2**)
 
 Not toggleable by design: automatic closing at `end_date` and the
 nomination-deadline auto-close. Closing finalizes results and runs the
-anonymous-election IP/salt purge — a privacy guarantee, not a convenience —
+anonymous-election IP/salt purge (a privacy guarantee, not a convenience),
 and an in-flight nomination phase must always be closeable.
 
 ---
@@ -1652,10 +1652,10 @@ no meeting, and prints the time zone. An edited template keeps its own text.
 
 ## Cross-Module Connections
 
-- **Prospective Members** — Election packages are generated from pipeline
+- **Prospective Members**: Election packages are generated from pipeline
   stages. They bundle interview and coordinator material (applicant PII), so
   they require `prospective_members.view`, `prospective_members.manage` or
-  `elections.manage` — not `elections.view`. Membership-approval votes sync
+  `elections.manage`, not `elections.view`. Membership-approval votes sync
   each package to `elected` / `not_elected` at close. _(2026-12-16, #5368)_
   `assign_package_to_election` gives the item the vote stage's
   `victory_condition` (and a supermajority's percentage, 67 when none was
@@ -1665,23 +1665,23 @@ no meeting, and prints the time zone. An edited template keeps its own text.
   assignment. Electing or
   transferring a prospect can auto-generate a department email address, with
   a numeric suffix on collision (e.g. `john.smith2@dept.org`).
-- **Meetings and Minutes** — Elections link to meeting records, import their
+- **Meetings and Minutes**: Elections link to meeting records, import their
   attendance, and appear on minutes detail pages. Tier attendance rules share
   `attendance_window()` with the meetings attendance dashboard.
-- **Events** — Elections link to events of any type and import their
+- **Events**: Elections link to events of any type and import their
   check-ins; event detail pages list linked elections.
-- **Membership tiers** — `membership_tiers` in organization settings supply
+- **Membership tiers**: `membership_tiers` in organization settings supply
   voting eligibility and attendance requirements.
 
 ---
 
 ## Related Documentation
 
-- [Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md#elections) — turnout, candidate percentages, victory conditions, ties, ranked choice and runoffs, with their formulas and exceptions
+- [Calculations Reference](https://github.com/thegspiro/the-logbook/blob/main/docs/CALCULATIONS.md#elections): turnout, candidate percentages, victory conditions, ties, ranked choice and runoffs, with their formulas and exceptions
 - [Prospective Members](https://github.com/thegspiro/the-logbook/blob/main/docs/PROSPECTIVE_MEMBERS_MODULE.md)
 - [Role System](Role-System)
-- `docs/module-audit/elections.md` — module security audit
-- `docs/security-review/ELEC-06-elections-ballots.md` — ballot eligibility
+- `docs/module-audit/elections.md`: module security audit
+- `docs/security-review/ELEC-06-elections-ballots.md`: ballot eligibility
   and duplicate-vote review
-- `docs/workflow-review/W50-elections.md` — end-to-end browser review
-- `docs/KNOWN_LIMITATIONS.md` — open elections items
+- `docs/workflow-review/W50-elections.md`: end-to-end browser review
+- `docs/KNOWN_LIMITATIONS.md`: open elections items

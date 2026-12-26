@@ -49,7 +49,7 @@ in the pipeline, grouped by their current stage.
 | Interview form                       | **Interview** in an applicant's drawer           | Officers who can manage prospective members         |
 | Print labels                         | **Print Badges** in the selection bar            | Officers who can view or manage prospective members |
 | Sign-offs                            | **Review** on your dashboard's **Needs you** row | Any signed-in member, while the module is on        |
-| Public application status page       | The link emailed to the applicant                | The applicant — no sign-in needed                   |
+| Public application status page       | The link emailed to the applicant                | The applicant; no sign-in needed                    |
 
 Two permissions control the module. The Role Management screen lists them as:
 
@@ -129,11 +129,11 @@ department with two pipelines can pause one and leave the other open.
 1. Open **Pipeline Settings** and choose the pipeline.
 2. Find the **Pause Recruitment** card.
 3. Under **New applications during the pause**, choose one:
-   - **Keep new applications on file** — "The application form stays open.
+   - **Keep new applications on file**: "The application form stays open.
      Each applicant is emailed that the application was received and will be
      kept until recruitment re-opens, and none of the usual stage emails are
      sent."
-   - **Close the application form** — "The form shows your message in place
+   - **Close the application form**: "The form shows your message in place
      of its questions, and nothing is collected."
 4. Tick **Also put applicants already in the pipeline on hold** if they
    should wait too. The card says how many are in progress now. On hold, they
@@ -235,19 +235,19 @@ the pause began are not affected by the limit.
 
 Each stage has a type that decides how it behaves:
 
-| Type                              | What happens                                                                                                                  | Moves on by itself?                                        |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| **Form Submission**               | The applicant fills out a form from the Forms module                                                                          | Optional — when the form is submitted                      |
-| **Document Upload**               | The required documents are on file                                                                                            | Optional — when every required document is on file         |
-| **Manual Approval**               | A coordinator reviews and advances by hand                                                                                    | No                                                         |
-| **Multi-Signer Approval**         | Named officers (the Chief, the President…) must each sign. See [Sign-offs](#sign-offs-multi-signer-approval)                  | Yes — when the last named officer signs                    |
-| **Election Vote**                 | Members vote on the applicant. An election package is created the moment the applicant arrives, however they got there        | No — it depends on the vote. No package, no advance        |
-| **Automated Email**               | The Logbook emails the applicant when they arrive                                                                             | Yes — once the email is sent, unless it is the final stage |
-| **Meeting**                       | An interview, orientation or ride-along                                                                                       | Optional — when the event's attendance is finalized        |
-| **Follow-up Form** _(2026-10-29)_ | The applicant is emailed a link to a form, filled in with what is on file. See [Follow-up Forms](#follow-up-forms-2026-10-29) | Yes — when they submit the form, unless you untick it      |
+| Type                              | What happens                                                                                                                  | Moves on by itself?                                       |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| **Form Submission**               | The applicant fills out a form from the Forms module                                                                          | Optional, when the form is submitted                      |
+| **Document Upload**               | The required documents are on file                                                                                            | Optional, when every required document is on file         |
+| **Manual Approval**               | A coordinator reviews and advances by hand                                                                                    | No                                                        |
+| **Multi-Signer Approval**         | Named officers (the Chief, the President…) must each sign. See [Sign-offs](#sign-offs-multi-signer-approval)                  | Yes, when the last named officer signs                    |
+| **Election Vote**                 | Members vote on the applicant. An election package is created the moment the applicant arrives, however they got there        | No; it depends on the vote. No package, no advance        |
+| **Automated Email**               | The Logbook emails the applicant when they arrive                                                                             | Yes, once the email is sent, unless it is the final stage |
+| **Meeting**                       | An interview, orientation or ride-along                                                                                       | Optional, when the event's attendance is finalized        |
+| **Follow-up Form** _(2026-10-29)_ | The applicant is emailed a link to a form, filled in with what is on file. See [Follow-up Forms](#follow-up-forms-2026-10-29) | Yes, when they submit the form, unless you untick it      |
 
-The builder offers thirteen types in all. The other five — Enable Status Page,
-Reference Check, Checklist, Interview Requirement and Medical Screening — are
+The builder offers thirteen types in all. The other five (Enable Status Page,
+Reference Check, Checklist, Interview Requirement and Medical Screening) are
 described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-stage-types).
 
 > **On a Medical Screening stage** the drawer's **Medical Screenings** panel
@@ -262,19 +262,19 @@ described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-s
 > them by hand.
 >
 > A submission only ever affects the stage the applicant is **on right now**. A
-> second submission of the same form — a duplicate application, or an applicant
-> re-sending the interest form months later — records the new answers and moves
+> second submission of the same form (a duplicate application, or an applicant
+> re-sending the interest form months later) records the new answers and moves
 > nobody. Every set is kept _(2026-12-22)_: the stage shows the newest, with the
 > ones before it below as **Earlier answers** and the date each was sent.
 
 > **What counts as attendance on a Meeting stage.** A meeting stage that **names
-> its event** — it has an **Auto-Link Event Type**, or was pinned to one
-> specific event — is an attendance requirement. Two things must both be true
+> its event** (it has an **Auto-Link Event Type**, or was pinned to one
+> specific event) is an attendance requirement. Two things must both be true
 > before the applicant can leave it:
 >
 > 1. They are **checked in** at an event matching the stage's Auto-Link Event
 >    Type (and category, if one is set), and
-> 2. that event's **attendance has been finalized** — the organizer selected
+> 2. that event's **attendance has been finalized**: the organizer selected
 >    **End Event**, recorded an **actual end time**, or selected **Finalize
 >    Attendance**.
 >
@@ -323,7 +323,7 @@ described in [Membership → Pipeline Stage Types](./01-membership.md#pipeline-s
 > **A stage that names no event takes your word for it.** "Meet with the Chief"
 > is an arrangement nothing records. A stage with Auto-Link Event Type set to
 > _None_ is never checked: **Advance** moves the applicant on every path, bulk
-> included. The trade-off is that such a stage **cannot auto-advance** — it has
+> included. The trade-off is that such a stage **cannot auto-advance**: it has
 > no event to watch. The stage builder will not save an auto-advancing meeting
 > stage until you pick a type. **Meeting Type** does not stand in for it; that
 > field only describes the stage's purpose. Stages that self-schedule through
@@ -339,7 +339,7 @@ Each stage can be set up with:
 | Setting                                                                                                      | What it does                                                                                                                                                                                                                                                                                                  |
 | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Auto-Advance**                                                                                             | Move to the next stage automatically when this stage's condition is met                                                                                                                                                                                                                                       |
-| **Required**                                                                                                 | The stage must be completed — it cannot be skipped                                                                                                                                                                                                                                                            |
+| **Required**                                                                                                 | The stage must be completed; it cannot be skipped                                                                                                                                                                                                                                                             |
 | **Inactivity Timeout Override**                                                                              | A custom timeout for this stage, instead of the pipeline's                                                                                                                                                                                                                                                    |
 | **Email Settings** (automated email stage)                                                                   | Subject, sections, welcome text, FAQ link, next meeting info, status tracker link                                                                                                                                                                                                                             |
 | **Email Template** (automated email stage)                                                                   | A switched-on custom template to send instead of the section-built email; its subject and body are used, with first name, last name, prospect name, stage name and status link filled in. System templates cannot be chosen. A template that is later switched off or deleted falls back to the section email |
@@ -351,9 +351,9 @@ Each stage can be set up with:
 | **Include follow-up form answers** (Election Vote stage, under **Election Package Contents**) _(2026-10-29)_ | Copies the applicant's submitted follow-up forms into their election package. Off by default. Sensitive answers are never copied. See [Follow-up Forms](#follow-up-forms-2026-10-29)                                                                                                                          |
 | **Event Type** (meeting stage)                                                                               | Interview, orientation, or ride-along                                                                                                                                                                                                                                                                         |
 | **Auto-Link Event Type** (meeting stage)                                                                     | Which event type the stage waits on. Naming one makes attendance required                                                                                                                                                                                                                                     |
-| **Scheduling** (meeting stage)                                                                               | _Manual_ or _Cal.com self-scheduling_ — shown only when Cal.com is connected                                                                                                                                                                                                                                  |
+| **Scheduling** (meeting stage)                                                                               | _Manual_ or _Cal.com self-scheduling_; shown only when Cal.com is connected                                                                                                                                                                                                                                   |
 | **Applicant can upload** (document stage) _(2026-12-22)_                                                     | Beside each required document. Ticked, the applicant is asked for it on their status page. See [Letting the Applicant Upload](#letting-the-applicant-upload-2026-12-22)                                                                                                                                       |
-| **Collection Method** (document stage)                                                                       | _Upload_ or _Documenso e-signature_ — shown only when Documenso is connected                                                                                                                                                                                                                                  |
+| **Collection Method** (document stage)                                                                       | _Upload_ or _Documenso e-signature_; shown only when Documenso is connected                                                                                                                                                                                                                                   |
 
 ![Editing the Attend a Business Meeting stage: Auto-Link Event Type set to Next Business Meeting, its help text saying that naming an event makes attendance required, the next upcoming meeting it will link, and the checkbox reading Auto-advance when the event's attendance is finalized, with its explanation that a sign-in at the door is not enough on its own](./images/15-15-meeting-stage-config.png)
 
@@ -398,8 +398,8 @@ the meeting was missing.
 
 If your department has connected the **Cal.com** or **Documenso**
 integrations, two stage types gain extra options. See
-[Integrations → Cal.com](./16-integrations.md#calcom--interview-scheduling) and
-[Integrations → Documenso](./16-integrations.md#documenso--document-e-signatures).
+[Integrations → Cal.com](./16-integrations.md#calcom-interview-scheduling) and
+[Integrations → Documenso](./16-integrations.md#documenso-document-e-signatures).
 When an integration is **not** connected, the stage editor shows a "Connect
 Cal.com" or "Connect Documenso" link instead.
 
@@ -410,7 +410,7 @@ Cal.com" or "Connect Documenso" link instead.
    `https://cal.com/your-department/interview`).
 3. Applicants on this stage see a **Schedule** button on their status page and
    pick their own time.
-4. The applicant advances by themselves once the booked meeting has finished —
+4. The applicant advances by themselves once the booked meeting has finished,
    but only if your IT administrator has set up Cal.com to tell The Logbook
    when a meeting ends. Otherwise the coordinator advances them by hand after
    the interview.
@@ -455,10 +455,10 @@ and Cal.com or Documenso kept sending the same message.
    pipeline, it is disabled and reads "Set up a pipeline first".
 3. Fill in the details:
    - **First Name** and **Last Name** (required)
-   - **Email** (required — used for notifications and ballots)
+   - **Email** (required; used for notifications and ballots)
    - **Phone** (optional)
-   - **Membership Type** — **Regular Member** or **Administrative**
-   - **Target Role** (optional) — the position the applicant is joining for,
+   - **Membership Type**: **Regular Member** or **Administrative**
+   - **Target Role** (optional): the position the applicant is joining for,
      "Applied to the member record when this applicant is converted." Leave it
      on **No specific role** if there is none.
 4. Select **Add to Pipeline**.
@@ -513,7 +513,7 @@ applicant first:
 | The email or name matches a current member         | A warning, with the choice to go back or create anyway                                                                                                                                            |
 | The email or name matches an archived member       | Refused. Reactivate the archived member instead                                                                                                                                                   |
 | The email belongs to an active applicant           | A warning naming the applicant, their pipeline and stage, with the choice to go back or open them. Nothing is created and no email is sent. (It used to say "Applicant added" and create nothing) |
-| No email                                           | Required — you cannot add an applicant without one                                                                                                                                                |
+| No email                                           | Required: you cannot add an applicant without one                                                                                                                                                 |
 | **The referring member is not in your department** | Refused with a clear message. It is deliberately vague: it will not say whether the person exists in another department, because that would let someone probe another department's roster         |
 | An invalid pipeline is selected                    | Refused with a clear message                                                                                                                                                                      |
 
@@ -543,7 +543,7 @@ applicant first:
      applicant moves on again. If the email fails, they stay on the stage.
    - **Form Submission:** the form link goes to the applicant (if auto-advance
      is on).
-   - **Election Vote:** an election package is created — however the applicant
+   - **Election Vote:** an election package is created, however the applicant
      arrived: Advance, a drag, a bulk advance, Skip, Back, placing, or
      auto-advance.
    - **Meeting (Cal.com):** the applicant books their own time; the meeting
@@ -582,8 +582,8 @@ them never appears as in progress.
 
 ### Completing a Step
 
-Stages with their own completion condition — a form submitted, documents on
-file, a checklist ticked, a vote recorded, the last signature — complete when
+Stages with their own completion condition (a form submitted, documents on
+file, a checklist ticked, a vote recorded, the last signature) complete when
 that condition is met. If the stage auto-advances, the applicant then moves to
 the next stage by themselves. Otherwise select **Advance**.
 
@@ -616,17 +616,17 @@ This is for recovery only:
   has to be finished before the applicant can be converted to a member
   _(2026-12-22)_.
 
-![The Not on a stage panel in an applicant's drawer — the stage picker and the Place button](./images/20-07-applicant-place-on-stage.png)
+![The Not on a stage panel in an applicant's drawer: the stage picker and the Place button](./images/20-07-applicant-place-on-stage.png)
 
 ### Holding, Rejecting, or Withdrawing
 
-| Action         | What it does                                                                                                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Hold**       | Pauses the applicant. They stay on their stage, marked **On Hold**                                                                                                      |
-| **Resume**     | Returns a held applicant to **Active**                                                                                                                                  |
-| **Reject**     | Takes the applicant out of the pipeline, onto the **Rejected** tab                                                                                                      |
-| **Withdraw**   | Moves the applicant to the **Withdrawn** tab. A coordinator can do it, and so can the applicant — see [Public Application Status Page](#public-application-status-page) |
-| **Reactivate** | Returns a withdrawn, rejected or inactive applicant to **Active**                                                                                                       |
+| Action         | What it does                                                                                                                                                           |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Hold**       | Pauses the applicant. They stay on their stage, marked **On Hold**                                                                                                     |
+| **Resume**     | Returns a held applicant to **Active**                                                                                                                                 |
+| **Reject**     | Takes the applicant out of the pipeline, onto the **Rejected** tab                                                                                                     |
+| **Withdraw**   | Moves the applicant to the **Withdrawn** tab. A coordinator can do it, and so can the applicant; see [Public Application Status Page](#public-application-status-page) |
+| **Reactivate** | Returns a withdrawn, rejected or inactive applicant to **Active**                                                                                                      |
 
 ![Applicant drawer action bar with the stage-movement buttons](./images/15-05-applicant-actions.png)
 
@@ -712,8 +712,8 @@ applicant are left out:
 
 - **Contact Information:** email, phone, date of birth and address, editable in
   place. The editor also carries the application's **Target Role**. Clearing a
-  field and saving clears it. An address with only some parts filled in — a city
-  and state with no street — is still shown.
+  field and saving clears it. An address with only some parts filled in (a city
+  and state with no street) is still shown.
 - **Desired Membership Type:** regular or administrative. Changing it needs
   the same access as working the applicant. For an interviewer, or anyone else
   who can only view the applicant, both buttons are disabled _(2026-11-30;
@@ -767,7 +767,7 @@ reopen the applicant if they do not."
 
 ## Document Management
 
-Coordinators can add documents for an applicant at any stage — background check
+Coordinators can add documents for an applicant at any stage: background check
 forms, driver's license copies, certifications.
 
 ### Uploading a Document
@@ -779,7 +779,7 @@ forms, driver's license copies, certifications.
 The document is attached to the stage the applicant is on.
 
 **On a Document Upload stage**, the section lists the documents the stage
-needs, with one upload button for each — for example "Background Check" or
+needs, with one upload button for each, for example "Background Check" or
 "Photo ID". Use those buttons: the stage advances only when a document of each
 named type is on file, and the button files it under exactly that name. A
 filed type shows a tick, and its button replaces the document.
@@ -866,12 +866,12 @@ only, not the case managers' notice as well.
 
 1. Select **New Interview** to open the form.
 2. Fill it in:
-   - **Your Role / Title** — how you sat on the panel (Membership Coordinator,
+   - **Your Role / Title**: how you sat on the panel (Membership Coordinator,
      Chief, President). Your name is recorded automatically; this is the role
      you served in.
-   - **Interview Notes & Comments** — what you observed, the questions asked,
+   - **Interview Notes & Comments**: what you observed, the questions asked,
      and the applicant's answers.
-   - **Recommendation** — Recommend, Recommend with Reservations, Do Not
+   - **Recommendation**: Recommend, Recommend with Reservations, Do Not
      Recommend, or Undecided. Choosing one shows a **Recommendation Details**
      box for your reasons.
 3. Select **Submit Interview**.
@@ -899,12 +899,12 @@ deleted stage moving them onto it, auto-advance, or a pipeline that starts with
 its vote. Every one of them creates one **election package** for the applicant,
 containing:
 
-- **Applicant snapshot** — name, email, phone, address and date of birth,
+- **Applicant snapshot**: name, email, phone, address and date of birth,
   frozen when the package is made
-- **Documents** — every document uploaded at earlier stages
-- **Stage history** — a summary of the completed stages
-- **Supporting statement** — written by the coordinator, shown to voters
-- **Coordinator notes** — internal notes, not shown to voters
+- **Documents**: every document uploaded at earlier stages
+- **Stage history**: a summary of the completed stages
+- **Supporting statement**: written by the coordinator, shown to voters
+- **Coordinator notes**: internal notes, not shown to voters
 
 Coming back onto the vote stage reuses the package that exists. It never adds a
 second one.
@@ -940,8 +940,8 @@ package cannot be advanced or converted past it: "This applicant has no
 election package for this vote. Create one from the applicant's Election Package
 section, then advance once the vote is recorded." This happens only if the
 package was deleted, or the applicant reached the stage in an older version.
-The drawer's Election Package section says so — "This applicant has no election
-package, so they cannot be put on a ballot or advanced past this stage yet." —
+The drawer's Election Package section says so: "This applicant has no election
+package, so they cannot be put on a ballot or advanced past this stage yet.",
 and offers **Create Package**. A pipeline with no vote stage is not affected.
 
 **Making the package again replaces it.** Selecting **Create Package** for an
@@ -983,14 +983,14 @@ applicant is on the vote stage.
 > A department that votes at a meeting and records the result by hand is not
 > affected as long as the package exists. A package still **Draft** or **Ready**
 > advances normally, unless an earlier vote came back **Not Elected**. Nothing about the _result_ is checked until a package is
-> actually put on a ballot. (A stage with **no** package is refused — see
+> actually put on a ballot. (A stage with **no** package is refused; see
 > above.)
 >
 > **Withdrawing or rejecting an applicant calls off their vote** _(#5568)_.
 > Before voting opens they come off the ballot. Once it is open, their item
 > reads **Vote called off** and is left out of the results.
 
-![An applicant's drawer after a losing vote — the Membership Vote stage, the red not elected package status, the banner and a link to the closed ballot, and an action row that offers Advance](./images/20-13-applicant-drawer-not-elected.png)
+![An applicant's drawer after a losing vote: the Membership Vote stage, the red not elected package status, the banner and a link to the closed ballot, and an action row that offers Advance](./images/20-13-applicant-drawer-not-elected.png)
 
 See [Elections & Voting > Prospective Member Election Packages](./14-elections.md#prospective-member-election-packages)
 for the voting workflow.
@@ -1003,13 +1003,13 @@ for the voting workflow.
 <!-- /video -->
 
 A **Multi-Signer Approval** stage names the officers who must each approve an
-applicant — "Require Chief and President to both approve". Those officers
+applicant: "Require Chief and President to both approve". Those officers
 rarely hold any prospective-members permission, so they sign from a page of
 their own.
 
 1. When an applicant reaches such a stage, each officer holding one of the named
-   roles sees a **Needs you** row on their dashboard — "Alex Rivera is waiting on
-   your sign-off", or "3 applicants are waiting on your sign-off" — with
+   roles sees a **Needs you** row on their dashboard ("Alex Rivera is waiting on
+   your sign-off", or "3 applicants are waiting on your sign-off") with
    **Review**.
 2. **Review** opens **Sign-offs**: "Applicants waiting on your approval before
    they can become members." Each card shows the applicant's name, the stage and
@@ -1024,7 +1024,7 @@ their own.
 One member signs one role per stage _(#5568)_. Someone who holds two of the
 named roles signs as one of them, and another member must sign as the other.
 
-The page needs no pipeline permission — only the module switched on. It shows a
+The page needs no pipeline permission, only the module switched on. It shows a
 signer the applicant's **name and stage only**, never their record: holding the
 Chief's position is not a reason to read an applicant's address or the
 coordinator's notes. It lists only stages that ask for a role you hold. With
@@ -1053,8 +1053,8 @@ When an applicant has completed the pipeline, convert them to a member.
 > [The ballot holds the stage](#election-vote-stage). A package still **Draft**
 > or **Ready** converts normally, unless an earlier vote was **Not Elected**.
 >
-> **Every Required stage must be complete.** Convert — and automatic conversion
-> after a final stage — is refused while any stage marked **Required** is not
+> **Every Required stage must be complete.** Convert (and automatic conversion
+> after a final stage) is refused while any stage marked **Required** is not
 > completed, and the refusal names it. A **skipped** stage does not count as
 > complete. Optional stages never hold up conversion. Convert also checks the
 > stage the applicant is on as if completing it. So an unsigned Multi-Signer
@@ -1064,10 +1064,10 @@ When an applicant has completed the pipeline, convert them to a member.
 > **Required** setting in Pipeline Settings.
 
 1. Select **Convert** in the applicant's drawer.
-2. **Step 1 — Review Applicant** sums up what is on file (name, email, phone,
+2. **Step 1: Review Applicant** sums up what is on file (name, email, phone,
    target membership type and role) so you can check it before an account is
    created. Select **Continue**.
-3. **Step 2 — Set Up Account** collects the details of the new member record:
+3. **Step 2: Set Up Account** collects the details of the new member record:
    - **Member class** (Operational, Administrative or Social) and **Starting
      status** (Probationary or Regular, or _(2026-11-04)_ one of your
      department's own membership tiers, under its own name). Both are filled
@@ -1076,27 +1076,27 @@ When an applicant has completed the pipeline, convert them to a member.
      settings. Changing it here affects this applicant only."
      **Convert to Member** stays disabled until both are set. Choosing
      Administrative clears and disables **Rank**.
-   - **Rank** — starting rank, picked from your department's ranks. A rank that
+   - **Rank**: starting rank, picked from your department's ranks. A rank that
      carries access you do not have is greyed out.
-   - **Station** — assigned station, typed in.
-   - **Target Role** — filled in from the application and changeable here:
+   - **Station**: assigned station, typed in.
+   - **Target Role**: filled in from the application and changeable here:
      "Granted to the new member in addition to the default member position." You
      can only grant a role whose permissions you hold yourself.
-   - **Middle Name** — optional. The first and last name come from the
+   - **Middle Name**: optional. The first and last name come from the
      application.
-   - **Hire Date** — today by default, in the department's time zone.
-   - **Emergency Contact** — optional name, relationship and phone.
-   - **How will they get their password?** — one of:
+   - **Hire Date**: today by default, in the department's time zone.
+   - **Emergency Contact**: optional name, relationship and phone.
+   - **How will they get their password?**: one of:
      - **Email them a link to choose a password** (the default)
        _(2026-12-22; it was a temporary password before)_. When email cannot
        send, it is greyed out with "Unavailable: email isn't set up for this
        department."
-     - **Set an initial password now** — type it twice (at least 12 characters)
+     - **Set an initial password now**: type it twice (at least 12 characters)
        and give it to them yourself. They must change it when they first sign
        in.
-     - **Set it later** — "They can't sign in until you set one with Reset
+     - **Set it later**: "They can't sign in until you set one with Reset
        Password in Member Management."
-   - **Notes (optional)** — up to 2,000 characters, recorded on the applicant's
+   - **Notes (optional)**: up to 2,000 characters, recorded on the applicant's
      activity log with the conversion.
 4. Select **Convert to Member** to confirm. This creates the member account and
    marks the applicant converted. It cannot be undone. While it runs, the
@@ -1118,7 +1118,7 @@ When an applicant has completed the pipeline, convert them to a member.
      [Integrations](./16-integrations.md).
 
 **One applicant, one account.** Two coordinators converting the same applicant
-at the same moment — or one person double-clicking — create exactly one member.
+at the same moment (or one person double-clicking) create exactly one member.
 The second attempt waits for the first and is then refused with _Prospect has
 already been transferred_.
 
@@ -1153,23 +1153,23 @@ The enrollment is a complete one _(2026-12-22)_, the same as enrolling the membe
 hand: every requirement listed, the first phase started and target dates set.
 A program that has been switched off is never used.
 
-![Step 2 of the Convert to Member modal — member class and starting status, rank, station, target role, hire date and how they get their password](./images/15-09-convert-modal.png)
+![Step 2 of the Convert to Member modal: member class and starting status, rank, station, target role, hire date and how they get their password](./images/15-09-convert-modal.png)
 
 ### Edge Cases
 
-| Situation                                                                  | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The email already belongs to a member                                      | Conversion is blocked and shows that member's details. An email or username held by a **deactivated** member gets a plain explanation                                                                                                                                                                                                                                                                                                                                |
-| A member already has the applicant's name, with another email _(#5568)_    | A warning, **Same name as an existing member**, names them. Select **Different person, convert** once you have checked, or **Go back and check**                                                                                                                                                                                                                                                                                                                     |
-| The application is on hold, rejected, withdrawn or inactive _(2026-11-28)_ | Conversion refused, for example "This applicant is on hold and cannot be converted to a member. Reactivate the application first." Resume or reactivate it, then convert. Before, only an applicant who was already a member was refused                                                                                                                                                                                                                             |
-| A **Required** stage is unfinished or skipped                              | Conversion refused, naming the stage                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| The Target Role grants more than you hold                                  | Refused: "This applicant's target position grants permissions beyond your own. Choose positions you can grant, or ask someone who holds them to convert this applicant."                                                                                                                                                                                                                                                                                             |
-| A typed membership number belonged to a former member                      | Refused — it is kept for them. See [Membership → Numbers Are Never Reissued](./01-membership.md#numbers-are-never-reissued)                                                                                                                                                                                                                                                                                                                                          |
-| Automatic Transfer to Membership is on                                     | The applicant converts automatically at the final stage — **unless the ballot or a Required stage holds it**. The welcome email goes out when email can send. When none goes out, the activity log says so and the approver gets an in-app notice. The Target Role is applied only if whoever chose it is still active and holds every permission it grants. Otherwise the member gets the default position, and the activity log says a leader must assign the role |
-| The pipeline has no election stage                                         | Conversion is allowed without a vote                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| The election package reads **Added to Ballot**                             | Conversion refused until the election closes and the result is recorded                                                                                                                                                                                                                                                                                                                                                                                              |
-| The election package reads **Not Elected**                                 | Conversion refused outright — reject or withdraw, or hold a new vote                                                                                                                                                                                                                                                                                                                                                                                                 |
-| The ballot closed but the result was never recorded                        | The applicant stays put. Record the result, or untick **Required** on the stage and **Skip** it, which is recorded                                                                                                                                                                                                                                                                                                                                                   |
+| Situation                                                                  | What happens                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The email already belongs to a member                                      | Conversion is blocked and shows that member's details. An email or username held by a **deactivated** member gets a plain explanation                                                                                                                                                                                                                                                                                                                               |
+| A member already has the applicant's name, with another email _(#5568)_    | A warning, **Same name as an existing member**, names them. Select **Different person, convert** once you have checked, or **Go back and check**                                                                                                                                                                                                                                                                                                                    |
+| The application is on hold, rejected, withdrawn or inactive _(2026-11-28)_ | Conversion refused, for example "This applicant is on hold and cannot be converted to a member. Reactivate the application first." Resume or reactivate it, then convert. Before, only an applicant who was already a member was refused                                                                                                                                                                                                                            |
+| A **Required** stage is unfinished or skipped                              | Conversion refused, naming the stage                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| The Target Role grants more than you hold                                  | Refused: "This applicant's target position grants permissions beyond your own. Choose positions you can grant, or ask someone who holds them to convert this applicant."                                                                                                                                                                                                                                                                                            |
+| A typed membership number belonged to a former member                      | Refused; it is kept for them. See [Membership → Numbers Are Never Reissued](./01-membership.md#numbers-are-never-reissued)                                                                                                                                                                                                                                                                                                                                          |
+| Automatic Transfer to Membership is on                                     | The applicant converts automatically at the final stage, **unless the ballot or a Required stage holds it**. The welcome email goes out when email can send. When none goes out, the activity log says so and the approver gets an in-app notice. The Target Role is applied only if whoever chose it is still active and holds every permission it grants. Otherwise the member gets the default position, and the activity log says a leader must assign the role |
+| The pipeline has no election stage                                         | Conversion is allowed without a vote                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| The election package reads **Added to Ballot**                             | Conversion refused until the election closes and the result is recorded                                                                                                                                                                                                                                                                                                                                                                                             |
+| The election package reads **Not Elected**                                 | Conversion refused outright; reject or withdraw, or hold a new vote                                                                                                                                                                                                                                                                                                                                                                                                 |
+| The ballot closed but the result was never recorded                        | The applicant stays put. Record the result, or untick **Required** on the stage and **Skip** it, which is recorded                                                                                                                                                                                                                                                                                                                                                  |
 
 ### After Conversion, the File Stays Confidential
 
@@ -1182,13 +1182,13 @@ election-package comments and coordinator notes written in confidence by other
 members. It stays sensitive after the applicant is elected.
 
 That matters most when a new member is later given access to the pipeline
-themselves — as a membership coordinator or an officer. **A member can never
+themselves, as a membership coordinator or an officer. **A member can never
 see their own prospect record:**
 
 - Opening it, or any action on it, answers **"not found"**.
 - It is left out of the applicant list (and its total), the kanban board, the
   pipeline statistics, the election-package list, label printing, and the
-  dashboard's **Prospective-member pipeline** widget — its counts, aging groups
+  dashboard's **Prospective-member pipeline** widget: its counts, aging groups
   and names.
 
 > **Why "not found" rather than "you may not view this"?** A permission message
@@ -1199,7 +1199,7 @@ see their own prospect record:**
 conversion; by an email address you own, department or personal; or by full
 name **together with a matching date of birth**.
 
-> **Matching is deliberately careful.** A name alone is not enough — two J.
+> **Matching is deliberately careful.** A name alone is not enough: two J.
 > Smiths in one department is normal, and a false match would hide a **real
 > applicant** from the coordinator working their file. If a member reports that
 > an applicant has vanished from the board, check whether the two records share
@@ -1257,7 +1257,7 @@ activity:
 > application last became **Inactive**. Reactivating it stops the clock. If it
 > goes inactive again, the period starts over.
 >
-> - Only inactive applications are purged — never withdrawn, rejected or on-hold
+> - Only inactive applications are purged, never withdrawn, rejected or on-hold
 >   ones.
 > - Seven days before an application is deleted, the membership coordinators get
 >   one email listing it with its deletion date. Reactivate it before then to
@@ -1313,18 +1313,18 @@ sight, and a bulk **Reject**, **Hold** or **Advance** reached them too. The
 ### Purging inactive applications
 
 On the **Inactive Applications** tab, select applications and select **Purge
-Selected**. **Purge Applications** asks first — "This permanently deletes N
-inactive application(s) and all of the personal data in them." — and
+Selected**. **Purge Applications** asks first: "This permanently deletes N
+inactive application(s) and all of the personal data in them.", and
 **Permanently Delete** does it.
 
-- Only applications that are still **Inactive** are deleted — exactly what the
+- Only applications that are still **Inactive** are deleted: exactly what the
   tab lists. Withdrawn, rejected and on-hold applications are never purged.
 - Their uploaded **documents are deleted** first. If a file cannot be removed,
   nothing is deleted, and you can try the purge again.
 - The message counts what was actually deleted, not what you selected. If some
   were no longer inactive: "Purged 2 of 3 application(s). The rest are no longer
   inactive and were kept."
-- The purge is recorded in the audit log: how many, and which records — no
+- The purge is recorded in the audit log: how many, and which records, no
   applicant details.
 
 ### What a bulk action reports
@@ -1346,7 +1346,7 @@ coordinator notes field.
 | Situation                                         | What happens                                                                                                              |
 | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
 | An applicant is **already at the final stage**    | Reported as skipped, with that reason. The rest still advance                                                             |
-| An applicant has **no current stage**             | The same — skipped and named, not counted as moved                                                                        |
+| An applicant has **no current stage**             | The same: skipped and named, not counted as moved                                                                         |
 | **Your own applicant record** is in the selection | Reported as "not found". A coordinator who is themselves in a pipeline cannot act on their own file, in bulk or otherwise |
 | You select more than **200** applicants           | Refused. Work in batches of 200 or fewer                                                                                  |
 | A stage sends an **automated email**              | It still sends, once for each applicant who actually advanced                                                             |
@@ -1380,8 +1380,8 @@ The count of applicants on each stage is in each column header on the board.
 
 **The cards count the same applicants the list shows.**
 
-- Every action — converting, skipping, placing, advancing, moving back, holding,
-  resuming, reactivating — refreshes both the cards and the list. So does
+- Every action (converting, skipping, placing, advancing, moving back, holding,
+  resuming, reactivating) refreshes both the cards and the list. So does
   **Refresh**.
 - A search or a source-event filter narrows the cards the same way it narrows
   the list. The **status** filter deliberately does not apply to the cards:
@@ -1409,7 +1409,7 @@ Applicants get a private link to check their application without signing in.
   link as it goes out _(2026-11-28)_. Before, an applicant who had not looked
   for over a month could be emailed a link that opened **Application Not
   Found**. An **Enable Status Page** stage's link email already did this.
-- If the page cannot reach the department — an outage, a dropped connection —
+- If the page cannot reach the department (an outage, a dropped connection),
   it reads **Status Unavailable** with **Try again**. Only a link that really
   matches no application reads **Application Not Found**.
 
@@ -1458,8 +1458,8 @@ email stages' tracker link all follow that per-applicant answer. Full detail in
 ### The applicant can withdraw
 
 While the application is **active** or **on hold**, the page shows a "No longer
-interested?" card with **Withdraw Application**. The dialog — "Withdraw your
-application?" — takes an optional **Reason** ("Shared with the department's
+interested?" card with **Withdraw Application**. The dialog ("Withdraw your
+application?") takes an optional **Reason** ("Shared with the department's
 membership coordinator.") and offers **Withdraw Application** or **Keep My
 Application**.
 
@@ -1471,7 +1471,7 @@ Application**.
 - The applicant gets a confirmation email, dated in the department's time zone.
   It uses the **Application Withdrawn** template (**Email Templates**, under
   Prospective Members), which the department can reword.
-- If either email fails, the withdrawal still stands. These are emails only — no
+- If either email fails, the withdrawal still stands. These are emails only, no
   text messages.
 - In any other state (approved, converted, rejected) there is no button. The
   applicant contacts the department instead.
@@ -1481,7 +1481,7 @@ Application**.
 > **You cannot look up an applicant's link inside The Logbook.** The link works
 > like a password: anyone holding it can read that applicant's progress, and
 > withdraw the application, without signing in. So it is never shown anywhere
-> in The Logbook — not in the applicant's drawer, not on the board. The only
+> in The Logbook: not in the applicant's drawer, not on the board. The only
 > copy goes to the applicant by email. If someone loses their link, re-send it
 > from their record.
 >
@@ -1594,7 +1594,7 @@ shows when it was last sent, when a draft was saved, and when it was
 submitted.
 
 - **Send now** appears when the applicant is on a Follow-up Form stage but the
-  email has not gone out — for example, the department's email was down.
+  email has not gone out, for example, the department's email was down.
 - **Resend** sends the same link again, for an applicant who lost the email.
 - Both are offered to a member with **prospective_members.manage** and to the
   applicant's **case manager** (see Case Managers and Interviewers below). They
@@ -1853,7 +1853,7 @@ template.
 
 ## Printing Labels
 
-**Print Badges** prints name labels for applicants — for a recruitment night or
+**Print Badges** prints name labels for applicants, for a recruitment night or
 an open house. Officers who can view or manage prospective members can use it.
 
 1. Select applicants on the pipeline dashboard with the checkboxes.
@@ -1943,11 +1943,11 @@ Lt. Morrison selects **Convert**, then fills in step 2:
 
 - Member class and starting status: Operational, Probationary (the pipeline's
   default for a Regular applicant, already filled in)
-- Membership number: assigned automatically (OFD-2026-047 — the department's
+- Membership number: assigned automatically (OFD-2026-047; the department's
   pattern is a prefix, the year and a three-digit number)
 - Rank: Probationary Firefighter
 - Station: Station 1
-- Password: **Email them a link to choose a password** — the result screen confirms
+- Password: **Email them a link to choose a password**; the result screen confirms
   the welcome email went out
 
 Alex Rivera is now a full member of the Oakville Fire Department.
@@ -1961,10 +1961,10 @@ Alex Rivera is now a full member of the Oakville Fire Department.
 | An applicant is stuck at a form stage                    | Check the form is linked to the stage correctly. Check the applicant received the form email.                                                                                                                                                                                                                                                     |
 | No election package                                      | Every way onto a vote stage creates one. If one is missing (it was deleted, or the applicant arrived in an older version), use **Create Package** in the drawer's Election Package section.                                                                                                                                                       |
 | You cannot convert an applicant                          | The refusal names the reason: an unfinished or skipped **Required** stage, a missing signature ("Approval still needed from: …"), the ballot, an existing or deactivated member with the same email, or a Target Role granting more than you hold.                                                                                                |
-| A signer cannot find where to sign                       | **Sign-offs**, linked from **Review** on their dashboard. It lists only stages asking for a role they hold — check the stage names their position.                                                                                                                                                                                                |
+| A signer cannot find where to sign                       | **Sign-offs**, linked from **Review** on their dashboard. It lists only stages asking for a role they hold; check the stage names their position.                                                                                                                                                                                                 |
 | A converted member cannot sign in                        | If **Set it later** was chosen, or the welcome email failed, they have no password yet. Set one with **Reset Password** in Member Management.                                                                                                                                                                                                     |
 | An inactive application was not auto-purged              | **Auto-Purge** must be on for its pipeline, and the grace period counts from when it last became inactive. Purge it by hand from the **Inactive Applications** tab if it should go now.                                                                                                                                                           |
-| An applicant never got their follow-up form              | Open the drawer's **Follow-up Forms** section. **Not sent** means the email failed: check the department's email settings and the applicant's address, then select **Send now**. Otherwise select **Resend** — it is the same link.                                                                                                               |
+| An applicant never got their follow-up form              | Open the drawer's **Follow-up Forms** section. **Not sent** means the email failed: check the department's email settings and the applicant's address, then select **Send now**. Otherwise select **Resend**; it is the same link.                                                                                                                |
 | An applicant was not reminded about their follow-up form | Reminders go seven days after the last contact, which a **Resend** or a saved draft moves back, and only between 09:00 and 20:00 in the department's time zone. None go once three have been sent, or if the **Application Follow-up Form Reminder** template is switched off. The drawer's **Follow-up Forms** section shows how many have gone. |
 | An applicant is stuck on an automated email stage        | The email did not send. Check the department's email settings and the applicant's address, then advance the stage by hand.                                                                                                                                                                                                                        |
 | Duplicate detection warns about an old member            | If the member was dropped, select **Create anyway** and note the connection. If they are archived, the applicant is refused: reactivate the member instead.                                                                                                                                                                                       |
@@ -2007,7 +2007,7 @@ work differently from what they may say.
   the Target Role position, or may have had no usable password. Check and fix
   them in Member Management.
 - **Meeting stages wait for the event to be finalized**, not for the door
-  sign-in, and the stage decides for every button — single, drag and bulk
+  sign-in, and the stage decides for every button, single, drag and bulk
   alike.
 - **A refused Advance on a meeting stage says why.** At one time a single
   **Advance** showed only "An unexpected error occurred" there. It now names

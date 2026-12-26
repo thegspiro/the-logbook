@@ -24,7 +24,7 @@ import { MODULE_CONFIG } from '../../guides/15-skills-01-sheet/skills';
 
 /**
  * Short 8FI — "How Months on Leave Count", on a phone (handbook 02-training,
- * "Months on leave — the department rule").
+ * "Months on leave: the department rule").
  *
  * A training officer (the fixtures' Alex Tester, training.manage and
  * compliance.manage) opens Dana Whitlock's Training History. Her medical

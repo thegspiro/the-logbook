@@ -1,6 +1,6 @@
 # Onboarding Module Guide
 
-> **Published copy — not the canonical source.** The maintained original is
+> **Published copy, not the canonical source.** The maintained original is
 > [`ONBOARDING.md`](https://github.com/thegspiro/the-logbook/blob/main/ONBOARDING.md)
 > in the repository root, and this page may lag behind it. Make content changes
 > there first, then mirror them here.
@@ -36,7 +36,7 @@ The system automatically detects if onboarding is needed by checking:
 
 ### 2. Onboarding Steps
 
-The wizard has **12 steps**. The first three are required — the organization,
+The wizard has **12 steps**. The first three are required: the organization,
 the administrator account, and encryption key safekeeping. The remaining
 steps can be skipped and set up later from Settings.
 
@@ -44,34 +44,34 @@ steps can be skipped and set up later from Settings.
 actually answer. Identity comes **second**, so everything after it belongs to a
 real signed-in account; what the department _uses_ (modules, ranks, stations,
 apparatus) comes before the _external integrations_ (email, storage, sign-in),
-which are the steps that send someone off to find credentials — and all of
+which are the steps that send someone off to find credentials, and all of
 those are skippable.
 
 The order is declared once, in
 `frontend/src/modules/onboarding/config/steps.ts`. It previously lived in three
-places that each restated it — the progress indicator, the route table, and a
-hardcoded next-step path in every page — and they drifted.
+places that each restated it (the progress indicator, the route table, and a
+hardcoded next-step path in every page), and they drifted.
 
-| #   | Step                  | Path                            | Required?              |
-| --- | --------------------- | ------------------------------- | ---------------------- |
-| —   | Setup Prerequisites   | `/onboarding/prepare`           | Not a step — see below |
-| 1   | Organization Setup    | `/onboarding/start`             | **Required**           |
-| 2   | Administrator Account | `/onboarding/system-owner`      | **Required**           |
-| 3   | Encryption Key        | `/onboarding/encryption-key`    | **Required**           |
-| 4   | Modules               | `/onboarding/modules`           | Optional               |
-| 5   | Ranks & Positions     | `/onboarding/positions`         | Optional               |
-| 6   | Stations              | `/onboarding/stations`          | Optional               |
-| 7   | Apparatus             | `/onboarding/apparatus`         | Optional               |
-| 8   | IT & Backup Contacts  | `/onboarding/it-team`           | Optional               |
-| 9   | Email                 | `/onboarding/email-platform`    | Optional               |
-| 10  | File Storage          | `/onboarding/file-storage`      | Optional               |
-| 11  | Sign-In Method        | `/onboarding/authentication`    | Optional               |
-| 12  | Navigation Layout     | `/onboarding/navigation-choice` | Optional               |
+| #   | Step                  | Path                            | Required?             |
+| --- | --------------------- | ------------------------------- | --------------------- |
+| —   | Setup Prerequisites   | `/onboarding/prepare`           | Not a step; see below |
+| 1   | Organization Setup    | `/onboarding/start`             | **Required**          |
+| 2   | Administrator Account | `/onboarding/system-owner`      | **Required**          |
+| 3   | Encryption Key        | `/onboarding/encryption-key`    | **Required**          |
+| 4   | Modules               | `/onboarding/modules`           | Optional              |
+| 5   | Ranks & Positions     | `/onboarding/positions`         | Optional              |
+| 6   | Stations              | `/onboarding/stations`          | Optional              |
+| 7   | Apparatus             | `/onboarding/apparatus`         | Optional              |
+| 8   | IT & Backup Contacts  | `/onboarding/it-team`           | Optional              |
+| 9   | Email                 | `/onboarding/email-platform`    | Optional              |
+| 10  | File Storage          | `/onboarding/file-storage`      | Optional              |
+| 11  | Sign-In Method        | `/onboarding/authentication`    | Optional              |
+| 12  | Navigation Layout     | `/onboarding/navigation-choice` | Optional              |
 
 **The provider-configuration screens are not steps of their own.**
 `/onboarding/email-config` and `/onboarding/file-storage-config` configure the
 provider the preceding step just chose. A department that picks SMTP has not
-reached a new step — it is still on Email. They previously counted
+reached a new step: it is still on Email. They previously counted
 unevenly (email's config screen was a step, file storage's was not), which made
 the same kind of decision cost a different amount of visible progress depending
 on which one you were making.
@@ -84,7 +84,7 @@ starting that the wizard will want SMTP credentials, an OAuth client secret and
 a storage key.
 
 It exists because the health screen told an operator the database was up and
-nothing told them what came next — so they started, met a step they could not
+nothing told them what came next, so they started, met a step they could not
 answer, and left to go and find it. **Walking away is what used to end the
 install.**
 
@@ -102,7 +102,7 @@ that changes its flag changes this screen with it.
   `department` when the name has none; before, a longer name failed with
   "Failed to create organization" and a wholly non-Latin one was refused
 - Mailing and physical address, department identifiers (FDID / State ID / Dept ID)
-- Whether members carry numbers, and where the sequence starts — asked here so
+- Whether members carry numbers, and where the sequence starts, asked here so
   the accounts this wizard creates are numbered too
 - Logo (optional): PNG or JPG, up to 5 MB. WebP is refused, as the server's
   logo check takes PNG and JPEG only _(2026-12-13)_
@@ -113,7 +113,7 @@ that changes its flag changes this screen with it.
 > created _after_ it is switched on, and this wizard creates the administrator
 > account in step 2 and the IT team in step 8. A department that set this on a
 > members screen afterwards ended up with its first accounts holding no number
-> and the roster import starting at the number they should have had — an
+> and the roster import starting at the number they should have had, an
 > off-by-a-few nobody notices until a badge is printed.
 
 #### Step 2: Administrator Account
@@ -121,10 +121,10 @@ that changes its flag changes this screen with it.
 - Create the first administrator account: username, email, password (12+
   characters), name and membership number
 - This account's operational rank is set later, in step 5
-- Sets the authentication cookies — the administrator is signed in from here on
+- Sets the authentication cookies; the administrator is signed in from here on
 
-> **This is why identity comes second.** Every step after it — modules,
-> positions, the IT team — runs against a signed-in session.
+> **This is why identity comes second.** Every step after it (modules,
+> positions, the IT team) runs against a signed-in session.
 
 #### Step 3: Encryption Key
 
@@ -148,18 +148,18 @@ separately from the server and its backups. Check the confirmation and choose
     are emailed whether or not In-App Notifications is enabled.
   - **Advanced:** External Integrations
   - **Membership:** Prospective Members Pipeline
-- A module shows a clear **Enabled** state once turned on — the button turns
-  green with a checkmark and the card is highlighted — so it is obvious at a
+- A module shows a clear **Enabled** state once turned on (the button turns
+  green with a checkmark and the card is highlighted), so it is obvious at a
   glance which are active _(2026-06-25)_
-- Where enabling one module confers another, the screen says so — Inventory
+- Where enabling one module confers another, the screen says so: Inventory
   confers Medical Supplies _(2026-09-10)_
 
 > Ranks & Positions comes next. Its permission rows are filtered to the
 > modules chosen here.
 
-> Modules the wizard does not ask about — Communications, Finance, Grants &
+> Modules the wizard does not ask about (Communications, Finance, Grants &
 > Fundraising, History, HR & Payroll, Incidents, Links, Medical Screening and the
-> Testing Checklist — are turned on later under **Settings → Modules**. Public
+> Testing Checklist) are turned on later under **Settings → Modules**. Public
 > Information is asked about in this step (since 2026-11-03).
 
 #### Step 5: Ranks & Positions
@@ -167,7 +167,7 @@ separately from the server and its backups. Check the confirmation and choose
 <!-- video: 02-setup-03-positions.mp4 -->
 <!-- /video -->
 
-**Your membership ladder** comes first — the stages a member progresses
+**Your membership ladder** comes first: the stages a member progresses
 through, and what each one lets them do:
 
 - Rename the stages to your own (Probationary, Active, Senior, Life, or
@@ -177,7 +177,7 @@ through, and what each one lets them do:
   elected office, whether they must meet a meeting-attendance threshold to vote
   (and what it is, over what period), and whether they are exempt from training
 - Turn off automatic advancement if your department promotes by vote, by
-  application, or on a date of its own choosing — it is on by default and a
+  application, or on a date of its own choosing; it is on by default and a
   monthly job acts on it
 
 > This is the one to check against your bylaws. It decides who is in the ballot
@@ -190,17 +190,17 @@ through, and what each one lets them do:
 **Your rank ladder** comes next. The department starts from the ranks its
 agency type usually has and changes them to match what it actually uses:
 
-- Rename a rank to your own vocabulary — an EMS service's Driver / Operator, a
+- Rename a rank to your own vocabulary: an EMS service's Driver / Operator, a
   department whose Captain is a Company Officer
 - Reorder the ladder, remove ranks you do not have, and add your own
   (Battalion Chief, Firefighter II)
-- Set which shift seats each rank can fill — **including a seat your department
+- Set which shift seats each rank can fill, **including a seat your department
   invented** _(2026-09-11)_
 - Set your own rank as System Owner
 
 > A rank says where somebody sits and which seats they can fill; what they can
 > **do** comes from their position. A rank you add yourself is marked **No
-> default permissions** for that reason — those members need a position too.
+> default permissions** for that reason: those members need a position too.
 
 > The ladder is also editable after setup at **Members → Administration →
 > Settings → Operational Ranks**, which accepts `members.manage` _(2026-09-11)_.
@@ -216,7 +216,7 @@ agency type usually has and changes them to match what it actually uses:
 **Then positions**, with a two-tier permission model (View Access / Manage
 Access) per module:
 
-- Ready-made templates, narrowed and renamed to suit the agency type — an
+- Ready-made templates, narrowed and renamed to suit the agency type: an
   EMS-only service has no Firefighter, and calls its Engineer a Driver /
   Operator. The Leadership, Officer, Support and Member groups cover corporate
   and administrative roles
@@ -233,7 +233,7 @@ Access) per module:
 <!-- video: 02-setup-04-stations.mp4 -->
 <!-- /video -->
 
-- Add the stations beyond headquarters — skippable, and many departments have one
+- Add the stations beyond headquarters; skippable, and many departments have one
 - Creates a facility and location per station
 
 - Saving again replaces the stations this setup saved; it never creates them
@@ -259,7 +259,7 @@ tap targets on a phone.
 <!-- video: 02-setup-05-integrations.mp4 -->
 <!-- /video -->
 
-- **Optional** _(2026-09-27)_ — **Skip for now** saves an empty step; until then
+- **Optional** _(2026-09-27)_: **Skip for now** saves an empty step; until then
   there was no Skip and Continue demanded five fields. Titled IT Team & Backup
   Access before 2026-09-29
 - Add IT team contact information, and optionally each contact's operational rank
@@ -281,10 +281,10 @@ tap targets on a phone.
   - Cloudflare Email Service (REST API — no SMTP server needed)
   - Other / Skip
 - The following screen (`/onboarding/email-config`, not a step of its own)
-  takes the platform's settings — SMTP host/port and an app password, or
+  takes the platform's settings: SMTP host/port and an app password, or
   Cloudflare's Account ID and API Token
 - **Test** checks that The Logbook can connect and sign in to the mail
-  server — _"No email is sent."_ (the screen used to promise a test email it
+  server: _"No email is sent."_ (the screen used to promise a test email it
   never sent); credentials are encrypted server-side
 
 #### Step 10: File Storage
@@ -346,7 +346,7 @@ tap targets on a phone.
 >
 > It can be changed afterwards at **Settings → General → Profile →
 > Navigation Layout**. An installation upgraded from before 2026-09-11 has no
-> stored value and gets the `left` default — see
+> stored value and gets the `left` default; see
 > [UPGRADING.md](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md#changes-you-will-notice-after-an-upgrade).
 
 - Continuing here finalizes setup and hands off to the Department Setup
@@ -364,7 +364,7 @@ A "Reset Progress" button is available on every onboarding page (top right corne
 
 The dialog asks **Start setup over?** and names what it deletes; its buttons are
 **Keep my progress** and **Yes, start over** _(2026-09-29)_. Since 2026-09-27 a
-reset also clears the browser's sign-in cookies — before, they named the
+reset also clears the browser's sign-in cookies: before, they named the
 deleted System Owner, and the organization step retried against the server in
 a tight loop until it hit the rate limit (W01-10).
 
@@ -435,14 +435,14 @@ The surface, so it is visible at a glance:
 | Enable modules                | `POST /api/v1/onboarding/session/modules`                          |
 | Email configuration           | `POST /api/v1/onboarding/session/email`                            |
 | Finish onboarding             | `POST /api/v1/onboarding/complete`                                 |
-| Reset — **destructive**       | `POST /api/v1/onboarding/reset`                                    |
+| Reset, **destructive**        | `POST /api/v1/onboarding/reset`                                    |
 | Post-setup checklist          | `GET /api/v1/organization/setup-checklist`                         |
 | Acknowledge a checklist item  | `POST /api/v1/organization/setup-checklist/{item_key}/acknowledge` |
 
 The last two rows about mail are not interchangeable. `/session/email` is what
 stores the encrypted SMTP settings, which `/complete` then persists into the
 organization. `/notifications` sets the `email_configured` flag on the
-onboarding status and marks the step done — it returns the `email_enabled` and
+onboarding status and marks the step done; it returns the `email_enabled` and
 `sms_enabled` booleans it was given and discards everything else in the body, so
 a caller that sends SMTP or Twilio credentials there receives a success response
 and has configured nothing.
@@ -645,12 +645,12 @@ a password that appears to satisfy the list. It must also contain:
 
 - no three sequential characters (`123`, `abc`, …) and no character repeated
   three times in a row
-- no keyboard pattern — `qwerty`, `asdfgh`, `zxcvbn`, `qazwsx`, `qweasd`,
+- no keyboard pattern: `qwerty`, `asdfgh`, `zxcvbn`, `qazwsx`, `qweasd`,
   `!@#$%^`, `1qaz2wsx`, `1234qwer`, `asdf1234`
 - nothing on the common-password list, which includes fire-service words
   (`firefighter`, `station`, `medic`, `ambulance`) as well as the usual ones
 
-The response lists every rule the password broke, not just the first — with two
+The response lists every rule the password broke, not just the first, with two
 exceptions: a password over `PASSWORD_MAX_LENGTH` is rejected on length alone,
 and the breached-password check runs only once every rule above passes, so a
 password
@@ -688,7 +688,7 @@ The message reads _"Your onboarding session has expired due to inactivity
 (30-minute limit). Please refresh the page to start a new session. Your
 previously saved progress will be retained."_
 
-**What carries over** _(2026-12-22)_: everything already saved — the
+**What carries over** _(2026-12-22)_: everything already saved, including the
 organization, stations, apparatus, module choices, email and file storage
 settings, sign-in method, and the IT and backup contacts. Anything typed but not
 yet saved on the step you were on is not. Before 2026-12-22 only the

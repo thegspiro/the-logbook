@@ -6,7 +6,7 @@ program enrollments, external training integrations, and compliance reporting.
 ---
 
 > **Developers:** routes, API endpoints, the data model and the frontend
-> architecture are on [Training Module — Developer Reference](Module-Training-Developer).
+> architecture are on [Training Module: Developer Reference](Module-Training-Developer).
 
 For step-by-step instructions, start with the [Training & Certification
 guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md#find-the-right-training-workflow).
@@ -34,7 +34,7 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
 <!-- video: 8fb-declined-and-not-asked-vertical.mp4 -->
 <!-- /video -->
 
-- **Training Requirements** — Hours, courses, certifications, shifts, calls,
+- **Training Requirements**: Hours, courses, certifications, shifts, calls,
   skills evaluations, checklists, and knowledge tests with annual, biannual,
   quarterly, monthly or one-time frequencies (plus rolling, certification-period
   and fixed-date due dates). Requirements target member categories (Active,
@@ -43,18 +43,18 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   The editor's **Operational members** shortcut ticks Active, Probationary and
   Life, plus **Senior** where the department's tier list has a `senior` tier
   _(2026-11-17, #4370; Retired stays out per the 2026-11-06 owner decision)_
-- **Requirement Templates** — Ten built-in templates for common standards that
+- **Requirement Templates**: Ten built-in templates for common standards that
   pre-fill the create form for review
-- **Course-Library Requirement Links** — Course and certification requirements
+- **Course-Library Requirement Links**: Course and certification requirements
   pick from the department's course catalog rather than taking free text
-- **Requirement Freshness Window** — `recency_days` demands that the completion
+- **Requirement Freshness Window**: `recency_days` demands that the completion
   itself be recent ("CPR taken within the last 180 days")
-- **Requirement Grandfathering** — Exempt members who joined before a cutoff, or
+- **Requirement Grandfathering**: Exempt members who joined before a cutoff, or
   give them a catch-up deadline
-- **Department-Date Grading** — The compliance engine, program deadlines, recert
+- **Department-Date Grading**: The compliance engine, program deadlines, recert
   windows and qualification/EVOC expiry judge "today" as the department's date,
   not the UTC server date
-- **Department Qualifications** _(2026-12-11, #5150)_ — **Training Administration →
+- **Department Qualifications** _(2026-12-11, #5150)_: **Training Administration →
   Curriculum → Qualifications** lets anyone with `training.manage` define the
   department's own qualifications (Rescue Swimmer, Tiller Operator) beside the
   nine built-in ones, put them on members, have a course **Certifies** them,
@@ -64,7 +64,7 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   course's **Certifies** is prospective, and a card an officer entered keeps
   its own dates with training's kept beside them. Developer detail in
   [Module-Training-Developer](Module-Training-Developer#department-qualifications-2026-12-11-5150)
-- **Withdrawing an earned qualification** _(2026-12-12, #5186)_ — on a
+- **Withdrawing an earned qualification** _(2026-12-12, #5186)_: on a
   member's **Qualifications** card, removing an entry **From a training
   record** now withdraws it (`DELETE /users/{id}/qualifications/{code}`, with
   an optional `reason` body): the card stays, marked **Withdrawn** with who,
@@ -74,24 +74,24 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   direct entry) does. An officer's own entry is still deleted. Same
   permissions as the other card writes; audited as
   `member_qualification_withdrawn` / `_restored`
-- **Training Programs (Pipelines)** — Structured multi-phase curricula with
+- **Training Programs (Pipelines)**: Structured multi-phase curricula with
   phase gating, milestone tracking, recert cycles, expiry and self-service
   withdrawal. See [Training Programs (Pipelines)](#training-programs-pipelines)
-- **Multi-Class Courses & Cohorts** — A syllabus of classes per course, and a
+- **Multi-Class Courses & Cohorts**: A syllabus of classes per course, and a
   cohort generator that creates every class's event, session and RSVPs at once
-- **Event-Driven Session Credit** — Finalizing a Training event's attendance
+- **Event-Driven Session Credit**: Finalizing a Training event's attendance
   writes each attendee's training record
-- **Self-Reported Training** — Members submit training for officer review; the
+- **Self-Reported Training**: Members submit training for officer review; the
   department decides whether evidence is required. Members who can serve as a
   shift officer and training managers can record a drill for the whole crew;
   a different training manager approves the entries before they count.
-- **Shift Completion Reports** — Officers file post-shift reports that
+- **Shift Completion Reports**: Officers file post-shift reports that
   auto-credit hours/shifts/calls/skills toward program requirements
-- **Skills Testing** — NREMT-style psychomotor skill sheets with result
+- **Skills Testing**: NREMT-style psychomotor skill sheets with result
   disclosure rules, officer validation and offline scoring
-- **Knowledge Tests** — Online written tests with reusable question banks,
+- **Knowledge Tests**: Online written tests with reusable question banks,
   automatic and officer grading, plus officer-entered scores
-- **Compliance Matrix** — A triage rail: members grouped by standing
+- **Compliance Matrix**: A triage rail with members grouped by standing
   (non-compliant, at risk, compliant), each requirement's figure on opening a
   member, and a By requirement view. Existing members inside a catch-up period
   show a neutral **Catching up** mark. Since 2026-11-23 (#4585) a
@@ -99,28 +99,28 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   "(date)" or **Not recorded**, the words of My Training's card, and the CSV
   and printout carry each certificate's expiry; see
   [Certification expiry](#certification-expiry-on-the-matrix-its-csv-and-printout-2026-11-23)
-- **First-Run Guidance** — The Training Officer Dashboard shows a dismissible
+- **First-Run Guidance**: The Training Officer Dashboard shows a dismissible
   **Set up training for your department** checklist (courses, requirements,
   first session, optional program); compliance with no active requirements reads
   **Not set up** instead of 100%; My Training, Programs and Course Library
   explain themselves to a member with nothing in them
-- **Competency Matrix** — Department readiness heat-map with color-coded
+- **Competency Matrix**: Department readiness heat-map with color-coded
   proficiency levels. Since 2026-11-20 (#4413) it scrolls both ways inside a
   bounded, keyboard-focusable box, with the member column pinned left and the
   skill row pinned on top; member names wrap within a 7rem column instead of
   truncating
-- **Expiring Certifications** — Tiered alerts at 90/60/30/7 days with
+- **Expiring Certifications**: Tiered alerts at 90/60/30/7 days with
   escalation for expired certs. The in-app half of an escalation goes out once;
   if its email fails it is tried again on each of the next three days, then
   given up _(2026-12-22, #5578, NOTIF2-12)_. Before, everyone was alerted
   again every day while mail was down
-- **Monthly Training Emails** _(2026-12-09, #5095)_ — a member summary to
+- **Monthly Training Emails** _(2026-12-09, #5095)_: a member summary to
   every graded member, an out-of-compliance report to the training officer's
   positions, and a chief's escalation of members past a requirement's limit.
   Off until switched on under **Compliance Settings → Thresholds → Monthly
   training emails**. See
   [Compliance Configuration](Compliance-Configuration#monthly-training-emails)
-- **Compliance Summary** — Per-member green/yellow/red compliance card on
+- **Compliance Summary**: Per-member green/yellow/red compliance card on
   profiles. Since 2026-11-18 (D10, #4403) the card, **My Training**, the
   officer's per-member requirements view and requirement progress list only
   the requirements of the member's matching compliance profile, through
@@ -128,12 +128,12 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   the member's Compliance Matrix standing, and the remaining officer views
   grade through profiles too. See [Compliance](Module-Compliance) and
   [Compliance, member files and templates](#compliance-member-files-and-templates-2026-11-20--21)
-- **Training Waivers** — Leave of Absence auto-linking, waiver management,
+- **Training Waivers**: Leave of Absence auto-linking, waiver management,
   proportional requirement adjustment. Supports permanent waivers (no end date),
   a New Member waiver type, and multi-select "Applies To" (Training + Meetings +
   Shifts can be combined). Nobody grants or extends their own: see
   [No self-granted training waiver](#no-self-granted-training-waiver-2026-11-22-4560)
-- **Session Waiver Requests** _(2026-11-11)_ — a member asks to be excused from
+- **Session Waiver Requests** _(2026-11-11)_: a member asks to be excused from
   one training session that counts toward their attendance requirement
   (**Request to be excused** on the event page; **My Training > My Waiver
   Requests**). Policy at **Training Administration > Settings & Data > Session
@@ -186,18 +186,18 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   of alerting the Chief each time; a request closing too soon for the wait is still
   told at filing. See `backend/app/docs/TRAINING_WAIVERS.md`, "Session Waiver
   Requests"
-- **Bulk Record Creation** — Up to 500 records per request with duplicate
+- **Bulk Record Creation**: Up to 500 records per request with duplicate
   detection (same member + course name + completion date within ±1 day)
-- **Rank & Station Snapshots** — `rank_at_completion` and
+- **Rank & Station Snapshots**: `rank_at_completion` and
   `station_at_completion` captured on every record
-- **External Integrations** — Vector Solutions, Target Solutions, Lexipol,
+- **External Integrations**: Vector Solutions, Target Solutions, Lexipol,
   I Am Responding and Custom API providers with category and user mapping. See
   [External Training Integration](Module-Training-Developer#external-training-integration)
-- **Historical Import** — CSV import with preview and per-row validation.
+- **Historical Import**: CSV import with preview and per-row validation.
   A row's hours come from `start_time` and `end_time` when it has both, and
   from its `hours` or `duration` column otherwise (`2`, `1:30`, `90 min` and
   `2 hrs` all read; anything else is refused with the reason). A row matching
-  a record already accepted — same member, course and completion date — is
+  a record already accepted (same member, course and completion date) is
   skipped as already recorded; one whose hours differ is held for review and
   imported only when the officer ticks **Import anyway**. Repeats within the
   same file are caught the same way, and the confirm step checks again, so a
@@ -209,51 +209,51 @@ guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-train
   with different hours, is left out and listed under `notices`. A row with an
   unreadable value (hours, status, expiration date, credit hours or score) is
   listed under `errors` and does not stop the others.
-- **Failed classes** _(2026-12-23)_ — a row whose **passed** or **result** column
+- **Failed classes** _(2026-12-23)_: a row whose **passed** or **result** column
   says the member failed is recorded as failed, so no hours are credited.
-- **Registry Integration** — NFPA Standards, NREMT Certifications and Pro Board
+- **Registry Integration**: NFPA Standards, NREMT Certifications and Pro Board
   one-click import with source URL citations and last-updated timestamps
-- **National Registry Standard Linkage** — Training categories link to NREMT
+- **National Registry Standard Linkage**: Training categories link to NREMT
   NCCR codes via `registry_code`, enabling compliance tracking against national
   continued competency requirements
-- **Registry Generator Tool** — Standalone CLI tool (`generate_registry.py` at
+- **Registry Generator Tool**: Standalone CLI tool (`generate_registry.py` at
   the repository root) for generating registries from standards bodies, with a
   `--list` flag to show available registries
-- **Source Tracking on Imports** — Imported requirements carry `source`,
+- **Source Tracking on Imports**: Imported requirements carry `source`,
   `source_url`, and `last_updated` for traceability
-- **Training Record Attachments** — Certificates, transcripts, and completion
+- **Training Record Attachments**: Certificates, transcripts, and completion
   letters stored against a record
-- **Member Self-Export & Officer Exports** — CSV/PDF exports of a member's own
+- **Member Self-Export & Officer Exports**: CSV/PDF exports of a member's own
   history and of department reports. See
   [Member & Officer Exports](#member--officer-exports)
-- **Print Pages** — Paper-formatted member history, program and compliance
+- **Print Pages**: Paper-formatted member history, program and compliance
   matrix. See [Print Pages](#print-pages)
-- **Recertification Tracking** — Recertification pathways and renewal tasks
+- **Recertification Tracking**: Recertification pathways and renewal tasks
   generated for members
-- **Instructor Management** — Instructor qualifications (instructor, evaluator,
+- **Instructor Management**: Instructor qualifications (instructor, evaluator,
   lead_instructor, mentor), availability, and assignment to sessions with
   validation. Qualification create/update validate that the referenced
   `user_id`, `course_id`, `skill_evaluation_id` and `category_id` belong to the
   caller's organization, and list joins are org-scoped
-- **Effectiveness Scoring** — Training effectiveness measured on the Kirkpatrick
+- **Effectiveness Scoring**: Training effectiveness measured on the Kirkpatrick
   model (reaction, learning, behavior, results)
-- **Multi-Agency Training** — Joint training coordination across departments
+- **Multi-Agency Training**: Joint training coordination across departments
   with shared records and mutual aid tracking
-- **xAPI (Tin Can) Integration** — Takes in statements from outside learning
+- **xAPI (Tin Can) Integration**: Takes in statements from outside learning
   systems and turns the completions into training records
   (`POST /training/xapi/process`). _(2026-12-15)_ A
   completion is credited at most `XAPI_MAX_CREDITED_HOURS` (48); a longer
   reported duration is capped and the record's notes say so. ISO-8601
   durations read weeks and days as well as the time part; a year or month
   reads as the cap.
-- **Compliance Officer Tools** — ISO readiness, compliance attestations, annual
+- **Compliance Officer Tools**: ISO readiness, compliance attestations, annual
   compliance reports, compliance forecasting, and record completeness checks
-- **Recurring Training Sessions** — Sessions recur using the events
+- **Recurring Training Sessions**: Sessions recur using the events
   infrastructure (daily, weekly, biweekly, monthly, monthly_weekday, annually,
   annually_weekday, custom)
-- **Manual Shift Report Page** — `/training/log-shift`, for departments without
+- **Manual Shift Report Page**: `/training/log-shift`, for departments without
   the Scheduling module
-- **Manual Entry Admin Config** — `ManualEntrySettingsPanel` (Training Administration →
+- **Manual Entry Admin Config**: `ManualEntrySettingsPanel` (Training Administration →
   Settings & Data → Manual Entry) controls manual entry availability,
   allowed apparatus types, default start times, and default shift duration
 
@@ -338,12 +338,12 @@ each changed setting.
 
 ### Create/edit form
 
-- **Per-type quantity fields** — the form collects `required_hours`,
+- **Per-type quantity fields**: the form collects `required_hours`,
   `required_courses`, `required_shifts`, `required_calls`, `checklist_items`,
   and `passing_score`/`max_attempts` for the matching requirement types, with
   client-side validation mirroring the backend `TrainingRequirementCreate`
   validator.
-- **Applies-to-nobody guard** — saving is blocked when "Applies to all
+- **Applies-to-nobody guard**: saving is blocked when "Applies to all
   members" is unchecked and no member category is selected (unless the record
   targets by rank/position set elsewhere).
 - **Duplicate copies all fields**, including shifts/calls/skills/checklist,
@@ -456,16 +456,16 @@ course_id}`, `POST /training/course-links/link-suggested`. Snake_case like the
   record's `previous_category_id` and `previous_training_type`. Both tables are
   new; no existing row changes, so **links made before this revision have no
   row and cannot be undone**. The `label` is `_label_of` in
-  `training_course_links.py` — the spelling most unlinked records use, the
-  same one the row shows — on both paths _(2026-12-20)_; a single link used to
+  `training_course_links.py` (the spelling most unlinked records use, the
+  same one the row shows) on both paths _(2026-12-20)_; a single link used to
   record the alphabetically first spelling, so **Recent links** could name a
   row "Vehicle Extrication" as "Capce Vehicle Extrication (3088740)".
 - **Undo** (`POST /training/course-links/{link_id}/undo`, `training.manage`,
   audited as `training_course_link_undone`) locks the link row, then puts back
   `course_id = NULL` and the previous category and type on each record still
   on that course and not updated since the link. "Not updated since" is
-  `app/utils/edit_window.changed_since` with a two-minute `EDIT_TOLERANCE` —
-  the helper the historical import undo uses — so the link's own write does
+  `app/utils/edit_window.changed_since` with a two-minute `EDIT_TOLERANCE`
+  (the helper the historical import undo uses), so the link's own write does
   not count as an edit. Records edited since are kept and counted (`kept` in
   the response). Members' qualifications are recomputed from the records still
   on the course, so a qualification only the link supported is removed
@@ -477,7 +477,7 @@ course_id}`, `POST /training/course-links/link-suggested`. Snake_case like the
   newest first; the panel shows it as **Recent links**, ten a page.
 - **Badge.** The training attention queue gains an `unlinked_course_names` row
   ("N training names can be linked to a course", **Review links**) counting
-  only names with a suggested course — **Link all suggested** clears every
+  only names with a suggested course; **Link all suggested** clears every
   one, while an unmatchable name would hold the row open for good (owner
   decision 2026-11-17). The hub maps it onto **Curriculum → Course Links**.
   It is read live on each hub load, and the panel tells the hub to re-read
@@ -696,13 +696,13 @@ records are filed under the event's title. Developer detail is in
 
 **Session form helpers:**
 
-- **Course auto-populate** — choosing **From the Course Library** and a course
+- **Course auto-populate**: choosing **From the Course Library** and a course
   fills training type, credit hours, instructor, expiry, category, program and
   maximum attendees, with a details card.
-- **Quarter-hour time picker** — the `DateTimeQuarterHour` UX component splits
+- **Quarter-hour time picker**: the `DateTimeQuarterHour` UX component splits
   date/time into a native date picker and a select restricted to `:00`, `:15`,
   `:30`, `:45` (browser `datetime-local` inputs ignore `step="900"`).
-- **Quick duration buttons** — 1, 2, 4 and 8 hours, matching EventForm. They
+- **Quick duration buttons**: 1, 2, 4 and 8 hours, matching EventForm. They
   fill the end date/time; with no start date a button reads "Set a start date
   first".
 
@@ -745,12 +745,12 @@ TCP) after the magic-byte check and **before anything is written to disk**.
 `CLAMAV_ENABLED` defaults to `true`, and the bundled daemon is the `clamav`
 service every compose file starts.
 
-| Outcome                    | Response                                 | Stored? | Audit                                                      |
-| -------------------------- | ---------------------------------------- | ------- | ---------------------------------------------------------- |
-| Clean                      | normal response                          | yes     | —                                                          |
-| Infected                   | `400`, `LB-UPLD-004`                     | no      | `upload_malware_detected` — signature, type, size, SHA-256 |
-| clamd unreachable/slow/err | `503` + `Retry-After: 60`, `LB-UPLD-005` | no      | — (logged at ERROR)                                        |
-| Scanning disabled          | normal response; clamd never called      | yes     | —                                                          |
+| Outcome                    | Response                                 | Stored? | Audit                                                     |
+| -------------------------- | ---------------------------------------- | ------- | --------------------------------------------------------- |
+| Clean                      | normal response                          | yes     | —                                                         |
+| Infected                   | `400`, `LB-UPLD-004`                     | no      | `upload_malware_detected`: signature, type, size, SHA-256 |
+| clamd unreachable/slow/err | `503` + `Retry-After: 60`, `LB-UPLD-005` | no      | — (logged at ERROR)                                       |
+| Scanning disabled          | normal response; clamd never called      | yes     | —                                                         |
 
 The outage row **fails closed**: accepting unscanned files whenever the scanner
 is down is the state an attacker wants (the same reasoning as CAPTCHA). Files
@@ -784,14 +784,14 @@ for a voided record after the submission stopped naming it is not reached.
 A submission entering review notifies every active Training Officer (category
 `training_submission`, **Review Submission**), archived for all of them once
 anyone decides it. The member gets `training_submission_update` (**View My
-Submissions**) when the outcome differs from what they sent — rejected,
-approved with changes, revision requested, approval reversed — never on a plain
+Submissions**) when the outcome differs from what they sent (rejected,
+approved with changes, revision requested, approval reversed), never on a plain
 approval or a self-decision.
 
 An officer cannot approve their own submission (a second officer must sign it
 off). On approval (or retroactively from an approved submission) the officer
 can apply the training toward a specific pipeline requirement in one of the
-member's active enrollments — useful for make-up sessions with no scheduled
+member's active enrollments, useful for make-up sessions with no scheduled
 date. Hours accrue, a course counts as one completion, and status-based
 requirements are marked complete; it is an explicit sign-off, so it bypasses
 the `allows_external_credit` opt-in. Credit is recorded in an idempotency
@@ -825,19 +825,19 @@ like `flexible`.
 <!-- video: 11-build-01-program.mp4 -->
 <!-- /video -->
 
-- **Atomic wizard build** — the create-pipeline wizard saves the whole program
+- **Atomic wizard build**: the create-pipeline wizard saves the whole program
   (phases, requirements, milestones, program code, version and each phase's
   "require officer approval to advance" flag) in one request via
   `POST /training/programs/programs/build`. A failure part-way rolls back.
-- **Enrollments tab** — the program detail page lists enrolled members by name
+- **Enrollments tab**: the program detail page lists enrolled members by name
   with their progress percentage
   (`GET /training/programs/programs/{id}/enrollments`, `training.view_all` or
   `training.manage`).
-- **Searchable member picker** — enroll a member by searching by name.
-- **Guarded bulk enroll** — bulk enrollment checks prerequisite and
+- **Searchable member picker**: enroll a member by searching by name.
+- **Guarded bulk enroll**: bulk enrollment checks prerequisite and
   concurrent-enrollment rules and blocks members who fail them, returning a
   per-member error list alongside the successful enrollments.
-- **Export/import** — a program (phases, requirements, milestones) exports as a
+- **Export/import**: a program (phases, requirements, milestones) exports as a
   shareable JSON package; import validates the structure and auto-creates
   missing courses/requirements.
 
@@ -846,9 +846,9 @@ like `flexible`.
 An officer opens an enrolled member and works one requirement at a time
 (`PATCH /training/programs/progress/{id}`):
 
-- **Log numeric progress** — hours, shifts, calls, or courses accrue toward the
+- **Log numeric progress**: hours, shifts, calls, or courses accrue toward the
   requirement's target (waiver-adjusted where applicable).
-- **Set status** — mark a requirement **complete**, **in progress**, **reopen**
+- **Set status**: mark a requirement **complete**, **in progress**, **reopen**
   it, or **verify** it. `requirement_progress.started_at` records when it went
   in progress.
 - **Completing any requirement counts fully.** Marking a requirement
@@ -863,16 +863,16 @@ An officer opens an enrolled member and works one requirement at a time
 
 - A **phase is complete** when all of its _required_ requirements are at 100%
   (a phase with no required items is trivially complete).
-- **Auto-advance** — after any progress update, the member automatically moves
+- **Auto-advance**: after any progress update, the member automatically moves
   through each consecutive completed phase.
 - **Officer-approval phases stop auto-advance.** A phase flagged
   `requires_manual_advancement` halts the auto-advance and surfaces an
   **"Advance to next phase"** button for officers
   (`POST /training/programs/enrollments/{id}/advance-phase`; `force=true`
   overrides an incomplete phase).
-- **Notifications** — on advancement, the member is notified, and so is their
+- **Notifications**: on advancement, the member is notified, and so is their
   **mentor** if the enrollment has one.
-- **Reopen on regression** — a completed enrollment that drops below 100% (for
+- **Reopen on regression**: a completed enrollment that drops below 100% (for
   example a new required requirement is added) is set back to **active** and
   its completion cleared. Since 2026-11-23 a correction to credit already given
   (an edited shift report, a re-finalized session, a voided credited record)
@@ -885,21 +885,21 @@ An officer opens an enrolled member and works one requirement at a time
 <!-- video: 10-pipelines-02-automatic.mp4 -->
 <!-- /video -->
 
-- **Shift completion reports** — an approved (non-draft) report credits shifts
+- **Shift completion reports**: an approved (non-draft) report credits shifts
   / calls / hours / observed skills to matching requirements.
-- **Approved training sessions** — approving a session linked to a program
+- **Approved training sessions**: approving a session linked to a program
   advances the session's **linked requirement**; if the session is linked to a
   program **and a category** (with no explicit requirement), it advances all of
   that program's requirements in that category.
-- **Passing a linked skills test** — once validated, completes the linked
+- **Passing a linked skills test**: once validated, completes the linked
   requirement (see [Skills Testing](Module-Training-Developer#skills-testing)).
-- **Knowledge tests** — an online attempt or an officer-entered score.
-- **External imports** — only for requirements an officer has opted in via the
-  per-requirement `allows_external_credit` toggle (off by default): a synced
+- **Knowledge tests**: an online attempt or an officer-entered score.
+- **External imports**: only for requirements an officer has opted in via the
+  per-requirement `allows_external_credit` toggle (off by default). A synced
   course then advances a matching active-enrollment requirement (HOURS accrues
   hours, COURSES accrues one completion); in-house-only requirements are never
   checked off by an import.
-- **Officer apply** — `POST /training/programs/apply-training-record` (see
+- **Officer apply**: `POST /training/programs/apply-training-record` (see
   [Self-Reported Training](#review-notifications-and-integrity)).
 
 Every automated accrual writes one `requirement_progress_credits` row, unique on
@@ -917,7 +917,7 @@ same path:
   **70%**).
 - A **pass** completes the requirement (which then rolls up and can advance the
   phase); a fail is recorded and leaves the requirement **in progress**.
-- The requirement's **max attempts** are enforced — once all attempts are used
+- The requirement's **max attempts** are enforced: once all attempts are used
   and the requirement is not already satisfied, further scores are rejected.
 - **Attempt history** (each score, pass/fail, timestamp, and recording officer)
   and the latest score are kept in the progress record's notes.
@@ -948,7 +948,7 @@ Members may read their own enrollment; officers need `training.view_all` or
 
 When a member **RSVPs to** or **self-checks-into** a training session that
 belongs to a phase **ahead** of their current phase, they get a **soft warning**
-and can **proceed anyway** — the check-in retries with the override flag after
+and can **proceed anyway**: the check-in retries with the override flag after
 confirmation. The quick **Going** on the events list asks the same question
 (**RSVP anyway?**) since 2026-12-13; before, it reported a failed RSVP. An RSVP
 queued offline after the member agreed keeps the override when it is sent. Officers checking members in are **not** warned; the gate is a
@@ -967,7 +967,7 @@ certification cycle. Officers reset a single requirement or a whole enrollment
 manually. A pipeline can also carry a stored recurring deadline (cycle length in
 months plus an optional fixed anchor date, e.g. NREMT's March 30) that
 auto-resets each enrollment when it passes (a cycle with a fixed date must be
-whole years) — applied lazily on progress load
+whole years), applied lazily on progress load
 and by the daily 05:00 `recert_resets` scheduled task (also exposed as
 `POST /training/programs/recert/run-due`). A reset also renews the target date:
 the next reset date, or the program's time limit again _(2026-12-23)_.
@@ -986,15 +986,15 @@ and the member can be re-enrolled later.
 
 An enrollment past its `target_completion_date` moves to `expired`.
 
-| Transition           | Trigger                                                                                                                                                                                                               |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `active` → `expired` | **On read** — the progress endpoint transitions an overdue enrollment the moment anyone opens it (as `auto_reset_if_due` does) — and in the daily `enrollment_expiry` task (05:15), which covers records nobody opens |
-| `expired` → `active` | `POST /enrollments/{id}/reopen` (`training.manage`), with a new `target_completion_date`; without one it is a 400 when the old date has passed _(2026-12-23)_                                                         |
+| Transition           | Trigger                                                                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `active` → `expired` | **On read**: the progress endpoint transitions an overdue enrollment the moment anyone opens it (as `auto_reset_if_due` does), and in the daily `enrollment_expiry` task (05:15), which covers records nobody opens |
+| `expired` → `active` | `POST /enrollments/{id}/reopen` (`training.manage`), with a new `target_completion_date`; without one it is a 400 when the old date has passed _(2026-12-23)_                                                       |
 
 - Both the member and the training officers are notified on expiry.
 - Recertification treats `expired` as a renewable state.
-- **Reopen leaves progress rows untouched** — the member keeps everything they
-  finished — and re-runs the rollup, so someone who completed the work while
+- **Reopen leaves progress rows untouched**: the member keeps everything they
+  finished, and re-runs the rollup, so someone who completed the work while
   expired is marked complete rather than waiting for the next edit.
 - Expiry is **its own daily task**, separate from the
   `enrollment_deadline_warnings` reminder sweep, which is also daily.
@@ -1006,7 +1006,7 @@ An enrollment past its `target_completion_date` moves to `expired`.
 
 ## Multi-Class Courses & Cohorts
 
-A recruit school is one _course_ made of many _classes_ — different subjects on
+A recruit school is one _course_ made of many _classes_: different subjects on
 an irregular cadence, not the same class repeating (which is what recurring
 sessions cover). A course carries a syllabus; a cohort is one scheduled run of
 it.
@@ -1016,8 +1016,8 @@ it.
 <!-- video: 14-cohorts-01-syllabus.mp4 -->
 <!-- /video -->
 
-**Course Library → Manage classes.** A class links to a catalog course — that
-link supplies its credit hours, certification settings and category tagging —
+**Course Library → Manage classes.** A class links to a catalog course (that
+link supplies its credit hours, certification settings and category tagging)
 and is timed _relative to the course start_ rather than on a calendar date:
 
 | Field                         | Meaning                                                                       |
@@ -1030,7 +1030,7 @@ and is timed _relative to the course start_ rather than on a calendar date:
 
 The builder shows the gap between consecutive classes the way officers describe
 them ("next day", "2 days later"), and **Fill from pattern** derives every offset
-from a weekly cadence — fifteen classes on Tue/Thu becomes offsets 1, 3, 8,
+from a weekly cadence: fifteen classes on Tue/Thu becomes offsets 1, 3, 8,
 10, … Because a class _must_ link to a catalog course, the builder can create
 one inline.
 
@@ -1046,10 +1046,10 @@ The Course step lists only courses with at least one syllabus class
 (`GET /training/courses?with_classes=true`, an org-scoped `EXISTS`; without the
 parameter the endpoint is unchanged) _(2026-11-17, W27-4, #4385)_.
 
-Preview is the point of the wizard. Generating drops N events onto the
+Always read the preview. Generating drops N events onto the
 department calendar and RSVPs the roster to each, so the officer first sees
 every computed date, every date that had to move around a weekend or blackout
-day, any archived catalog course, and any room already booked — and can edit or
+day, any archived catalog course, and any room already booked, and can edit or
 skip any individual class before anything is created. US federal holidays inside
 the course span are offered as one-click blackout dates.
 
@@ -1091,7 +1091,7 @@ completed record) or given a **make-up** session for that member alone
 
 A roster member's read of `GET /training/cohorts/{id}` is peer-safe. A
 non-officer (no `training.manage` / `training.view_all`) receives the cohort
-metadata and class timeline only — `members` is empty, `member_count` reads
+metadata and class timeline only: `members` is empty, `member_count` reads
 `0`, and per-class `rsvp_count` / `checked_in_count` are `null` (withheld,
 distinguishable from a genuine zero). The withheld roster data is never
 _queried_, not filtered after the fact. The cohort's own officer-only fields
@@ -1113,7 +1113,7 @@ regeneration idempotent: `uq_cohort_class_source` on (`cohort_id`,
 Events UI leaves a repairable gap rather than erasing the class.
 
 **Class times are local wall clock**, resolved against the organization timezone
-at generation — not a stored UTC offset. A recruit school running from September
+at generation, not a stored UTC offset. A recruit school running from September
 into December crosses a DST boundary; storing an offset would move the last
 third of the course by an hour.
 
@@ -1191,62 +1191,62 @@ structured psychomotor evaluations (NREMT-style skill sheets).
 
 ### Key Capabilities
 
-- **Skill Sheet Templates** — Reusable evaluation definitions with sections,
+- **Skill Sheet Templates**: Reusable evaluation definitions with sections,
   criteria, scoring configuration, versioning, and lifecycle (draft → published
   → archived). A built-in library of sheets can be imported as templates
-- **Statement Criteria** — Open-ended text-box criterion type for descriptive
+- **Statement Criteria**: Open-ended text-box criterion type for descriptive
   responses (e.g., "Describe the patient's chief complaint")
-- **Critical Criteria** — Required criteria that trigger automatic failure,
+- **Critical Criteria**: Required criteria that trigger automatic failure,
   mirroring NREMT auto-fail rules
-- **Point-Based Scoring** — Criteria with configurable point values for weighted
+- **Point-Based Scoring**: Criteria with configurable point values for weighted
   scoring. Section point subtotals and overall percentage calculated from total
   points
-- **Test Administration** — Examiner selects template + candidate, scores
+- **Test Administration**: Examiner selects template + candidate, scores
   criteria in real time, system calculates pass/fail
-- **Practice Mode** — Non-graded practice tests with discard and retake flow.
+- **Practice Mode**: Non-graded practice tests with discard and retake flow.
   Any member may run one on a peer; the candidate can see and discard their
   own; retained one year
-- **Result Disclosure** — Three axes resolved test → template → organization:
+- **Result Disclosure**: Three axes resolved test → template → organization:
   **what** (`full` / `scores` / `none`), **when** (`on_completion` /
   `on_release`), and **who** (candidate, named viewers, position holders).
   Defaults are `full` / `on_completion`
-- **Post-Completion Review** — Section-by-section review screen with notes
+- **Post-Completion Review**: Section-by-section review screen with notes
   before finalizing, auto-stop clock
-- **Result Lifecycle** — **Delete** (practice only), **Void** (withdraw a scored
+- **Result Lifecycle**: **Delete** (practice only), **Void** (withdraw a scored
   official result with a required reason, reverting the pipeline requirement it
   credited), **Cancel** (close out an unscored, abandoned evaluation), **Return**
   (send an unvalidated submission back to its examiner)
-- **Template Snapshots** — Each test freezes the template structure and scoring
+- **Template Snapshots**: Each test freezes the template structure and scoring
   rules it was created against, so editing a published template cannot shift,
   drop or re-grade a completed scorecard
-- **Autosave & Optimistic Concurrency** — Scoring saves itself while a test is
+- **Autosave & Optimistic Concurrency**: Scoring saves itself while a test is
   live; a save against a stale version is refused with `409` and autosave
   suspends rather than silently losing one examiner's work
-- **Offline Scoring** — An examiner can run an evaluation with no network; see
+- **Offline Scoring**: An examiner can run an evaluation with no network; see
   [Offline administration](#offline-administration)
-- **Measured Elapsed Time** — The examiner's stopwatch is recorded; wall clock
+- **Measured Elapsed Time**: The examiner's stopwatch is recorded; wall clock
   is only a fallback. Time limits are pass/fail criteria, and `started_at` is
   stamped once, so wall clock would over-report
-- **Attempt Limits** — A linked requirement's `max_attempts` is checked on
+- **Attempt Limits**: A linked requirement's `max_attempts` is checked on
   create and spent at **validation**. Voided results, practice attempts and
   unvalidated submissions do not consume an attempt
-- **Member-Facing Results** — **My Training → Skills Tests** plus a read-only
+- **Member-Facing Results**: **My Training → Skills Tests** plus a read-only
   detail page at `/training/my-skill-tests/:testId`
-- **Member Examining & Officer Validation** — **Any member may examine**,
+- **Member Examining & Officer Validation**: **Any member may examine**,
   because departments routinely use senior members as evaluators. The officer's
   authority is at `POST /tests/{id}/validate` (or `bulk-validate`, up to 50 per
-  request): until a result is validated it is a **submission, not a record** —
-  no pipeline credit, no attempt spent, excluded from the pass rate and average
+  request): until a result is validated it is a **submission, not a record**,
+  with no pipeline credit, no attempt spent, excluded from the pass rate and average
   score, and shown to the candidate as _awaiting validation_ with the outcome
   withheld. An officer's own completion validates in the same step. Rejection is
   the **void** path; a result that was simply not finished properly is
   **returned** instead (see below). An officer cannot validate a test they are
   the candidate in
-- **Return for Correction** — `POST /tests/{id}/return` reopens an unvalidated
+- **Return for Correction**: `POST /tests/{id}/return` reopens an unvalidated
   submission to its examiner at `in_progress` with every mark intact, spending
   no void. Only an unvalidated submission can be returned. The candidate is not
   notified
-- **Candidate Lookup** — `GET /skills-testing/candidates?q=` returns
+- **Candidate Lookup**: `GET /skills-testing/candidates?q=` returns
   `{ id, name }`; _(2026-12-07)_ a `training.manage` holder also gets
   `member_reference` (`#` and the membership number, when one is assigned) to
   tell same-name members apart, and `name` is the display name only, never the
@@ -1257,18 +1257,18 @@ structured psychomotor evaluations (NREMT-style skill sheets).
   cohort roster's **Add member** picker uses it too (2026-12-07), in place of
   the inventory member summary a training officer without inventory access
   could not load
-- **Per-Template Disclosure Editor** — The template builder exposes the
+- **Per-Template Disclosure Editor**: The template builder exposes the
   disclosure override. Fields default to **Inherit**, and the option names what
   it resolves to, read from the department's training configuration. Inherit
   sends `null` (not an omitted field) so an override can actually be cleared
-- **Named-Viewer Panel** — `TestViewersPanel` grants one person sight of a
-  **single** test's result — a preceptor, an FTO, a mentor. Per test, not per
+- **Named-Viewer Panel**: `TestViewersPanel` grants one person sight of a
+  **single** test's result: a preceptor, an FTO, a mentor. Per test, not per
   template: the relationship is to the person tested, not the skill. A grantee
   never sees more than the candidate does
-- **Scoring Engine** — Automatic section scores, overall percentage, critical
+- **Scoring Engine**: Automatic section scores, overall percentage, critical
   criteria compliance, elapsed time (`skills_testing_service.calculate_test_result`,
   a pure function)
-- **Summary Dashboard** — Department-wide statistics (pass rate, average score,
+- **Summary Dashboard**: Department-wide statistics (pass rate, average score,
   tests this month, `pending_validation` count)
 
 ### Pass/Fail Determination
@@ -1291,23 +1291,23 @@ Autosave covers a locked phone or killed tab while the device has signal; the
 offline queue covers an evaluation run with **no connectivity at all** (see
 [SKILLS_TESTING_OFFLINE_PLAN.md](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_OFFLINE_PLAN.md)):
 
-- **Queue** — `frontend/src/utils/skillsTestOffline.ts`, its own IndexedDB
+- **Queue**: `frontend/src/utils/skillsTestOffline.ts`, its own IndexedDB
   database `logbook-offline-skills`, one entry per test. On reconnect each
   entry drains in order: create, the merged `PUT` against the version it was
   made from, then `POST /complete`. A 4xx (including a `409` from a concurrent
   edit, or the attempt cap) marks the entry failed with the server's reason and
   keeps it; nothing is discarded.
-- **Cold start** — every create carries a client-minted id; a replay by the same
+- **Cold start**: every create carries a client-minted id; a replay by the same
   examiner returns the existing test, and anyone else using that id gets `409`.
   A create queued offline sends `expected_template_version`, so a sheet edited
   before the device reconnects is refused.
-- **Read path** — the store caches a live test its examiner opens and reads that
+- **Read path**: the store caches a live test its examiner opens and reads that
   copy, with queued scoring laid over it, when the network is unavailable.
-- **UX** — a banner on the scoring and review screens, "Saved on this device" as
+- **UX**: a banner on the scoring and review screens, "Saved on this device" as
   the save state, a "Submitted on this device" screen for a queued submission
   (no provisional score), a named toast when the server refuses one, and the
   pending count in the nav pill.
-- **Sign-out** — **Logout** sends what it can, then warns before the local purge
+- **Sign-out**: **Logout** sends what it can, then warns before the local purge
   deletes unsent evaluations. The idle timeout, an expired session and
   another member signing in keep them on the device for that examiner alone,
   for seven days; only they see or send them when they sign back in.
@@ -1323,21 +1323,21 @@ offline queue covers an evaluation run with **no connectivity at all** (see
   always reference the template version they were administered under
 - Non-critical criteria that are unchecked display as "Not Completed" (not
   "FAIL")
-- Score is calculated from points, not simple criterion count — criteria with
+- Score is calculated from points, not simple criterion count: criteria with
   higher point values carry more weight
 - **Passing Points renders only on critical criteria.** A non-critical criterion
   cannot fail the test on its own, so the scorer never reads its threshold.
-  Un-marking Critical **keeps** the stored value rather than clearing it — the
+  Un-marking Critical **keeps** the stored value rather than clearing it; the
   threshold falls back to `0` when absent, so clearing would leave an
   accidentally-toggled criterion passing at any score
-- **A named viewer never sees more of a result than the candidate does** —
+- **A named viewer never sees more of a result than the candidate does**:
   sharing resolves to the candidate's tier, not the officer's
 - **A withheld result is dropped from the member's list entirely** and reads as
   `404`, not `403`; "no results" therefore does not reliably mean "none taken",
   and the member's empty state says so
 - **Emailing results resolves disclosure for the recipient**, so it cannot be
   used as a one-click bypass of a department's decision to withhold or redact
-- **Practice attempts are exempt from the release gate** — they are the
+- **Practice attempts are exempt from the release gate**: they are the
   candidate's own drill notes, not the department's record to hold back
 
 ---
@@ -1441,7 +1441,7 @@ Shift Officer.
   re-reviewed and approved (applying deferred pipeline progress).
 - **Batch review.** `training.manage` holders select multiple reports in the
   pending-review or flagged views and approve or flag them in one action via
-  `POST /training/shift-reports/batch-review` — up to 100 per batch, returning
+  `POST /training/shift-reports/batch-review`, up to 100 per batch, returning
   `{reviewed, failed}` counts. Valid reports in a mixed batch are still
   reviewed.
 - **Names.** `ShiftCompletionReport` has `trainee` and `officer` relationships;
@@ -1461,7 +1461,7 @@ need `training.view_analytics`.
 
 `shift_report_created`, `shift_report_batch_created`, `shift_report_updated`,
 `shift_report_reviewed`, `shift_report_acknowledged`,
-`shift_reports_bulk_submitted` — each captures the acting user, report ID, and
+`shift_reports_bulk_submitted`; each captures the acting user, report ID, and
 relevant metadata.
 
 ### Form section toggles
@@ -1485,9 +1485,9 @@ the form is still submittable.
 
 ### Per-apparatus-type skills and tasks
 
-- **`apparatus_type_skills`** — maps apparatus types to skill lists (e.g.,
+- **`apparatus_type_skills`**: maps apparatus types to skill lists (e.g.,
   `{"engine": ["Pump operations", "Hose deployment"]}`)
-- **`apparatus_type_tasks`** — maps apparatus types to task lists (e.g.,
+- **`apparatus_type_tasks`**: maps apparatus types to task lists (e.g.,
   `{"engine": ["Pump test", "Hose load inventory"]}`)
 
 When filing a report linked to a shift with an assigned apparatus, the form
@@ -1502,15 +1502,15 @@ brush, hazmat, tower).
 **Skill linkage status.** The settings panel shows a colour-coded tag per
 apparatus-type skill, powered by `GET /training/module-config/skill-names`:
 
-- **Green** — matches a `SkillEvaluation` record: tracks competency, creates
+- **Green**: matches a `SkillEvaluation` record, so it tracks competency, creates
   checkoffs, progresses pipeline requirements
-- **Amber** — no matching `SkillEvaluation`: observed on reports but not
+- **Amber**: no matching `SkillEvaluation`: observed on reports but not
   formally tracked (every skill is amber in an org with no skill evaluations)
 
 ### Skill scoring
 
 Officers assign a 1–5 score to each observed skill (`SkillObservation.score`,
-`Field(ge=1, le=5)` — out-of-range values are a 422). Scores flow through to
+`Field(ge=1, le=5)`; out-of-range values are a 422). Scores flow through to
 `SkillCheckoff` records, feeding the competency score history.
 
 | Score | Label          |
@@ -1640,13 +1640,13 @@ stays visible for a manual Ctrl+P.
 
 - The member's name and one overall compliance label. The name comes from the
   `?name=` query parameter rather than the record, and reads "Member" when the
-  caller omits it — rank, station and membership dates are not on the sheet.
-  The label is coloured by standing — green for `green`, red for `red`, amber
+  caller omits it; rank, station and membership dates are not on the sheet.
+  The label is coloured by standing: green for `green`, red for `red`, amber
   for `yellow`, grey for `not_applicable`, `exempt` and
   `not_current_member`
 - Four counts: Total Hours, Hours This Year, Active Certifications, Completed
   Courses
-- One aggregate compliance row — Requirements Met (`met / total`), Expiring
+- One aggregate compliance row: Requirements Met (`met / total`), Expiring
   Soon, Expired. There is no per-requirement breakdown on this page; the
   [Compliance Matrix](#compliance-matrix-print-page) is where a
   requirement-by-requirement view lives
@@ -1676,16 +1676,16 @@ the compliance row, which come from their own endpoints.
 
 - Program name and description, with the program's code and version beside the
   generated date
-- A four-cell strip: Structure (the stored `structure_type` — `sequential`,
-  `phases` or `flexible` — in words), Target Position, Time Limit and the
+- A four-cell strip: Structure (the stored `structure_type`, `sequential`,
+  `phases` or `flexible`, in words), Target Position, Time Limit and the
   number of active and on-hold enrolments. The
   program's own status is not on the sheet
-- **Program Phases** — number, name, description, time limit and a count of the
+- **Program Phases**: number, name, description, time limit and a count of the
   requirements in each phase
-- **Program Requirements** — requirement, the phase it belongs to, whether it is
+- **Program Requirements**: requirement, the phase it belongs to, whether it is
   required or optional, and its description. This is a **flat table with a
   Phase column**, not requirements nested under the phase rows above
-- **Enrolled Members** — member, status, progress percentage, enrolment date,
+- **Enrolled Members**: member, status, progress percentage, enrolment date,
   target date and current phase
 
 The roster comes from a separate call
@@ -1708,24 +1708,24 @@ as a printable grid:
 
 - Four counts across the top: **Compliant**, **At Risk**, **Non-Compliant** and
   the number of **Requirements**. They are counted from the API's `standing`
-  per member — the department's thresholds, exactly as the on-screen matrix
-- Members as rows — sorted by completion, least complete first — and
+  per member, the department's thresholds, exactly as the on-screen matrix
+- Members as rows (sorted by completion, least complete first) and
   requirements as columns. Headings **wrap** to the full requirement name
 - A **Completion** column carrying each member's percentage, coloured by value:
   green at 100%, amber above zero, red at zero
-- Per-requirement cells carrying one mark each — **glyphs, not colour and not
-  percentages** — with a legend printed under the table:
+- Per-requirement cells carrying one mark each (**glyphs, not colour and not
+  percentages**), with a legend printed under the table:
 
-  | Cell        | Means                                                          |
-  | ----------- | -------------------------------------------------------------- |
-  | `✓`         | `completed`                                                    |
-  | `Exc`       | `completed` with `excused` — excused for the whole period      |
-  | `◐`         | `in_progress`                                                  |
-  | `✗`         | `not_started` (or any other unmet status)                      |
-  | `Exp`       | `expired`                                                      |
-  | `Due`       | `catch_up` — an existing member before their catch-up deadline |
-  | `None held` | `not_applicable` — a session requirement, none held yet        |
-  | `—`         | **only** "does not apply to this member" — no cell was sent    |
+  | Cell        | Means                                                         |
+  | ----------- | ------------------------------------------------------------- |
+  | `✓`         | `completed`                                                   |
+  | `Exc`       | `completed` with `excused`: excused for the whole period      |
+  | `◐`         | `in_progress`                                                 |
+  | `✗`         | `not_started` (or any other unmet status)                     |
+  | `Exp`       | `expired`                                                     |
+  | `Due`       | `catch_up`: an existing member before their catch-up deadline |
+  | `None held` | `not_applicable`: a session requirement, none held yet        |
+  | `—`         | **only** "does not apply to this member"; no cell was sent    |
 
   _(2026-11-23, #4585)_ In a certification column the member's `expiry_date`
   prints under the mark in short form (`3/14/27`, via `formatCalendarDate`, so
@@ -1754,7 +1754,7 @@ requirement's own numeric target for hours, shifts and calls, and for
 evaluated shifts, calls, transports and refusals. A course,
 certification or knowledge test is unchanged by leave, and the member's
 requirement _count_ never moves. No print page shows the leave period, the
-waived months or the adjusted target — the sheet reports the outcome, not the
+waived months or the adjusted target: the sheet reports the outcome, not the
 allowance behind it.
 
 _(2026-11-13, #4272)_ A recorded leave and the training waiver it writes are
@@ -2248,7 +2248,7 @@ already uses:
 | ----------------- | -------------- | ---------------------------------------------------- |
 | met / due soon    | `On file`      | `(Expires Mar 14, 2027)`, or `Completed …` with none |
 | lapsed            | `Expired`      | `(Mar 14, 2026)`                                     |
-| missing           | `Not recorded` | none — the frequency window is no longer printed     |
+| missing           | `Not recorded` | none; the frequency window is no longer printed      |
 | catch-up, not yet | unchanged      | unchanged (`Due by …`, `No sessions held yet`)       |
 
 Every other requirement type keeps its labels (an untyped missing requirement
@@ -2288,10 +2288,10 @@ hours in the months nothing excused over the number of those months (hours
 earned on leave stay in the total but not in the average; `None` when every
 month so far was excused), and `needed` is the unadjusted `required_hours`
 over `total_months_in_period` of the whole window (72 over 12 is 6). Both
-evaluators report it — `monthly_average` / `monthly_needed` on My Training's
+evaluators report it, `monthly_average` / `monthly_needed` on My Training's
 requirement detail (`TrainingService.evaluate_requirement_detail`) and on each
 `GET /training/compliance-matrix` cell (measured through
-`min(window_end, today)`) — so the two screens print one figure (pitfall 29).
+`min(window_end, today)`), so the two screens print one figure (pitfall 29).
 `RequirementDetailCard` and the matrix detail lead with "6.9/6 hrs/mo avg"
 (`utils/requirementPace.ts`, which only formats, with an `sr-only` spoken
 form) and put the total beneath it. **The status is still graded on the
@@ -2343,18 +2343,18 @@ is on file or it never expires). The card reads **On file** (Expires …),
 certificate's warning says no certification is on file rather than calling it
 expired.
 
-**Compliance exports grade like the matrix** (#4477) — see
+**Compliance exports grade like the matrix** (#4477); see
 [Member & Officer Exports](#member--officer-exports).
 
 **Rolling requirements in the member compliance emails** (#4482).
-`compliance_member_notices` read a rolling requirement's `window_end` — the
-grading day — as its deadline and as part of the notice key, so both emails
+`compliance_member_notices` read a rolling requirement's `window_end` (the
+grading day) as its deadline and as part of the notice key, so both emails
 went out daily. A rolling requirement (`get_rolling_period_months`) now has no
 deadline (a catch-up deadline still counts) and its notice key is the
 requirement id alone. `_already_noticed` treats a pre-upgrade
 `id|window_end` log key for the same id as sent, so the first run after the
-upgrade does not re-notify. The known cost this left — a member who met it and
-later fell short again was never told again — was closed on 2026-11-23 (#4614):
+upgrade does not re-notify. The known cost this left (a member who met it and
+later fell short again was never told again) was closed on 2026-11-23 (#4614):
 see [Training, compliance and waivers, 2026-11-23](#training-compliance-and-waivers-2026-11-23).
 
 **Course Links under concurrency** (#4479). `_apply` reads the unlinked
@@ -2408,7 +2408,7 @@ its session's details. See [Events](Module-Events).
 - **Locks.** `get_submission(for_update=True)` is taken by review, submit,
   update, delete, reverse-approval and attachment removal; review and submit
   lock the member's `users` row `FOR SHARE` first (member, submission,
-  records — the order anonymisation and the permanent delete take). The
+  records: the order anonymisation and the permanent delete take). The
   approval commits once, with its record. Uploads store outside the lock,
   then re-read the row locked and check again; a refused upload deletes its
   stored file. Retention locks the records it rewrites.
@@ -2532,21 +2532,21 @@ Session creation, finalize and relinking use `events.manage`; reopening uses
 
 ### Skills testing gates
 
-| Action                                                             | Gate                                                  |
-| ------------------------------------------------------------------ | ----------------------------------------------------- |
-| Create / edit / publish / duplicate / delete a template            | `training.manage`                                     |
-| Browse / import the skill sheet library                            | `training.manage`                                     |
-| Start, score, complete or cancel a test — **practice or official** | Authenticated member                                  |
-| Discard a practice attempt                                         | Authenticated member (candidate, examiner or officer) |
-| **Validate** an official result (single or bulk)                   | `training.manage`                                     |
-| **Return** a submission to its examiner                            | `training.manage`                                     |
-| **Void** an official result (the rejection path)                   | `training.manage`                                     |
-| **Release** a withheld result                                      | `training.manage`                                     |
-| Grant / list / revoke a **named viewer**                           | `training.manage`                                     |
-| **Delete** a test record (practice only)                           | `training.manage`                                     |
-| Email results                                                      | `training.manage`                                     |
-| CSV export                                                         | `training.manage`                                     |
-| Look up a candidate by name (`GET /candidates`)                    | `training.view` **or** `training.manage`              |
+| Action                                                            | Gate                                                  |
+| ----------------------------------------------------------------- | ----------------------------------------------------- |
+| Create / edit / publish / duplicate / delete a template           | `training.manage`                                     |
+| Browse / import the skill sheet library                           | `training.manage`                                     |
+| Start, score, complete or cancel a test, **practice or official** | Authenticated member                                  |
+| Discard a practice attempt                                        | Authenticated member (candidate, examiner or officer) |
+| **Validate** an official result (single or bulk)                  | `training.manage`                                     |
+| **Return** a submission to its examiner                           | `training.manage`                                     |
+| **Void** an official result (the rejection path)                  | `training.manage`                                     |
+| **Release** a withheld result                                     | `training.manage`                                     |
+| Grant / list / revoke a **named viewer**                          | `training.manage`                                     |
+| **Delete** a test record (practice only)                          | `training.manage`                                     |
+| Email results                                                     | `training.manage`                                     |
+| CSV export                                                        | `training.manage`                                     |
+| Look up a candidate by name (`GET /candidates`)                   | `training.view` **or** `training.manage`              |
 
 The React routes match: `/training/skills-testing`, `.../test/new`,
 `.../test/:testId` and `.../test/:testId/active` are `<ProtectedRoute>` with no
@@ -2561,11 +2561,11 @@ should not have been able to open.
 <!-- video: 16-training-06-wrap-up.mp4 -->
 <!-- /video -->
 
-- **[Skills Testing Training Guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/09-skills-testing.md)** — Skills testing user guide with realistic NREMT example
-- **[Skills Testing Feature Spec](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_FEATURE.md)** — Full requirements and data model
-- **[Skills Testing Offline Support](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_OFFLINE_PLAN.md)** — Design and build record for offline scoring
-- **[Training User Guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md)** — End-user training guide
-- **[Training Compliance Calculations](https://github.com/thegspiro/the-logbook/blob/main/docs/training-compliance-calculations.md)** — Formula details and edge cases
-- **[Training Waivers & LOA](https://github.com/thegspiro/the-logbook/blob/main/backend/app/docs/TRAINING_WAIVERS.md)** — Waiver system documentation
-- **[Training Programs](https://github.com/thegspiro/the-logbook/blob/main/docs/TRAINING_PROGRAMS.md)** — Comprehensive training programs guide
-- **[Training Integrations](https://github.com/thegspiro/the-logbook/blob/main/docs/training/16-integrations.md)** — External provider setup
+- **[Skills Testing Training Guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/09-skills-testing.md)**: Skills testing user guide with realistic NREMT example
+- **[Skills Testing Feature Spec](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_FEATURE.md)**: Full requirements and data model
+- **[Skills Testing Offline Support](https://github.com/thegspiro/the-logbook/blob/main/docs/SKILLS_TESTING_OFFLINE_PLAN.md)**: Design and build record for offline scoring
+- **[Training User Guide](https://github.com/thegspiro/the-logbook/blob/main/docs/training/02-training.md)**: End-user training guide
+- **[Training Compliance Calculations](https://github.com/thegspiro/the-logbook/blob/main/docs/training-compliance-calculations.md)**: Formula details and edge cases
+- **[Training Waivers & LOA](https://github.com/thegspiro/the-logbook/blob/main/backend/app/docs/TRAINING_WAIVERS.md)**: Waiver system documentation
+- **[Training Programs](https://github.com/thegspiro/the-logbook/blob/main/docs/TRAINING_PROGRAMS.md)**: Comprehensive training programs guide
+- **[Training Integrations](https://github.com/thegspiro/the-logbook/blob/main/docs/training/16-integrations.md)**: External provider setup
