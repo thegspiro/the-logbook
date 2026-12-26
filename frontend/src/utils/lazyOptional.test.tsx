@@ -45,4 +45,17 @@ describe('lazyOptional', () => {
     expect(mockReload).not.toHaveBeenCalled();
     expect(sessionStorage.getItem('chunk_reload')).toBeNull();
   });
+
+  it('says so when a part that would be missed will not load', async () => {
+    const Lazy = lazyOptional<{ name: string }>(
+      () => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/Card.js')),
+      () => <p>Unavailable</p>
+    );
+    render(
+      <Suspense fallback={<p>loading</p>}>
+        <Lazy name="Engine 1" />
+      </Suspense>
+    );
+    expect(await screen.findByText('Unavailable')).toBeInTheDocument();
+  });
 });

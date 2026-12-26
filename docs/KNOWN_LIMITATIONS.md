@@ -11218,9 +11218,8 @@ destination pages already filtered.
 and each one needs a product decision about which of its filters are
 addressable by URL — which is also the decision Scheduling's settings sections
 turned on (CLAUDE.md, "How a section is addressed differs, deliberately"). The
-announcement is separately wrong on an informational tile such as
-`inventory-summary`, where a department's total item count has nothing to
-filter and the alert-triangle affordance should not appear at all.
+informational tile this once named separately, `inventory-summary`, is gone:
+since 2026-12-26 the dashboard shows no plain totals.
 
 **Bounded, not harmless.** Nothing is disclosed and nothing errors; the cost is
 that a chief who taps "Unresolved defects: 4" gets the whole fleet and must

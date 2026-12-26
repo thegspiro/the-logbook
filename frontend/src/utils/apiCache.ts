@@ -159,6 +159,7 @@ const UNCACHEABLE_PREFIXES = [
   '/roles/admin-access', // admin-status probe (authz decision — must not go stale)
   '/facilities/occupants', // facility occupant PII
   '/facilities/access-keys', // physical building access-key inventory
+  '/dashboard/work', // carries the admin-hub queues below, screening lapses included
   '/admin-hub/', // module attention queues: medical-screening lapses, applicant backlogs (PHI/PII-adjacent)
   '/equipment-checks', // reporter/member names, free-text restock notes, deployed-lot detail (PII)
   '/analytics/export', // raw analytics events: per-event user_id + free-form metadata

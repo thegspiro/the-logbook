@@ -5709,8 +5709,7 @@ events.
 **Events Administration → Community Outreach → Outreach Impact** reports what the
 department's public outreach reached. Choose a period across the top: **This
 month**, **This quarter**, **This year** (the default), **Last 12 months** or
-**All time**. The **Community engagement** card on the dashboard opens this
-page on the dashboard's own period.
+**All time**.
 
 ![The Outreach Impact tab for this year: events held, people reached split into counted and estimated, member hours and requests completed, each with its change since last year; people reached by month; the breakdown by public request type and by department event type; and the recent outreach events table](./images/04-100-community-engagement.png)
 

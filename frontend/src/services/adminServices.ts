@@ -17,6 +17,8 @@ import type {
   CommunityPeriod,
   DashboardPulseLayout,
   DashboardPulseResponse,
+  DashboardWork,
+  DashboardWorkLayout,
   MainDashboardWidgets,
   WidgetPeriod,
 } from './communicationsServices';
@@ -413,6 +415,18 @@ export const dashboardService = {
   },
   async resetDepartmentPulseLayout(): Promise<DashboardPulseResponse> {
     const response = await api.delete<DashboardPulseResponse>('/dashboard/pulse-layout/default');
+    return response.data;
+  },
+  async getWork(): Promise<DashboardWork> {
+    const response = await api.get<DashboardWork>('/dashboard/work');
+    return response.data;
+  },
+  async saveWorkLayout(layout: DashboardWorkLayout): Promise<DashboardWorkLayout> {
+    const response = await api.put<DashboardWorkLayout>('/dashboard/work-layout', layout);
+    return response.data;
+  },
+  async resetWorkLayout(): Promise<DashboardWorkLayout> {
+    const response = await api.delete<DashboardWorkLayout>('/dashboard/work-layout');
     return response.data;
   },
   async getAssetWidgets(): Promise<import('../components/dashboard/AssetWidgetRegistry').AssetWidgetData[]> {

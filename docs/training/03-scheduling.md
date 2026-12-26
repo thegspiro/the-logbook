@@ -455,10 +455,9 @@ a seat is a safety question that doesn't go away when the shift ends.
 
 ### On the dashboard
 
-Officers who can manage schedules see six staffing tiles on the dashboard's
-**My Department** tab when Scheduling is turned on: Today's Staffing, Future
-Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts and Workload
-Balance. Each opens a scheduling tab already filtered to the tile's platoon and
+Officers who can manage schedules see four staffing tiles on the dashboard's
+**My Department** tab when Scheduling is turned on: Future Coverage Gaps, Open
+Slots, Pending Changes and Incomplete Closeouts. Each opens a scheduling tab already filtered to the tile's platoon and
 days _(2026-12-22)_. Each tile remembers its own time range and filters, for
 each person. _(2026-12-23)_ The Special Operations tile and the **Station**
 filter were removed, because no shift records either.
@@ -475,7 +474,6 @@ today, today included. On each tab:
 - **Schedule** and **Open Shifts** show only the shifts that match. Cancelled
   shifts and outreach events are left off the calendar while it is filtered.
   **Open Shifts** includes a shift that began yesterday and is still running.
-  **Today's Staffing** opens the schedule on today alone.
 - **Requests** shows swaps that give up or ask for a matching shift. Time off is
   kept when it overlaps those days and, with a platoon chosen, when
   the member is rostered on a matching shift in the dates asked for.
