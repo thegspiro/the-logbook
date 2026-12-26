@@ -6,7 +6,7 @@
 2026-10-19 (pass 9), 2026-10-24 (pass 10), 2026-10-26 (pass 11), 2026-10-30
 (pass 12), 2026-11-02 (pass 13), 2026-11-10 (pass 14), 2026-11-21 (pass 15),
 2026-11-25 (pass 16), 2026-11-30 (pass 17), 2026-12-03 (pass 18),
-2026-12-06 (pass 19), 2026-12-14 (pass 20) ·
+2026-12-06 (pass 19), 2026-12-14 (pass 20), 2026-12-26 (pass 21) ·
 **PR:** #1902 (pass 1, merged),
 [#2059](https://github.com/thegspiro/the-logbook/pull/2059) (pass 2, merged),
 #2245 (pass 3, merged), [#2476](https://github.com/thegspiro/the-logbook/pull/2476)
@@ -25,7 +25,263 @@ merged), [#4497](https://github.com/thegspiro/the-logbook/pull/4497) (pass
 16, merged), [#4784](https://github.com/thegspiro/the-logbook/pull/4784)
 (pass 17, merged), [#4897](https://github.com/thegspiro/the-logbook/pull/4897)
 (pass 18, merged), [#4989](https://github.com/thegspiro/the-logbook/pull/4989)
-(pass 19, merged), pass 20 (this PR)
+(pass 19, merged), [#5233](https://github.com/thegspiro/the-logbook/pull/5233)
+(pass 20, merged), pass 21 (this PR)
+
+## Pass 21 (2026-12-26) — watchdog pickup; real delta (event count requirements, a whole new sub-feature, plus a wide grading-engine refactor for former members, proration and the excluded-month rule), 0 new findings, 1 test-fixture warning fixed
+
+**Prefix:** `CMP21` · **PR:** see `PROGRESS.md`'s **Open PR** row
+
+The dedicated `/loop 30m /security-review` session was unreachable via
+`ListAgents`; this iteration is the scheduled watchdog picking the rotation
+up directly, per the standing precedent in `PROGRESS.md`'s Log. `gh api
+repos/thegspiro/the-logbook/pulls -f state=open -f per_page=100` returned
+zero open `claude/security-review-*` PRs (the prior one, #5814, had just
+merged). Row 20 (Compliance) confirmed the next `⬜` row on a freshly fetched
+`origin/main`. `validate_migrations.py --strict` confirmed a single head
+before any review work started.
+
+### Scope check — a real delta, confirmed by diff rather than assumed
+
+Pass 20's own merge was PR #5233 (merge commit `2cae9ed98`, merged
+2026-12-14T14:27:07Z). The working clone was shallow; unshallowed before
+diffing, since a shallow `git diff` against a commit outside its history
+fails rather than under-reporting. `git diff --name-only 2cae9ed98..HEAD`
+(repo-wide, not limited to the previously declared scope-file list; 3,138
+commits) found a substantial real delta:
+
+| File (declared scope)                          | Change                                                                                                                      |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `endpoints/compliance_config.py`               | +98/−… (permission model narrowed to `compliance.manage` alone; one new route)                                              |
+| `endpoints/compliance_officer.py`              | +18 (CSV export: two new columns, a status-word mapping)                                                                    |
+| `models/compliance_config.py`                  | +80 (`count_excluded_month` column; new `EventCountReminderSend` table)                                                     |
+| `schemas/compliance_config.py`                 | +167 (typed enums replacing free strings; `EventCountRequirementItem`; `EmailStr` fields)                                   |
+| `services/compliance_config_service.py`        | +183 (`_settle_event_count_requirements`; quarterly reports; `only_to` resend semantics)                                    |
+| `services/compliance_officer_service.py`       | +585 (former-member grading, rounding-consistency rewrite, quarterly report, account-status fix on instructor summary)      |
+| `services/training_compliance.py`              | +627 (proration windows, `counted_through`/`credit_window`, `TierExemptions`, `CreditThrough`, rank-aware profile matching) |
+| `services/email_templates_monthly_training.py` | +31 (an at-risk count in the officer report's "all clear" line; an off-by-one on an expiry window)                          |
+| `services/monthly_training_report.py`          | +47 (quarterly grading support; "out since" dated as the day _after_ the triggering event, not the event's own day)         |
+
+**Two new service files and two new migrations carry a whole new
+sub-feature** — event count requirements ("3 outreach events a year", owner
+decisions 2026-12-19) — not yet named in `PROGRESS.md`'s scope-file list,
+found by re-reading every migration dated after the baseline rather than
+grepping only for the feature's own name (one of the two,
+`20261220_0010_..._event_count_reminder_sends.py`, has no "compliance" in
+its filename and would have been missed by a name-based grep alone):
+`app/services/event_count_requirement_service.py` (418 L — the progress
+calculator), `app/services/event_count_reminders.py` (338 L — the quarterly
+reminder sender), `app/schemas/event_count_requirement.py`,
+`app/utils/event_count_requirements.py` (the normalizer and proration math).
+Frontend: a large rewrite of `ComplianceRequirementsConfigPage.tsx`
+(+517/−…) adding the event-count-requirement editor, plus smaller changes to
+`ComplianceMatrixTab.tsx`, `ComplianceOfficerDashboard.tsx`,
+`complianceMatrixModel.ts`, `CompliancePrintPage.tsx`, and the cross-feature
+`modules/medical-screening/components/{ComplianceDashboard,ComplianceRoster,
+SubjectCompliancePanel}.tsx` and `modules/facilities/components/
+ComplianceSection.tsx`.
+
+### Route inventory — re-enumerated by AST, not diffed from the prior count
+
+`(method, handler)` pairs for every `@router.get/post/put/patch/delete`
+decorator in both endpoint files, walked fresh: `compliance_config.py`
+**15 routes** (14 at pass 20, plus `GET
+/event-requirements/members/{user_id}`), `compliance_officer.py` **8
+routes** (unchanged) — **23/23 total, up from 22.** Every one of the 23
+carries `require_permission(`/`require_all_permissions(` or, for the one
+self-scoped route, `get_current_user` plus an in-handler check — none is
+gated on a bare, uncontrolled `Depends(get_current_user)` (checked by AST
+over both files, not grep).
+
+### The new route — `GET /event-requirements/members/{user_id}`
+
+**Authentication/authorization (dimensions 1–2).** `Depends(get_current_user)`
+plus an in-handler check: `user_id != str(current_user.id) and not any(
+user_has_permission(current_user, p) for p in ("compliance.view",
+"compliance.manage"))` → 403, before any service call
+(`compliance_config.py:504-514`). Directly tested —
+`test_a_member_reads_their_own`, `test_another_members_needs_a_compliance_permission`
+(asserts the 403 **and** that the service is never awaited), and
+`test_a_compliance_officer_reads_anyones` parametrized over both permissions
+(`backend/tests/test_event_count_requirements_unit.py:272,279,291`). Listed
+in `tests/permissionless_route_baseline.txt` (self-scoped-by-handler, not by
+a blanket permission). **Tenant isolation (dimension 3).**
+`EventCountRequirementService._member` filters
+`User.id == user_id, User.organization_id == organization_id` before any
+further query runs for that member — a cross-org `user_id` resolves to no
+member and an empty list, not another org's data. Every query downstream
+(`_counted_events`, `_profiles`) filters `organization_id` directly, read in
+full rather than sampled. `_hidden_event_ids` has no org filter of its own,
+but every id it receives was already drawn from an org-filtered query, so it
+is a visibility check on already-validated ids, not a second lookup
+surface.
+
+**Abuse resistance (dimension 6).** `standings()` raises `ValueError` (→ 400,
+via `handle_service_errors`) on a range over `MAX_RANGE_YEARS` (5) calendar
+years — the module's own comment credits this to Codex/Devin review on
+2026-12-20, confirmed present and still enforced. The org-wide report variant
+(`reports_service._generate_event_requirements`, reached only through
+`POST /reports/generate` behind `reports.view` plus
+`_enforce_report_pii_permission`) catches the same `ValueError` and returns
+it as a report error rather than a 500.
+
+**Cross-surface consistency (pitfall #29).** The same report type is
+registered in `PII_REPORT_PERMISSIONS["event_requirements"] =
+"compliance.view"` with `PII_REPORT_ALTERNATES["event_requirements"] =
+("compliance.manage",)` (`saved_report_schedule.py:90,97`) — the identical
+pair the endpoint itself checks, so the Reports feature cannot open with a
+broader permission than the profile screen that shows the same per-member
+data.
+
+### Permission narrowing on the rest of `compliance_config.py` — strictly tighter, not a regression
+
+Every other route in the file moved from an OR-gate (various combinations of
+`settings.manage`, `training.manage`, `reports.view`, `reports.manage`) to
+`compliance.manage` alone (owner decision, CS6-F14, 2026-12-15, the file's
+own comment). Confirmed this cannot broaden access: `compliance.manage` and
+`compliance.view` are seeded to neither `DEFAULT_POSITIONS["member"]` nor
+`OPERATIONAL_RANKS["firefighter"]["default_permissions"]`
+(`_LINE_MEMBER_PERMISSIONS`, grepped directly in `core/permissions.py`), so
+removing the wider alternates can only shrink who may reach these routes, not
+widen it.
+
+### Injection & data exposure (dimensions 4–5) in the new reminder emails
+
+`event_count_reminders.py`'s `_render` (the quarterly progress email) escapes
+every member- or department-controlled string with `html.escape()` before
+placing it in the HTML body — the event title, the requirement name, the
+formatted expiry/period-end date — read in full, not sampled. The subject is
+passed through `_one_line()` (collapses whitespace, defeating header
+injection), matching the pattern `email_templates_monthly_training.py`
+already established. Logging uses an id with positional arguments
+(`logger.warning("... member {} ...", item.user_id, ...)`,
+pitfall #33) — no free-text in a log line. No `.like()`/raw SQL and no CSV
+export in this delta.
+
+### Schema & migration integrity (dimension 7)
+
+Two new migrations, both read in full and guarded for a `create_all`-built
+database (pitfall #26): `20261219_2313_..._compliance_profile_event_count_.py`
+adds `compliance_profiles.event_count_requirements` (JSON, nullable, no
+backfill needed — every existing row reads as "no requirements"), and
+`20261220_0010_..._event_count_reminder_sends.py` creates
+`event_count_reminder_sends` with `UniqueConstraint(organization_id,
+requirement_id, quarter_start, recipient_key)` — the idempotency key
+`EventCountReminderSend`'s model declaration matches exactly (pitfall #36,
+confirmed by reading the model and the migration side by side).
+`recipient_key` is deliberately not a foreign key, for the reason
+`MonthlyTrainingEmailSend.recipient_key` already gives. A third migration,
+`20261214_2014_..._count_excluded_month_training_rule.py` (dated the same
+day as pass 20's merge but landed after it), adds
+`compliance_configs.count_excluded_month` as `NOT NULL` with
+`server_default="0"` — existing rows settled at the migration itself
+(pitfall #35), not left to an implicit default. `generate_schema_docs.py
+--check` confirms `DATABASE_SCHEMA.md` reflects all three.
+
+### Idempotency re-verified on the reminder sender (pitfall #36)
+
+`send_event_count_reminders` renders every outgoing email before claiming
+any row (so a lost race rolls back a savepoint rather than a loaded value),
+inserts the claim in a nested savepoint and commits before sending, and
+releases the claim on a reported send failure so the next day's run inside
+the window retries — the same shape `monthly_training_emails.py` already
+used, read side by side to confirm the pattern was not re-invented with a
+new gap. Directly tested: `test_a_claim_held_elsewhere_sends_nothing`,
+`test_a_failed_send_is_tried_again`
+(`backend/tests/test_event_count_reminders.py:370,381`).
+
+### Account-status gate (pitfall #32) — one new fix, not a regression
+
+`_get_instructor_summary` gained `User.status.in_(ACTIVE_ACCOUNT_STATUSES)`
+and `User.deleted_at.is_(None)` filters it did not carry at pass 20 — a
+correctness fix (a departed instructor no longer inflates the qualified
+count), not a new gate being removed. No literal `== UserStatus.ACTIVE` was
+introduced anywhere in the diff (grepped across every changed file).
+
+### A test-fixture artifact, fixed (not a security finding)
+
+`tests/test_reports_service.py::TestComplianceStatusReport`'s two tests
+produced `RuntimeWarning: coroutine 'AsyncMockMixin._execute_mock_call' was
+never awaited` when run against this pass's code, because
+`compute_org_compliance_tally` now calls the new `load_compliance_grading` →
+`load_tier_exemptions` → `await db.scalar(...)`, and these tests' `db`
+fixture is a bare, unspec'd `AsyncMock()` whose child attributes are
+themselves `AsyncMock` by default (verified directly:
+`type(AsyncMock().scalar)` is `AsyncMock`). Awaiting an unconfigured child
+returns another `AsyncMock`, so `TierExemptions.from_settings` received an
+`AsyncMock` as "settings" and called its (also auto-mocked, also async)
+`.get()` synchronously — creating a coroutine nothing ever awaits. Not an
+application bug: a real `AsyncSession.scalar()` returns the column's actual
+value, never a mock object. Fixed by giving both tests an explicit
+`service.db.scalar = AsyncMock(return_value=None)`, matching the common case
+(no stored settings) and removing the warning
+(`python3 -m pytest tests/test_reports_service.py -q -W error::RuntimeWarning
+-k TestComplianceStatusReport` — 2 passed, 0 warnings, confirmed after the
+fix; both tests' own assertions are unchanged).
+
+### A cross-cutting drift noticed, not this feature's to fix
+
+`backend/requirements.txt` pins `black==26.12.0` / `flake8==7.5.0`, while
+`.github/workflows/ci.yml`'s "Install linting tools" step still hard-pins
+`flake8==7.4.1` / `black==26.10.1` — the exact drift its own comment
+describes happening twice before (2026-08, 2026-10-25) and says must not
+recur, now a fourth time. This pass's completion gate was run at CI's actual
+pinned versions (installed explicitly) to test what CI tests, not what
+`pip install -r requirements.txt` would give a new contributor. Not fixed
+here: re-verifying the whole `app/tests/alembic` tree at a new pin, the way
+the 2026-10-25 fix did, is a cross-cutting change outside one feature's
+scope, and remains a loose pin until someone re-does that verification and
+bumps CI's own `pip install` line to match. Surfaced here rather than
+silently worked around, per CLAUDE.md's "no acceptable pre-existing errors."
+
+### Standing findings re-verified at their current citation
+
+- **CS-8 (attestation dual control / immutability) — OPEN by design,
+  unchanged.** `create_attestation`/`get_attestations`
+  (`compliance_officer.py`) remain the only two routes touching an
+  attestation.
+- **`grace_period_days` unwired — unchanged, OPEN by design.** A fresh
+  `grep -rn grace_period_days` across the changed services still returns
+  zero hits outside the schema/model declaration.
+
+### Findings
+
+**0 new findings.** The real delta — a whole new sub-feature (event count
+requirements: two migrations, two services, a reminder sender, a frontend
+editor), a permission-model narrowing, and an extensive but
+behavior-correctness-only grading-engine refactor — was read in full against
+all seven checklist dimensions. The one new authenticated, self-scoped route
+is tested directly for both the self-access and cross-member-with-permission
+paths; every new or touched query remains org-scoped; the new email template
+escapes consistently; both new migrations are nullable/guarded and match
+their models exactly; the idempotency shape on the new reminder sender
+matches the one already proven correct elsewhere. CS-8 and
+`grace_period_days` remain the only standing OPEN items, re-verified
+unchanged. One test-fixture `RuntimeWarning` (not a security defect) was
+fixed in the same commit, and a cross-cutting lint-version pin drift was
+surfaced for a maintainer decision rather than fixed in scope-creep fashion.
+
+## Completion gate (pass 21)
+
+| Check                                                                                                                                                                                                                                                    | Result                                                                                                                                    |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `flake8==7.4.1` on `app/ tests/ alembic/` (CI's pin, installed explicitly over the newer `requirements.txt` pin — see above)                                                                                                                             | ✅ 0 violations                                                                                                                           |
+| `black==26.10.1 --check` on `app/ tests/ alembic/` (CI's pin, same reason)                                                                                                                                                                               | ✅ 4,459 files unchanged                                                                                                                  |
+| `isort==9.0.2 --check-only` on `app/ tests/ alembic/`                                                                                                                                                                                                    | ✅ clean                                                                                                                                  |
+| `python3 scripts/validate_migrations.py --strict`                                                                                                                                                                                                        | ✅ single head `4d1f8a6b93ce`, 969 revisions                                                                                              |
+| `python3 scripts/generate_schema_docs.py --check`                                                                                                                                                                                                        | ✅ `DATABASE_SCHEMA.md` is up to date                                                                                                     |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                                                                                                                                                                                        | ✅ 369 routes, 0 errors, 0 warnings                                                                                                       |
+| `python3 scripts/check_endpoint_permissions.py --strict` (repo root)                                                                                                                                                                                     | ✅ 2,581 documented route handlers, 0 errors, 0 warnings                                                                                  |
+| `DB_NAME=intranet_test python3 -m pytest tests/ -q -k "compliance or attestation or evaluation_credit or monthly_pace or mandatory_tier or session_attendance or rolling_requirement or credited_seat or seat_hours or monthly_training or event_count"` | ✅ 1,321 passed, 1 pre-existing environment-only skip (`py_vapid`) — 0 passed before the fixture fix carried 2 `RuntimeWarning`s, 0 after |
+| `cd frontend && npm run typecheck`                                                                                                                                                                                                                       | ✅ 0 errors                                                                                                                               |
+| `cd frontend && npm run lint`                                                                                                                                                                                                                            | ✅ 0 errors, 6 pre-existing warnings in unrelated test files (`testing-library/no-node-access`), under the max-warnings-10 budget         |
+| Targeted frontend `vitest run` on every changed Compliance/cross-feature test file (14 files)                                                                                                                                                            | ✅ 255 passed                                                                                                                             |
+
+**Final disposition: 1 fixed (a test-fixture `RuntimeWarning`, not a security
+defect), 0 newly flagged. CS-8 and `grace_period_days` (both owner-accepted,
+by design) remain the only standing OPEN items, re-verified unchanged. A
+cross-cutting lint pin drift (`requirements.txt` vs `ci.yml`) was surfaced
+for a maintainer decision; this pass's own gate ran at CI's actual pin.**
 
 ## Pass 20 (2026-12-14) — real delta (the monthly training emails: preview endpoint, settings, grader wiring for online knowledge tests), 0 new findings
 
