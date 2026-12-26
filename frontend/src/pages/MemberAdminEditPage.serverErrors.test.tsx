@@ -106,6 +106,35 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Phone was not saved.');
   });
 
+  // The server checks the hire date before the phone, so the two refusals
+  // arrive in two answers.
+  it('flags fields refused one answer after another and still saves the rest', async () => {
+    const refusal = (field: string, message: string) => ({
+      response: { status: 422, data: { detail: [{ field, message }] } },
+    });
+    mockUpdateUserProfile
+      .mockRejectedValueOnce(refusal('hire_date', 'The hire date cannot be in the future.'))
+      .mockRejectedValueOnce(refusal('phone', 'Enter a 10-digit phone number.'));
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+    await user.type(screen.getByLabelText(/^Hire Date/), '2099-01-01');
+    const phone = screen.getByLabelText(/^Phone/, { selector: '#member-phone' });
+    await user.clear(phone);
+    await user.type(phone, '703-555-010');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenLastCalledWith('u1', { middle_name: 'Leex' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText(/^Hire Date/)).toHaveAccessibleDescription(/cannot be in the future/)
+    );
+    expect(screen.getByLabelText(/^Phone/, { selector: '#member-phone' })).toHaveAccessibleDescription(
+      /10-digit phone number/
+    );
+    expect(screen.getByText('The rest of the member information was saved.')).toBeInTheDocument();
+  });
+
   it("puts a refused contact email on that contact's Email field", async () => {
     mockUpdateUserProfile.mockRejectedValueOnce({
       response: {
