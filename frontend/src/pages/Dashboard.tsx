@@ -4,7 +4,6 @@ import { formatRelativeTime } from '../hooks/useRelativeTime';
 import { useRegisterPullToRefresh } from '../hooks/useRegisterPullToRefresh';
 import DashboardStatCard from '../components/dashboard/DashboardStatCard';
 import DashboardNeedsYou from '../components/dashboard/DashboardNeedsYou';
-import DashboardWork from '../components/dashboard/DashboardWork';
 import { WORK_AREAS } from '../components/dashboard/workAreas';
 import DashboardOrientation from '../components/dashboard/DashboardOrientation';
 import type { NeedsYouItem } from '../components/dashboard/DashboardNeedsYou';
@@ -115,8 +114,18 @@ import {
 // signal) is left out rather than reloading the Dashboard around it.
 const TodayInHistoryCard = lazyOptional(() => import('../modules/history/components/TodayInHistoryCard'));
 
-// Lazy for the same budget: only an officer who opens My Department needs it.
-// A gap here would read as no staffing problems, so a failure is said.
+// Lazy for the same budget: only a member who opens My Department needs these.
+// A gap here would read as nothing waiting, so a failure is said.
+const DashboardWork = lazyOptional(
+  () => import('../components/dashboard/DashboardWork'),
+  () => (
+    <DashboardSectionUnavailable
+      title="Your department work is unavailable"
+      message="We could not load what is waiting on you."
+      onRetry={() => window.location.reload()}
+    />
+  )
+);
 const SchedulingWidgets = lazyOptional(
   () => import('../components/dashboard/SchedulingWidgets'),
   () => (
@@ -134,9 +143,9 @@ const SchedulingWidgets = lazyOptional(
  * Two answers, in this order: what needs me, and what am I doing next.
  * Everything the member is on the hook for collects in one "Needs you" panel;
  * shifts, open slots and events merge into one thirty-day list rather than
- * three parallel ones. Organization-wide reporting lives behind the
- * Organization tab so
- * it does not outrank a member's own work.
+ * three parallel ones. What a member's positions ask of them, and
+ * department-wide reporting, live on the My Department tab, so neither
+ * outranks what is their own (owner decision, 2026-12-26).
  */
 
 const INSTALL_BANNER_DISMISSED_KEY = 'installBannerDismissed';
@@ -332,6 +341,13 @@ const Dashboard: React.FC = () => {
   const isAdministrative = isAdministrativeMember(undefined, currentUser?.membership_type);
   const [work, setWork] = useState<DashboardWorkData | null>(null);
   const [workError, setWorkError] = useState(false);
+  // Beyond the reporting grants above, the tab is for anyone whose positions
+  // carry department work (a Treasurer, a Secretary), and for a board member,
+  // whose only view of the department is the grants half of the pulse.
+  const hasDepartmentTab =
+    canViewOrganization ||
+    (work?.areas.length ?? 0) > 0 ||
+    (!modulesLoading && isModuleOn('grants') && checkPermission('fundraising.view'));
   const [adminSummary, setAdminSummary] = useState<AdminSummary | null>(null);
   const [loadingAdmin, setLoadingAdmin] = useState(canViewLegacyAdmin);
   const [adminError, setAdminError] = useState(false);
@@ -460,7 +476,7 @@ const Dashboard: React.FC = () => {
   // bookmarks land on the renamed view, while all new navigation writes the
   // clearer URL.
   const departmentTabRequested = ['department', 'organization', 'overview'].includes(searchParams.get('tab') ?? '');
-  const activeTab = canViewOrganization && departmentTabRequested ? 'department' : 'personal';
+  const activeTab = hasDepartmentTab && departmentTabRequested ? 'department' : 'personal';
   const selectTab = (tab: 'personal' | 'department') => {
     const next = new URLSearchParams(searchParams);
     if (tab === 'department') next.set('tab', 'department');
@@ -1695,7 +1711,24 @@ const Dashboard: React.FC = () => {
   // disabled, took the 403, and raised an error the module-aware initial load
   // had correctly avoided. The ref keeps the identity stable and the body
   // current.
-  const showTrainingCompliance = trainingOn && (loadingAdmin || adminSummary?.training_completion_pct != null);
+  // Rows and figures "Your work" already gives, which the cards below it on the
+  // same tab then leave out. After a failed read it is not on screen.
+  const listedWork = workError ? null : work;
+  const listedKeys = new Set([...(listedWork?.items ?? []), ...(listedWork?.figures ?? [])].map(({ key }) => key));
+  const waiting = listedWork?.items.length ?? 0;
+  const urgent = listedWork?.items.filter((item) => item.severity === 'critical').length ?? 0;
+  const workUnavailable = (
+    <div className="card">
+      <SectionError
+        message="Your department work could not be checked."
+        source="your work"
+        busy={allBusy('work')}
+        onRetry={() => void runRetry('work', () => loadWork())}
+      />
+    </div>
+  );
+  const showTrainingCompliance =
+    trainingOn && !listedKeys.has('compliance_rate') && (loadingAdmin || adminSummary?.training_completion_pct != null);
   // The operations summary lists these for the officers who run the meetings,
   // but only from the sources each may manage. The total stays unless those
   // rows already account for all of it.
@@ -1988,7 +2021,7 @@ const Dashboard: React.FC = () => {
                 <span className="hidden sm:inline">{' · ' + departmentName}</span>
               </p>
             </div>
-            {canViewOrganization && (
+            {hasDepartmentTab && (
               <div
                 role="tablist"
                 aria-label="Dashboard view"
@@ -2009,13 +2042,30 @@ const Dashboard: React.FC = () => {
                     tabIndex={activeTab === tab.id ? 0 : -1}
                     onClick={() => selectTab(tab.id)}
                     onKeyDown={handleTabKeyDown}
-                    className={`focus:ring-theme-focus-ring min-h-[44px] flex-1 rounded-full px-4 text-sm font-semibold transition-colors focus:ring-2 focus:outline-hidden sm:flex-none ${
+                    className={`focus:ring-theme-focus-ring min-h-[44px] flex-auto rounded-full px-3 text-sm font-semibold whitespace-nowrap transition-colors focus:ring-2 focus:outline-hidden sm:flex-none sm:px-4 ${
                       activeTab === tab.id
                         ? 'bg-theme-surface text-theme-text-primary shadow-sm'
                         : 'text-theme-text-secondary hover:text-theme-text-primary'
                     }`}
                   >
                     {tab.label}
+                    {tab.id === 'department' && waiting > 0 && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className={`ml-2 inline-flex min-w-6 justify-center rounded-full px-1.5 py-0.5 text-[13px] font-bold tabular-nums ${
+                            urgent > 0
+                              ? 'bg-red-100 text-red-900 dark:bg-red-950 dark:text-red-100'
+                              : 'bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-100'
+                          }`}
+                        >
+                          {waiting}
+                        </span>
+                        <span className="sr-only">
+                          , {waiting} waiting{urgent > 0 && `, ${urgent} urgent`}
+                        </span>
+                      </>
+                    )}
                   </button>
                 ))}
               </div>
@@ -2026,8 +2076,8 @@ const Dashboard: React.FC = () => {
         {activeTab === 'personal' ? (
           <div
             id="dashboard-panel-personal"
-            role={canViewOrganization ? 'tabpanel' : undefined}
-            aria-labelledby={canViewOrganization ? 'dashboard-tab-personal' : undefined}
+            role={hasDepartmentTab ? 'tabpanel' : undefined}
+            aria-labelledby={hasDepartmentTab ? 'dashboard-tab-personal' : undefined}
             className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_360px] xl:gap-6"
           >
             {/* ── Main column ── */}
@@ -2081,26 +2131,9 @@ const Dashboard: React.FC = () => {
 
               <DashboardNeedsYou items={needsYouItems} />
 
-              {workError ? (
-                <div className="card">
-                  <SectionError
-                    message="Your department work could not be checked."
-                    source="your work"
-                    busy={allBusy('work')}
-                    onRetry={() => void runRetry('work', () => loadWork())}
-                  />
-                </div>
-              ) : (
-                work && (
-                  <DashboardWork
-                    work={work}
-                    busy={allBusy('work')}
-                    // Fresh, not joined: a read that began before the member's
-                    // choice was saved would bring back the old order.
-                    onReload={() => runFresh('work', () => loadWork())}
-                  />
-                )
-              )}
+              {/* Which tabs they have is part of what could not be read, so a
+                  member without My Department is told here. */}
+              {workError && !hasDepartmentTab && workUnavailable}
 
               {/* Three equal actions: none of them outranks what the member has
                   been asked to do above. On a phone they sit *below* the week:
@@ -2262,14 +2295,6 @@ const Dashboard: React.FC = () => {
                   <Suspense fallback={null}>
                     <TodayInHistoryCard hideWhenEmpty />
                   </Suspense>
-                </div>
-              )}
-              {/* Targets and follow-ups for a member with no My Department tab,
-                  such as a board member. What "Your work" already lists is
-                  left out of it. */}
-              {!canViewOrganization && (
-                <div className="order-4 empty:hidden">
-                  <DashboardOrganizationWidgets work={work} />
                 </div>
               )}
               {/* PWA Install Banner. Two variants: browsers that fire
@@ -2666,15 +2691,28 @@ const Dashboard: React.FC = () => {
                 spacing in the block. */}
             <div className="flex flex-col gap-4">
               <div>
-                <h3 className="text-theme-text-primary flex items-center gap-2 text-lg font-semibold">
+                <h2 className="text-theme-text-primary flex items-center gap-2 text-lg font-semibold">
                   <Shield className="h-5 w-5 text-red-500" aria-hidden="true" />
                   My Department
-                </h3>
+                </h2>
                 <p className="text-theme-text-muted mt-1 text-sm">
                   What needs attention across the department, and progress against its targets.
                 </p>
               </div>
-              <DashboardOrganizationWidgets />
+              {workError
+                ? workUnavailable
+                : work && (
+                    <Suspense fallback={null}>
+                      <DashboardWork
+                        work={work}
+                        busy={allBusy('work')}
+                        // Fresh, not joined: a read that began before the member's
+                        // choice was saved would bring back the old order.
+                        onReload={() => runFresh('work', () => loadWork())}
+                      />
+                    </Suspense>
+                  )}
+              <DashboardOrganizationWidgets work={listedWork} />
               {operationsError ? (
                 <DashboardSectionUnavailable
                   title="Operations summary is unavailable"
@@ -2682,7 +2720,7 @@ const Dashboard: React.FC = () => {
                   onRetry={() => void loadOperations()}
                 />
               ) : (
-                operations && <ChiefOperationsDashboard data={operations} />
+                operations && <ChiefOperationsDashboard data={operations} listed={listedKeys} />
               )}
               {canViewLegacyAdmin &&
                 (adminError ? (
@@ -2763,7 +2801,7 @@ const Dashboard: React.FC = () => {
                 onRetry={() => void loadAssetWidgets()}
               />
             ) : (
-              <AssetWidgetRegistry widgets={assetWidgets} />
+              <AssetWidgetRegistry widgets={assetWidgets} listed={listedKeys} />
             )}
           </div>
         )}

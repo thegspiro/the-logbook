@@ -3024,14 +3024,55 @@ describe('Dashboard', () => {
       unavailable: [],
     };
 
-    it('shows an officer what is waiting on them, on the Personal view', async () => {
+    it('sits on My Department, whose tab counts it from Personal', async () => {
       mockGetWork.mockResolvedValue(captain);
+      const user = userEvent.setup();
       renderWithRouter(<Dashboard />);
 
+      // The tab comes with the position: this member holds no reporting grant.
+      const tab = await screen.findByRole('tab', { name: /^My Department ?, 1 waiting, 1 urgent$/ });
+      expect(tab).toHaveAttribute('aria-selected', 'false');
+      expect(screen.queryByRole('region', { name: 'Your work as Captain' })).not.toBeInTheDocument();
+
+      await user.click(tab);
       const work = await screen.findByRole('region', { name: 'Your work as Captain' });
       expect(within(work).getByRole('link', { name: /2 shifts without an officer/ })).toHaveAttribute(
         'href',
         '/scheduling'
+      );
+    });
+
+    it('opens on My Department from a bookmark once their work is known', async () => {
+      mockGetWork.mockResolvedValue({ ...captain, items: [] });
+      window.history.replaceState({}, '', '/dashboard?tab=department');
+      renderWithRouter(<Dashboard />);
+
+      expect(await screen.findByRole('region', { name: 'Your work as Captain' })).toBeInTheDocument();
+      // Nothing waiting, so nothing is counted.
+      expect(screen.getByRole('tab', { name: 'My Department' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('does not repeat its rows and figures in the cards below it', async () => {
+      mockCheckPermission.mockImplementation((permission: string) => permission === 'settings.manage');
+      mockGetAdminSummary.mockResolvedValue({ training_completion_pct: 80 });
+      mockGetWork.mockResolvedValue({
+        ...captain,
+        figures: [{ key: 'compliance_rate', area: 'training', label: 'Compliance', value: '80%', context: '' }],
+      });
+      mockGetOperations.mockResolvedValue({
+        generated_at: '2026-01-01T00:00:00Z',
+        timezone: 'America/New_York',
+        sections: [],
+      });
+      window.history.replaceState({}, '', '/dashboard?tab=department');
+      renderWithRouter(<Dashboard />);
+
+      expect(await screen.findByRole('region', { name: 'Your work as Captain' })).toHaveTextContent('80%');
+      expect(screen.queryByText('Training Compliance')).not.toBeInTheDocument();
+      // The card it replaces opened this page.
+      expect(screen.getByRole('link', { name: 'Compliance' })).toHaveAttribute(
+        'href',
+        '/training/admin?page=dashboard&tab=overview'
       );
     });
 
@@ -3051,8 +3092,22 @@ describe('Dashboard', () => {
       expect(await screen.findByText('Your department work could not be checked.')).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Retry your work' }));
 
-      expect(await screen.findByRole('region', { name: 'Your work as Captain' })).toBeInTheDocument();
+      // Until it loads, nobody can say whether this member has the tab.
+      expect(await screen.findByRole('tab', { name: /^My Department/ })).toBeInTheDocument();
       expect(screen.queryByText('Your department work could not be checked.')).not.toBeInTheDocument();
+    });
+
+    it('says so on My Department for a leader, not on Personal', async () => {
+      mockCheckPermission.mockImplementation((permission: string) => permission === 'settings.manage');
+      mockGetWork.mockRejectedValue(new Error('offline'));
+      const user = userEvent.setup();
+      renderWithRouter(<Dashboard />);
+
+      const tab = await screen.findByRole('tab', { name: 'My Department' });
+      await waitFor(() => expect(mockGetWork).toHaveBeenCalled());
+      expect(screen.queryByText('Your department work could not be checked.')).not.toBeInTheDocument();
+      await user.click(tab);
+      expect(await screen.findByText('Your department work could not be checked.')).toBeInTheDocument();
     });
   });
 
@@ -3293,13 +3348,27 @@ describe('Dashboard', () => {
       expect(screen.getByRole('region', { name: 'Department pulse' })).toBeInTheDocument();
     });
 
-    it('keeps the department pulse on the personal view for a member without My Department', async () => {
-      // finance.manage feeds the pulse's money cards but opens no department tab.
-      mockCheckPermission.mockImplementation((permission: string) => permission === 'finance.manage');
+    const showBoardMember = (modules: string[]) => {
+      mockGetEnabledModules.mockResolvedValue({ configured: true, enabled_modules: modules });
+      mockCheckPermission.mockImplementation((permission: string) => permission === 'fundraising.view');
+      window.history.replaceState({}, '', '/dashboard?tab=department');
       renderWithRouter(<Dashboard />);
+    };
+
+    it('gives a board member, who reads the grants summaries but has no work, the tab', async () => {
+      showBoardMember(['grants']);
 
       expect(await screen.findByRole('region', { name: 'Department pulse' })).toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: 'My Department' })).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('gives them no tab when the department does not run Grants', async () => {
+      showBoardMember(['events']);
+
+      await waitFor(() => expect(mockGetWork).toHaveBeenCalled());
+      expect(await screen.findByText('Next 30 Days')).toBeInTheDocument();
       expect(screen.queryByRole('tab', { name: 'My Department' })).not.toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: 'Department pulse' })).not.toBeInTheDocument();
     });
   });
 });
