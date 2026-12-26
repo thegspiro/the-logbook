@@ -1,5 +1,39 @@
 # Script currency
 
+## 2026-12-26 documentation pass
+
+Covers #5806 to #5822. The recorded narration of the guides below was read
+against the changed code. Their footage was not watched, and nothing was
+recorded.
+
+**Re-record: the narration is now wrong** (all from #5822, the dashboard):
+
+- **`04-chief-01-dashboard`**: names Operational readiness, Membership health,
+  Upcoming command dates, active members, upcoming events, today's staffing and
+  the cash flow card. All are gone. Its script also expects the
+  **All clear · 5 checks** line and the command-dates panel, so filming may stop.
+- **`04-chief-08-daily`**: opens Events from **Next thirty days**, which is gone,
+  and says the **Action Items** tile opens every open item. It is now **Overdue
+  Action Items** and opens the overdue ones.
+- **`07-secretary-09-weekly`**, **already on YouTube, so the upload needs
+  replacing**: uses the **Active members** and **Next thirty days** rows.
+- **`6-member-02-dashboard`**: says **Log Training** "gets the big button". The
+  three buttons are now the same size.
+
+**Narration still true, picture out of date:**
+
+- **`6-member-08-your-scope`** and **`07-secretary-00-intro`**: old dashboard.
+- **`27-testing-02-knowledge-test`**: question titles are now inside their boxes.
+- **Short 8JY (dues payment history)**: each payment now has **Reverse payment**.
+- **Short 8JH (retire a dues schedule)**: the **Active** box has a new label.
+
+**Edited:** 02 (first look at the dashboard), 04 (dashboard overview and the
+staffing tiles), 08 (note on 8JY), 17 (new unfilmed beats for a bounced check and
+**Mark as handled** in Episode 9).
+
+**Candidate new shorts:** reversing a bounced dues check, and choosing the areas
+in **Your work**.
+
 ## 2026-12-25 documentation pass
 
 No screen changed after the last pass, so no script needs an edit or a

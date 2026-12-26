@@ -80,21 +80,27 @@ Both = leadership oversight."]**
 > applicable** rather than a free hundred percent, and is left out of the
 > department figure."
 
-> "**Member Stats** — total active members, new members this month, and
-> attendance trends."
+> "**Your work**, on your Personal tab, is new. It lists what's waiting because
+> of the positions you hold: shifts without an officer, requests to approve,
+> an apparatus out of service. A red edge means urgent. Choose areas lets you
+> put what matters most to you at the top."
+
+**[PRODUCTION NOTE — 2026-12-26. Replaces the Member Stats line: the dashboard
+no longer shows plain totals such as active members or upcoming events (#5822).
+Not filmed yet. Choose areas is a button on the section's heading.]**
 
 **[SCREEN: My Department tab, the department pulse cards (money, grants,
 outreach) under one section heading; then Critical exceptions and Pending
-approvals folded into a single "All clear · N checks" line, opened to show its
-rows]**
+approvals, each listing what is waiting with the clear checks folded into one
+line ("2 other checks clear", or "All clear · N checks"), opened to show its rows]**
 
 > "Since November the money, grant and outreach cards live here, on **My
 > Department**, instead of crowding the top of your own page — so your shifts and
 > training are the first thing you see on **Personal**. The one period they cover
-> is named once, in the section description, not on every card. And when every
-> count in **Critical exceptions** or **Pending approvals** is zero, the section
-> folds into a single **All clear** line. Select it and each check is still one
-> click away. If Scheduling Operations has a Platoon filter, it is now a
+> is named once, in the section description, not on every card. And in
+> **Critical exceptions** and **Pending approvals**, only what's waiting takes a
+> row. The checks that came back clean fold into one line. Select it and each
+> one is still there. If Scheduling Operations has a Platoon filter, it is now a
 > dropdown of values your shifts really carry, not a box you type a guess into."
 
 **[PRODUCTION NOTE — 2026-11-05. New, about 35 seconds (2026-11-05 dashboard
@@ -1351,11 +1357,10 @@ switch turned off. The video saves the department default with the switch on.]**
 
 ### THE STAFFING TILES ON YOUR DASHBOARD (ADDED 2026-08-24)
 
-**[SCREEN: The dashboard, showing the six scheduling tiles]**
+**[SCREEN: The dashboard, showing the four scheduling tiles]**
 
-> "Six staffing numbers, on the dashboard: today's staffing, future coverage
-> gaps, open slots, pending changes, incomplete closeouts and workload
-> balance."
+> "Four staffing numbers, on the dashboard: future coverage gaps, open slots,
+> pending changes and incomplete closeouts."
 
 **[SCREEN: Click one; show the schedule opening already filtered]**
 
@@ -1364,7 +1369,8 @@ tile opens is filtered to the tile's platoon and days and shows a "Filtered to
 …" chip with **Clear** (#5562). The Station filter and the Special Operations
 tile are gone. Click any tile except **Incomplete Closeouts**: that one counts
 shifts already over, but opens Shift Reports from today onward, so the list
-does not match the number.]**
+does not match the number. Since 2026-12-26 there are four tiles: Today's Staffing
+and Workload Balance are gone (#5822).]**
 
 > "Click open slots and the schedule opens already filtered to what that
 > number counted. That's the part that matters — a number you then have to go

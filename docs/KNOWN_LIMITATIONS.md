@@ -980,7 +980,8 @@ pass, which records them so they are decided rather than rediscovered.
   name both. The History menu also lists only Overview, Past Members and
   Honor Roll: **Timeline**, **Events** and **Apparatus** (#4537) are reached
   only from the overview's cards. Probably deliberate; confirm.
-- **The Dashboard card is still titled "Community engagement"**
+- ~~**The Dashboard card is still titled "Community engagement"**~~
+  ✅ **Resolved 2026-12-26 (#5822): the card was removed.** It was
   (`DashboardOrganizationWidgets.tsx`), while #4505 renamed the report it
   summarises to **Outreach Impact**. The owner's vocabulary table does not
   name the card, so the guides describe it as it reads.
