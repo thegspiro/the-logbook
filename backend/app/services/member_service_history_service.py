@@ -47,6 +47,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.user import MemberServicePeriod, Organization, User, UserStatus
 from app.schemas.organization import RejoinServiceCredit
+from app.utils.membership import (
+    MemberStatus,
+    configured_tiers,
+    derive_membership_type,
+    member_standing,
+    ranks_as_from_tiers,
+    status_for_tier,
+)
 from app.utils.org_timezone import (
     local_date,
     resolve_org_today,
@@ -549,8 +557,13 @@ class MemberServiceHistoryService:
         created_by: Optional[str],
         previous_service_end: Optional[date] = None,
         today: Optional[date] = None,
+        returning_as: UserStatus = UserStatus.ACTIVE,
     ) -> MemberServicePeriod:
         """Open a new stint from ``rejoin_date``; apply the credit choice.
+
+        Restarting at zero also takes away Life, which earlier service earned
+        (owner decision 2026-12-26). They come back as Regular, or on
+        probation when ``returning_as`` says so.
 
         Must run before the caller changes ``member.status``: a member with no
         recorded stints has their earlier service written here, and its end is
@@ -609,6 +622,7 @@ class MemberServiceHistoryService:
         if credit == RejoinServiceCredit.RESTART:
             for p in periods:
                 p.counts_toward_service = False
+            await self._remove_life(member, returning_as)
 
         # Nothing earlier is on file -- no stints and no hire date to infer one
         # from -- so this is the member's first stint and the hire date is its
@@ -627,6 +641,32 @@ class MemberServiceHistoryService:
         )
         self.db.add(new_period)
         return new_period
+
+    async def _remove_life(self, member: User, returning_as: UserStatus) -> None:
+        """Move a member who counts as Life back to the start of membership.
+
+        A department tier set to count as Life is Life here too.
+        """
+        settings = await self.db.scalar(
+            select(Organization.settings).where(
+                Organization.id == str(member.organization_id)
+            )
+        )
+        ranks_as = ranks_as_from_tiers(configured_tiers(settings))
+        if status_for_tier(member_standing(member), ranks_as) != MemberStatus.LIFE:
+            return
+        # The standing has to agree with the account status the caller is about
+        # to write: the flush moves a probationary account whose standing is
+        # not probationary to active, undoing the officer's choice.
+        member.member_status = (
+            MemberStatus.PROBATIONARY
+            if returning_as == UserStatus.PROBATIONARY
+            else MemberStatus.REGULAR
+        )
+        member.membership_type = derive_membership_type(
+            member.member_class, member.member_status
+        )
+        member.membership_type_changed_at = datetime.now(timezone.utc)
 
     # ------------------------------------------------------------------
     # Officer edits

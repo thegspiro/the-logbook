@@ -16,8 +16,9 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
-from sqlalchemy import event
+from sqlalchemy import event, select
 
+from app.models.audit import AuditLog
 from app.models.user import MemberServicePeriod, Organization, User, UserStatus
 from app.schemas.member_service import (
     RejoinServiceOptions,
@@ -374,6 +375,7 @@ async def _user(db, org, *, hire_date=None, status=UserStatus.ACTIVE, **kw):
         status=status,
         hire_date=hire_date,
         status_changed_at=kw.get("status_changed_at"),
+        **{k: kw[k] for k in ("member_class", "member_status") if k in kw},
     )
     db.add(user)
     await db.flush()
@@ -549,6 +551,58 @@ class TestLifecycleHooks:
         summary = summarize(member, [prior, current], TODAY, tz=timezone.utc)
         assert summary.credited_years == 2
         assert summary.prior_days == (date(2020, 9, 24) - date(2015, 9, 24)).days + 1
+
+    @pytest.mark.parametrize(
+        ("standing", "credit", "returning_as", "expected"),
+        [
+            ("life", "restart", UserStatus.ACTIVE, "regular"),
+            ("life", "restart", UserStatus.PROBATIONARY, "probationary"),
+            ("life", "continue", UserStatus.ACTIVE, "life"),
+            # A department's own tier that counts as Life is Life here too.
+            ("golden", "restart", UserStatus.ACTIVE, "regular"),
+            ("senior", "restart", UserStatus.ACTIVE, "senior"),
+        ],
+    )
+    async def test_restarting_at_zero_removes_life(
+        self, db_session, standing, credit, returning_as, expected
+    ):
+        org = await _org(
+            db_session,
+            {
+                "membership_tiers": {
+                    "tiers": [
+                        {"id": "senior", "name": "Senior", "ranks_as": "regular"},
+                        {"id": "golden", "name": "Golden", "ranks_as": "life"},
+                    ]
+                }
+            },
+        )
+        member = await _user(
+            db_session,
+            org,
+            hire_date=date(1995, 9, 24),
+            status=UserStatus.DROPPED_VOLUNTARY,
+            status_changed_at=datetime(2020, 9, 24, tzinfo=timezone.utc),
+            member_class="administrative",
+            member_status=standing,
+        )
+
+        await MemberServiceHistoryService(db_session).record_rejoin(
+            member,
+            date(2024, 9, 24),
+            RejoinServiceCredit(credit),
+            None,
+            today=TODAY,
+            returning_as=returning_as,
+        )
+        member.status = returning_as
+        await db_session.flush()
+
+        await db_session.refresh(member)
+        assert member.member_status == expected
+        assert member.member_class == "administrative"
+        # The flush must not turn a probationary return into an active one.
+        assert member.status == returning_as
 
     async def test_rejoin_uses_the_department_default(self, db_session):
         org = await _org(
@@ -921,7 +975,9 @@ class TestStatusChangeWritesStints:
 
         org = await _org(db_session)
         officer = await _user(db_session, org, hire_date=date(2000, 1, 1))
-        member = await _user(db_session, org, hire_date=date(2012, 1, 1))
+        member = await _user(
+            db_session, org, hire_date=date(2012, 1, 1), member_status="life"
+        )
         caller = _caller(org, officer.id)
         # Retirement and rejoin are dated on the department's calendar.
         today = org_today(org)
@@ -970,6 +1026,19 @@ class TestStatusChangeWritesStints:
         assert (current.start_date, current.end_date) == (today, None)
         await db_session.refresh(member)
         assert member.status == UserStatus.ACTIVE
+        assert member.member_status == "regular"
+        logged = [
+            r.event_data
+            for r in await db_session.scalars(
+                select(AuditLog).where(AuditLog.event_type == "member_status_changed")
+            )
+            if r.event_data["target_user_id"] == str(member.id)
+            and r.event_data["new_status"] == "active"
+        ]
+        assert [
+            (e["previous_membership_status"], e["new_membership_status"])
+            for e in logged
+        ] == [("life", "regular")]
 
     async def test_a_back_dated_retirement_closes_the_stint_on_that_date(
         self, db_session

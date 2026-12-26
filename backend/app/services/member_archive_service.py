@@ -343,6 +343,7 @@ async def reactivate_member(
     history = MemberServiceHistoryService(db)
     service_credit = service_credit or await history.get_rejoin_default(organization_id)
     today = await resolve_org_today(db, organization_id)
+    standing_before = member.member_status
     await history.record_rejoin(
         member,
         rejoin_date or today,
@@ -353,6 +354,14 @@ async def reactivate_member(
     )
     await HistoryMemberSync(db).member_returned(
         member, rejoin_date or today, reactivated_by
+    )
+    standing_change = (
+        {
+            "previous_membership_status": standing_before,
+            "new_membership_status": member.member_status,
+        }
+        if member.member_status != standing_before
+        else {}
     )
 
     now = datetime.now(timezone.utc)
@@ -415,6 +424,7 @@ async def reactivate_member(
                 "reason": reason or "Reactivated by leadership",
                 "reactivated_by": reactivated_by,
                 "service_credit": service_credit.value,
+                **standing_change,
             },
             user_id=reactivated_by,
             username=performer.username if performer else "unknown",
