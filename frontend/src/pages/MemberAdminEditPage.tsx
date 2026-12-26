@@ -1281,7 +1281,11 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             canManageTraining={checkPermission('training.manage')}
           />
           {checkPermission('elections.manage') && (
-            <VotingEligibilitySection userId={user.id} memberName={memberDisplayName} />
+            <VotingEligibilitySection
+              userId={user.id}
+              memberName={memberDisplayName}
+              refreshKey={`${user.member_class ?? ''}:${user.member_status ?? ''}`}
+            />
           )}
           {showIdCards && <MemberIdCardsPanel userId={user.id} memberName={memberDisplayName} />}
           {directoryAccount.account && (

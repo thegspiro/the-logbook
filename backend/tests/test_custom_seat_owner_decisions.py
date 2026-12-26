@@ -398,6 +398,36 @@ class TestOfficerOverride:
         assert event["event_data"]["member_id"] == m["firefighter"]
 
     @pytest.mark.usefixtures("_as_manager")
+    async def test_no_override_seats_a_member_who_no_longer_rides(
+        self, db_session, department, audit, monkeypatch
+    ):
+        org_id, m = department
+        await db_session.execute(
+            text("UPDATE users SET no_longer_rides = 1 WHERE id = :id"),
+            {"id": m["firefighter"]},
+        )
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, org_id, m["manager"])
+
+        with pytest.raises(HTTPException) as exc:
+            await _officer_assigns(
+                db_session,
+                monkeypatch,
+                org_id,
+                shift.id,
+                ShiftAssignmentCreate(
+                    user_id=uuid.UUID(m["firefighter"]),
+                    position=UNGRANTED,
+                    override_seat_eligibility=True,
+                    override_reason="Only rope tech on tonight",
+                ),
+                m["manager"],
+            )
+        assert "no longer rides" in str(exc.value.detail)
+        assert await _assignment(db_session, shift.id, m["firefighter"]) is None
+        audit.assert_not_awaited()
+
+    @pytest.mark.usefixtures("_as_manager")
     async def test_a_granted_seat_is_never_overridable(
         self, db_session, department, audit, monkeypatch
     ):

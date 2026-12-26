@@ -6414,6 +6414,18 @@ class SchedulingService:
             )
         return outcome
 
+    NO_LONGER_RIDES = "This member no longer rides, so they cannot be put on a shift"
+
+    @staticmethod
+    def _is_off_the_crew(member: User) -> bool:
+        """Whether their record says "No longer rides".
+
+        An administrative member keeps the seats their class gives them.
+        """
+        return getattr(
+            member, "no_longer_rides", False
+        ) is True and not is_administrative(member.member_class, member.membership_type)
+
     async def _validate_assignment_candidate(
         self,
         organization_id: UUID | str,
@@ -6705,6 +6717,10 @@ class SchedulingService:
                 )
             )
             candidate = user_result.scalar_one_or_none()
+            # Before the custom-seat override below, which covers what a member
+            # is qualified for; this member is not on the crew at all.
+            if candidate is not None and self._is_off_the_crew(candidate):
+                return self.NO_LONGER_RIDES
 
         # Headcount cap for a shift with no named seats. Without this a member
         # can keep claiming a shift the calendar already shows as full: the UI
@@ -10467,6 +10483,18 @@ class SchedulingService:
                         )
                     )
                 for candidate_shift, user_id, position, context in candidates:
+                    if waive_eligibility:
+                        # Waiving qualifications skips the check that would
+                        # refuse this, and it does not put someone back on
+                        # the crew.
+                        member = await self.db.scalar(
+                            select(User).where(
+                                User.id == str(user_id),
+                                User.organization_id == str(organization_id),
+                            )
+                        )
+                        if member is not None and self._is_off_the_crew(member):
+                            return await reject(self.NO_LONGER_RIDES)
                     error = await self._validate_assignment_candidate(
                         organization_id=organization_id,
                         shift=candidate_shift,

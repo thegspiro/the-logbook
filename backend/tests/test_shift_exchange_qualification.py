@@ -22,11 +22,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import text
+from sqlalchemy import select, text
 
 from app.api.v1.endpoints import scheduling as scheduling_endpoint
 from app.core.error_codes import CodedValueError, ErrorCode
 from app.models.training import ShiftAssignment, SwapRequestStatus
+from app.models.user import User
 from app.schemas.scheduling import ShiftSwapReview
 from app.services.scheduling_service import SchedulingService
 
@@ -322,6 +323,38 @@ class TestRecheckedAtApproval:
         }
         assert seats[mine.id] == m["engineer2"]
         assert seats[theirs.id] == m["engineer"]
+
+    async def test_an_override_does_not_seat_a_member_who_no_longer_rides(
+        self, db_session, department
+    ):
+        (
+            svc,
+            org_id,
+            m,
+            swap,
+            mine,
+            _theirs,
+        ) = await self._pending_exchange_that_then_lapses(db_session, department)
+        swap_id, seat_id = swap.id, mine.id
+        await db_session.execute(
+            User.__table__.update()
+            .where(User.id == m["engineer2"])
+            .values(no_longer_rides=True)
+        )
+        db_session.expire_all()
+
+        await svc.review_swap_request(
+            uuid.UUID(swap_id),
+            uuid.UUID(org_id),
+            uuid.UUID(m["manager"]),
+            SwapRequestStatus.APPROVED,
+            override_qualification=True,
+        )
+
+        holder = await db_session.scalar(
+            select(ShiftAssignment.user_id).where(ShiftAssignment.id == seat_id)
+        )
+        assert holder == m["engineer"]
 
     async def test_a_qualified_exchange_is_not_marked_as_overridden(
         self, db_session, department
