@@ -1961,3 +1961,77 @@ describe('MemberProfilePage event attendance requirements', () => {
     expect(getMemberEventProgress).not.toHaveBeenCalled();
   });
 });
+
+describe('MemberProfilePage member type', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    grantedPermissions = [];
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockReset();
+    getEnabledModules.mockResolvedValue({ enabled_modules: [] });
+    getUserWithRoles.mockReset();
+    getTierNames.mockReset();
+    getTierNames.mockResolvedValue([{ id: 'administrative', name: 'Administrative Member' }]);
+  });
+
+  // Rank, class, status and a position each said "Administrative" on one page.
+  it('says a member is administrative once in the header and once on the Membership card', async () => {
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'regular',
+      roles: [
+        {
+          id: 'r1',
+          name: 'Administrative Member',
+          slug: 'administrative_member',
+          is_system: false,
+          mirrors_rank: false,
+        },
+        { id: 'r2', name: 'Secretary', slug: 'secretary', is_system: true, mirrors_rank: false },
+      ],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Secretary')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText(/administrative/i)).toHaveLength(2));
+    expect(screen.getByText('Member type')).toBeInTheDocument();
+    expect(screen.queryByText('Rank')).not.toBeInTheDocument();
+  });
+
+  it('hides only the position named after a tier as the department renamed it', async () => {
+    getTierNames.mockResolvedValue([{ id: 'life', name: 'Lifetime Service' }]);
+    const position = (id: string, name: string) => ({ id, name, slug: id, is_system: false, mirrors_rank: false });
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'life',
+      roles: [position('r1', 'Lifetime Service'), position('r2', 'Life Member')],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Life Member')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Lifetime Service')).not.toBeInTheDocument());
+  });
+
+  it('keeps a committee that shares the name of the tier', async () => {
+    getTierNames.mockResolvedValue([{ id: 'life', name: 'Honor Guard' }]);
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'life',
+      roles: [
+        { id: 'r1', name: 'Honor Guard', slug: 'r1', kind: 'committee', is_system: false, mirrors_rank: false },
+        { id: 'r2', name: 'Secretary', slug: 'secretary', kind: 'office', is_system: false, mirrors_rank: false },
+      ],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Secretary')).toBeInTheDocument();
+    // Once the tier names have loaded, so the names do match.
+    expect(await screen.findAllByText('Administrative · Honor Guard member')).not.toHaveLength(0);
+    expect(screen.getByText('Honor Guard')).toBeInTheDocument();
+  });
+});
