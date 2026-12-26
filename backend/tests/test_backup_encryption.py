@@ -744,51 +744,37 @@ class TestOverlappingConversions:
         plain.write_text(SECRET)
         return plain
 
-    def test_a_pass_already_running_is_left_alone(self, work, pair):
-        _install_keys(work, pair, cert=True, drill=True)
-        plain = self._archive(work)
-        lock = work / "backups" / ".encrypting_existing.lock"
-        lock.mkdir()
-
-        result = _lib(work, f'bk_encrypt_existing "{work}/backups"')
-
-        assert result.returncode == 0, result.stderr
-        assert "another backup run is converting them" in result.stderr
-        assert plain.read_text() == SECRET
-        assert not Path(f"{plain}.enc").exists()
-        # Not marked done, so the next run looks again; not this pass's lock.
-        assert not (work / "backups" / ".encrypted_existing_done").exists()
-        assert lock.exists()
-
-    def test_a_lock_left_by_a_killed_run_is_taken_over(self, work, pair):
-        _install_keys(work, pair, cert=True, drill=True)
-        plain = self._archive(work)
-        lock = work / "backups" / ".encrypting_existing.lock"
-        lock.mkdir()
-        os.utime(lock, (0, 0))
-
-        result = _lib(work, f'bk_encrypt_existing "{work}/backups"')
-
-        assert result.returncode == 0, result.stderr
-        assert not plain.exists()
-        assert Path(f"{plain}.enc").exists()
-        assert not lock.exists()
-
-    def test_the_encrypted_copy_survives_when_the_plaintext_has_gone(self, work, pair):
-        """What the slower of two passes met: the other had just finished."""
-        _install_keys(work, pair, cert=True, drill=True)
-        plain = self._archive(work)
-
-        _lib(
-            work,
-            'eval "real_$(declare -f bk_decrypt_file)"\n'
-            f'bk_decrypt_file() {{ real_bk_decrypt_file "$@"; rm -f "{plain}"; }}\n'
-            f'bk_encrypt_existing "{work}/backups"',
-        )
+    def _intact(self, work: Path, plain: Path) -> None:
         opened = _lib(work, f'bk_decrypt_file "{plain}.enc" "{work}/back"')
-
         assert opened.returncode == 0, opened.stderr
         assert (work / "back").read_text() == SECRET
+        assert not plain.exists()
+        assert not list(plain.parent.glob(".converting.*"))
+
+    @pytest.mark.parametrize("step", ["bk_encrypt_file", "bk_decrypt_file"])
+    @pytest.mark.parametrize("when", ["before", "after"])
+    def test_another_run_finishing_at_any_step_loses_nothing(
+        self, work, pair, step, when
+    ):
+        """A whole second run converts the archive while this one is midway."""
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        other = (
+            f'bash -c \'source "{CRYPTO}"; '
+            f'bk_encrypt_existing "{work}/backups"\' >/dev/null'
+        )
+        real = f'real_{step} "$@"'
+        body = f"{other}; {real}" if when == "before" else f"{real}; {other}"
+
+        result = _lib(
+            work,
+            f'eval "real_$(declare -f {step})"\n'
+            f"{step}() {{ {body}; }}\n"
+            f'bk_encrypt_existing "{work}/backups"',
+        )
+
+        assert result.returncode == 0, result.stderr
+        self._intact(work, plain)
 
 
 @pytest.mark.unit

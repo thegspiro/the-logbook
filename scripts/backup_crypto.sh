@@ -241,14 +241,13 @@ bk_write_status() {
 # from running again once every archive converted.
 #
 # Two runs can overlap (the nightly one and one started by hand or by
-# backup-keygen.sh), and both would convert the same archive to the same name:
-# the slower one would find the plaintext gone, call its comparison failed and
-# delete the only copy left. So one pass at a time holds a lock, and no pass
-# deletes an encrypted archive whose plaintext is no longer there. The lock is a
-# directory because the backup container's image has no flock.
+# backup-keygen.sh). Each therefore works on its own copy in a private folder
+# and touches nothing shared until that copy is proven. Moving the plaintext
+# into the private folder is what claims the archive: a rename has one winner,
+# so only that run publishes and deletes, and the other drops its own copy. A
+# run killed after the claim leaves the archive in that folder, not lost.
 bk_encrypt_existing() {
-    local dir="$1" marker="$1/.encrypted_existing_done" f enc check failed=0 converted=0
-    local lock="$1/.encrypting_existing.lock"
+    local dir="$1" marker="$1/.encrypted_existing_done" f name work enc failed=0 converted=0
     [[ "${BACKUP_ENCRYPT_EXISTING:-true}" == "true" ]] || return 0
     [[ -f "$marker" ]] && return 0
     bk_encryption_configured || return 0
@@ -257,41 +256,43 @@ bk_encrypt_existing() {
         return 0
     fi
 
-    # A pass that was killed leaves its lock behind. The holder touches it for
-    # every archive, so one untouched for a day has no holder.
-    if [[ -n "$(find "$lock" -maxdepth 0 -mmin +1440 2>/dev/null)" ]]; then
-        rmdir "$lock" 2>/dev/null || true
-    fi
-    if ! mkdir "$lock" 2>/dev/null; then
-        echo "[crypto] existing archives left as they are: another backup run is converting them ($lock)" >&2
-        return 0
-    fi
-
     shopt -s nullglob
     for f in "$dir"/logbook_backup_*.tar.gz; do
-        [[ -f "$f" ]] || continue
-        touch "$lock"
-        enc="$f.enc"
-        if ! bk_encrypt_file "$f" "$enc"; then
+        name="$(basename "$f")"
+        if ! work="$(mktemp -d "$dir/.converting.XXXXXX")"; then
             failed=1
+            break
+        fi
+        enc="$work/$name.enc"
+        if ! bk_encrypt_file "$f" "$enc" \
+            || ! bk_decrypt_file "$enc" "$work/check" \
+            || [[ "$(bk_sha256_of "$work/check")" != "$(bk_sha256_of "$f")" ]]; then
+            rm -rf "$work"
+            # Gone means another run converted it, which is not a failure.
+            if [[ -f "$f" ]]; then
+                echo "[crypto] ERROR: $name did not survive a round trip; plaintext kept" >&2
+                failed=1
+            fi
             continue
         fi
-        check="$(mktemp "$dir/.verify.XXXXXX")"
-        if bk_decrypt_file "$enc" "$check" \
-            && [[ "$(bk_sha256_of "$check")" == "$(bk_sha256_of "$f")" ]]; then
-            rm -f "$check" "$f" "$f.sha256"
-            (cd "$dir" && sha256sum "$(basename "$enc")" > "$(basename "$enc").sha256")
+        rm -f "$work/check"
+        if ! mv "$f" "$work/$name" 2>/dev/null; then
+            rm -rf "$work"
+            [[ -f "$f" ]] && failed=1
+            continue
+        fi
+        if mv "$enc.key" "$f.enc.key" && mv "$enc" "$f.enc"; then
+            rm -rf "$work" "$f.sha256"
+            (cd "$dir" && sha256sum "$name.enc" > "$name.enc.sha256")
             converted=$((converted + 1))
-            echo "[crypto] encrypted existing archive $(basename "$f")"
+            echo "[crypto] encrypted existing archive $name"
         else
-            rm -f "$check"
-            [[ -f "$f" ]] && rm -f "$enc" "$enc.key"
-            echo "[crypto] ERROR: $(basename "$f") did not survive a round trip; plaintext kept" >&2
+            echo "[crypto] ERROR: could not store $name.enc; plaintext kept" >&2
+            mv "$work/$name" "$f" && rm -rf "$work"
             failed=1
         fi
     done
     shopt -u nullglob
-    rmdir "$lock" 2>/dev/null || true
     if [[ "$failed" -eq 0 ]]; then
         : > "$marker"
         [[ "$converted" -gt 0 ]] && echo "[crypto] converted $converted existing archive(s)"
