@@ -83,9 +83,13 @@ _PUSH_SERVICE_HOSTS = frozenset(
         "updates-autopush.stage.mozaws.net",
         "web.push.apple.com",
         "webpush.push.apple.com",
-        "wns.notify.windows.com",
     }
 )
+# Edge on Windows gets its endpoint from Windows Push Notification Services,
+# which names a regional server per subscription (wns2-by3p.notify.windows.com).
+# Microsoft publishes the wildcard, not a list of servers. The leading dot is
+# what limits a match to names inside Microsoft's own domain.
+_PUSH_SERVICE_HOST_SUFFIX = ".notify.windows.com"
 
 
 class PermanentPushEndpointError(ValueError):
@@ -132,10 +136,12 @@ def validate_push_endpoint(endpoint: str) -> None:
     try:
         ipaddress.ip_address(host)
     except ValueError:
-        # Exact comparison is intentional: suffix matching would admit names
-        # such as fcm.googleapis.com.attacker.example. Browser subscriptions
-        # are issued only by these vendor-operated push services.
-        if host not in _PUSH_SERVICE_HOSTS:
+        # Browser subscriptions are issued only by these vendor-operated push
+        # services. Compare exactly, or against the one dotted suffix: a prefix
+        # or substring match would admit fcm.googleapis.com.attacker.example.
+        if host not in _PUSH_SERVICE_HOSTS and not host.endswith(
+            _PUSH_SERVICE_HOST_SUFFIX
+        ):
             raise PermanentPushEndpointError("Invalid push endpoint")
         return
     # A bare IP literal (169.254.x metadata, 127.x, 10.x, ::1, and even public

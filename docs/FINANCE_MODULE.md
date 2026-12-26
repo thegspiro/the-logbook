@@ -790,7 +790,10 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
   expense reports and check requests `submitted`, `pending_approval` or
   `approved`; reimbursement requests `pending_approval`, or `approved` with a
   stage still unpaid _(2026-12-22)_, listed at what is left to pay. Drafts are not open items — they
-  moved no money, and once the year is locked they can no longer be submitted.
+  moved no money, and once the year is locked they can no longer be submitted
+  or edited. _(2026-12-26)_ They can still be cancelled: `cancel_purchase_request`,
+  `cancel_expense_report` and `cancel_check_request` skip the locked-year check
+  for a draft, which changes no figure of the year.
   The lock reads them with NOWAIT locking reads, so a submission that
   committed while it waited for the year is seen, and a request being changed
   at that moment refuses the lock with "try again" rather than waiting. Each item carries `blocksLock`. The lock re-reads the

@@ -257,7 +257,8 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         shipped probationary, active and life) is that status
                         and needs nothing here. Any other rung counts as
                         nothing — matches no ballot restricted by status — until
-                        the department says what it stands in for. */}
+                        the department says what it stands in for. The shipped
+                        senior rung arrives from the server set to regular. */}
                     {!isBuiltinStatus(tier.id) && tier.id !== 'active' && (
                       <div className="w-40">
                         <label

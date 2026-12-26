@@ -767,9 +767,10 @@ use an override or a specific voter list.
 
 **Counts as** is set for each tier under **Members Admin → Settings →
 Membership Tiers** (see
-[Membership Tiers](./01-membership.md#membership-tiers)). It is left unset on
-upgrade, so a Senior member matches no status-restricted item until someone
-sets it. A member whose class was never recorded matches no class-restricted
+[Membership Tiers](./01-membership.md#membership-tiers)). The Senior tier a
+new department starts with counts as Regular _(2026-12-26)_. A ladder saved
+before that date keeps Senior unset, so a Senior member there matches no
+status-restricted item until someone sets it. A member whose class was never recorded matches no class-restricted
 item either, until an officer sets their class.
 
 ### Voter Rules by Member Type _(2026-11-13)_
@@ -2640,8 +2641,9 @@ differently.
   vote in elections** and attendance threshold are no longer edited on the
   tier. **Held at** on the create form is now **Kind of vote**.
 - **A department's own tier can count as a built-in status** (2026-10-29).
-  Until its **Counts as** is set, a Senior member still matches no item
-  limited to regular or life members.
+  A tier with no **Counts as** matches no item limited to regular or life
+  members. The Senior tier a new department starts with counts as Regular
+  (2026-12-26).
 - **Life members get Regular ballots, and administrative members do not.**
   When standing became a class plus a status, a life member started
   qualifying for Regular items, and an administrative member with regular

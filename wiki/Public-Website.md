@@ -22,8 +22,15 @@ Settings**, and both need the **Public Information** module.
 
 Nine pages, in menu order: **Home**, **About**, **History**, **Events**,
 **News**, **Minutes**, **Join us**, **Support us** and **Contact**. Every page
-but Home has its own switch. There are no custom pages, formatted text or
-hero photographs: the owner chose fixed sections with switches.
+but Home has its own switch. There are no custom pages or formatted text:
+the owner chose fixed sections with switches.
+
+- _(2026-12-26)_ **Photos.** One each for the home page, Join us, the visit
+  request, Support us and About, and one for each news post. Any look shows
+  them.
+- _(2026-12-26)_ **Fire station** is a fourth look: the home page is the front
+  of a station, with an engine and bay doors drawn in the department's own
+  **apparatus colors** and its name on the cab.
 
 - **Events** lists the next upcoming events (up to 50) of four types: public
   education, fundraiser, ceremony and social. An event is public by its type;
@@ -104,21 +111,22 @@ hero photographs: the owner chose fixed sections with switches.
 Open **Administration → Organization Settings → Public Website**
 (`/admin/public-website`). It needs **settings.manage**.
 
-| Section                          | Setting                                                                                           |
-| -------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Status                           | **Publish the website**: the master switch. Off, every page answers "Not found"                   |
-| **Look**                         | **Classic**, **Modern** or **Heritage**. They differ in colour and type, not layout               |
-| **Every page and the home page** | **Emergency notice**, **Tagline**, **Welcome text**                                               |
-| Status                           | **Website address** (optional): the public address, used for canonical links and the sitemap      |
-| **About page**                   | **Show the About page** and its text                                                              |
-| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                |
-| **News page**                    | **Show the News page**, and **Write and manage posts**                                            |
-| **Join page**                    | **Show the Join page**, **Join text**, and an optional **Membership interest form**               |
-| **Minutes page**                 | **Show the Minutes page**. A warning shows while the department does not post minutes publicly    |
-| **History pages**                | **Show the History pages**. A warning shows while History has no part switched on for the public  |
-| **Support page**                 | **Show the Support page**, **Support text**, three donation links, **List fundraising goals**     |
-| **Contact page**                 | **Show the Contact page**, and a switch each for **Phone number**, **Email address**, **Address** |
-| **Member sign-in link**          | A footer link to the members' address. Off by default                                             |
+| Section                          | Setting                                                                                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Status                           | **Publish the website**: the master switch. Off, every page answers "Not found"                                                           |
+| **Look**                         | **Classic**, **Modern**, **Heritage** or **Fire station**. Fire station also asks for **Your apparatus colors** and a **Name on the cab** |
+| **Photos**                       | **Add photo** for each of five places. Each is saved as it is added                                                                       |
+| **Every page and the home page** | **Emergency notice**, **Tagline**, **Welcome text**                                                                                       |
+| Status                           | **Website address** (optional): the public address, used for canonical links and the sitemap                                              |
+| **About page**                   | **Show the About page** and its text                                                                                                      |
+| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                                                        |
+| **News page**                    | **Show the News page**, and **Write and manage posts**                                                                                    |
+| **Join page**                    | **Show the Join page**, **Join text**, and an optional **Membership interest form**                                                       |
+| **Minutes page**                 | **Show the Minutes page**. A warning shows while the department does not post minutes publicly                                            |
+| **History pages**                | **Show the History pages**. A warning shows while History has no part switched on for the public                                          |
+| **Support page**                 | **Show the Support page**, **Support text**, three donation links, **List fundraising goals**                                             |
+| **Contact page**                 | **Show the Contact page**, and a switch each for **Phone number**, **Email address**, **Address**                                         |
+| **Member sign-in link**          | A footer link to the members' address. Off by default                                                                                     |
 
 Everything starts off. Publishing asks **Publish the website?**; switching it
 off asks **Take the website down?**. Text is kept either way, and each save is
@@ -174,7 +182,8 @@ audited (which fields changed, not the text).
 - _(2026-12-09)_ The newest twenty posts are also an RSS feed at
   `/news/feed.xml`, once **Website address** is set. The News page links to
   it.
-- No pictures or formatting.
+- _(2026-12-26)_ **Add photo** on a listed post gives it one photo, with a
+  description for people who cannot see it. No formatting.
 - The screen lists the 50 most recently written posts, and **Load more** brings
   the older ones _(2026-12-22)_.
 - Creating, editing and deleting are audited by post id, address and state,

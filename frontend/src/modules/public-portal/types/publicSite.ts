@@ -45,6 +45,47 @@ export interface PublicSiteText {
   paypal_url: string | null;
   venmo_url: string | null;
   zeffy_url: string | null;
+  /** The fire station look's colors, each "#rrggbb"; null is the look's own. */
+  door_color: string | null;
+  apparatus_color: string | null;
+  apparatus_cab_color: string | null;
+  apparatus_stripe_color: string | null;
+  /** Painted across the front of the drawn engine; null leaves it blank. */
+  apparatus_lettering: string | null;
+}
+
+/** A set of colors to start from. The first is what null colors are shown as. */
+export interface PublicSiteApparatusPreset {
+  value: string;
+  label: string;
+  door_color: string;
+  apparatus_color: string;
+  apparatus_cab_color: string;
+  apparatus_stripe_color: string;
+}
+
+export type PublicSitePhotoSlot = 'main' | 'join' | 'visit' | 'support' | 'about';
+export type PublicSitePhotoFocus = 'center' | 'top' | 'bottom' | 'left' | 'right';
+
+export interface PublicSitePhoto {
+  id: string;
+  alt_text: string;
+  /** The part kept in view where a page crops the photo. */
+  focus: PublicSitePhotoFocus;
+  width: number;
+  height: number;
+  /** Changes when the picture does. */
+  version: string;
+}
+
+/** The photo in each place that has one. */
+export type PublicSitePhotos = Partial<Record<PublicSitePhotoSlot, PublicSitePhoto>>;
+
+export interface PublicSitePhotoValues {
+  /** null keeps the picture already there. */
+  file: File | null;
+  alt_text: string;
+  focus: PublicSitePhotoFocus;
 }
 
 /** The public forms the website links to, by id; null links none. */
@@ -62,6 +103,7 @@ export interface PublicSiteFormOption {
 export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, PublicSiteFormLinks {
   theme: string;
   themes: PublicSiteThemeOption[];
+  apparatus_presets: PublicSiteApparatusPreset[];
   form_options: PublicSiteFormOption[];
   /** False while no form can be linked: Forms is off, or the members' address is not public. */
   form_links_available: boolean;
@@ -94,6 +136,7 @@ export interface PublicSitePost {
   published_at: string | null;
   /** Published for a time that has not come yet, so not on the website. */
   scheduled: boolean;
+  photo: PublicSitePhoto | null;
   created_at: string;
   updated_at: string;
 }

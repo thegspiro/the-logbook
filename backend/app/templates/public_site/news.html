@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_photo.html" import picture %}
 {% block title %}News{% if page_number > 1 %} (page {{ page_number }}){% endif %} | {{ name }}{% endblock %}
 {% block content %}
 <div class="wrap page">
@@ -6,11 +7,18 @@
   {% if posts %}
   <ul class="posts">
     {% for post in posts %}
-    <li class="card post-brief">
+    <li class="card post-brief{{ " with-photo" if post.photo }}">
+      {% if post.photo %}
+      {{ picture(post.photo, "(max-width: 40rem) 100vw, 14rem") }}
+      <div>
+      {% endif %}
       <h2><a href="{{ base }}{{ post.path }}">{{ post.title }}</a></h2>
       <p class="post-date"><time datetime="{{ post.published_iso }}">{{ post.published }}</time></p>
       {% if post.excerpt %}
       <p>{{ post.excerpt }}</p>
+      {% endif %}
+      {% if post.photo %}
+      </div>
       {% endif %}
     </li>
     {% endfor %}
