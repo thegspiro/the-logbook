@@ -19251,11 +19251,11 @@ from the schedule list; their dues records stay.", which the page
 contradicted, and the edit form's description, "Changes apply to dues
 generated from now on", overstated: a new grace period or late fee reaches
 unpaid dues already generated. Both labels were corrected in the app
-(32a275940a) and the short re-rendered with the new wording. Still open, for
-the owner: late fees and dues emails keep running on dues generated under a
-retired schedule. The handbook's "changes affect dues generated afterwards
-only" was corrected with this short, and now says that retiring stops new
-billing only. Asserted: the edit form's description and the Active box's
+(32a275940a) and the short re-rendered with the new wording. Since then
+(owner decision 2026-12-26) retiring also stops late fees and dues emails, and
+the Active box's label, which the spec asserts, says so; the narration does not
+mention either. The handbook's "changes affect dues generated afterwards only"
+was corrected with this short. Asserted: the edit form's description and the Active box's
 label, word for word, and the amount read back as 120.00; exactly three
 writes, each `PUT /finance/dues-schedules/{id}` with the body `{name, amount:
 "125.00", frequency: "annual", dueDate: <local midnight of 31 January>,

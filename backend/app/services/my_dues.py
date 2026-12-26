@@ -7,7 +7,7 @@ payment history names who recorded each payment.
 
 The status and the late fee a member is shown come from the same rules the
 Treasurer's screen and the late-fee task use (``effective_dues_status``,
-``last_day_before_late_fee``), so the two screens cannot disagree about one record
+``upcoming_late_fee``), so the two screens cannot disagree about one record
 (CLAUDE.md pitfall #29).
 """
 
@@ -25,9 +25,8 @@ from app.models.finance import DuesPayment, DuesSchedule, DuesStatus, MemberDues
 from app.models.user import User
 from app.services.dues_terms import (
     OWING_STATUSES,
-    last_day_before_late_fee,
     overdue_cutoff,
-    terms_apply,
+    upcoming_late_fee,
 )
 from app.utils.member_names import format_display_name
 from app.utils.org_timezone import resolve_scheduling_timezone
@@ -92,22 +91,9 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
             if owing
             else Decimal("0")
         )
-        # A fee not yet charged, and from when it will be: only while the
-        # schedule's terms are in effect and the dues still owe money.
-        pending_fee = None
-        fee_after = None
-        if (
-            owing
-            and balance > 0
-            and dues.late_fee_applied is None
-            and terms_apply(schedule)
-            and schedule.late_fee_amount
-            and Decimal(schedule.late_fee_amount) > 0
-        ):
-            pending_fee = schedule.late_fee_amount
-            fee_after = last_day_before_late_fee(
-                dues.due_date, schedule.grace_period_days, tz
-            )
+        # A fee not yet charged, and from when it will be.
+        upcoming = upcoming_late_fee(dues, schedule, tz)
+        pending_fee, fee_after = upcoming if upcoming else (None, None)
         rows.append(
             {
                 "id": dues.id,
