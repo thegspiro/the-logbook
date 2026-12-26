@@ -632,7 +632,7 @@ async def _members_screening_attention(
                     ),
                     detail=_waiting_phrase(age) or "scheduled date has passed",
                     action_label="Reschedule",
-                    href="/medical-screening",
+                    href="/medical-screening?tab=records",
                     count=overdue_count,
                     oldest_age_days=age,
                 )
