@@ -13,8 +13,10 @@ import { Award } from 'lucide-react';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
 import { Modal } from '../../../components/Modal';
 import { EmptyState, FormField, SkeletonCard } from '../../../components/ux';
+import { useDiscardGuard } from '../../../hooks/useDiscardGuard';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { memberStatusService } from '../../../services/api';
+import { useAuthStore } from '../../../stores/authStore';
 import type { TierAdvancement, TierAdvancements } from '../../../types/user';
 import { formatCalendarDate, formatDate } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
@@ -37,6 +39,7 @@ const TierDialog: React.FC<TierDialogProps> = ({ kind, member, today, onClose, o
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const confirming = kind === 'confirm';
+  const runsElections = useAuthStore((state) => state.checkPermission)('elections.manage');
 
   const dateError = (): string | null => {
     if (!confirming) return null;
@@ -48,6 +51,7 @@ const TierDialog: React.FC<TierDialogProps> = ({ kind, member, today, onClose, o
     return null;
   };
   const dateProblem = dateError();
+  const close = useDiscardGuard({ isDirty: note.trim() !== '' || grantedOn !== today, onClose });
 
   const submit = async () => {
     if (dateProblem) return;
@@ -76,10 +80,9 @@ const TierDialog: React.FC<TierDialogProps> = ({ kind, member, today, onClose, o
   return (
     <Modal
       isOpen
-      onClose={onClose}
+      onClose={close}
       title={confirming ? `Confirm ${member.tier_name} for ${member.name}` : `Set ${member.name} aside`}
       noValidate
-      isDirty={note.trim() !== '' || grantedOn !== today}
       onSubmit={(event) => {
         event.preventDefault();
         void submit();
@@ -97,7 +100,7 @@ const TierDialog: React.FC<TierDialogProps> = ({ kind, member, today, onClose, o
             type="button"
             className="btn-secondary mobile-touch-target px-4 text-sm font-medium"
             disabled={saving}
-            onClick={onClose}
+            onClick={close}
           >
             Cancel
           </button>
@@ -120,7 +123,11 @@ const TierDialog: React.FC<TierDialogProps> = ({ kind, member, today, onClose, o
             label="Date granted"
             required
             error={dateProblem}
-            hint="Use the date of the vote or decision if it was earlier than today."
+            hint={
+              grantedOn < today && !runsElections
+                ? 'The date is kept on record. Any voting wait for this tier counts from today, unless someone who manages elections changes it on their profile.'
+                : 'Use the date of the vote or decision if it was earlier than today.'
+            }
           >
             {(field) => (
               <input
@@ -138,7 +145,7 @@ const TierDialog: React.FC<TierDialogProps> = ({ kind, member, today, onClose, o
         <FormField
           label={confirming ? 'Note' : 'Reason'}
           optional
-          hint="Kept in the member's audit history."
+          hint={confirming ? "Kept in the member's audit history." : 'Shown with their name under Set aside.'}
           maxLength={NOTE_MAX}
           count={note.length}
         >

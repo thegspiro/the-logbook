@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   confirm: vi.fn(),
   defer: vi.fn(),
   resume: vi.fn(),
+  checkPermission: vi.fn(),
 }));
 
 vi.mock('../../../services/api', () => ({
@@ -23,6 +24,11 @@ vi.mock('../../../services/api', () => ({
   },
 }));
 vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_York' }));
+
+vi.mock('../../../stores/authStore', () => ({
+  useAuthStore: (pick: (state: { checkPermission: typeof mocks.checkPermission }) => unknown) =>
+    pick({ checkPermission: mocks.checkPermission }),
+}));
 
 import TierAdvancementsPage from './TierAdvancementsPage';
 
@@ -52,6 +58,7 @@ describe('TierAdvancementsPage', () => {
     mocks.confirm.mockResolvedValue(undefined);
     mocks.defer.mockResolvedValue(undefined);
     mocks.resume.mockResolvedValue(undefined);
+    mocks.checkPermission.mockReturnValue(false);
   });
 
   it('confirms a member with the date of the vote and a note, then reads the list again', async () => {
@@ -105,6 +112,29 @@ describe('TierAdvancementsPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Set aside' }));
 
     await waitFor(() => expect(mocks.defer).toHaveBeenCalledWith('u1', { tier_id: 'life', note: undefined }));
+  });
+
+  it.each([
+    [false, /voting wait for this tier counts from today/],
+    [true, /Use the date of the vote/],
+  ])('says what an earlier date does when managing elections is %s', async (allowed, words) => {
+    mocks.checkPermission.mockReturnValue(allowed);
+    renderWithRouter(<TierAdvancementsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Confirm Life for Pat Lee' }));
+    fireEvent.change(screen.getByLabelText(/Date granted/), { target: { value: '2026-11-10' } });
+
+    expect(screen.getByText(words)).toBeInTheDocument();
+    expect(mocks.checkPermission).toHaveBeenCalledWith('elections.manage');
+  });
+
+  it('asks before Cancel throws away what was typed', async () => {
+    renderWithRouter(<TierAdvancementsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Not now for Pat Lee' }));
+    await userEvent.type(screen.getByLabelText(/Reason/), 'Waiting on the vote');
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Keep editing' }));
+    expect(screen.getByLabelText(/Reason/)).toHaveValue('Waiting on the vote');
   });
 
   it('lists the ones set aside with who and why, and puts one back', async () => {
