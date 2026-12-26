@@ -2157,6 +2157,10 @@ class DuesPayment(Base):
     ``_apply_payment_totals``. That makes the total recomputable rather than
     accumulated, which is what allows a double-submission to be rejected
     without guessing.
+
+    A payment that did not stand (a returned check, a refund) is reversed, not
+    deleted: the row stays with who reversed it, when and why, and the totals
+    leave it out (owner decision 2026-12-26).
     """
 
     __tablename__ = "dues_payments"
@@ -2194,6 +2198,32 @@ class DuesPayment(Base):
         DateTime(timezone=True), nullable=True
     )
     qb_export_log_id: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("finance_export_logs.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    # The accounts that export posted it to, so a reversal cancels exactly
+    # that entry even if the schedule's accounts have changed since.
+    qb_deposit_account: Mapped[Optional[str]] = mapped_column(
+        String(200), nullable=True
+    )
+    qb_income_account: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    # Set once, together; a reversed payment counts in no total.
+    reversed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    reversed_by: Mapped[Optional[str]] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    reversal_reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    # When a complete export carried the reversing entry. Needed only for a
+    # payment QuickBooks had already received.
+    qb_reversal_exported_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    qb_reversal_export_log_id: Mapped[Optional[str]] = mapped_column(
         String(36),
         ForeignKey("finance_export_logs.id", ondelete="SET NULL"),
         nullable=True,

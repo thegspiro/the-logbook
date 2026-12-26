@@ -39,12 +39,17 @@ MAX_ROWS = 200
 async def recorder_names(
     db: AsyncSession, org_id: str, payments: Iterable[DuesPayment]
 ) -> dict[str, Optional[str]]:
-    """The display name of whoever recorded each payment, by user id.
+    """The display name of whoever recorded or reversed each payment, by user id.
 
-    Confined to the organization; a recorder whose account is gone (the
+    Confined to the organization; a member whose account is gone (the
     column is SET NULL) has no entry and reads as unnamed.
     """
-    ids = {str(p.recorded_by) for p in payments if p.recorded_by}
+    ids = {
+        str(user_id)
+        for p in payments
+        for user_id in (p.recorded_by, p.reversed_by)
+        if user_id
+    }
     if not ids:
         return {}
     rows = await db.execute(
@@ -118,6 +123,8 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
                         "amount": p.amount,
                         "payment_method": p.payment_method,
                         "received_at": p.received_at,
+                        "reversed_at": p.reversed_at,
+                        "reversal_reason": p.reversal_reason,
                     }
                     for p in dues.payments
                 ],

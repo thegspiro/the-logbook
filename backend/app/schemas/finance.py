@@ -2832,6 +2832,11 @@ class DuesPaymentResponse(UTCResponseBase):
     # Who recorded it, by name (owner decision 2026-11-01); null when their
     # account is gone. Set by the payment-history endpoint.
     recorded_by_name: Optional[str] = None
+    # Set when the payment was taken back off the dues; it then counts toward
+    # nothing.
+    reversed_at: Optional[datetime] = None
+    reversed_by_name: Optional[str] = None
+    reversal_reason: Optional[str] = None
     created_at: datetime
     updated_at: datetime
 
@@ -2845,6 +2850,9 @@ class MyDuesPaymentResponse(UTCResponseBase):
     amount: Decimal
     payment_method: Optional[str] = None
     received_at: datetime
+    # A returned or refunded payment, and why; not in ``amount_paid``.
+    reversed_at: Optional[datetime] = None
+    reversal_reason: Optional[str] = None
 
 
 class MyDuesResponse(UTCResponseBase):
@@ -2883,6 +2891,15 @@ class MemberDuesPayment(BaseModel):
     # W66-3: the officer confirmed that what exceeds the balance is a donation.
     # Without it an overpayment is refused.
     excess_as_donation: bool = False
+
+
+class DuesPaymentReverse(BaseModel):
+    """Take a returned or refunded payment back off a member's dues"""
+
+    model_config = ConfigDict(**_REQUEST_CONFIG, str_strip_whitespace=True)
+
+    # Kept on the payment and shown to the member on My Dues.
+    reason: str = Field(..., min_length=1, max_length=500)
 
 
 class MemberDuesWaive(BaseModel):

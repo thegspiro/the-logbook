@@ -40,12 +40,12 @@ Effects by link target:
   overpayment is recorded as their donation. Once confirmed, the payment is
   credited to that member's oldest open dues on the schedule through
   ``FinanceService.record_dues_payment``. A refund after that is flagged for
-  the treasurer, never reversed automatically: the dues ledger has no
-  reversal, and undoing a payment a member has been told was received is a
-  human decision. Once it is put right they mark the payment as handled
-  (``mark_handled``), and only a new figure from Zeffy asks again. A payment
-  still held can be marked too, when the treasurer recorded it by hand instead
-  of confirming a member; it is then never credited here.
+  the treasurer, never reversed automatically: undoing a payment a member has
+  been told was received is a human decision. The treasurer reverses it on the
+  dues ledger (``FinanceService.reverse_dues_payment``) and marks this one as
+  handled (``mark_handled``); only a new figure from Zeffy asks again. A
+  payment still held can be marked too, when the treasurer recorded it by hand
+  instead of confirming a member; it is then never credited here.
 """
 
 from dataclasses import dataclass, replace
@@ -54,12 +54,12 @@ from decimal import Decimal
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, overload
 
 from loguru import logger
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.security import email_fingerprints
-from app.models.finance import DuesStatus, MemberDues
+from app.models.finance import DuesPayment, DuesStatus, MemberDues
 from app.models.grant import (
     DedicationType,
     Donation,
@@ -158,6 +158,38 @@ def _utc(moment: Optional[datetime]) -> Optional[datetime]:
 
 def _reference(zeffy_payment_id: str) -> str:
     return f"zeffy:{zeffy_payment_id}"
+
+
+def dues_review_detail(
+    credited: Decimal, net: Decimal, donation: Decimal, handled_net: Optional[Decimal]
+) -> str:
+    """What a treasurer must put right after a confirmed payment changes.
+
+    ``donation`` is the part an overpayment recorded as a gift. Reversing the
+    dues leaves it, so it is named, or the money kept would be entered as dues
+    and still counted as a gift. The column holds 255 characters.
+    """
+    # A treasurer who already put part of it right needs to know from which
+    # figure, or they would take the same money off twice.
+    before = (
+        f" Last marked as handled at ${handled_net:.2f}."
+        if handled_net is not None
+        else ""
+    )
+    if donation > 0:
+        dues_kept = "record the dues kept, " if net > 0 else ""
+        return (
+            f"Changed in Zeffy after ${credited:.2f} was credited, ${donation:.2f} "
+            f"as a donation; it is now ${net:.2f}.{before} Reverse "
+            f"this in Finance > Dues, {dues_kept}correct the donation, then "
+            "mark this as handled."
+        )
+    kept = " and record what was kept" if net > 0 else ""
+    return (
+        f"Changed in Zeffy after ${credited:.2f} was credited to dues; it now "
+        f"stands at ${net:.2f}.{before} Reverse the payment in Finance > Dues"
+        f"{kept}, then mark this as handled."
+    )
 
 
 AWAITING_SUGGESTED = (
@@ -890,16 +922,21 @@ class ZeffySyncService:
                 row.state_detail = None
                 return
             row.state = ZeffyPaymentState.NEEDS_REVIEW
-            # A treasurer who already put part of it right needs to know from
-            # which figure, or they would take the same money off twice.
-            before = (
-                f" It was last marked as handled at ${row.handled_net:.2f}."
-                if row.handled_net is not None
-                else ""
+            # The ledger row keeps the reference and its amount even once
+            # reversed; what it does not hold went to a donation.
+            to_dues = await self.db.scalar(
+                select(func.coalesce(func.sum(DuesPayment.amount), 0)).where(
+                    DuesPayment.organization_id == row.organization_id,
+                    DuesPayment.member_dues_id == row.member_dues_id,
+                    DuesPayment.transaction_reference
+                    == _reference(row.zeffy_payment_id),
+                )
             )
-            row.state_detail = (
-                f"Changed in Zeffy after ${row.applied_amount:.2f} was credited to "
-                f"dues; it now stands at ${net:.2f}.{before} Adjust the dues by hand."
+            row.state_detail = dues_review_detail(
+                row.applied_amount,
+                net,
+                row.applied_amount - Decimal(to_dues or 0) if to_dues else Decimal("0"),
+                row.handled_net,
             )
             return
 

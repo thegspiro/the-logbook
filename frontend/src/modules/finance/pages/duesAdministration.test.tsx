@@ -12,7 +12,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '@/contexts/ConfirmContext';
-import type { DuesPeriod, DuesSchedule, MemberDues } from '../types';
+import type { DuesPayment, DuesPeriod, DuesSchedule, MemberDues } from '../types';
 
 const fetchDuesSchedules = vi.fn();
 const fetchMemberDues = vi.fn();
@@ -45,6 +45,7 @@ const generateDues = vi.fn();
 const listPeriods = vi.fn();
 const recordPayment = vi.fn();
 const listPayments = vi.fn();
+const reversePayment = vi.fn();
 const waive = vi.fn();
 const unwaive = vi.fn();
 const exempt = vi.fn();
@@ -57,6 +58,7 @@ vi.mock('../services/api', () => ({
     generateDues: (...args: unknown[]) => generateDues(...args) as unknown,
     recordPayment: (...args: unknown[]) => recordPayment(...args) as unknown,
     listPayments: (...args: unknown[]) => listPayments(...args) as unknown,
+    reversePayment: (...args: unknown[]) => reversePayment(...args) as unknown,
     waive: (...args: unknown[]) => waive(...args) as unknown,
     unwaive: (...args: unknown[]) => unwaive(...args) as unknown,
     exempt: (...args: unknown[]) => exempt(...args) as unknown,
@@ -123,6 +125,7 @@ beforeEach(() => {
     listPeriods,
     recordPayment,
     listPayments,
+    reversePayment,
     waive,
     unwaive,
     exempt,
@@ -498,5 +501,104 @@ describe('member dues', () => {
     const dialog = screen.getByRole('dialog');
     expect(await within(dialog).findByText('Cash')).toBeInTheDocument();
     expect(listPayments).toHaveBeenCalledWith('d-terry');
+  });
+});
+
+describe('reversing a payment', () => {
+  const payment = (overrides: Partial<DuesPayment> = {}): DuesPayment => ({
+    id: 'p-1',
+    organizationId: 'org',
+    memberDuesId: 'd-terry',
+    amount: '20.00',
+    paymentMethod: 'check',
+    receivedAt: '2026-10-02T15:00:00Z',
+    recordedByName: 'Tess Treasurer',
+    createdAt: '2026-10-02T15:00:00Z',
+    updatedAt: '2026-10-02T15:00:00Z',
+    ...overrides,
+  });
+  const reversed = payment({
+    reversedAt: '2026-10-20T15:00:00Z',
+    reversedByName: 'Tess Treasurer',
+    reversalReason: 'Check returned unpaid',
+  });
+
+  const openReversal = async (user: ReturnType<typeof userEvent.setup>) => {
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Payment history for Terry Heather' }));
+    await user.click(await screen.findByRole('button', { name: 'Reverse payment of $20.00' }));
+  };
+
+  beforeEach(() => {
+    listPayments.mockResolvedValue([payment()]);
+  });
+
+  it('needs a reason, sends it, and returns to the history with the payment marked reversed', async () => {
+    reversePayment.mockResolvedValue(dues({ amountPaid: '0.00', status: 'pending', memberName: null }));
+    const user = userEvent.setup();
+    await openReversal(user);
+
+    const dialog = screen.getByRole('dialog', { name: 'Reverse payment' });
+    expect(dialog).toHaveTextContent('They owe it again');
+    await user.click(within(dialog).getByRole('button', { name: 'Reverse payment' }));
+    expect(within(dialog).getByText('Reason is required.')).toBeInTheDocument();
+    expect(reversePayment).not.toHaveBeenCalled();
+
+    listPayments.mockResolvedValue([reversed]);
+    fetchMemberDues.mockClear();
+    await user.type(within(dialog).getByLabelText('Reason'), 'Check returned unpaid');
+    await user.click(within(dialog).getByRole('button', { name: 'Reverse payment' }));
+
+    expect(await screen.findByText(/Reversed .* by Tess Treasurer: Check returned unpaid/)).toBeInTheDocument();
+    expect(reversePayment).toHaveBeenCalledWith('d-terry', 'p-1', 'Check returned unpaid');
+    expect(screen.getByRole('dialog', { name: 'Payment history' })).toHaveTextContent('Terry Heather: $0.00 paid');
+    expect(screen.queryByRole('button', { name: 'Reverse payment of $20.00' })).not.toBeInTheDocument();
+    expect(toastSuccess).toHaveBeenCalledWith('Payment reversed. The dues are now Pending.');
+    expect(fetchMemberDues).toHaveBeenCalled();
+  });
+
+  it('keeps the reason and shows why when the server refuses', async () => {
+    reversePayment.mockRejectedValue({
+      response: { status: 400, data: { detail: 'You cannot reverse a payment on your own dues' } },
+    });
+    const user = userEvent.setup();
+    await openReversal(user);
+    await user.type(screen.getByLabelText('Reason'), 'Refunded');
+    await user.click(screen.getByRole('button', { name: 'Reverse payment' }));
+    expect(await screen.findByText('You cannot reverse a payment on your own dues')).toBeInTheDocument();
+    expect(screen.getByLabelText('Reason')).toHaveValue('Refunded');
+  });
+
+  it('goes back to the history when the payment is kept', async () => {
+    const user = userEvent.setup();
+    await openReversal(user);
+    await user.click(screen.getByRole('button', { name: 'Keep payment' }));
+    expect(await screen.findByRole('button', { name: 'Reverse payment of $20.00' })).toBeInTheDocument();
+    expect(reversePayment).not.toHaveBeenCalled();
+  });
+
+  it('does not say waived dues are owed again', async () => {
+    storeState = { ...storeState, memberDues: [dues({ status: 'waived', waiveReason: 'Hardship' })] };
+    const user = userEvent.setup();
+    await openReversal(user);
+    expect(screen.getByRole('dialog', { name: 'Reverse payment' })).not.toHaveTextContent('They owe it again');
+  });
+
+  it('is not offered to a member who may only read the ledger', async () => {
+    granted = new Set(['finance.view']);
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Payment history for Terry Heather' }));
+    expect(await screen.findByText('Recorded by Tess Treasurer')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Reverse payment/ })).not.toBeInTheDocument();
+  });
+
+  it('names an exemption as one in the history, not as a waiver', async () => {
+    storeState = { ...storeState, memberDues: [dues({ status: 'exempt', waiveReason: 'Life member' })] };
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(screen.getByRole('button', { name: 'Payment history for Terry Heather' }));
+    expect(await screen.findByText('Exempt: Life member')).toBeInTheDocument();
+    expect(screen.queryByText('Waived: Life member')).not.toBeInTheDocument();
   });
 });

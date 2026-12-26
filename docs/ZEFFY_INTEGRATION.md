@@ -136,9 +136,13 @@ page, with what became of it:
 
 **A refund is followed automatically** for donations (a partial refund lowers
 the donation; a full refund marks it refunded) and for event revenue (exactly
-what was added is taken back). **A refund of dues is not**: the dues ledger has
-no reversal, and undoing a payment a member was told was received is a decision
-for the treasurer. The payment shows **Needs review** with the amounts.
+what was added is taken back). **A refund of dues is not**: undoing a payment a
+member was told was received is a decision for the treasurer. The payment shows
+**Needs review** with the amounts. The treasurer reverses it from the member's
+payment history in **Finance > Dues** _(2026-12-26)_, records the part that was
+kept if the refund was partial, and marks the payment as handled. When an
+overpayment was split, the detail names the part recorded as a donation, which
+reversing the dues does not touch.
 
 **Mark as handled** (owner decision, 2026-12-25) clears a payment that needs
 review, so it leaves the page's **Needs attention** count. It asks for a note of

@@ -1484,6 +1484,10 @@ export interface DuesPayment {
   recordedBy?: string | null;
   /** Who recorded it, by name; null when their account is gone. */
   recordedByName?: string | null;
+  /** Set when a returned or refunded payment was taken back off the dues; it then counts in no total. */
+  reversedAt?: string | null;
+  reversedByName?: string | null;
+  reversalReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1494,6 +1498,9 @@ export interface MyDuesPayment {
   amount: MonetaryAmount;
   paymentMethod?: string | null;
   receivedAt: string;
+  /** Set when the payment was returned or refunded; it is not in `amountPaid`. */
+  reversedAt?: string | null;
+  reversalReason?: string | null;
 }
 
 /** One of the signed-in member's own dues records (`GET /finance/my-dues`). */

@@ -56,6 +56,7 @@ from app.services.zeffy_sync_service import (
     SYNC_WINDOW,
     ZeffyPaymentNotFound,
     ZeffySyncService,
+    dues_review_detail,
 )
 
 pytestmark = [pytest.mark.integration]
@@ -1030,9 +1031,49 @@ class TestMarkHandled:
         assert again.state == ZeffyPaymentState.NEEDS_REVIEW
         assert again.state_detail == (
             "Changed in Zeffy after $120.00 was credited to dues; it now stands at "
-            "$0.00. It was last marked as handled at $100.00. Adjust the dues by hand."
+            "$0.00. Last marked as handled at $100.00. Reverse the payment in "
+            "Finance > Dues, then mark this as handled."
         )
         assert again.handled_note == "Set the dues back."
+
+    async def test_the_donation_part_of_an_overpayment_is_named(self, db_session, org):
+        """Recording all that was kept as dues would count the gift twice."""
+        org_id, officer_id = org
+        member_id = await _member(db_session, org_id, "dana@fd.test")
+        schedule, _ = await _dues(db_session, org_id, officer_id, member_id)
+        await _link(db_session, org_id, ZeffyLinkTarget.DUES_SCHEDULE, schedule.id)
+        service = ZeffySyncService(db_session)
+        await service.record_payment(org_id, "pay_1", zeffy_payment(amount=15000))
+        await _confirm(service, org_id, member_id, officer_id, excess_as_donation=True)
+
+        row = await service.record_payment(
+            org_id,
+            "pay_1",
+            zeffy_payment(
+                amount=15000, refunds=refunded(1000), refund_status="partial"
+            ),
+        )
+
+        assert row is not None
+        assert row.state_detail == (
+            "Changed in Zeffy after $150.00 was credited, $30.00 as a donation; "
+            "it is now $140.00. Reverse this in Finance > Dues, "
+            "record the dues kept, correct the donation, then mark this as handled."
+        )
+
+    @pytest.mark.parametrize("donation", [Decimal("0"), Decimal("9999999999.99")])
+    def test_nothing_kept_means_no_dues_to_record_again(self, donation):
+        detail = dues_review_detail(Decimal("150"), Decimal("0"), donation, None)
+        assert "kept" not in detail
+
+    @pytest.mark.parametrize("donation", [Decimal("0"), Decimal("9999999999.99")])
+    def test_the_reason_fits_its_column_at_the_largest_amounts(self, donation):
+        """A longer one is refused by MySQL, and the refund is then lost."""
+        most = Decimal("9999999999.99")
+        detail = dues_review_detail(most, most, donation, most)
+        limit = ZeffyPayment.__table__.c.state_detail.type.length
+        assert "Last marked as handled at $9999999999.99" in detail
+        assert len(detail) <= limit
 
     @pytest.mark.parametrize(
         "target_type",

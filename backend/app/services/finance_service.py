@@ -636,11 +636,16 @@ def _apply_payment_totals(dues: MemberDues, cutoff: datetime) -> None:
     newest row instead of whatever the last write happened to leave behind, so
     they can no longer contradict the ledger or be blanked by an omitted field.
 
-    Deliberately does not touch WAIVED or EXEMPT: callers refuse payments
-    against those before reaching here, and a waiver is not a function of what
-    has been paid.
+    A reversed payment stays in the ledger but counts toward nothing.
+
+    Deliberately does not touch WAIVED or EXEMPT: a waiver is not a function
+    of what has been paid. Payments against those are refused, but one made
+    before the waiver can still be reversed after it.
     """
-    payments = sorted(dues.payments, key=lambda p: p.received_at)
+    payments = sorted(
+        (p for p in dues.payments if p.reversed_at is None),
+        key=lambda p: p.received_at,
+    )
 
     dues.amount_paid = sum((p.amount for p in payments), Decimal("0.00"))
 
@@ -650,6 +655,8 @@ def _apply_payment_totals(dues: MemberDues, cutoff: datetime) -> None:
     dues.transaction_reference = latest.transaction_reference if latest else None
     dues.notes = latest.notes if latest else None
 
+    if dues.status in (DuesStatus.WAIVED, DuesStatus.EXEMPT):
+        return
     if dues.amount_paid >= dues.amount_due:
         dues.status = DuesStatus.PAID
     elif dues.amount_paid > 0:
@@ -10567,6 +10574,43 @@ class FinanceService:
             rows.append(data)
         return rows
 
+    async def _lock_dues_with_ledger(
+        self, dues_id: str, org_id: str
+    ) -> Optional[MemberDues]:
+        """One member's dues and every payment on them, locked for a change.
+
+        The totals are re-derived from the ledger (``_apply_payment_totals``),
+        so two changes at once must take turns, and the second must see what
+        the first did. The row lock gives the turns; the ledger needs a
+        locking read of its own, because a plain one answers from the snapshot
+        this request took before it waited (CLAUDE.md pitfall #27).
+        """
+        dues: MemberDues | None = (
+            await self.db.execute(
+                select(MemberDues)
+                .where(
+                    MemberDues.id == dues_id,
+                    MemberDues.organization_id == org_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if dues is None:
+            return None
+        ledger = await self.db.scalars(
+            select(DuesPayment)
+            .where(
+                DuesPayment.member_dues_id == dues.id,
+                DuesPayment.organization_id == org_id,
+            )
+            .order_by(DuesPayment.received_at, DuesPayment.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        set_committed_value(dues, "payments", list(ledger))
+        return dues
+
     async def record_dues_payment(
         self,
         dues_id: str,
@@ -10582,26 +10626,8 @@ class FinanceService:
         meeting — cannot be deduplicated and is always appended, which is why
         the reference is the thing worth capturing.
         """
-        # Locked: amount_paid/status are recomputed from dues.payments below
-        # (_apply_payment_totals), not accumulated. Two concurrent payments
-        # against the same dues row would otherwise both read the ledger
-        # before either commits, both append their own row, and the second to
-        # flush would overwrite amount_paid with a total that excludes the
-        # first payment -- the ledger row itself would still exist, but the
-        # cached total silently drops it (CLAUDE.md Pitfall #27, same shape
-        # FIN-31 fixed for Budget). The lock serializes this exactly like
-        # approve_step/_mutate_budget already do.
-        result = await self.db.execute(
-            select(MemberDues)
-            .where(
-                MemberDues.id == dues_id,
-                MemberDues.organization_id == org_id,
-            )
-            .options(selectinload(MemberDues.payments))
-            .with_for_update()
-        )
-        dues: MemberDues | None = result.scalar_one_or_none()
-        if not dues:
+        dues = await self._lock_dues_with_ledger(dues_id, org_id)
+        if dues is None:
             raise ValueError("Member dues record not found")
 
         # SoD (FIN-4 / OPS-8): settling dues is a money movement, so the person
@@ -10632,6 +10658,18 @@ class FinanceService:
             dues.amount_due - (dues.amount_paid or Decimal("0")), Decimal("0")
         )
         reference = kwargs.get("transaction_reference")
+        if reference and any(
+            payment.transaction_reference == reference and payment.reversed_at
+            for payment in dues.payments
+        ):
+            # Neither a duplicate to ignore, since that payment no longer
+            # counts, nor one to credit: a late retry of it would bring back
+            # money the treasurer has just taken off.
+            raise ValueError(
+                "A payment with this reference was reversed on these dues. If "
+                "it has been paid again, record it with a different reference, "
+                'such as the same number followed by "paid again".'
+            )
         if reference and (
             any(payment.transaction_reference == reference for payment in dues.payments)
             # Paid in full already, so a confirmed overpayment wrote no ledger
@@ -10688,6 +10726,49 @@ class FinanceService:
             await self._record_dues_excess_as_donation(
                 dues, excess, kwargs.get("payment_method"), reference, recorded_by
             )
+
+        await self.db.flush()
+        await self.db.refresh(dues, ["updated_at"])
+        return dues
+
+    async def reverse_dues_payment(
+        self,
+        dues_id: str,
+        payment_id: str,
+        org_id: str,
+        *,
+        reversed_by: str,
+        reason: str,
+    ) -> MemberDues:
+        """Take a payment that did not stand back off a member's dues.
+
+        For a returned check or a refund (owner decision 2026-12-26). The
+        whole payment is reversed; one refunded in part is recorded again at
+        what was kept. The balance is owed again, or stays waived or exempt if
+        it was. A second reversal is refused, so a repeated press takes the
+        money off once. A donation recorded from an overpayment is a separate
+        record and is not touched.
+        """
+        reason = (reason or "").strip()
+        if not reason:
+            raise ValueError("Say why the payment is being reversed.")
+        dues = await self._lock_dues_with_ledger(dues_id, org_id)
+        if dues is None:
+            raise FinanceEntityNotFoundError("Member dues record not found")
+        # SoD (FIN-4 / OPS-8), as for recording a payment.
+        assert_different_person(
+            reversed_by, dues.user_id, action="reverse a payment on", record="dues"
+        )
+        payment = next((p for p in dues.payments if p.id == payment_id), None)
+        if payment is None:
+            raise FinanceEntityNotFoundError("Payment not found")
+        if payment.reversed_at is not None:
+            raise ValueError("This payment has already been reversed.")
+
+        payment.reversed_at = datetime.now(timezone.utc)
+        payment.reversed_by = reversed_by
+        payment.reversal_reason = reason
+        _apply_payment_totals(dues, await dues_cutoff(self.db, org_id))
 
         await self.db.flush()
         await self.db.refresh(dues, ["updated_at"])
@@ -10939,20 +11020,10 @@ class FinanceService:
         self, dues_id: str, org_id: str, expected: DuesStatus, refusal: str
     ) -> MemberDues:
         """Take dues out of WAIVED or EXEMPT, to what their ledger says."""
-        result = await self.db.execute(
-            select(MemberDues)
-            .where(
-                MemberDues.id == dues_id,
-                MemberDues.organization_id == org_id,
-            )
-            .options(selectinload(MemberDues.payments))
-            # Locked as the waive and the payment paths are: two reversals at
-            # once both passed the WAIVED check (app-review FIN6-7).
-            .with_for_update()
-            .execution_options(populate_existing=True)
-        )
-        dues: MemberDues | None = result.scalar_one_or_none()
-        if not dues:
+        # Locked as the waive and the payment paths are: two reversals at once
+        # both passed the WAIVED check (app-review FIN6-7).
+        dues = await self._lock_dues_with_ledger(dues_id, org_id)
+        if dues is None:
             raise ValueError("Member dues record not found")
 
         if dues.status != expected:
@@ -10961,6 +11032,7 @@ class FinanceService:
         dues.waived_by = None
         dues.waived_at = None
         dues.waive_reason = None
+        dues.status = DuesStatus.PENDING
 
         # The ledger decides what the record becomes — PENDING when nothing was
         # ever paid, PARTIAL or PAID when something was. Nothing to guess.
@@ -11400,6 +11472,14 @@ class FinanceService:
             DuesPayment.received_at >= date_start,
             DuesPayment.received_at <= date_end,
         ]
+        # Reversals of dues payments QuickBooks had already received. One
+        # reversed before it was exported is in neither file.
+        dues_reversal_filters = [
+            DuesPayment.organization_id == org_id,
+            DuesPayment.qb_exported_at.is_not(None),
+            DuesPayment.reversed_at >= date_start,
+            DuesPayment.reversed_at <= date_end,
+        ]
         # Reversals of checks voided after QuickBooks received them. A check
         # voided before it was ever exported needs nothing: it is in neither
         # file, so the books never saw it.
@@ -11429,6 +11509,12 @@ class FinanceService:
                     ),
                 )
             )
+            dues_filters.append(
+                or_(
+                    DuesPayment.reversed_at.is_(None),
+                    DuesPayment.qb_exported_at.is_not(None),
+                )
+            )
         else:
             pr_filters.append(PurchaseRequest.qb_exported_at.is_(None))
             cr_filters.extend(
@@ -11439,7 +11525,13 @@ class FinanceService:
             )
             er_filters.append(ExpenseReport.qb_exported_at.is_(None))
             void_filters.append(CheckRequest.qb_void_exported_at.is_(None))
-            dues_filters.append(DuesPayment.qb_exported_at.is_(None))
+            dues_filters.extend(
+                [
+                    DuesPayment.reversed_at.is_(None),
+                    DuesPayment.qb_exported_at.is_(None),
+                ]
+            )
+            dues_reversal_filters.append(DuesPayment.qb_reversal_exported_at.is_(None))
             return_filters.append(AdvanceReturn.qb_exported_at.is_(None))
 
         pr_count = await self.db.scalar(
@@ -11517,6 +11609,16 @@ class FinanceService:
             if dues_setup["enabled"]
             else 0
         )
+        # Whatever the settings say now: QuickBooks already holds the payment
+        # each of these takes back.
+        dues_reversal_count = (
+            await self.db.scalar(
+                select(func.count())
+                .select_from(DuesPayment)
+                .where(*dues_reversal_filters)
+            )
+            or 0
+        )
         return_count = await self.db.scalar(
             select(func.count()).select_from(AdvanceReturn).where(*return_filters)
         )
@@ -11527,6 +11629,7 @@ class FinanceService:
                 er_filters,
                 void_filters,
                 dues_filters if dues_setup["enabled"] else None,
+                dues_reversal_filters,
                 return_filters,
                 org_id,
             )
@@ -11561,6 +11664,7 @@ class FinanceService:
             + int(line_count or 0)
             + int(void_count or 0)
             + int(dues_count or 0)
+            + int(dues_reversal_count or 0)
             + int(return_count or 0)
         )
         # Two rows per transaction (or expense line) plus the header, and one
@@ -11599,13 +11703,20 @@ class FinanceService:
         # reversed) against those, and needs no resolving.
         dues_accounts: dict[str, tuple[str, str]] = {}
         other_issues: list[str] = []
-        if dues_count:
+        if dues_count or dues_reversal_count:
+            sent_now = and_(*dues_reversal_filters)
+            if dues_setup["enabled"]:
+                sent_now = or_(and_(*dues_filters), sent_now)
             exported_schedules = set(
                 (
                     await self.db.execute(
                         select(MemberDues.dues_schedule_id)
                         .join(DuesPayment, DuesPayment.member_dues_id == MemberDues.id)
-                        .where(*dues_filters, MemberDues.organization_id == org_id)
+                        .where(
+                            sent_now,
+                            DuesPayment.qb_income_account.is_(None),
+                            MemberDues.organization_id == org_id,
+                        )
                         .distinct()
                     )
                 ).scalars()
@@ -11912,6 +12023,60 @@ class FinanceService:
                 for account, debit, credit, description in entry
             ]
 
+        def dues_payment_accounts(
+            payment: DuesPayment, schedule_id: str
+        ) -> tuple[str, str]:
+            """``(deposit, income)``: those it was first sent to, if it was."""
+            if payment.qb_deposit_account and payment.qb_income_account:
+                return payment.qb_deposit_account, payment.qb_income_account
+            return dues_accounts[schedule_id]
+
+        def dues_journal_number(payment: DuesPayment) -> str:
+            # A dues payment has no request number; its own id keeps the
+            # Journal No unique, and the prefix keeps it from ever matching a
+            # PR-, CR- or ER- number.
+            return f"DUES-{payment.id[:8]}"
+
+        async def dues_batch(
+            filters: list, order: Any, offset: int
+        ) -> list[tuple[DuesPayment, str, str, str]]:
+            """One batch as ``(payment, schedule id, schedule name, who)``."""
+            result = await self.db.execute(
+                select(
+                    DuesPayment,
+                    MemberDues.dues_schedule_id,
+                    DuesSchedule.name,
+                    User.first_name,
+                    User.last_name,
+                    User.preferred_name,
+                    User.username,
+                )
+                .join(MemberDues, MemberDues.id == DuesPayment.member_dues_id)
+                .join(DuesSchedule, DuesSchedule.id == MemberDues.dues_schedule_id)
+                .outerjoin(
+                    User,
+                    and_(User.id == MemberDues.user_id, User.organization_id == org_id),
+                )
+                .where(*filters, MemberDues.organization_id == org_id)
+                .order_by(order, DuesPayment.id)
+                .offset(offset)
+                .limit(batch_size)
+            )
+            batch = []
+            for payment, schedule_id, name, first, last, preferred, username in result:
+                member = (
+                    format_display_name(first, last, preferred) or username or "Member"
+                )
+                how = ", ".join(
+                    part
+                    for part in (payment.payment_method, payment.transaction_reference)
+                    if part
+                )
+                batch.append(
+                    (payment, schedule_id, name, f"{member} ({how})" if how else member)
+                )
+            return batch
+
         def payee(cr: CheckRequest) -> str:
             return (
                 f"{cr.payee_name} (check {cr.check_number})"
@@ -11926,7 +12091,8 @@ class FinanceService:
         sent_check_parts: dict[str, list[list[str]]] = {}
         sent_voids: list[str] = []
         sent_reimbursements: list[tuple[CheckRequest, list[list]]] = []
-        sent_dues: list[str] = []
+        sent_dues: dict[tuple[str, str], list[str]] = {}
+        sent_dues_reversals: list[str] = []
         sent_returns: list[str] = []
         # What each report's cash advance has left to cover, as its lines go
         # out; carried across batch boundaries, which can split a report.
@@ -12097,74 +12263,49 @@ class FinanceService:
                     yield csv_chunk(lines)
 
                 for offset in range(0, int(dues_count or 0), batch_size):
-                    dues_result = await self.db.execute(
-                        select(
-                            DuesPayment,
-                            MemberDues.dues_schedule_id,
-                            DuesSchedule.name,
-                            User.first_name,
-                            User.last_name,
-                            User.preferred_name,
-                            User.username,
-                        )
-                        .join(MemberDues, MemberDues.id == DuesPayment.member_dues_id)
-                        .join(
-                            DuesSchedule,
-                            DuesSchedule.id == MemberDues.dues_schedule_id,
-                        )
-                        .outerjoin(
-                            User,
-                            and_(
-                                User.id == MemberDues.user_id,
-                                User.organization_id == org_id,
-                            ),
-                        )
-                        .where(*dues_filters, MemberDues.organization_id == org_id)
-                        .order_by(DuesPayment.received_at, DuesPayment.id)
-                        .offset(offset)
-                        .limit(batch_size)
+                    records_out = await dues_batch(
+                        dues_filters, DuesPayment.received_at, offset
                     )
-                    dues_records = list(dues_result.all())
-                    if not dues_records:
+                    if not records_out:
                         break
                     lines = []
-                    for (
-                        payment,
-                        schedule_id,
-                        schedule_name,
-                        first,
-                        last,
-                        preferred,
-                        username,
-                    ) in dues_records:
-                        deposit, income = dues_accounts[schedule_id]
-                        member = (
-                            format_display_name(first, last, preferred)
-                            or username
-                            or "Member"
-                        )
-                        how = ", ".join(
-                            part
-                            for part in (
-                                payment.payment_method,
-                                payment.transaction_reference,
-                            )
-                            if part
-                        )
-                        # A dues payment has no request number; its own id
-                        # keeps the Journal No unique, and the prefix keeps it
-                        # from ever matching a PR-, CR- or ER- number.
+                    for payment, schedule_id, schedule_name, who in records_out:
+                        deposit, income = dues_payment_accounts(payment, schedule_id)
                         lines += journal_lines(
-                            f"DUES-{payment.id[:8]}",
+                            dues_journal_number(payment),
                             local_day(payment.received_at),
                             f"Dues: {schedule_name}",
                             deposit,
                             income,
                             payment.amount,
-                            f"{member} ({how})" if how else member,
+                            who,
                         )
-                        sent_dues.append(payment.id)
-                    delivered += len(dues_records)
+                        sent_dues.setdefault((deposit, income), []).append(payment.id)
+                    delivered += len(records_out)
+                    yield csv_chunk(lines)
+
+                # After the payments, so one received and reversed in the same
+                # period is posted before it is reversed.
+                for offset in range(0, int(dues_reversal_count or 0), batch_size):
+                    records_out = await dues_batch(
+                        dues_reversal_filters, DuesPayment.reversed_at, offset
+                    )
+                    if not records_out:
+                        break
+                    lines = []
+                    for payment, schedule_id, schedule_name, who in records_out:
+                        deposit, income = dues_payment_accounts(payment, schedule_id)
+                        lines += journal_lines(
+                            f"{dues_journal_number(payment)}{QB_VOID_SUFFIX}",
+                            local_day(payment.reversed_at),
+                            f"Dues reversed: {schedule_name}",
+                            income,
+                            deposit,
+                            payment.amount,
+                            f"{who}, reversed",
+                        )
+                        sent_dues_reversals.append(payment.id)
+                    delivered += len(records_out)
                     yield csv_chunk(lines)
 
                 for offset in range(0, int(return_count or 0), batch_size):
@@ -12272,6 +12413,7 @@ class FinanceService:
                     check_parts=sent_check_parts,
                     voids=sent_voids,
                     dues=sent_dues,
+                    dues_reversals=sent_dues_reversals,
                     returns=sent_returns,
                     reimbursements=sent_reimbursements,
                 )
@@ -12566,7 +12708,8 @@ class FinanceService:
         reports: set[str],
         checks: dict[tuple[Optional[str], Optional[str]], list[str]],
         voids: list[str],
-        dues: Optional[list[str]] = None,
+        dues: Optional[dict[tuple[str, str], list[str]]] = None,
+        dues_reversals: Optional[list[str]] = None,
         returns: Optional[list[str]] = None,
         reimbursements: Optional[list[tuple[CheckRequest, list[list]]]] = None,
         check_parts: Optional[dict[str, list[list[str]]]] = None,
@@ -12640,14 +12783,26 @@ class FinanceService:
                 )
                 .values(qb_void_exported_at=stamped_at, qb_void_export_log_id=log_id)
             )
-        if dues:
+        for (deposit, income), ids in (dues or {}).items():
             await self.db.execute(
                 update(DuesPayment)
                 .where(
                     DuesPayment.organization_id == org_id,
-                    DuesPayment.id.in_(dues),
+                    DuesPayment.id.in_(ids),
                 )
-                .values(**stamp)
+                .values(**stamp, qb_deposit_account=deposit, qb_income_account=income)
+            )
+        if dues_reversals:
+            await self.db.execute(
+                update(DuesPayment)
+                .where(
+                    DuesPayment.organization_id == org_id,
+                    DuesPayment.id.in_(dues_reversals),
+                )
+                .values(
+                    qb_reversal_exported_at=stamped_at,
+                    qb_reversal_export_log_id=log_id,
+                )
             )
         if returns:
             await self.db.execute(
@@ -12765,6 +12920,7 @@ class FinanceService:
         er_filters: list,
         void_filters: list,
         dues_filters: Optional[list],
+        dues_reversal_filters: list,
         return_filters: list,
         org_id: str,
     ) -> int:
@@ -12794,6 +12950,12 @@ class FinanceService:
             select(func.count())
             .select_from(AdvanceReturn)
             .where(*return_filters, AdvanceReturn.qb_export_log_id.in_(imported_logs)),
+            select(func.count())
+            .select_from(DuesPayment)
+            .where(
+                *dues_reversal_filters,
+                DuesPayment.qb_reversal_export_log_id.in_(imported_logs),
+            ),
         ]
         if dues_filters is not None:
             counts.append(
