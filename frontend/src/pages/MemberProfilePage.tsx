@@ -326,6 +326,15 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
     }
   }, []);
 
+  /** Re-read the member behind the page, without its loading state. */
+  const refreshUser = async (uid: string) => {
+    try {
+      setUser(await userService.getUserWithRoles(uid));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Saved, but the page could not be refreshed. Reload it to see the change.'));
+    }
+  };
+
   const fetchTrainingRecords = React.useCallback(async (uid: string) => {
     try {
       setTrainingsLoading(true);
@@ -1648,7 +1657,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
             {/* Length of service for the member and for leadership only: a
                 stint records how the member left, including an involuntary drop. */}
             {userId && (isSelf || canManageMembers) && (
-              <ServiceHistorySection userId={userId} canEdit={canManageMembers} tz={tz} refreshKey={user.status} />
+              <ServiceHistorySection
+                userId={userId}
+                canEdit={canManageMembers}
+                tz={tz}
+                refreshKey={user.status}
+                onSaved={() => void refreshUser(userId)}
+              />
             )}
 
             {/* Who the member reports to, for the member and leadership,

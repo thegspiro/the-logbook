@@ -9,6 +9,10 @@
  * who has never left has no stored stints — the card shows the one implied by
  * their hire date — so correcting it and adding the earlier stint it overlaps
  * cannot be two separate saves without the first being invalid on its own.
+ *
+ * The first stint starts on the hire date, always, and the backend keeps the
+ * two as one date. So the earliest row's start is the hire date, and the form
+ * says when saving would change it.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
@@ -31,7 +35,6 @@ const SEPARATION_LABELS: Record<SeparationStatus, string> = {
 interface EditRow {
   key: string;
   id: string | null;
-  startsOnHireDate: boolean;
   start: string;
   end: string;
   separation: SeparationStatus | '';
@@ -46,8 +49,7 @@ function toRow(p: ServicePeriod): EditRow {
   return {
     key: p.id ?? nextKey(),
     id: p.id,
-    startsOnHireDate: p.start_is_hire_date,
-    start: p.start_is_hire_date ? '' : (p.start_date ?? ''),
+    start: p.start_date ?? '',
     end: p.end_date ?? '',
     separation: p.separation_status ?? '',
     counts: p.counts_toward_service,
@@ -60,12 +62,17 @@ function toInput(row: EditRow): ServicePeriodInput {
   const end = blankToNull(row.end);
   return {
     ...(row.id ? { id: row.id } : {}),
-    start_date: row.startsOnHireDate ? null : blankToNull(row.start),
+    start_date: blankToNull(row.start),
     end_date: end,
     counts_toward_service: row.counts,
     separation_status: end && row.separation ? row.separation : null,
     notes: blankToNull(row.notes),
   };
+}
+
+/** The row whose start is the hire date: the earliest, ISO dates sorting as text. */
+function firstStint(rows: EditRow[]): EditRow | undefined {
+  return rows.filter((r) => r.start).sort((a, b) => a.start.localeCompare(b.start))[0];
 }
 
 interface ServiceHistorySectionProps {
@@ -74,9 +81,17 @@ interface ServiceHistorySectionProps {
   tz: string;
   /** Changes whenever the member's status does, so a leave or rejoin is reflected. */
   refreshKey?: string | undefined;
+  /** Called after a save, which can change the member's hire date. */
+  onSaved?: (() => void) | undefined;
 }
 
-export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ userId, canEdit, tz, refreshKey }) => {
+export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
+  userId,
+  canEdit,
+  tz,
+  refreshKey,
+  onSaved,
+}) => {
   const today = getTodayLocalDate(tz);
   const [history, setHistory] = useState<ServiceHistory | null>(null);
   const [loading, setLoading] = useState(true);
@@ -119,7 +134,6 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
       {
         key: nextKey(),
         id: null,
-        startsOnHireDate: false,
         start: '',
         end: '',
         separation: '',
@@ -129,7 +143,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
     ]);
 
   const save = async () => {
-    const missingStart = rows.some((r) => !r.startsOnHireDate && !r.start);
+    const missingStart = rows.some((r) => !r.start);
     if (missingStart) {
       setSaveError('Every stint needs a start date.');
       return;
@@ -140,6 +154,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
       setHistory(await memberStatusService.replaceServicePeriods(userId, rows.map(toInput)));
       setEditing(false);
       toast.success('Service history saved');
+      onSaved?.();
     } catch (err: unknown) {
       setSaveError(getErrorMessage(err, 'Unable to save service history.'));
     } finally {
@@ -147,7 +162,8 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
     }
   };
 
-  const hireDateLabel = history?.hire_date ? formatDate(history.hire_date, tz) : null;
+  const first = firstStint(rows);
+  const hireDateChanges = first !== undefined && first.start !== history?.hire_date;
 
   return (
     <div className="card p-6">
@@ -176,7 +192,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
         <div className="space-y-4">
           <p className="text-theme-text-muted text-sm">
             Record each continuous stint of membership. Time between stints is not counted. Leave the end date blank for
-            the stint the member is serving now.
+            the stint the member is serving now. The first stint always starts on the hire date.
           </p>
           {rows.length === 0 && (
             <p className="text-theme-text-muted text-sm">
@@ -202,20 +218,14 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
                     type="date"
                     className="form-input"
                     max={today}
-                    disabled={row.startsOnHireDate}
-                    value={row.startsOnHireDate ? (history.hire_date ?? '') : row.start}
+                    aria-describedby={row.key === first?.key ? `${row.key}-start-help` : undefined}
+                    value={row.start}
                     onChange={(e) => updateRow(row.key, { start: e.target.value })}
                   />
-                  {history.hire_date && (
-                    <label className="text-theme-text-muted mt-1 flex items-center gap-2 text-xs">
-                      <input
-                        type="checkbox"
-                        className="form-checkbox"
-                        checked={row.startsOnHireDate}
-                        onChange={(e) => updateRow(row.key, { startsOnHireDate: e.target.checked })}
-                      />
-                      Starts on the hire date ({hireDateLabel})
-                    </label>
+                  {row.key === first?.key && (
+                    <p id={`${row.key}-start-help`} className="text-theme-text-muted mt-1 text-xs">
+                      First stint: this is also the hire date.
+                    </p>
                   )}
                 </div>
                 <div>
@@ -295,6 +305,13 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({ us
             <Plus className="h-4 w-4" />
             Add stint
           </button>
+          {hireDateChanges && (
+            <p role="status" className="alert-warning text-theme-text-secondary text-sm">
+              {history.hire_date
+                ? `Saving changes the hire date from ${formatDate(history.hire_date, tz)} to ${formatDate(first.start, tz)}.`
+                : `Saving sets the hire date to ${formatDate(first.start, tz)}.`}
+            </p>
+          )}
           {saveError && (
             <p role="alert" className="text-sm text-red-600 dark:text-red-400">
               {saveError}

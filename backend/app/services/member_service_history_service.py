@@ -23,6 +23,11 @@ How the rows come to exist:
   4. Officers can add, correct or remove stints directly, for history that
      predates this feature.
 
+A member's first stint starts on their hire date, always (owner decision
+2026-12-26). It is stored with a NULL start, so there is one date and not two
+that can disagree: an edit to the hire date moves the stint, and an edit to
+the stint's start moves the hire date (``_anchor_first_stint``).
+
 "Today" is the department's date throughout (``resolve_org_today``), the same
 one the tier service's years-of-service calculation uses, so the two can never
 disagree on an anniversary -- and neither turns one over at 8 PM Eastern
@@ -605,10 +610,17 @@ class MemberServiceHistoryService:
             for p in periods:
                 p.counts_toward_service = False
 
+        # Nothing earlier is on file -- no stints and no hire date to infer one
+        # from -- so this is the member's first stint and the hire date is its
+        # start.
+        is_first = not periods
+        if is_first:
+            member.hire_date = rejoin_date
+
         new_period = MemberServicePeriod(
             organization_id=str(member.organization_id),
             user_id=str(member.id),
-            start_date=rejoin_date,
+            start_date=None if is_first else rejoin_date,
             end_date=None,
             counts_toward_service=True,
             created_by=created_by,
@@ -645,8 +657,7 @@ class MemberServiceHistoryService:
             if new_hire_date is None:
                 raise ValueError(
                     "This member's service history has a stint that starts on "
-                    "their hire date, so the hire date cannot be cleared. Give "
-                    "that stint its own start date in Service History first."
+                    "their hire date, so the hire date cannot be cleared."
                 )
             if p.end_date is not None and new_hire_date > p.end_date:
                 raise ValueError(
@@ -673,7 +684,8 @@ class MemberServiceHistoryService:
         half-corrected.
 
         Each item carries every field (``start_date`` None meaning the hire
-        date). An item with an ``id`` updates that stint, one without creates
+        date as it stands now). The earliest stint of the saved list is the
+        member's first, so ``member.hire_date`` moves to its start. An item with an ``id`` updates that stint, one without creates
         one, and a stored stint not listed is deleted. An empty list removes
         the recorded history, and service falls back to ``hire_date``.
         Does not commit.
@@ -708,6 +720,7 @@ class MemberServiceHistoryService:
             kept.append(period)
 
         self._validate(member, kept, today)
+        self._anchor_first_stint(member, kept)
 
         kept_ids = {str(p.id) for p in kept if p.id}
         for period in existing:
@@ -717,6 +730,26 @@ class MemberServiceHistoryService:
             if not period.id:
                 self.db.add(period)
         return kept
+
+    @staticmethod
+    def _anchor_first_stint(
+        member: Any, periods: Sequence[MemberServicePeriod]
+    ) -> None:
+        """Make the earliest stint start on the hire date, moving the hire date.
+
+        Runs after ``_validate``, which leaves every stint with a start: its
+        own, or the hire date when that is on file. The stint that was linked
+        to the hire date is pinned to the date it had before the link moves,
+        or adding earlier service would drag it back as well.
+        """
+        if not periods:
+            return
+        for p in periods:
+            if p.start_date is None:
+                p.start_date = member.hire_date
+        first = min(periods, key=lambda p: p.start_date or date.max)
+        member.hire_date = first.start_date
+        first.start_date = None
 
     @staticmethod
     def _validate(

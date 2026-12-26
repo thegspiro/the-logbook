@@ -599,6 +599,19 @@ class TestLifecycleHooks:
                 today=TODAY,
             )
 
+    async def test_a_rejoin_with_nothing_on_file_sets_the_hire_date(self, db_session):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=None, status=UserStatus.RETIRED)
+
+        await MemberServiceHistoryService(db_session).record_rejoin(
+            member, date(2024, 9, 24), RejoinServiceCredit.CONTINUE, None, today=TODAY
+        )
+        await db_session.flush()
+
+        assert member.hire_date == date(2024, 9, 24)
+        [stint] = await _stints(db_session, member)
+        assert (stint.start_date, stint.end_date) == (None, None)
+
     async def test_rejoin_refuses_while_a_stint_is_still_open(self, db_session):
         org = await _org(db_session)
         member = await _user(
@@ -690,11 +703,58 @@ class TestReplacePeriods:
         await db_session.flush()
 
         [stint] = await _stints(db_session, member)
+        # The one stint left is the first, so its start is the hire date.
         assert (stint.id, stint.start_date, stint.notes) == (
             keep.id,
-            date(2017, 6, 1),
+            None,
             "Corrected",
         )
+        assert member.hire_date == date(2017, 6, 1)
+
+    async def test_earlier_service_moves_the_hire_date_back(self, db_session):
+        # The stint that began on the old hire date keeps that date rather
+        # than following the hire date to the new first stint.
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+
+        await MemberServiceHistoryService(db_session).replace_periods(
+            member,
+            [
+                {"start_date": None, "end_date": None},
+                {"start_date": date(1998, 5, 1), "end_date": date(2004, 5, 1)},
+            ],
+            None,
+            today=TODAY,
+        )
+        await db_session.flush()
+
+        assert member.hire_date == date(1998, 5, 1)
+        assert [
+            (s.start_date, s.end_date) for s in await _stints(db_session, member)
+        ] == [(None, date(2004, 5, 1)), (date(2010, 1, 1), None)]
+
+    async def test_a_first_stint_sets_a_missing_hire_date(self, db_session):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=None)
+
+        await MemberServiceHistoryService(db_session).replace_periods(
+            member, [{"start_date": date(2012, 3, 4)}], None, today=TODAY
+        )
+        await db_session.flush()
+
+        assert member.hire_date == date(2012, 3, 4)
+        [stint] = await _stints(db_session, member)
+        assert stint.start_date is None
+
+    async def test_an_empty_list_keeps_the_hire_date(self, db_session):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+
+        await MemberServiceHistoryService(db_session).replace_periods(
+            member, [], None, today=TODAY
+        )
+
+        assert member.hire_date == date(2010, 1, 1)
 
     async def test_an_invalid_list_changes_nothing(self, db_session):
         org = await _org(db_session)

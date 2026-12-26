@@ -1273,11 +1273,11 @@ so it can be taken off.
 > lists, so every member record uses the same names.
 
 **What if a hire date change is refused?** A member's first stint in
-[Service History](#former-members-who-rejoin) can start on their
+[Service History](#former-members-who-rejoin) always starts on their
 hire date. Moving the hire date onto or past that stint's end date would wipe
 out that service. So would clearing the hire date. The Logbook refuses the
-save and tells you what to fix. Either give the stint its own start date in
-Service History, or correct the stint's end date if that is what is wrong.
+save and tells you what to fix. If the stint's end date is what is wrong,
+correct it in Service History.
 
 **Emergency contacts** can be saved without an email. A contact missing its
 name, relationship or phone number is pointed out on the page before you save.
@@ -3344,6 +3344,18 @@ member left. Those officers can select **Edit** to:
 - add stints from before The Logbook tracked them;
 - correct dates; or
 - mark a stint as not counted.
+
+**The first stint always starts on the hire date** _(2026-12-26)_. They are
+one date, so changing either one changes the other:
+
+- Change the **Start** of the first stint, and the hire date on the member's
+  profile changes to match.
+- Change the hire date, and the first stint moves with it.
+- Add an earlier stint, or remove the first one, and the hire date becomes the
+  start of whichever stint is now first.
+
+The form says _"First stint: this is also the hire date"_ under that row's
+**Start**, and shows the old and new hire dates before you save a change to it.
 
 The whole list is saved at once, and it must make sense:
 
