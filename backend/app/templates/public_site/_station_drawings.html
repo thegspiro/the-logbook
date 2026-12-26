@@ -1,0 +1,228 @@
+{# The drawings the fire station look falls back on where a department has not
+   given a photo. Every one is decoration (aria-hidden): what it stands for is
+   said in words beside it. Colours a department chooses come from the
+   stylesheet's custom properties by class; the rest are fixed. #}
+
+{% macro engine(lettering) %}
+<svg class="engine" viewBox="0 0 800 660" aria-hidden="true">
+<ellipse cx="400" cy="640" rx="372" ry="13" fill="#0C0A09"/>
+<path d="M152 548h100v86q0 8-8 8h-84q-8 0-8-8zM548 548h100v86q0 8-8 8h-84q-8 0-8-8z" fill="#15171A"/>
+<path d="M152 580h100M152 604h100M548 580h100M548 604h100" stroke="#2D3236" stroke-width="5"/>
+<path d="M262 556h276v36H262z" fill="#1C1F22"/>
+<path d="M300 34h64l8-16h52l8 16h22v16H300z" fill="#8D989D"/>
+<rect x="420" y="6" width="96" height="13" rx="5" fill="#C9D0D3"/>
+<rect x="508" y="2" width="15" height="21" rx="3" fill="#8D989D"/>
+<rect x="196" y="52" width="408" height="34" rx="9" fill="#2A2F33"/>
+<rect x="202" y="50" width="96" height="28" rx="7" fill="#D3202B"/>
+<rect x="302" y="50" width="62" height="28" rx="3" fill="#EDF1F2"/>
+<rect x="368" y="50" width="64" height="28" rx="3" fill="#D3202B"/>
+<rect x="436" y="50" width="62" height="28" rx="3" fill="#EDF1F2"/>
+<rect x="502" y="50" width="96" height="28" rx="7" fill="#D3202B"/>
+<path d="M206 57h88M372 57h56M506 57h88" stroke="#FF8A7C" stroke-width="5" stroke-linecap="round"/>
+<path d="M146 112Q149 84 178 84H622Q651 84 654 112L668 344H132Z" class="engine-cab"/>
+<path d="M622 84Q651 84 654 112L668 344H640L626 104Q625 90 612 84Z" fill="#000" opacity=".13"/>
+<path d="M168 94H632" stroke="#fff" stroke-width="4" opacity=".55"/>
+{% if lettering %}
+<text x="400" y="128" text-anchor="middle" textLength="{{ [300, lettering|length * 30]|min }}" lengthAdjust="spacingAndGlyphs" class="engine-lettering">{{ lettering }}</text>
+{% endif %}
+<path d="M172 156Q173 142 187 142H392V322H160Z" fill="#1D2A31"/>
+<path d="M408 142H613Q627 142 628 156L640 322H408Z" fill="#1D2A31"/>
+<path d="M187 142H262L206 322H160L172 156Q173 142 187 142Z" fill="#33464F"/>
+<path d="M290 142H312L252 322H230Z" fill="#33464F"/>
+<path d="M438 142H508L452 322H408V240Z" fill="#33464F"/>
+<path d="M534 142H554L496 322H476Z" fill="#33464F"/>
+<path d="M222 322v-26q0-26 27-26t27 26v26z" fill="#0F1519"/>
+<path d="M524 322v-26q0-26 27-26t27 26v26z" fill="#0F1519"/>
+<path d="M500 322q6-34 51-34t51 34" stroke="#0F1519" stroke-width="7" fill="none"/>
+<path d="M184 326L330 268M440 326L586 268" stroke="#0B0D0F" stroke-width="6" stroke-linecap="round"/>
+<path d="M250 276L372 226M506 276L628 226" stroke="#0B0D0F" stroke-width="4"/>
+<path d="M66 176h58M66 268h54" stroke="#AEB7BB" stroke-width="7"/>
+<rect x="46" y="160" width="42" height="88" rx="9" fill="#23282B"/>
+<rect x="52" y="167" width="30" height="74" rx="5" fill="#7E8D94"/>
+<rect x="48" y="254" width="38" height="34" rx="8" fill="#23282B"/>
+<rect x="53" y="259" width="28" height="24" rx="5" fill="#7E8D94"/>
+<path d="M736 176h-58M736 268h-54" stroke="#AEB7BB" stroke-width="7"/>
+<rect x="714" y="160" width="42" height="88" rx="9" fill="#23282B"/>
+<rect x="720" y="167" width="30" height="74" rx="5" fill="#7E8D94"/>
+<rect x="716" y="254" width="38" height="34" rx="8" fill="#23282B"/>
+<rect x="721" y="259" width="28" height="24" rx="5" fill="#7E8D94"/>
+<path d="M130 336H670L682 556H118Z" class="engine-body"/>
+<path d="M640 336H670L682 556H650Z" fill="#000" opacity=".2"/>
+<path d="M131 340H669" stroke="#fff" stroke-width="5" opacity=".35"/>
+<path d="M124 486H676L678 514H122Z" class="engine-stripe"/>
+<path d="M123 520H677" stroke="#F2C230" stroke-width="4"/>
+<path d="M306 366H494Q506 366 507 378L512 546H288L293 378Q294 366 306 366Z" fill="#DDE2E4"/>
+<path d="M494 366Q506 366 507 378L512 546H494L489 384Z" fill="#9AA5AA"/>
+<path d="M314 384H486L490 540H310Z" fill="#15181A"/>
+<rect x="323.0" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="340.6" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="358.2" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="375.8" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="393.4" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="411.0" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="428.6" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="446.2" y="392" width="7" height="142" fill="#DDE2E4"/>
+<rect x="463.8" y="392" width="7" height="142" fill="#DDE2E4"/>
+<path d="M400 372l30 10v22q0 22-30 34q-30-12-30-34v-22z" fill="#F2C230"/>
+<path d="M400 380l22 7v17q0 16-22 25q-22-9-22-25v-17z" class="door-fill"/>
+<path d="M400 387v34M386 402h28" stroke="#F2C230" stroke-width="5"/>
+<rect x="150" y="364" width="122" height="30" rx="5" fill="#DDE2E4"/>
+<rect x="155" y="369" width="112" height="20" rx="3" fill="#C8202A"/>
+<path d="M155 379h112" stroke="#FF7A6B" stroke-width="3"/>
+<rect x="528" y="364" width="122" height="30" rx="5" fill="#DDE2E4"/>
+<rect x="533" y="369" width="112" height="20" rx="3" fill="#C8202A"/>
+<path d="M533 379h112" stroke="#FF7A6B" stroke-width="3"/>
+<rect x="150" y="404" width="122" height="66" rx="9" fill="#DDE2E4"/>
+<rect x="156" y="410" width="110" height="54" rx="5" fill="#59646A"/>
+<rect class="engine-lamp" x="161" y="415" width="47" height="44" rx="5"/>
+<rect class="engine-lamp" x="214" y="415" width="47" height="44" rx="5"/>
+<path d="M170 415v44M184 415v44M198 415v44M223 415v44M237 415v44M251 415v44" stroke="#C9A94C" stroke-width="1.5" opacity=".6"/>
+<rect x="528" y="404" width="122" height="66" rx="9" fill="#DDE2E4"/>
+<rect x="534" y="410" width="110" height="54" rx="5" fill="#59646A"/>
+<rect class="engine-lamp" x="539" y="415" width="47" height="44" rx="5"/>
+<rect class="engine-lamp" x="592" y="415" width="47" height="44" rx="5"/>
+<path d="M548 415v44M562 415v44M576 415v44M601 415v44M615 415v44M629 415v44" stroke="#C9A94C" stroke-width="1.5" opacity=".6"/>
+<path d="M86 540H714Q728 540 728 554V594Q728 608 714 608H86Q72 608 72 594V554Q72 540 86 540Z" fill="#E6EAEB"/>
+<path d="M72 578H728V594Q728 608 714 608H86Q72 608 72 594Z" fill="#98A3A8"/>
+<path d="M86 546H714" stroke="#fff" stroke-width="5"/>
+<circle cx="212" cy="574" r="25" fill="#C9D0D3"/>
+<circle cx="212" cy="574" r="19" fill="#23282B"/>
+<path d="M198 574h28M212 560v28M202 564l20 20M222 564l-20 20" stroke="#C9D0D3" stroke-width="3"/>
+<rect x="556" y="554" width="66" height="40" rx="5" fill="#23282B"/>
+<path d="M564 564h50M564 574h50M564 584h50" stroke="#C9D0D3" stroke-width="3"/>
+<rect x="352" y="552" width="96" height="44" rx="4" fill="#15181A"/>
+<path d="M372 552v44M396 552v44M420 552v44" stroke="#C9A063" stroke-width="13"/>
+<path d="M112 540v-22M688 540v-22" stroke="#AEB7BB" stroke-width="6"/>
+</svg>
+{% endmacro %}
+
+{% macro coat() %}
+<svg class="object" viewBox="0 0 420 300" aria-hidden="true">
+<path d="M0 252H420" stroke="#3B3532" stroke-width="3"/>
+<path d="M60 26H360" stroke="#AEB7BB" stroke-width="7"/>
+<path d="M210 26v24" stroke="#AEB7BB" stroke-width="6"/>
+<path d="M176 60Q210 44 244 60L292 84L330 206L294 218L272 150V268H148V150L126 218L90 206L128 84Z" fill="#C79A55"/>
+<path d="M244 60L292 84L330 206L294 218L272 150V268H236Z" fill="#A67C3D"/>
+<path d="M176 60Q210 82 244 60L236 92Q210 104 184 92Z" fill="#6E4F23"/>
+<path d="M210 98V268" stroke="#6E4F23" stroke-width="4"/>
+<g fill="#D9EE3A">
+<path d="M148 178H272V204H148ZM148 238H272V260H148ZM98 180L134 192L128 210L92 199ZM322 180L286 192L292 210L328 199ZM148 118H272V138H148Z"/>
+</g>
+<g fill="#EEF1F2">
+<path d="M148 186H272V196H148ZM148 245H272V253H148ZM96 187L132 198L130 204L94 193ZM324 187L288 198L290 204L326 193ZM148 124H272V132H148Z"/>
+</g>
+<path d="M330 40q34 0 36 38l22 12q4 8-6 8H288q-10 0-6-8l14-10q2-40 34-40z" fill="#23282B" stroke="#4B5358" stroke-width="3"/>
+<path d="M322 58h20l3 30h-26z" fill="#F2C230"/>
+</svg>
+{% endmacro %}
+
+{% macro extinguisher() %}
+<svg class="object" viewBox="0 0 420 300" aria-hidden="true">
+<path d="M0 252H420" stroke="#3B3532" stroke-width="3"/>
+<rect x="160" y="96" width="84" height="172" rx="26" fill="#C8202A"/>
+<path d="M218 96Q244 98 244 122V242Q244 268 218 268Z" fill="#94131B"/>
+<rect x="172" y="104" width="9" height="140" rx="4" fill="#FF7A6B"/>
+<rect x="160" y="156" width="84" height="66" fill="#F3F5F5"/>
+<path d="M172 172h60M172 184h60M172 196h40" stroke="#23282B" stroke-width="5"/>
+<rect x="188" y="72" width="28" height="26" fill="#AEB7BB"/>
+<circle cx="224" cy="82" r="13" fill="#F3F5F5" stroke="#AEB7BB" stroke-width="4"/>
+<path d="M224 82l5-7" stroke="#C8202A" stroke-width="3"/>
+<path d="M204 72L262 48M204 66L258 28" stroke="#DDE2E4" stroke-width="10" stroke-linecap="round"/>
+<path d="M190 80C130 74 118 120 124 196" stroke="#4B5358" stroke-width="11" fill="none"/>
+<path d="M117 194h16l10 46h-36z" fill="#4B5358"/>
+<path d="M298 268V170l34-26 34 26V268z" fill="#F2C230"/>
+<path d="M320 268v-40h24v40z" fill="#1B1716"/>
+<rect x="310" y="184" width="16" height="18" fill="#1B1716"/>
+<rect x="338" y="184" width="16" height="18" fill="#1B1716"/>
+<path d="M288 176l44-34 44 34" stroke="#F3F5F5" stroke-width="9" fill="none"/>
+</svg>
+{% endmacro %}
+
+{% macro boot() %}
+<svg class="object" viewBox="0 0 420 300" aria-hidden="true">
+<path d="M0 252H420" stroke="#3B3532" stroke-width="3"/>
+<ellipse cx="216" cy="262" rx="112" ry="9" fill="#0C0A09"/>
+<path d="M150 60H254L250 176Q252 196 276 202L304 210Q322 216 322 236V250H146Z" fill="#23282B" stroke="#4B5358" stroke-width="3"/>
+<path d="M146 236H322V252Q322 260 314 260H154Q146 260 146 252Z" fill="#C79A55"/>
+<path d="M276 202L304 210Q322 216 322 236H262Q262 212 276 202Z" fill="#C79A55"/>
+<path d="M150 84H253L252 104H149Z" fill="#F2C230"/>
+<path d="M144 52H260V66H144Z" fill="#4B5358"/>
+<path d="M164 52L172 22L214 34L208 52Z" fill="#7FA38A"/><path d="M196 52L214 14L250 32L240 52Z" fill="#A9C4AE"/>
+<path d="M163 60v26M241 60v26" stroke="#F2C230" stroke-width="7"/>
+</svg>
+{% endmacro %}
+
+{# A pressure gauge read as a share of a fundraising goal. ``gauge`` is
+   app/services/public_site_station.py's GaugeDrawing. #}
+{% macro pressure_gauge(gauge, percent) %}
+<svg class="object" viewBox="0 0 420 300" aria-hidden="true">
+<path d="M0 252H420" stroke="#3B3532" stroke-width="3"/>
+<path d="M210 262V300M44 150H100M320 150H376" stroke="#8D989D" stroke-width="20"/>
+<circle cx="210" cy="150" r="124" fill="#8D989D"/>
+<circle cx="210" cy="150" r="119" fill="#DDE2E4"/>
+<circle cx="210" cy="150" r="106" fill="#fff"/>
+{% if gauge.arc %}
+<path d="{{ gauge.arc }}" fill="none" class="gauge-arc" stroke-width="13"/>
+{% endif %}<path d="M133.8 194.0L147.6 186.0" class="gauge-ink" stroke-width="4"/>
+<path d="M126.3 177.2L134.9 174.4" class="gauge-ink" stroke-width="2"/>
+<path d="M122.5 159.2L131.4 158.3" class="gauge-ink" stroke-width="2"/>
+<path d="M122.5 140.8L131.4 141.7" class="gauge-ink" stroke-width="2"/>
+<path d="M126.3 122.8L134.9 125.6" class="gauge-ink" stroke-width="2"/>
+<path d="M133.8 106.0L147.6 114.0" class="gauge-ink" stroke-width="4"/>
+<path d="M144.6 91.1L151.3 97.1" class="gauge-ink" stroke-width="2"/>
+<path d="M158.3 78.8L163.6 86.1" class="gauge-ink" stroke-width="2"/>
+<path d="M174.2 69.6L177.9 77.8" class="gauge-ink" stroke-width="2"/>
+<path d="M191.7 63.9L193.6 72.7" class="gauge-ink" stroke-width="2"/>
+<path d="M210.0 62.0L210.0 78.0" class="gauge-ink" stroke-width="4"/>
+<path d="M228.3 63.9L226.4 72.7" class="gauge-ink" stroke-width="2"/>
+<path d="M245.8 69.6L242.1 77.8" class="gauge-ink" stroke-width="2"/>
+<path d="M261.7 78.8L256.4 86.1" class="gauge-ink" stroke-width="2"/>
+<path d="M275.4 91.1L268.7 97.1" class="gauge-ink" stroke-width="2"/>
+<path d="M286.2 106.0L272.4 114.0" class="gauge-ink" stroke-width="4"/>
+<path d="M293.7 122.8L285.1 125.6" class="gauge-ink" stroke-width="2"/>
+<path d="M297.5 140.8L288.6 141.7" class="gauge-ink" stroke-width="2"/>
+<path d="M297.5 159.2L288.6 158.3" class="gauge-ink" stroke-width="2"/>
+<path d="M293.7 177.2L285.1 174.4" class="gauge-ink" stroke-width="2"/>
+<path d="M286.2 194.0L272.4 186.0" class="gauge-ink" stroke-width="4"/>
+<path d="{{ gauge.needle }}" class="gauge-ink" stroke-width="7" stroke-linecap="round"/><circle cx="210" cy="150" r="12" fill="#1B1716"/><text x="210" y="222" text-anchor="middle" class="gauge-figure">{{ percent }}%</text></svg>
+{% endmacro %}
+
+{% macro lamp() %}
+<svg class="lamp" viewBox="0 0 34 64" aria-hidden="true">
+<path d="M17 0v12" stroke="#1B1716" stroke-width="6"/>
+<path d="M4 12h26l4 12H0z" fill="#1B1716"/>
+<path d="M3 26h28l-5 28H8z" fill="#C8202A"/>
+<path d="M8 28h6l1 24h-4z" fill="#FF7A6B"/>
+<path d="M8 56h18v6H8z" fill="#1B1716"/>
+</svg>
+{% endmacro %}
+
+{% macro bay_interior() %}
+<svg class="bay-interior" viewBox="0 0 1328 624" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+<path d="M0 0H1328V624H0z" fill="#1B1716"/>
+<path d="M650 150H1328V480H650z" fill="#201B19"/>
+{% for x in range(690, 1330, 74) %}
+<path d="M{{ x }} 250h62v230h-62z" fill="#241F1D" stroke="#362F2C" stroke-width="3"/>
+<path d="M{{ x + 16 }} 282q15-12 30 0l12 22v92h-54v-92z" fill="#4A3B22"/>
+<path d="M{{ x + 4 }} 340h54M{{ x + 4 }} 378h54" stroke="#7C8A2B" stroke-width="7"/>
+<path d="M{{ x + 14 }} 272q17-20 34 0z" fill="#3A3F42"/>
+{% endfor %}
+<path d="M760 118h150M1000 118h210" stroke="#FFF3CC" stroke-width="7"/>
+<path d="M0 480H1328V624H0z" fill="#2E2826"/>
+<path d="M0 480H1328" stroke="#3E3633" stroke-width="4"/>
+<path d="M650 480L560 624h30L668 480zM1318 480l60 144" fill="#C99E1F"/>
+<g class="beam" fill="#FFF3CC">
+<path d="M810 500L560 624H870L884 500z" opacity=".13"/>
+<path d="M1106 500L1090 624H1328V560L1188 500z" opacity=".13"/>
+</g>
+</svg>
+{% endmacro %}
+
+{# A sectional door: four rows of panels, the second one lit windows. #}
+{% macro door(columns, class) %}
+<div class="{{ class }}" aria-hidden="true">
+{% for row in range(4) %}
+<div class="door-row{{ " door-windows" if row == 1 }}">{% for column in range(columns) %}<i></i>{% endfor %}</div>
+{% endfor %}
+</div>
+{% endmacro %}

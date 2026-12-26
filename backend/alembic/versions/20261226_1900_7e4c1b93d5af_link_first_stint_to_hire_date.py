@@ -17,7 +17,7 @@ The hire dates replaced here are not kept, so the downgrade changes nothing:
 the rows it would meet read the same under the earlier release.
 
 Revision ID: 7e4c1b93d5af
-Revises: 6c2f9d40a7b1
+Revises: b6d2f8a4c1e9
 Create Date: 2026-12-26 19:00:00.000000
 
 """
@@ -29,7 +29,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "7e4c1b93d5af"
-down_revision: Union[str, None] = "6c2f9d40a7b1"
+down_revision: Union[str, None] = "b6d2f8a4c1e9"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
