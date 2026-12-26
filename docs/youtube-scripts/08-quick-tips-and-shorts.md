@@ -21494,10 +21494,10 @@ and keeps a first confirmation; **Undo** sends the `DELETE`. With **Include
 payments already sent to QuickBooks** ticked the section first asks "Send
 payments again?" in the browser, then sends `POST /finance/export/transactions`
 with `includeExported: true`; `generate_export` counts the period's payments a
-confirmed-imported export carried (`_count_confirmed_imported`) and refuses
+confirmed-imported export carried (`_confirmed_imported`) and refuses
 with 409 `LB-FIN-001` and `ReimportConfirmationRequired`'s message before any
 export log is written. **They were deleted, include them** repeats the request
-with `confirmReimport: true`; **Leave them out** returns without a request, a
+with those files in `deletedExportIds`; **Leave them out** returns without a request, a
 file or a message — it cancels the whole export (FIN2-37; owner decision
 2026-12-16 to relabel it Cancel, not yet built), so it is not filmed as if it
 left anything out. 8JT covers running an export and the download; neither is

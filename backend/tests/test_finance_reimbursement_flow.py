@@ -477,6 +477,33 @@ class TestTheBooks:
 
         assert [r[0] for r in rows[1:]] == [second.request_number] * 2
 
+    async def test_a_report_paid_directly_after_its_check_is_not_a_repeat(
+        self, db_session, dept
+    ):
+        """The imported file held the check's entry, which the void reverses;
+        the report's own has never been sent."""
+        er = await _approved_report(db_session, dept)
+        check = await _issued(db_session, dept, er)
+        await _export(db_session, dept, *_march())
+        await db_session.refresh(check)
+        service = FinanceService(db_session)
+        await service.confirm_export_imported(
+            dept["org_id"], check.qb_export_log_id, dept["user_id"]
+        )
+        await service.void_check(check.id, dept["org_id"])
+        await service.mark_expense_paid(
+            er.id, dept["org_id"], "cash", acted_by=dept["user_id"]
+        )
+        await _export(db_session, dept, *_around_now())
+
+        # Refused if the report counted as one the imported file carried.
+        stream = await service.generate_export(
+            dept["org_id"], dept["user_id"], *_around_now(), include_exported=True
+        )
+
+        content = "".join([chunk async for chunk in stream])
+        assert er.report_number in content
+
     async def test_the_register_shows_the_report_once_with_its_check(
         self, db_session, dept
     ):

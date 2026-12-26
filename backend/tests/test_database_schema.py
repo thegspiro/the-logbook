@@ -518,6 +518,9 @@ class TestColumnConstraints:
             # for the same reason; the article carries created_at and
             # updated_at, and its revisions record each body.
             "history_article_blocks",
+            # One payment in a QuickBooks export file. Written with the file's
+            # export log, which carries exported_at and completed_at.
+            "finance_export_entries",
         }
         # Common timestamp column names
         timestamp_names = {

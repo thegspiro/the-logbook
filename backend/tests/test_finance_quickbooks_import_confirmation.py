@@ -13,7 +13,11 @@ from app.api.dependencies import PaginationParams
 from app.models.finance import ExportLog
 from app.services.finance_service import FinanceService, ReimportConfirmationRequired
 from tests.test_finance_quickbooks_export import RANGE, _client_with, make_books
-from tests.test_finance_quickbooks_export_tracking import _export, _numbers
+from tests.test_finance_quickbooks_export_tracking import (
+    _export,
+    _numbers,
+    _void,
+)
 
 pytestmark = [pytest.mark.integration]
 
@@ -33,6 +37,22 @@ async def _only_log(db: AsyncSession, org_id: str) -> ExportLog:
     log = await db.get(ExportLog, rows[0]["id"])
     assert log is not None
     return log
+
+
+async def _file(db: AsyncSession, books, **kwargs) -> str:
+    """Run an export and return its id. Two can finish in the same second, so
+    the history's order does not say which was first."""
+
+    async def ids() -> set[str]:
+        rows = await FinanceService(db).list_export_logs(
+            books["org_id"], PaginationParams(skip=0, limit=10)
+        )
+        return {row["id"] for row in rows}
+
+    before = await ids()
+    await _export(db, books, **kwargs)
+    [new] = await ids() - before
+    return new
 
 
 async def _confirm(db: AsyncSession, books) -> ExportLog:
@@ -117,10 +137,10 @@ class TestSendingAgain:
 
     async def test_confirming_the_resend_produces_the_file(self, db_session, books):
         await _export(db_session, books)
-        await _confirm(db_session, books)
+        log = await _confirm(db_session, books)
 
         rows = await _export(
-            db_session, books, include_exported=True, confirm_reimport=True
+            db_session, books, include_exported=True, deleted_export_ids=[log.id]
         )
 
         assert _numbers(rows) == ALL
@@ -156,6 +176,143 @@ class TestSendingAgain:
         assert await _export(db_session, books) == []
 
 
+class TestSentInMoreThanOneFile:
+    """A payment sent twice is in two files; any of them may be the one
+    QuickBooks holds."""
+
+    async def test_confirming_the_earlier_file_protects_its_payments(
+        self, db_session, books
+    ):
+        first = await _file(db_session, books)
+        await _file(db_session, books, include_exported=True)
+        await FinanceService(db_session).confirm_export_imported(
+            books["org_id"], first, books["user_id"]
+        )
+
+        with pytest.raises(ReimportConfirmationRequired) as refused:
+            await _export(db_session, books, include_exported=True)
+
+        assert refused.value.count == 3
+
+    async def test_a_payment_in_two_imported_files_counts_once(self, db_session, books):
+        first = await _file(db_session, books)
+        second = await _file(db_session, books, include_exported=True)
+        for log_id in (first, second):
+            await FinanceService(db_session).confirm_export_imported(
+                books["org_id"], log_id, books["user_id"]
+            )
+
+        with pytest.raises(ReimportConfirmationRequired) as refused:
+            await _export(db_session, books, include_exported=True)
+
+        assert refused.value.count == 3
+
+    async def test_entries_said_to_be_deleted_are_not_asked_about_again(
+        self, db_session, books
+    ):
+        """The Treasurer confirmed the first file's entries were deleted in
+        QuickBooks, and the file sent in their place was never imported."""
+        await _export(db_session, books)
+        log = await _confirm(db_session, books)
+        await _export(
+            db_session, books, include_exported=True, deleted_export_ids=[log.id]
+        )
+
+        rows = await _export(db_session, books, include_exported=True)
+
+        assert _numbers(rows) == ALL
+
+    async def test_importing_a_replaced_file_again_protects_it_again(
+        self, db_session, books
+    ):
+        """Deleted in QuickBooks and sent again, but the Treasurer then
+        imported the original file rather than the new one."""
+        await _export(db_session, books)
+        log = await _confirm(db_session, books)
+        await _export(
+            db_session, books, include_exported=True, deleted_export_ids=[log.id]
+        )
+        service = FinanceService(db_session)
+        await service.withdraw_export_imported(books["org_id"], log.id)
+        await service.confirm_export_imported(books["org_id"], log.id, books["user_id"])
+
+        with pytest.raises(ReimportConfirmationRequired) as refused:
+            await _export(db_session, books, include_exported=True)
+
+        assert refused.value.count == 3
+        assert refused.value.export_ids == [log.id]
+
+    async def test_a_file_marked_imported_while_the_question_was_open_is_asked_about(
+        self, db_session, books
+    ):
+        """The answer covers the files the question named, and no others."""
+        first = await _file(db_session, books)
+        second = await _file(db_session, books, include_exported=True)
+        service = FinanceService(db_session)
+        await service.confirm_export_imported(books["org_id"], first, books["user_id"])
+        with pytest.raises(ReimportConfirmationRequired) as asked:
+            await _export(db_session, books, include_exported=True)
+        assert asked.value.export_ids == [first]
+        await service.confirm_export_imported(books["org_id"], second, books["user_id"])
+
+        with pytest.raises(ReimportConfirmationRequired) as again:
+            await _export(
+                db_session, books, include_exported=True, deleted_export_ids=[first]
+            )
+
+        assert again.value.export_ids == [second]
+        assert (
+            _numbers(
+                await _export(
+                    db_session,
+                    books,
+                    include_exported=True,
+                    deleted_export_ids=[first, second],
+                )
+            )
+            == ALL
+        )
+
+    async def test_a_file_marked_imported_while_the_export_ran_stays_protected(
+        self, db_session, books
+    ):
+        first = await _file(db_session, books)
+        second = await _file(db_session, books, include_exported=True)
+        service = FinanceService(db_session)
+        await service.confirm_export_imported(books["org_id"], first, books["user_id"])
+        stream = await service.generate_export(
+            books["org_id"],
+            books["user_id"],
+            *RANGE,
+            include_exported=True,
+            deleted_export_ids=[first],
+        )
+        await service.confirm_export_imported(books["org_id"], second, books["user_id"])
+        async for _chunk in stream:
+            pass
+
+        with pytest.raises(ReimportConfirmationRequired) as refused:
+            await _export(db_session, books, include_exported=True)
+
+        assert refused.value.export_ids == [second]
+
+    async def test_a_voided_checks_reversal_is_followed_separately(
+        self, db_session, books
+    ):
+        await _export(db_session, books)
+        await _void(db_session, books["org_id"])
+        reversal = await _file(db_session, books)
+        await _export(db_session, books, include_exported=True)
+        await FinanceService(db_session).confirm_export_imported(
+            books["org_id"], reversal, books["user_id"]
+        )
+
+        with pytest.raises(ReimportConfirmationRequired) as refused:
+            await _export(db_session, books, include_exported=True)
+
+        assert refused.value.count == 1
+
+
 class TestEndpoints:
     async def test_confirm_withdraw_and_the_409(self, db_session, books):
         await _export(db_session, books)
@@ -180,7 +337,8 @@ class TestEndpoints:
         assert confirmed.json()["importedByName"]
         assert history.json()[0]["importedAt"]
         assert refused.status_code == 409
-        assert "confirmed as imported" in refused.json()["detail"]
+        assert "confirmed as imported" in refused.json()["detail"]["message"]
+        assert refused.json()["detail"]["exportIds"] == [log.id]
         assert withdrawn.status_code == 200
         assert withdrawn.json()["importedAt"] is None
 

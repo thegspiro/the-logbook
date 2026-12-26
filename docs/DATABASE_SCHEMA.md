@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**479 tables · 7278 columns · 1591 foreign keys**
+**480 tables · 7284 columns · 1593 foreign keys**
 
 ---
 
@@ -348,6 +348,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
 | [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
 | [`expense_reports`](#expense_reports) | `ExpenseReport` | 30 | Expense report submitted by a member for reimbursement |
+| [`finance_export_entries`](#finance_export_entries) | `ExportEntry` | 6 | One payment, or the reversal of one, that a complete export carried. |
 | [`finance_export_logs`](#finance_export_logs) | `ExportLog` | 14 | Log of an export attempt, including interrupted streams. |
 | [`finance_export_mappings`](#finance_export_mappings) | `ExportMapping` | 9 | Mapping between internal budget categories and QuickBooks accounts |
 | [`finance_qb_chart_accounts`](#finance_qb_chart_accounts) | `QuickBooksChartAccount` | 6 | One account of the department's QuickBooks chart of accounts, as the |
@@ -5663,6 +5664,29 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Constraints**
 
 - UNIQUE `uq_expense_reports_org_number` (`organization_id`, `report_number`)
+
+### `finance_export_entries`
+
+**ExportEntry** · `app/models/finance.py`
+
+> One payment, or the reversal of one, that a complete export carried. Each payment's own ``qb_export_log_id`` names only the newest file it went out in. A period sent twice is in two files, and the one the Treasurer imported may be the first, so the check for payments QuickBooks already holds reads every file from here.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `export_log_id` | VARCHAR(36) | no | FK |  | → `finance_export_logs.id` ON DELETE CASCADE |
+| `entry_type` | ENUM(`purchase_request`, `expense_report`, `check_request`, `check_void`, `dues_payment`, `dues_reversal`, `advance_return`) | no |  |  |  |
+| `entry_id` | VARCHAR(36) | no |  |  |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `deleted_in_quickbooks` | BOOL | no |  | `0` |  |
+
+**Indexes**
+
+- `ix_finance_export_entries_entry` (`organization_id`, `entry_type`, `entry_id`)
+
+**Constraints**
+
+- UNIQUE `uq_finance_export_entries_entry` (`export_log_id`, `entry_type`, `entry_id`)
 
 ### `finance_export_logs`
 
@@ -16580,7 +16604,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (386 references)
+### → `organizations` (387 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16721,6 +16745,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `facility_types` | `organization_id` | CASCADE | yes |
 | `facility_utility_accounts` | `organization_id` | CASCADE | no |
 | `facility_utility_readings` | `organization_id` | CASCADE | no |
+| `finance_export_entries` | `organization_id` | CASCADE | no |
 | `finance_export_logs` | `organization_id` | CASCADE | no |
 | `finance_export_mappings` | `organization_id` | CASCADE | no |
 | `finance_qb_chart_accounts` | `organization_id` | CASCADE | no |
@@ -17295,6 +17320,19 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_courses` | `program_id` | SET NULL | yes |
 | `training_sessions` | `program_id` | SET NULL | yes |
 
+### → `finance_export_logs` (8 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `advance_returns` | `qb_export_log_id` | SET NULL | yes |
+| `check_requests` | `qb_export_log_id` | SET NULL | yes |
+| `check_requests` | `qb_void_export_log_id` | SET NULL | yes |
+| `dues_payments` | `qb_export_log_id` | SET NULL | yes |
+| `dues_payments` | `qb_reversal_export_log_id` | SET NULL | yes |
+| `expense_reports` | `qb_export_log_id` | SET NULL | yes |
+| `finance_export_entries` | `export_log_id` | CASCADE | no |
+| `purchase_requests` | `qb_export_log_id` | SET NULL | yes |
+
 ### → `fundraising_campaigns` (8 references)
 
 | From table | Column | On delete | Nullable |
@@ -17357,18 +17395,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `external_user_mappings` | `provider_id` | CASCADE | no |
 | `training_records` | `external_provider_id` | SET NULL | yes |
 | `xapi_statements` | `source_provider_id` | SET NULL | yes |
-
-### → `finance_export_logs` (7 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `advance_returns` | `qb_export_log_id` | SET NULL | yes |
-| `check_requests` | `qb_export_log_id` | SET NULL | yes |
-| `check_requests` | `qb_void_export_log_id` | SET NULL | yes |
-| `dues_payments` | `qb_export_log_id` | SET NULL | yes |
-| `dues_payments` | `qb_reversal_export_log_id` | SET NULL | yes |
-| `expense_reports` | `qb_export_log_id` | SET NULL | yes |
-| `purchase_requests` | `qb_export_log_id` | SET NULL | yes |
 
 ### → `fiscal_years` (7 references)
 

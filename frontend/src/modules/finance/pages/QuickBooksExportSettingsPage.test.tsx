@@ -877,20 +877,18 @@ describe('QuickBooksExportSettingsPage confirming an import', () => {
 
 describe('QuickBooksExportSettingsPage resending an imported file', () => {
   const panel = () => screen.findByRole('region', { name: 'Run an export' });
-  const refusal = Object.assign(
-    new Error('3 payments in this period went out in a file already confirmed as imported into QuickBooks.'),
-    {
+  const refusalFor = (payments: string, exportIds: string[]) => {
+    const message = `${payments} in this period went out in a file already confirmed as imported into QuickBooks.`;
+    return Object.assign(new Error(message), {
       isAxiosError: true,
       response: {
         status: 409,
         statusText: 'Conflict',
-        data: {
-          detail: '3 payments in this period went out in a file already confirmed as imported into QuickBooks.',
-          code: 'LB-FIN-001',
-        },
+        data: { detail: { message, exportIds }, code: 'LB-FIN-001' },
       },
-    }
-  );
+    });
+  };
+  const refusal = refusalFor('3 payments', ['log-1']);
 
   const resend = async (user: ReturnType<typeof userEvent.setup>) => {
     const section = await panel();
@@ -900,7 +898,7 @@ describe('QuickBooksExportSettingsPage resending an imported file', () => {
     return section;
   };
 
-  it('asks again, naming the count, and sends with confirmReimport when told the entries were deleted', async () => {
+  it('asks again, naming the count, and names the files when told the entries were deleted', async () => {
     runExport.mockRejectedValueOnce(refusal);
     const user = userEvent.setup();
     renderPage();
@@ -909,8 +907,26 @@ describe('QuickBooksExportSettingsPage resending an imported file', () => {
     expect(await screen.findByText(/3 payments in this period went out/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'They were deleted, include them' }));
 
-    await waitFor(() => expect(runExport).toHaveBeenLastCalledWith(expect.objectContaining({ confirmReimport: true })));
+    await waitFor(() =>
+      expect(runExport).toHaveBeenLastCalledWith(expect.objectContaining({ deletedExportIds: ['log-1'] }))
+    );
     expect(mockSaveFile).toHaveBeenCalledTimes(1);
+  });
+
+  it('asks about a file marked as imported while the first question was open', async () => {
+    runExport.mockRejectedValueOnce(refusal).mockRejectedValueOnce(refusalFor('1 payment', ['log-2']));
+    const user = userEvent.setup();
+    renderPage();
+
+    await resend(user);
+    await screen.findByText(/3 payments in this period went out/);
+    await user.click(screen.getByRole('button', { name: 'They were deleted, include them' }));
+    await screen.findByText(/1 payment in this period went out/);
+    expect(mockSaveFile).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'They were deleted, include them' }));
+
+    await waitFor(() => expect(mockSaveFile).toHaveBeenCalledTimes(1));
+    expect(runExport).toHaveBeenLastCalledWith(expect.objectContaining({ deletedExportIds: ['log-1', 'log-2'] }));
   });
 
   it('produces nothing when the Treasurer leaves them out', async () => {

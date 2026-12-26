@@ -8,7 +8,7 @@ approval chains, and export operations.
 
 from datetime import date, datetime, timezone
 from decimal import Decimal
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 
 from pydantic import (
     BaseModel,
@@ -3263,9 +3263,12 @@ class ExportRequest(BaseModel):
     # Send again payments an earlier export already carried. Off, the export
     # leaves them out so overlapping periods do not import twice.
     include_exported: bool = False
-    # Send them even where their file was confirmed as imported into
-    # QuickBooks; without it such a resend is refused (409).
-    confirm_reimport: bool = False
+    # Files confirmed as imported whose entries the Treasurer has since deleted
+    # in QuickBooks. Resending payments any other imported file holds is
+    # refused (409), naming the files to put here.
+    deleted_export_ids: list[Annotated[str, Field(max_length=36)]] = Field(
+        default_factory=list, max_length=1000
+    )
 
     @field_validator("date_range_start", "date_range_end")
     @classmethod

@@ -274,6 +274,18 @@ class ExportFormat(str, enum.Enum):
     IIF = "iif"
 
 
+class ExportEntryType(str, enum.Enum):
+    """What one entry of a QuickBooks export file records"""
+
+    PURCHASE_REQUEST = "purchase_request"
+    EXPENSE_REPORT = "expense_report"
+    CHECK_REQUEST = "check_request"
+    CHECK_VOID = "check_void"
+    DUES_PAYMENT = "dues_payment"
+    DUES_REVERSAL = "dues_reversal"
+    ADVANCE_RETURN = "advance_return"
+
+
 class ExportMappingType(str, enum.Enum):
     """Type of QB account mapping"""
 
@@ -2369,6 +2381,57 @@ class ExportLog(Base):
     exporter: Mapped["User"] = relationship("User", foreign_keys=[exported_by])
 
     __table_args__ = (Index("ix_export_logs_org_id", "organization_id"),)
+
+
+class ExportEntry(Base):
+    """One payment, or the reversal of one, that a complete export carried.
+
+    Each payment's own ``qb_export_log_id`` names only the newest file it went
+    out in. A period sent twice is in two files, and the one the Treasurer
+    imported may be the first, so the check for payments QuickBooks already
+    holds reads every file from here.
+    """
+
+    __tablename__ = "finance_export_entries"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=generate_uuid)
+    export_log_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("finance_export_logs.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    entry_type: Mapped[ExportEntryType] = mapped_column(
+        SQLEnum(ExportEntryType, values_callable=lambda x: [e.value for e in x]),
+        nullable=False,
+    )
+    # The payment's id, in the table ``entry_type`` names. No foreign key: it
+    # points into one of five tables.
+    entry_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    organization_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    # The Treasurer said this file's entry was deleted in QuickBooks before
+    # sending the payment again. Marking the file as imported anew clears it.
+    deleted_in_quickbooks: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+
+    __table_args__ = (
+        UniqueConstraint(
+            "export_log_id",
+            "entry_type",
+            "entry_id",
+            name="uq_finance_export_entries_entry",
+        ),
+        Index(
+            "ix_finance_export_entries_entry",
+            "organization_id",
+            "entry_type",
+            "entry_id",
+        ),
+    )
 
 
 class QuickBooksChartAccount(Base):
