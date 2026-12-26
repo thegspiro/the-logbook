@@ -439,6 +439,12 @@ export const FundraisingEventDialog: React.FC<FundraisingEventDialogProps> = ({
             {numberField('currentAttendees', 'Attendance', currentAttendees, setCurrentAttendees, true)}
             {numberField('actualRevenue', 'Money raised', actualRevenue, setActualRevenue)}
             {numberField('expenses', 'Expenses', expenses, setExpenses)}
+            {campaignId && (
+              <p className="text-theme-text-secondary text-xs sm:col-span-2">
+                Money raised less expenses counts toward the campaign. A gift included here should not also be recorded
+                as a donation, or it counts twice.
+              </p>
+            )}
           </fieldset>
         )}
 

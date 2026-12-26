@@ -8,9 +8,10 @@ prints. A campaign is listed only while its module is on, it is marked for
 the website, it is Active, and today is within its dates in the department's
 own timezone.
 
-The amount raised is the campaign's own ``current_amount``, the total of
-completed donations that Fundraising keeps (``FundraisingService``), so the
-website and the treasurer's screen cannot disagree.
+The amount raised is the campaign's own ``current_amount``, the total that
+Fundraising keeps of completed donations and what linked events made
+(``app/services/campaign_money.py``), so the website and the treasurer's screen
+cannot disagree.
 
 What is said about donors is the campaign's own choice too
 (``public_donor_display``): nothing, the number of completed gifts, or the

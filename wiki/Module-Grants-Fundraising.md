@@ -126,7 +126,11 @@ organization as well as on the permissions below.
   refunding it moves them back by the difference.
 - **Fundraising events** — dinners, galas, auctions, raffles, golf outings and
   walkathons, with ticketing, attendance, revenue goal, actual revenue and
-  expenses; optionally linked to a calendar event.
+  expenses; optionally linked to a calendar event. _(2026-12-26)_ An event
+  linked to a campaign adds its actual revenue less expenses, never below zero,
+  to the campaign's raised total, the main dashboard's campaign progress and a
+  restricted fund's received. The Grants dashboard's **Total Raised** and the
+  Fundraising report count donations only.
 - **Zeffy** _(2026-11-01)_ — donations, event tickets and memberships sold
   through [Zeffy](Integration-Zeffy) are read in and recorded on a linked
   fundraising campaign, fundraising event or dues schedule. Read-only: nothing

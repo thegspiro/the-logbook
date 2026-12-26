@@ -541,8 +541,26 @@ class ZeffySyncService:
     async def _locked_event(
         self, organization_id: str, event_id: Optional[str]
     ) -> Optional[FundraisingEvent]:
+        """The event, locked after its campaign.
+
+        Its money counts toward the campaign, so the two are locked in the
+        order ``FundraisingService`` takes them in; the other way round, a
+        ticket sale and an edit of the event could deadlock.
+        """
+        from app.services.fundraising_service import FundraisingService
+
         if not event_id:
             return None
+        campaign_id = await self.db.scalar(
+            select(FundraisingEvent.campaign_id).where(
+                FundraisingEvent.id == event_id,
+                FundraisingEvent.organization_id == organization_id,
+            )
+        )
+        if campaign_id:
+            await FundraisingService(self.db)._lock_campaign(
+                campaign_id, organization_id
+            )
         result = await self.db.execute(
             select(FundraisingEvent)
             .where(
@@ -550,6 +568,7 @@ class ZeffySyncService:
                 FundraisingEvent.organization_id == organization_id,
             )
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         return result.scalar_one_or_none()
 
@@ -569,12 +588,13 @@ class ZeffySyncService:
             return
         row.applied_target_type = ZeffyLinkTarget.FUNDRAISING_EVENT
         row.fundraising_event_id = event.id
-        self._move_event_totals(row, event, net, tickets)
+        await self._move_event_totals(row, event, net, tickets)
 
-    @staticmethod
-    def _move_event_totals(
-        row: ZeffyPayment, event: FundraisingEvent, net: Decimal, tickets: int
+    async def _move_event_totals(
+        self, row: ZeffyPayment, event: FundraisingEvent, net: Decimal, tickets: int
     ) -> None:
+        from app.services.fundraising_service import FundraisingService
+
         # Floors at zero: a treasurer may have lowered the hand-kept figure
         # since, and a refund must not drive it negative.
         event.actual_revenue = max(
@@ -586,6 +606,11 @@ class ZeffySyncService:
         )
         row.applied_amount = net
         row.applied_tickets = tickets
+        if event.campaign_id:
+            await self.db.flush()
+            await FundraisingService(self.db)._update_campaign_total(
+                event.campaign_id, row.organization_id
+            )
         if net > 0 or tickets > 0:
             row.state = ZeffyPaymentState.APPLIED
             row.state_detail = None
@@ -839,7 +864,7 @@ class ZeffySyncService:
                     "The fundraising event it was applied to was deleted."
                 )
                 return
-            self._move_event_totals(row, event, net, tickets)
+            await self._move_event_totals(row, event, net, tickets)
             return
 
         if row.applied_target_type == ZeffyLinkTarget.DUES_SCHEDULE:

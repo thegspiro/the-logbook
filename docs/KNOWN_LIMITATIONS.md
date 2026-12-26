@@ -17594,6 +17594,15 @@ should count toward its campaign's total and the fundraising figures, or stay
 on the event as now, with takings recorded separately as donations when they
 should count.
 
+✅ **Owner decision 2026-12-26: the net counts toward the campaign. Built the
+same day.** `app/services/campaign_money.py` states the rule: completed
+donations, plus each linked event's money raised less its expenses, never below
+zero. The campaign's total, the public website, the main dashboard's campaign
+progress and a restricted fund's received all use it. Migration `4d1f8a6b93ce`
+works out the stored totals again. The Grants dashboard's **Total Raised** and
+the Fundraising report still count donations only, because they also count
+donors and gifts.
+
 ## Finance — Found While Filming the Finance Shorts, Awaiting an Owner Decision (2026-12-22)
 
 Each was found by checking a short's narration against the code. None was

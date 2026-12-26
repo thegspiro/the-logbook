@@ -21,10 +21,12 @@ from app.models.grant import (
     CampaignStatus,
     Donation,
     FundraisingCampaign,
+    FundraisingEvent,
     GrantApplication,
     GrantOpportunity,
     PaymentStatus,
 )
+from app.services.campaign_money import event_net
 from app.services.dues_terms import dues_cutoff
 from app.services.finance_service import dues_overdue_clause, expected_dues_amount
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
@@ -284,12 +286,26 @@ class DashboardWidgetService:
                 Donation.donation_date < end,
             )
         )
+        # An event's money has no date of its own, so it counts on the event's.
+        events_raised = await self.db.scalar(
+            select(func.coalesce(func.sum(event_net()), 0))
+            .join(
+                FundraisingCampaign,
+                FundraisingCampaign.id == FundraisingEvent.campaign_id,
+            )
+            .where(
+                FundraisingEvent.organization_id == organization_id,
+                FundraisingCampaign.organization_id == organization_id,
+                FundraisingEvent.event_date >= start,
+                FundraisingEvent.event_date < end,
+            )
+        )
         return {
             "grant_deadlines_30_days": deadlines or 0,
             "application_stages": {
                 str(getattr(k, "value", k)): v for k, v in stages.items()
             },
-            "campaign_raised": campaign_raised or 0,
+            "campaign_raised": (campaign_raised or 0) + (events_raised or 0),
             "campaign_goal": campaign_goal or 0,
         }
 

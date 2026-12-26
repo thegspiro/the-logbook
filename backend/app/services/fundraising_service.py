@@ -32,6 +32,7 @@ from app.models.grant import (
 )
 from app.models.user import User
 from app.models.zeffy import ZeffyCampaignLink
+from app.services.campaign_money import raised_by_campaign
 from app.services.money_edit_audit import audit_money_edit, snapshot
 from app.services.public_site_fundraising import free_campaign_slug, is_campaign_slug
 from app.services.restricted_funds import is_charged
@@ -861,7 +862,7 @@ class FundraisingService:
     async def _update_campaign_total(
         self, campaign_id: str, organization_id: str
     ) -> None:
-        """Recalculate a campaign's running total from its donations.
+        """Recalculate a campaign's running total from its donations and events.
 
         Read-then-write aggregate recompute (Pitfall #27): two donations to
         the same campaign, recorded/updated concurrently, would each read a
@@ -879,20 +880,17 @@ class FundraisingService:
                 FundraisingCampaign.organization_id == organization_id,
             )
             .with_for_update()
+            # A copy loaded before the wait may already hold this total, and
+            # setting it again would then write nothing.
+            .execution_options(populate_existing=True)
         )
         campaign = camp_result.scalar_one_or_none()
         if not campaign:
             return
-        result = await self.db.execute(
-            select(func.coalesce(func.sum(Donation.amount), 0))
-            .where(
-                Donation.campaign_id == campaign_id,
-                Donation.organization_id == organization_id,
-                Donation.payment_status == PaymentStatus.COMPLETED.value,
-            )
-            .with_for_update()
+        raised = await raised_by_campaign(
+            self.db, organization_id, [str(campaign_id)], lock=True
         )
-        campaign.current_amount = result.scalar() or Decimal(0)
+        campaign.current_amount = raised.get(str(campaign_id), Decimal(0))
 
     async def _update_donor_stats(self, donor_id: str, organization_id: str) -> None:
         """Recalculate a donor's lifetime stats from their donations.
@@ -1186,6 +1184,11 @@ class FundraisingService:
         self, organization_id: str, data: Dict[str, Any], user_id: str
     ) -> FundraisingEvent:
         await self._validate_fundraising_event_fks(data, organization_id)
+        # Before the insert, whose own foreign-key check would lock the
+        # campaign first (see create_donation). A new event has made nothing
+        # yet, so the campaign's total does not change here.
+        if data.get("campaign_id"):
+            await self._lock_campaign(str(data["campaign_id"]), organization_id)
         event = FundraisingEvent(
             organization_id=organization_id,
             created_by=user_id,
@@ -1218,7 +1221,23 @@ class FundraisingService:
         await self._validate_fundraising_event_fks(
             data, organization_id, event.campaign_id
         )
+        old_campaign_id = event.campaign_id
+        new_campaign_id = data.get("campaign_id", old_campaign_id)
+        # The campaigns first, then the event: the order every write to a
+        # campaign's money takes them in.
+        campaign_ids = sorted({str(c) for c in (old_campaign_id, new_campaign_id) if c})
+        for campaign_id in campaign_ids:
+            await self._lock_campaign(campaign_id, organization_id)
+        await self.db.refresh(event, with_for_update=True)
+        if event.campaign_id != old_campaign_id:
+            raise ValueError(
+                "This event was changed while you were saving it. Reload it "
+                "and try again."
+            )
         apply_updates(event, data, skip={"organization_id", "id"})
+        await self.db.flush()
+        for campaign_id in campaign_ids:
+            await self._update_campaign_total(campaign_id, organization_id)
         await self.db.flush()
         await reload_updated_at(self.db, event)
         return event

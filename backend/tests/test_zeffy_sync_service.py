@@ -610,6 +610,28 @@ class TestEventTickets:
         assert row is not None
         assert row.state == ZeffyPaymentState.REVERSED
 
+    async def test_ticket_sales_move_the_events_campaign(self, db_session, org):
+        org_id, _ = org
+        campaign = await _campaign(db_session, org_id)
+        event = await _event(db_session, org_id)
+        event.campaign_id = campaign.id
+        event.expenses = Decimal("20.00")
+        await db_session.flush()
+        await _link(db_session, org_id, ZeffyLinkTarget.FUNDRAISING_EVENT, event.id)
+        service = ZeffySyncService(db_session)
+
+        await service.record_payment(org_id, "pay_1", zeffy_payment(amount=4000))
+        await db_session.refresh(campaign)
+        assert campaign.current_amount == Decimal("120.00")
+
+        await service.record_payment(
+            org_id,
+            "pay_1",
+            zeffy_payment(amount=4000, refunds=refunded(4000), refund_status="full"),
+        )
+        await db_session.refresh(campaign)
+        assert campaign.current_amount == Decimal("80.00")
+
 
 # ---------------------------------------------------------------------------
 # Dues
