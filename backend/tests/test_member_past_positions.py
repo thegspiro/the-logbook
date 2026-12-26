@@ -4,6 +4,7 @@ the year, and dates the record caught late."""
 
 import uuid
 from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import HTTPException
@@ -20,8 +21,10 @@ from app.api.v1.endpoints.member_past_positions import (
 )
 from app.core.permissions import DEFAULT_POSITIONS
 from app.models.member_position_term import MemberPositionTerm
-from app.models.user import Position, User
+from app.models.user import Position, User, UserStatus
 from app.schemas.member_past_position import PastPositionWrite
+from app.services.evaluation_data_service import Coverage, EvaluationDataService
+from app.services.member_position_term_service import past_positions_for
 
 pytestmark = [pytest.mark.integration]
 
@@ -72,10 +75,12 @@ async def _position(db: AsyncSession, org_id: str, name: str, **extra) -> Positi
 @pytest.fixture
 async def dept(db_session: AsyncSession):
     org_id = await _org(db_session)
+    member = await _user(db_session, org_id, "member")
     return {
         "db": db_session,
         "org": org_id,
-        "member": await _user(db_session, org_id, "member"),
+        "member": member,
+        "uid": member.id,
         "historian": await _user(db_session, org_id, "historian"),
         "treasurer": await _position(db_session, org_id, "Treasurer"),
     }
@@ -128,6 +133,73 @@ class TestAdding:
         )
         assert (listed.started_precision, listed.started_circa) == ("year", True)
         assert (listed.ended_precision, listed.ended_circa) == ("year", False)
+
+    async def test_the_last_day_counts_as_held(self, dept):
+        """A review period starting on an office's final day lists it."""
+        await _add(dept, _typed("Secretary", date(2024, 6, 1), date(2024, 6, 1)))
+        service = EvaluationDataService(dept["db"])
+        tz = ZoneInfo("America/New_York")
+
+        async def held(start: date, end: date) -> list[str]:
+            figure = await service._positions(
+                dept["org"], dept["member"], Coverage(start, end, ()), tz
+            )
+            return [item["label"] for item in figure["value"]]
+
+        assert await held(date(2024, 6, 1), date(2024, 6, 30)) == ["Secretary"]
+        assert await held(date(2024, 5, 1), date(2024, 6, 1)) == ["Secretary"]
+        assert await held(date(2024, 6, 2), date(2024, 6, 30)) == []
+        assert await held(date(2024, 5, 1), date(2024, 5, 31)) == []
+
+    @pytest.mark.parametrize("zone", ["America/Los_Angeles", "UTC", "Asia/Tokyo"])
+    async def test_a_corrected_time_zone_does_not_move_the_dates(self, dept, zone):
+        await _add(dept, _typed("Secretary", date(2020, 1, 1), date(2021, 6, 30)))
+        await dept["db"].execute(
+            text("UPDATE organizations SET timezone = :tz WHERE id = :id"),
+            {"tz": zone, "id": dept["org"]},
+        )
+        dept["db"].expire_all()
+        (listed,) = await past_positions_for(dept["db"], dept["uid"], dept["org"])
+        assert (listed["started_on"], listed["ended_on"]) == (
+            date(2020, 1, 1),
+            date(2021, 6, 30),
+        )
+
+    async def test_a_zone_past_the_date_line_keeps_its_day(self, dept):
+        await dept["db"].execute(
+            text(
+                "UPDATE organizations SET timezone = 'Pacific/Auckland' WHERE id = :id"
+            ),
+            {"id": dept["org"]},
+        )
+        (listed,) = await _add(
+            dept, _typed("Secretary", date(2020, 1, 1), date(2021, 6, 30))
+        )
+        assert (listed.started_on, listed.ended_on) == (
+            date(2020, 1, 1),
+            date(2021, 6, 30),
+        )
+
+    async def test_the_historian_may_not_open_a_former_member_this_way(self, dept):
+        """Their profile is closed to anyone but the membership managers."""
+        dept["member"].status = UserStatus.RETIRED
+        await dept["db"].flush()
+        term = _typed("Secretary", date(2020, 1, 1), date(2021, 6, 30))
+        with pytest.raises(HTTPException) as refused:
+            await _add(dept, term)
+        assert refused.value.status_code == 404
+        assert await _stored(dept) == []
+
+        dept["historian"].positions.append(
+            Position(
+                organization_id=dept["org"],
+                name="Membership",
+                slug="membership-test",
+                permissions=["members.manage"],
+            )
+        )
+        await dept["db"].flush()
+        assert len(await _add(dept, term)) == 1
 
     async def test_an_end_known_to_the_year_may_follow_a_day_in_it(self, dept):
         (listed,) = await _add(

@@ -18,12 +18,12 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors
 from app.models.member_position_term import MemberPositionTerm
-from app.models.user import User
+from app.models.user import CURRENT_MEMBER_STATUSES, User
 from app.schemas.member_past_position import PastPositionOption, PastPositionWrite
 from app.schemas.user import PastPositionResponse
 from app.services.member_position_term_service import (
@@ -38,6 +38,13 @@ _EDITORS = ("members.manage", "history.manage")
 
 
 async def _locked_member(db: AsyncSession, user_id: str, current_user: User) -> User:
+    """The member, locked, if the caller may open their profile.
+
+    A former member's profile is for those who manage the membership (owner
+    decision, 2026-12-20), and what these routes return is part of it. The
+    historian gets the same 404 as for no such member, and corrects a former
+    member's offices on their history record.
+    """
     member: User | None = await db.scalar(
         select(User)
         .where(
@@ -47,6 +54,12 @@ async def _locked_member(db: AsyncSession, user_id: str, current_user: User) -> 
         )
         .with_for_update()
     )
+    if (
+        member is not None
+        and member.status not in CURRENT_MEMBER_STATUSES
+        and not user_has_permission(current_user, "members.manage")
+    ):
+        member = None
     return ensure_found(member, "Member")
 
 

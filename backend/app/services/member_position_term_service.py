@@ -6,7 +6,7 @@ Terms for positions held now are not written here: a session hook in
 on every path. What is here only ever touches closed terms.
 """
 
-from datetime import date, datetime, timezone
+from datetime import date, datetime, time, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
@@ -23,7 +23,6 @@ from app.models.member_position_term import MemberPositionTerm
 from app.models.user import Position, User
 from app.utils.org_timezone import (
     local_date,
-    local_day_start_utc,
     resolve_scheduling_timezone,
     today_in,
 )
@@ -207,8 +206,8 @@ class MemberPastPositionService:
         # A recorded time of day is kept on a side the form did not change, so
         # correcting one side to the same day could otherwise put it after.
         if ended_at < started_at:
-            started_at = local_day_start_utc(first_day(started, started_precision), tz)
-            ended_at = local_day_start_utc(last_day(ended, ended_precision), tz)
+            started_at = self._midday(first_day(started, started_precision), tz)
+            ended_at = self._midday(last_day(ended, ended_precision), tz)
 
         await self._refuse_a_repeat(
             term, member, position_id, name, started_at, ended_at
@@ -228,7 +227,22 @@ class MemberPastPositionService:
         """The moment to store for ``day``; the recorded one if it is that day."""
         if stored is not None and local_date(stored, tz) == day:
             return stored if stored.tzinfo else stored.replace(tzinfo=timezone.utc)
-        return local_day_start_utc(day, tz)
+        return MemberPastPositionService._midday(day, tz)
+
+    @staticmethod
+    def _midday(day: date, tz: ZoneInfo) -> datetime:
+        """A moment in the middle of ``day``, where no time is known.
+
+        The day an office ended is a day it was held, and a review starting
+        that day looks for terms ending after its midnight. Noon UTC is on
+        ``day`` from twelve hours behind UTC to almost twelve ahead, so the
+        date survives a department correcting its time zone; the zones beyond
+        that use their own noon.
+        """
+        noon = datetime.combine(day, time(12), timezone.utc)
+        if local_date(noon, tz) == day:
+            return noon
+        return datetime.combine(day, time(12), tz).astimezone(timezone.utc)
 
     async def _position(
         self, term: MemberPositionTerm, member: User, values: dict[str, Any]
