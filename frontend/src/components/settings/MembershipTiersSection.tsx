@@ -370,6 +370,22 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         <input
                           type="checkbox"
                           className="form-checkbox mt-0.5"
+                          checked={tier.benefits.dues_exempt === true}
+                          onChange={(e) => onUpdateBenefits(tier.id, { dues_exempt: e.target.checked })}
+                        />
+                        <span className="text-theme-text-secondary text-sm">
+                          No dues
+                          <span className="text-theme-text-muted block text-xs">
+                            When dues are generated, on any schedule, these members&apos; dues read Exempt. Dues already
+                            generated do not change.
+                          </span>
+                        </span>
+                      </label>
+
+                      <label className="flex items-start gap-2">
+                        <input
+                          type="checkbox"
+                          className="form-checkbox mt-0.5"
                           checked={tier.benefits.training_exempt === true}
                           onChange={(e) => onUpdateBenefits(tier.id, { training_exempt: e.target.checked })}
                         />

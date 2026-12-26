@@ -3186,8 +3186,8 @@ unrecognized ranks"_. It lists each member's name and the rank they hold.
 **Who can do this:** officers who can **Manage member profiles**.
 
 Membership tiers group members by years of service. Each tier decides what its
-members get: whether they can hold office, and whether they are graded for
-training. Who may vote is set per member type under **Election Settings →
+members get: whether they can hold office, whether they owe dues, and whether
+they are graded for training. Who may vote is set per member type under **Election Settings →
 Voter Eligibility** _(2026-11-13)_; see
 [Elections](./14-elections.md#voter-eligibility-2026-10-29).
 
@@ -3220,12 +3220,13 @@ _"These tiers have not been saved yet — nothing reads them until you do."_
 
 **What each tier gives its members (Show rights):**
 
-| Setting                               | What it does                                                                                                                                                                                                                                |
-| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **An officer confirms each member**   | The monthly run never moves anyone onto this tier. Members with the years wait under [Tier Confirmations](#tiers-an-officer-confirms) until an officer confirms them. Ticked on the Life tier to start with _(2026-12-26)_                  |
-| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                      |
-| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_                                   |
-| **Only members who don't ride**       | Shown under the exemption. Limits it to administrative and social members and those marked [No longer rides](#members-who-no-longer-ride). Ticked on the Life tier to start with, so a life member who still rides is graded _(2026-12-26)_ |
+| Setting                               | What it does                                                                                                                                                                                                                                              |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **An officer confirms each member**   | The monthly run never moves anyone onto this tier. Members with the years wait under [Tier Confirmations](#tiers-an-officer-confirms) until an officer confirms them. Ticked on the Life tier to start with _(2026-12-26)_                                |
+| **Can hold elected office**           | When cleared, members at this tier cannot be nominated, accept a nomination or be added as a candidate                                                                                                                                                    |
+| **No dues**                           | When dues are generated, on any schedule, these members' dues read **Exempt**, with the tier as the reason. Dues already generated do not change. Off for every tier to start with. See [Finance](./11-finance.md#marking-a-member-exempt) _(2026-12-26)_ |
+| **Exempt from training requirements** | Members at this tier are not graded on training requirements anywhere: the Compliance Matrix, the dashboard, the profile card, My Training and the reports show them as **Not applicable** _(2026-12-22)_                                                 |
+| **Only members who don't ride**       | Shown under the exemption. Limits it to administrative and social members and those marked [No longer rides](#members-who-no-longer-ride). Ticked on the Life tier to start with, so a life member who still rides is graded _(2026-12-26)_               |
 
 _(2026-11-13)_ **Can vote in elections** and **Must meet a meeting-attendance
 threshold to vote** are no longer on this screen. **Show rights** opens with

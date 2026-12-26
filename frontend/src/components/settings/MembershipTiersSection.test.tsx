@@ -142,6 +142,20 @@ describe('how a tier is reached', () => {
   });
 });
 
+describe('excusing a tier from dues', () => {
+  it('reports the choice', async () => {
+    onUpdateBenefits.mockReset();
+    const user = userEvent.setup();
+    renderSection([tier()]);
+    await openRights(user);
+
+    const box = screen.getByRole('checkbox', { name: /^no dues/i });
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    expect(onUpdateBenefits).toHaveBeenCalledWith('active', { dues_exempt: true });
+  });
+});
+
 describe('limiting the training exemption to members who do not ride', () => {
   const limit = () => screen.queryByRole('checkbox', { name: /only members who don't ride/i });
 
