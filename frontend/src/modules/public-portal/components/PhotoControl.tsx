@@ -96,7 +96,9 @@ export const PhotoControl: React.FC<PhotoControlProps> = ({ place, id, photo, di
 
   const submit = async () => {
     const missing = {
-      ...(file || photo ? {} : { file: 'Choose a photo' }),
+      // A file that was refused is still a replacement somebody asked for:
+      // saving without it would put its description on the old photo.
+      ...(errors.file ? { file: errors.file } : file || photo ? {} : { file: 'Choose a photo' }),
       ...(altText.trim() ? {} : { alt_text: 'Describe the photo for people who cannot see it' }),
     };
     if (Object.keys(missing).length > 0) {

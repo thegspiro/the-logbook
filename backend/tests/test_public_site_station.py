@@ -104,8 +104,19 @@ class TestTheColors:
             PublicSiteSettingsUpdate(
                 apparatus_lettering="x" * (LETTERING_MAX_LENGTH + 1)
             )
-        with pytest.raises(ValidationError):
-            PublicSiteSettingsUpdate(apparatus_lettering="a\nb")
+
+    @pytest.mark.parametrize(
+        ("typed", "stored"),
+        [
+            ("Engine\u00a081", "Engine 81"),
+            (" OAK\u200b\nVILLE ", "OAK VILLE"),
+            ("\u200b", None),
+            ("", None),
+        ],
+    )
+    def test_pasted_lettering_is_tidied_and_never_blocks_a_save(self, typed, stored):
+        update = PublicSiteSettingsUpdate(apparatus_lettering=typed)
+        assert update.apparatus_lettering == stored
 
 
 @pytest.mark.unit

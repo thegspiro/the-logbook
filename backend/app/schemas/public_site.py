@@ -272,12 +272,16 @@ class PublicSiteApparatus(BaseModel):
     def _is_a_color(cls, value: Optional[str]) -> Optional[str]:
         return normalize_color(value)
 
-    @field_validator("apparatus_lettering")
+    @field_validator("apparatus_lettering", mode="before")
     @classmethod
-    def _lettering_can_be_painted(cls, value: Optional[str]) -> Optional[str]:
-        if value is not None and not value.isprintable():
-            raise ValueError("The lettering can hold only letters, numbers and signs")
-        return value
+    def _lettering_is_one_printable_line(cls, value: object) -> object:
+        """Tidied rather than refused: pasted text brings non-breaking spaces
+        and invisible marks nobody can see to correct, and refusing them would
+        refuse every other setting saved with them."""
+        if not isinstance(value, str):
+            return value
+        line = " ".join(value.split())
+        return "".join(c for c in line if c.isprintable()) or None
 
 
 class PublicSiteSettingsUpdate(PublicSiteApparatus):

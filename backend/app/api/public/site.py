@@ -1746,7 +1746,12 @@ async def _photo_shown(db: AsyncSession, site: _Site, photo: PublicSitePhoto) ->
     if photo.slot not in _PHOTO_SWITCHES:
         return False
     switch = _PHOTO_SWITCHES[photo.slot]
-    return switch is None or bool(getattr(site.row, switch))
+    if switch is not None and not getattr(site.row, switch):
+        return False
+    if photo.slot == PublicSitePhotoSlot.VISIT.value:
+        # It sits beside the visit request, which is there only with a form.
+        return bool(await _form_url(db, site, site.row.program_request_form_id))
+    return True
 
 
 @pages.api_route(
@@ -1783,12 +1788,10 @@ async def photo_image(
     return Response(
         photo.small_data if small else photo.data,
         media_type="image/webp",
-        # A preview may be of a post nobody outside has seen, so its photo is
-        # kept only by the browser that asked.
+        # A preview may be of a post nobody outside has seen, so no copy is
+        # left for whoever uses the browser after this member signs out.
         headers=(
-            {"Cache-Control": "private, max-age=3600"}
-            if site.preview
-            else _VERSIONED_ASSET
+            {"Cache-Control": "private, no-store"} if site.preview else _VERSIONED_ASSET
         ),
     )
 

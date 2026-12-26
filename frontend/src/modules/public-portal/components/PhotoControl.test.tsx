@@ -96,6 +96,27 @@ describe('PhotoControl', () => {
     expect(dialog.queryByRole('img')).not.toBeInTheDocument();
   });
 
+  it('does not describe the old photo with the words for one it refused', async () => {
+    const user = userEvent.setup();
+    renderControl(current);
+    await user.click(screen.getByRole('button', { name: 'Change photo for Home page' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const picker = dialog.getByLabelText(/^Replace it with another photo/);
+    await user.upload(picker, photoFile(15 * 1024 * 1024 + 1));
+    const description = dialog.getByLabelText(/^Describe the photo/);
+    await user.clear(description);
+    await user.type(description, 'Engine 81');
+    await user.click(dialog.getByRole('button', { name: 'Save photo' }));
+
+    expect(save).not.toHaveBeenCalled();
+    expect(dialog.getAllByText(/Photos must be 15 MB or smaller/).length).toBeGreaterThan(0);
+
+    const smaller = photoFile();
+    await user.upload(picker, smaller);
+    await user.click(dialog.getByRole('button', { name: 'Save photo' }));
+    expect(save).toHaveBeenCalledWith({ file: smaller, alt_text: 'Engine 81', focus: 'top' });
+  });
+
   it('changes the description without the file again', async () => {
     const user = userEvent.setup();
     renderControl(current);

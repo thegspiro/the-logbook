@@ -70,7 +70,9 @@ def prepare_photo(contents: bytes) -> PreparedPhoto:
         width=width,
         height=height,
         small_width=small_width,
-        digest=hashlib.sha256(data).hexdigest(),
+        # Of both sizes, since both are addressed by it: a replacement can
+        # differ in one and not the other.
+        digest=hashlib.sha256(len(data).to_bytes(8, "big") + data + small).hexdigest(),
     )
 
 

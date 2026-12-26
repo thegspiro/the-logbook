@@ -430,11 +430,11 @@ async def get_public_site_photo_image(
     )
     if photo is None:
         raise HTTPException(status_code=404, detail=_PHOTO_NOT_FOUND)
-    # The address carries the picture's version, so a kept copy is never stale.
+    # It may belong to a draft, so no copy outlives the member's session.
     return Response(
         photo.small_data,
         media_type="image/webp",
-        headers={"Cache-Control": "private, max-age=31536000, immutable"},
+        headers={"Cache-Control": "private, no-store"},
     )
 
 

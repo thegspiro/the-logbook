@@ -15,6 +15,7 @@ from app.api.dependencies import get_current_user
 from app.api.public import site
 from app.api.v1.endpoints import public_site as endpoints
 from app.core.database import get_db
+from app.models.forms import Form, FormStatus
 from app.models.public_site import (
     PublicSitePhoto,
     PublicSitePhotoSlot,
@@ -23,6 +24,7 @@ from app.models.public_site import (
 )
 from app.models.user import Organization, User
 from app.services import branding_service
+from app.services import public_site_photo_service as photo_service
 from app.services.public_site_photo_service import (
     PublicSitePhotoService,
     prepare_photo,
@@ -53,6 +55,15 @@ class TestPreparingAPhoto:
         for copy in (photo.data, photo.small_data):
             assert b"Home Street" not in copy
             assert Image.open(BytesIO(copy)).format == "WEBP"
+
+    def test_a_change_to_either_size_is_a_new_version(self, monkeypatch):
+        copies = iter([_jpeg(), _jpeg(color="red"), _jpeg(), _jpeg(color="blue")])
+        monkeypatch.setattr(
+            photo_service, "optimize_image", lambda *_, **__: next(copies)
+        )
+        first, second = prepare_photo(b"one"), prepare_photo(b"two")
+        assert first.data == second.data
+        assert first.digest != second.digest
 
     def test_what_is_not_a_picture_is_refused_in_plain_words(self):
         with pytest.raises(ValueError, match="could not be read as a photo"):
@@ -372,6 +383,29 @@ class TestTheWebsite:
             await db_session.flush()
             assert (await client.get(_address(photo))).status_code == 404
 
+    async def test_the_visit_photo_needs_the_visit_request(
+        self, db_session, client_for
+    ):
+        org = await _department(db_session, show_events=True)
+        photo = await _place(db_session, org, slot="visit")
+        form = Form(
+            organization_id=str(org.id),
+            name="Ask us to visit",
+            status=FormStatus.PUBLISHED,
+            is_public=True,
+            public_slug="visit-us",
+        )
+        db_session.add(form)
+        await db_session.flush()
+        async with client_for(org) as client:
+            assert (await client.get(_address(photo))).status_code == 404
+            row = await site.PublicSiteService(db_session).settings(str(org.id))
+            row.program_request_form_id = str(form.id)
+            await db_session.flush()
+            page = await client.get(f"{PUBLIC}/events")
+            assert _address(photo) in page.text
+            assert (await client.get(_address(photo))).status_code == 200
+
     async def test_only_the_address_the_pages_give_answers(
         self, db_session, client_for
     ):
@@ -408,7 +442,7 @@ class TestTheWebsite:
         assert public.status_code == 404
         assert address in page.text
         assert previewed.status_code == 200
-        assert previewed.headers["cache-control"].startswith("private")
+        assert previewed.headers["cache-control"] == "private, no-store"
 
     async def test_a_published_posts_photo_goes_with_the_news_page(
         self, db_session, client_for
