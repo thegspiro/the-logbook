@@ -22876,6 +22876,12 @@ page means locked. The officer-side steps (creating, adopting, starting,
 closing and locking a year) are 8IR, 8JB and 8HR; next year's budget requests
 are 8IZ and 8KD.
 
+**[PRODUCTION NOTE — 2026-12-26. After filming, a draft left in a locked
+year became cancellable (owner decision 2026-12-26): the cancel paths skip
+`require_year_accepts` for a draft. The narration still holds, because the
+short only submits the old draft, which is still refused. A re-film could end
+by cancelling it.]**
+
 **[PRODUCTION NOTE — 2026-12-22, as filmed (`8ks-year-statuses`). The member
 is the invented Morgan Ellery. The department's fiscal year begins on the
 first of the month two months before the capture month (October on a December
