@@ -233,6 +233,24 @@ bk_write_status() {
         && mv "$tmp" "$dir/.backup_status"
 }
 
+# bk_recover_interrupted DIR
+# Puts back an archive that a conversion had claimed when it was killed, and
+# clears the private folders such runs leave. One untouched for a day has no
+# run behind it: every step of a conversion writes to its folder.
+bk_recover_interrupted() {
+    local dir="$1" work f
+    while IFS= read -r work; do
+        for f in "$work"/logbook_backup_*.tar.gz; do
+            [[ -f "$f" ]] || continue
+            if mv "$f" "$dir/$(basename "$f")"; then
+                rm -f "$dir/.encrypted_existing_done"
+                echo "[crypto] put back $(basename "$f") from an interrupted conversion"
+            fi
+        done
+        compgen -G "$work/logbook_backup_*.tar.gz" >/dev/null || rm -rf "$work"
+    done < <(find "$dir" -maxdepth 1 -type d -name '.converting.*' -mmin +1440 2>/dev/null)
+}
+
 # bk_encrypt_existing DIR
 # One-time conversion of plaintext archives made before a key existed. Each is
 # encrypted, decrypted again with the drill key and compared with the original,
@@ -245,9 +263,11 @@ bk_write_status() {
 # and touches nothing shared until that copy is proven. Moving the plaintext
 # into the private folder is what claims the archive: a rename has one winner,
 # so only that run publishes and deletes, and the other drops its own copy. A
-# run killed after the claim leaves the archive in that folder, not lost.
+# run killed after the claim leaves the archive in that folder, and a later run
+# puts it back.
 bk_encrypt_existing() {
     local dir="$1" marker="$1/.encrypted_existing_done" f name work enc failed=0 converted=0
+    bk_recover_interrupted "$dir"
     [[ "${BACKUP_ENCRYPT_EXISTING:-true}" == "true" ]] || return 0
     [[ -f "$marker" ]] && return 0
     bk_encryption_configured || return 0

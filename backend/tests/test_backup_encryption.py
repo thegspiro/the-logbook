@@ -776,6 +776,44 @@ class TestOverlappingConversions:
         assert result.returncode == 0, result.stderr
         self._intact(work, plain)
 
+    def _interrupted(self, work: Path, plain: Path, killed_at: str) -> Path:
+        """Kill a run at its nth move: 4 claims, 5 and 6 publish."""
+        _lib(
+            work,
+            f"n=0; mv() {{ n=$((n+1)); [[ $n -eq {killed_at} ]] && kill -9 $$; "
+            'command mv "$@"; }\n'
+            f'bk_encrypt_existing "{work}/backups"',
+        )
+        left = list(plain.parent.glob(".converting.*"))
+        assert len(left) == 1
+        assert (left[0] / plain.name).exists(), "killed before the claim"
+        return left[0]
+
+    @pytest.mark.parametrize("killed_at", ["5", "6"])
+    def test_a_killed_run_is_put_right_by_a_later_one(self, work, pair, killed_at):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        left = self._interrupted(work, plain, killed_at)
+        # Another run in between saw nothing to convert and marked it done.
+        (plain.parent / ".encrypted_existing_done").touch()
+        os.utime(left, (0, 0))
+
+        result = _lib(work, f'bk_encrypt_existing "{work}/backups"')
+
+        assert result.returncode == 0, result.stderr
+        self._intact(work, plain)
+
+    def test_a_folder_still_in_use_is_left_alone(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        busy = plain.parent / ".converting.abcdef"
+        busy.mkdir()
+        plain.rename(busy / plain.name)
+
+        _lib(work, f'bk_encrypt_existing "{work}/backups"')
+
+        assert (busy / plain.name).read_text() == SECRET
+
 
 @pytest.mark.unit
 class TestKeygen:
