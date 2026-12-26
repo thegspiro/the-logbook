@@ -877,6 +877,31 @@ class TestReplacePeriods:
                 member, [{"id": theirs.id, "start_date": date(2013, 1, 1)}], None
             )
 
+    async def test_a_list_loaded_before_earlier_service_was_added_is_refused(
+        self, db_session
+    ):
+        """The stint it calls the first no longer is, and starting it on the
+        hire date would credit the years between the two."""
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        svc = MemberServiceHistoryService(db_session)
+        [only] = await svc.replace_periods(member, [{}], None, today=TODAY)
+        await db_session.flush()
+        await svc.replace_periods(
+            member,
+            [
+                {"start_date": date(2000, 1, 1), "end_date": date(2003, 1, 1)},
+                {"id": only.id, "start_date": date(2010, 1, 1)},
+            ],
+            None,
+            today=TODAY,
+        )
+        await db_session.flush()
+
+        for stale in ({"id": only.id, "notes": "x"}, {"notes": "x"}):
+            with pytest.raises(ValueError, match="changed after you opened it"):
+                await svc.replace_periods(member, [stale], None, today=TODAY)
+
 
 def _caller(org, user_id=None, username="officer"):
     # An administrator, with positions and a rank as the loaded current user

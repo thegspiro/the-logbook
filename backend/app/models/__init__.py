@@ -541,6 +541,9 @@ from app.models.public_portal import (
     PublicPortalDataWhitelist,
 )
 from app.models.public_site import (
+    PublicSitePhoto,
+    PublicSitePhotoFocus,
+    PublicSitePhotoSlot,
     PublicSitePost,
     PublicSitePostStatus,
     PublicSiteSettings,
@@ -726,6 +729,9 @@ __all__ = [
     "PublicPortalAccessLog",
     "PublicPortalDataWhitelist",
     # Public Website models
+    "PublicSitePhoto",
+    "PublicSitePhotoFocus",
+    "PublicSitePhotoSlot",
     "PublicSitePost",
     "PublicSitePostStatus",
     "PublicSiteSettings",

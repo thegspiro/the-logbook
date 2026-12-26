@@ -16,7 +16,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { ShieldAlert } from 'lucide-react';
+import { ExternalLink, ShieldAlert } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { systemNoticesService } from '../services/systemNoticesService';
@@ -117,6 +117,21 @@ export const SystemNoticesBanner: React.FC = () => {
             >
               {notice.detail}
             </p>
+            {notice.help_url && (
+              <a
+                href={notice.help_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-describedby={`system-notice-${notice.key}`}
+                className={`touch:min-h-11 mt-2 mr-4 inline-flex items-center gap-1 font-semibold underline ${
+                  notice.severity === 'critical' ? 'text-theme-alert-danger-title' : 'text-theme-alert-warning-title'
+                }`}
+              >
+                See the steps in the help guide
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
             {notice.action === 'confirm_key_custody' && (
               <button
                 type="button"

@@ -120,6 +120,19 @@ describe('PhysicalsInfoPage', () => {
     signInWith([]);
   });
 
+  it('announces that it is loading', () => {
+    getInfoPage.mockReturnValue(new Promise(() => {}));
+    render(
+      <MemoryRouter>
+        <PhysicalsInfoPage />
+      </MemoryRouter>
+    );
+    // The marker is what makes RouteAnnouncer wait for the page to load.
+    expect(screen.getByRole('status', { name: 'Loading physicals information' })).toHaveAttribute(
+      'data-loading-indicator'
+    );
+  });
+
   it('keeps the member\u2019s own physicals when the information page fails to load', async () => {
     // "Your physicals" has its own request; a failed page read must not take
     // away booking an appointment or marking one done.

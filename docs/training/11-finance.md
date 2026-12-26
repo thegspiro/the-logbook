@@ -220,7 +220,9 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 _(2026-12-22)_ The request forms list a draft year by its name alone, the
 active year with **(Active)** on the purchase request and expense report
 forms, and a closing year with **(Closing)**. A draft request still in a year
-when it is locked can no longer be submitted, edited or withdrawn.
+when it is locked can no longer be submitted or edited. _(2026-12-26)_ It can
+still be cancelled, by the member who raised it or by the finance office, since
+a draft moved no money.
 
 ### Creating a Fiscal Year
 
