@@ -414,6 +414,10 @@ describe('apiCache', () => {
   // ---- isCacheable ----
 
   describe('isCacheable', () => {
+    it('never caches the dashboard work list, which carries screening lapses', () => {
+      expect(isCacheable('/dashboard/work')).toBe(false);
+    });
+
     it('returns true for general API endpoints', () => {
       expect(isCacheable('/events')).toBe(true);
       expect(isCacheable('/events/123')).toBe(true);

@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { DashboardPulseResponse, MainDashboardWidgets, PulseCardId } from '../../services/communicationsServices';
+import type {
+  DashboardPulseResponse,
+  DashboardWork,
+  MainDashboardWidgets,
+  PulseCardId,
+  WorkAreaId,
+} from '../../services/communicationsServices';
 
 const getWidgets = vi.fn();
 const getPulseLayout = vi.fn();
@@ -25,22 +31,18 @@ import { useAuthStore } from '../../stores/authStore';
 import { renderWithRouter } from '../../test/utils';
 import DashboardOrganizationWidgets from './DashboardOrganizationWidgets';
 
-const ALL_IDS: PulseCardId[] = [
-  'dues',
-  'cash_flow',
-  'budget_threshold',
-  'grant_deadlines',
-  'application_stages',
-  'campaign_progress',
-  'community_engagement',
-  'public_requests',
-];
+const ALL_IDS: PulseCardId[] = ['dues', 'budget_threshold', 'grant_deadlines', 'campaign_progress', 'public_requests'];
 
 const widgets = (overrides: Partial<MainDashboardWidgets> = {}): MainDashboardWidgets => ({
   period: 'month',
   period_label: 'This month',
   finance: null,
-  fundraising: null,
+  fundraising: {
+    grant_deadlines_30_days: 0,
+    application_stages: {},
+    campaign_raised: 250,
+    campaign_goal: 1000,
+  },
   community: { public_events: 3, member_attendees: 4, external_attendees: 6, pending_public_requests: 2 },
   ...overrides,
 });
@@ -94,16 +96,16 @@ describe('DashboardOrganizationWidgets', () => {
   it('shows the cards the member can access in the built-in order', async () => {
     renderWithRouter(<DashboardOrganizationWidgets />);
 
-    await screen.findByText('Community engagement');
-    expect(cardTitles()).toEqual(['Community engagement', 'Public requests']);
+    await screen.findByText('Campaign progress');
+    expect(cardTitles()).toEqual(['Campaign progress', 'Public requests']);
   });
 
   it('names the reporting period once for the section, not on every card', async () => {
     renderWithRouter(<DashboardOrganizationWidgets />);
 
-    await screen.findByText('Community engagement');
+    await screen.findByText('Campaign progress');
     expect(screen.getAllByText(/This month/)).toHaveLength(1);
-    expect(screen.getByText(/This month/)).not.toHaveTextContent('Community engagement');
+    expect(screen.getByText(/This month/)).not.toHaveTextContent('Campaign progress');
   });
 
   it.each([false, true])('shows Finance data with finance.view=%s and links only with access', async (canView) => {
@@ -131,23 +133,85 @@ describe('DashboardOrganizationWidgets', () => {
     );
   });
 
-  it('says which applications the stage card counts', async () => {
+  it('leaves out a card with nothing to follow up', async () => {
     getWidgets.mockResolvedValue(
       widgets({
-        fundraising: {
-          grant_deadlines_30_days: 1,
-          application_stages: { drafting: 2, submitted: 1 },
-          campaign_raised: 0,
-          campaign_goal: 0,
-        },
+        community: { public_events: 3, member_attendees: 4, external_attendees: 6, pending_public_requests: 0 },
       })
     );
     renderWithRouter(<DashboardOrganizationWidgets />);
 
-    // The server counts applications created in the chosen period, not
-    // everything in the pipeline.
-    const card = await screen.findByRole('link', { name: /Application stages/ });
-    expect(card).toHaveTextContent('3Applications started in this period');
+    await screen.findByText('Campaign progress');
+    expect(cardTitles()).toEqual(['Campaign progress']);
+  });
+
+  describe('beside "Your work"', () => {
+    const work = (items: Array<[string, WorkAreaId, number]>): DashboardWork => ({
+      titles: ['Fundraising Chair'],
+      areas: [
+        { id: 'grants', visible: true },
+        { id: 'events', visible: true },
+      ],
+      personal: false,
+      items: items.map(([key, area, count]) => ({
+        key,
+        area,
+        title: key,
+        detail: '',
+        action_label: 'Open',
+        href: '/',
+        severity: 'warning',
+        count,
+      })),
+      figures: [],
+      unavailable: [],
+    });
+
+    it('leaves out what the work lists, and keeps its targets', async () => {
+      getWidgets.mockResolvedValue(
+        widgets({
+          fundraising: {
+            grant_deadlines_30_days: 1,
+            application_stages: {},
+            campaign_raised: 250,
+            campaign_goal: 1000,
+          },
+        })
+      );
+      renderWithRouter(
+        <DashboardOrganizationWidgets
+          work={work([
+            ['grant-deadlines', 'grants', 1],
+            ['events:pending_event_requests', 'events', 2],
+          ])}
+        />
+      );
+
+      await screen.findByText('Campaign progress');
+      expect(cardTitles()).toEqual(['Campaign progress']);
+    });
+
+    // The work lists requests nobody has answered; the card also counts the
+    // ones in progress or postponed.
+    it.each([[[]], [[['events:pending_event_requests', 'events', 1]]]] as Array<[Array<[string, WorkAreaId, number]>]>)(
+      'keeps the requests card when the work covers only %j of them',
+      async (listed) => {
+        renderWithRouter(<DashboardOrganizationWidgets work={work(listed)} />);
+
+        expect(await screen.findByText('Public requests')).toBeInTheDocument();
+      }
+    );
+
+    it('keeps Customize once the member has hidden every card', async () => {
+      const cards = [{ id: 'campaign_progress' as const, visible: false, title: null }];
+      getPulseLayout.mockResolvedValue(
+        pulse({ layout: { period: null, cards }, personal_layout: { period: null, cards }, personal: true })
+      );
+      renderWithRouter(<DashboardOrganizationWidgets work={work([])} />);
+
+      expect(await screen.findByRole('button', { name: 'Customize' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Reporting period' })).toBeInTheDocument();
+    });
   });
 
   it('says so, with a way to try again, when the summaries cannot be loaded', async () => {
@@ -158,7 +222,7 @@ describe('DashboardOrganizationWidgets', () => {
     expect(alert).toHaveTextContent('Department pulse could not be loaded');
     await userEvent.setup().click(within(alert).getByRole('button', { name: 'Try again' }));
 
-    expect(await screen.findByText('Community engagement')).toBeInTheDocument();
+    expect(await screen.findByText('Campaign progress')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
@@ -169,8 +233,8 @@ describe('DashboardOrganizationWidgets', () => {
           period: null,
           cards: [
             { id: 'public_requests', visible: true, title: 'Outreach asks' },
-            { id: 'community_engagement', visible: false, title: null },
-            ...ALL_IDS.filter((id) => id !== 'public_requests' && id !== 'community_engagement').map((id) => ({
+            { id: 'campaign_progress', visible: false, title: null },
+            ...ALL_IDS.filter((id) => id !== 'public_requests' && id !== 'campaign_progress').map((id) => ({
               id,
               visible: true,
               title: null,
@@ -189,13 +253,13 @@ describe('DashboardOrganizationWidgets', () => {
   it('never shows a card the server returned no data for, even when the layout lists it', async () => {
     renderWithRouter(<DashboardOrganizationWidgets />);
 
-    await screen.findByText('Community engagement');
+    await screen.findByText('Campaign progress');
     expect(screen.queryByText('Dues')).not.toBeInTheDocument();
-    expect(screen.queryByText('Campaign progress')).not.toBeInTheDocument();
+    expect(screen.queryByText('Budget threshold')).not.toBeInTheDocument();
   });
 
   it('renders nothing at all when the server returned no block', async () => {
-    getWidgets.mockResolvedValue(widgets({ community: null }));
+    getWidgets.mockResolvedValue(widgets({ community: null, fundraising: null }));
     const { container } = renderWithRouter(<DashboardOrganizationWidgets />);
 
     await waitFor(() => expect(getWidgets).toHaveBeenCalled());
@@ -206,7 +270,7 @@ describe('DashboardOrganizationWidgets', () => {
     getPulseLayout.mockResolvedValue(pulse({ layout: { ...pulse().layout, period: 'year' } }));
     renderWithRouter(<DashboardOrganizationWidgets />);
 
-    await screen.findByText('Community engagement');
+    await screen.findByText('Campaign progress');
     expect(getWidgets).toHaveBeenCalledTimes(1);
     expect(getWidgets).toHaveBeenCalledWith('year');
     expect(screen.getByLabelText('Reporting period')).toHaveValue('year');
@@ -216,7 +280,7 @@ describe('DashboardOrganizationWidgets', () => {
     getPulseLayout.mockRejectedValue(new Error('offline'));
     renderWithRouter(<DashboardOrganizationWidgets />);
 
-    await screen.findByText('Community engagement');
+    await screen.findByText('Campaign progress');
     expect(getWidgets).toHaveBeenCalledWith('month');
   });
 
@@ -245,7 +309,7 @@ describe('DashboardOrganizationWidgets', () => {
     const user = userEvent.setup();
     savePulseLayout.mockResolvedValue(pulse());
     renderWithRouter(<DashboardOrganizationWidgets />);
-    await screen.findByText('Community engagement');
+    await screen.findByText('Campaign progress');
 
     await user.selectOptions(screen.getByLabelText('Reporting period'), 'year');
 
@@ -256,11 +320,11 @@ describe('DashboardOrganizationWidgets', () => {
     it('lists only the cards this member can access', async () => {
       const user = userEvent.setup();
       renderWithRouter(<DashboardOrganizationWidgets />);
-      await screen.findByText('Community engagement');
+      await screen.findByText('Campaign progress');
 
       await user.click(screen.getByRole('button', { name: 'Customize' }));
 
-      expect(screen.getByLabelText('Show Community engagement')).toBeChecked();
+      expect(screen.getByLabelText('Show Campaign progress')).toBeChecked();
       expect(screen.getByLabelText('Show Public requests')).toBeChecked();
       expect(screen.queryByLabelText('Show Dues')).not.toBeInTheDocument();
     });
@@ -269,21 +333,21 @@ describe('DashboardOrganizationWidgets', () => {
       const user = userEvent.setup();
       savePulseLayout.mockResolvedValue(pulse({ personal: true }));
       renderWithRouter(<DashboardOrganizationWidgets />);
-      await screen.findByText('Community engagement');
+      await screen.findByText('Campaign progress');
       await user.click(screen.getByRole('button', { name: 'Customize' }));
 
       await user.click(screen.getByLabelText('Move Public requests up'));
       await user.type(screen.getByLabelText('Title for Public requests'), '  Outreach asks ');
-      await user.click(screen.getByLabelText('Show Community engagement'));
+      await user.click(screen.getByLabelText('Show Campaign progress'));
       await user.click(screen.getByRole('button', { name: 'Save for me' }));
 
       await waitFor(() => expect(savePulseLayout).toHaveBeenCalled());
       const sent = savePulseLayout.mock.calls[0]?.[0] as { period: string; cards: Array<Record<string, unknown>> };
       expect(sent.period).toBe('month');
-      const visible = sent.cards.filter((c) => ['community_engagement', 'public_requests'].includes(c.id as string));
+      const visible = sent.cards.filter((c) => ['campaign_progress', 'public_requests'].includes(c.id as string));
       expect(visible).toEqual([
         { id: 'public_requests', visible: true, title: 'Outreach asks' },
-        { id: 'community_engagement', visible: false, title: null },
+        { id: 'campaign_progress', visible: false, title: null },
       ]);
       expect(sent.cards).toHaveLength(ALL_IDS.length);
     });
@@ -291,7 +355,7 @@ describe('DashboardOrganizationWidgets', () => {
     it('does not offer the department default to someone without a settings permission', async () => {
       const user = userEvent.setup();
       renderWithRouter(<DashboardOrganizationWidgets />);
-      await screen.findByText('Community engagement');
+      await screen.findByText('Campaign progress');
       await user.click(screen.getByRole('button', { name: 'Customize' }));
 
       expect(screen.queryByRole('button', { name: 'Save as department default' })).not.toBeInTheDocument();
@@ -303,7 +367,7 @@ describe('DashboardOrganizationWidgets', () => {
       const user = userEvent.setup();
       signIn(['organization.update_settings']);
       renderWithRouter(<DashboardOrganizationWidgets />);
-      await screen.findByText('Community engagement');
+      await screen.findByText('Campaign progress');
       await user.click(screen.getByRole('button', { name: 'Customize' }));
 
       expect(screen.getByRole('button', { name: 'Save as department default' })).toBeInTheDocument();
@@ -314,7 +378,7 @@ describe('DashboardOrganizationWidgets', () => {
       signIn(['settings.manage']);
       saveDepartmentPulseLayout.mockResolvedValue(pulse({ organization_default: true }));
       renderWithRouter(<DashboardOrganizationWidgets />);
-      await screen.findByText('Community engagement');
+      await screen.findByText('Campaign progress');
       await user.click(screen.getByRole('button', { name: 'Customize' }));
 
       await user.click(screen.getByRole('button', { name: 'Save as department default' }));
@@ -333,7 +397,7 @@ describe('DashboardOrganizationWidgets', () => {
       getPulseLayout.mockResolvedValue(pulse({ personal: true, organization_default: true }));
       resetPulseLayout.mockResolvedValue(pulse({ organization_default: true }));
       renderWithRouter(<DashboardOrganizationWidgets />);
-      await screen.findByText('Community engagement');
+      await screen.findByText('Campaign progress');
       await user.click(screen.getByRole('button', { name: 'Customize' }));
 
       await user.click(screen.getByRole('button', { name: 'Use department layout' }));
@@ -363,20 +427,20 @@ describe('DashboardOrganizationWidgets', () => {
     const user = userEvent.setup();
     savePulseLayout.mockResolvedValue(pulse());
     renderWithRouter(<DashboardOrganizationWidgets />);
-    await screen.findByText('Community engagement');
+    await screen.findByText('Campaign progress');
 
     getWidgets.mockRejectedValueOnce(new Error('down'));
     await user.selectOptions(screen.getByLabelText('Reporting period'), 'year');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/did not load/i);
-    expect(screen.queryByText('Community engagement')).not.toBeInTheDocument();
+    expect(screen.queryByText('Campaign progress')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Reporting period')).toHaveValue('year');
 
     await user.click(screen.getByRole('button', { name: /try again/i }));
-    expect(await screen.findByText('Community engagement')).toBeInTheDocument();
+    expect(await screen.findByText('Campaign progress')).toBeInTheDocument();
   });
 
-  it('does not show 0% where there is no budget or goal to measure against', async () => {
+  it('shows no card where there is no budget or goal to measure against', async () => {
     signIn(['finance.view']);
     getWidgets.mockResolvedValue(
       widgets({
@@ -401,8 +465,8 @@ describe('DashboardOrganizationWidgets', () => {
     );
     renderWithRouter(<DashboardOrganizationWidgets />);
 
-    expect(await screen.findByText(/No budget set/)).toBeInTheDocument();
-    expect(screen.getByText(/No goal set/)).toBeInTheDocument();
+    await screen.findByText('Public requests');
+    expect(cardTitles()).toEqual(['Public requests']);
     expect(screen.queryByText('0%')).not.toBeInTheDocument();
   });
 });

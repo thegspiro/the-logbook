@@ -24,17 +24,18 @@ describe('AssetWidgetRegistry', () => {
     expect(screen.getByText('View filtered results')).toBeInTheDocument();
   });
 
-  // DASH-37: a total has nothing to filter, so it does not say it does.
-  it('says only Open on a neutral total', () => {
+  it('names what is clear in one line rather than giving a zero a tile', () => {
     renderWithRouter(
       <AssetWidgetRegistry
         widgets={[
-          tile({ id: 'inventory-summary', title: 'Inventory', count: 120, href: '/inventory', severity: 'neutral' }),
+          tile({}),
+          tile({ id: 'inventory-recalled-lots', title: 'Recalled lots', count: 0 }),
+          tile({ id: 'inventory-overdue-returns', title: 'Overdue returns', count: 0 }),
         ]}
       />
     );
 
-    expect(screen.getByRole('button', { name: 'Inventory: 120. Open' })).toBeInTheDocument();
-    expect(screen.queryByText('View filtered results')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+    expect(screen.getByText('Clear: Recalled lots, Overdue returns')).toBeInTheDocument();
   });
 });

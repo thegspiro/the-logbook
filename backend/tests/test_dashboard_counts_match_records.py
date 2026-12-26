@@ -229,7 +229,6 @@ class TestOperationsShifts:
         counts = {
             item.key: item.count for section in board.sections for item in section.items
         }
-        assert counts["today_shifts"] == 1
         assert counts["unassigned_shift_officers"] == 1
 
 

@@ -165,7 +165,9 @@ async def test_dashboard_low_stock_tile_excludes_medical():
         ),
         patch(
             "app.api.v1.endpoints.dashboard.user_has_permission",
-            side_effect=lambda _user, permission: permission == "inventory.manage",
+            side_effect=lambda _user, permission: (
+                permission in ("inventory.manage", "inventory.view")
+            ),
         ),
         patch(
             "app.api.v1.endpoints.dashboard.resolve_org_today",

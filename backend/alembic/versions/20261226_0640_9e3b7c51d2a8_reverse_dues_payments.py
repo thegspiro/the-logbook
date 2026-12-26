@@ -27,7 +27,7 @@ nothing, while QuickBooks still holds a payment whose reversal has not been
 exported: these rows are the only record that the entry is owed.
 
 Revision ID: 9e3b7c51d2a8
-Revises: a91c5e7d2b48
+Revises: d7b3f05c9e18
 Create Date: 2026-12-26 06:40:00.000000
 
 """
@@ -39,7 +39,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "9e3b7c51d2a8"
-down_revision: Union[str, None] = "a91c5e7d2b48"
+down_revision: Union[str, None] = "d7b3f05c9e18"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -479,6 +479,8 @@ class TestOverdueScreenings:
         assert item.count == 1
         assert item.oldest_age_days == 21
         assert item.action_label == "Reschedule"
+        # The bookings, and Add Record, are on this tab; the page opens on another.
+        assert item.href == "/medical-screening?tab=records"
 
     # The bug this class exists for. The stale SCHEDULED row is never edited —
     # the member's second appointment is a new record — so counting those rows

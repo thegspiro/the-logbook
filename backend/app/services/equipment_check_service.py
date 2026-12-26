@@ -5823,6 +5823,8 @@ class EquipmentCheckService:
     ) -> List[Dict[str, Any]]:
         """Stock on the trucks that expires within ``days_ahead``, or has.
 
+        A position a crew has counted empty is left out.
+
         ``days_ahead=None`` drops the window, so every dated unit aboard is
         returned; with ``item_ids`` that is how the supply list finds each
         supply's soonest truck date.
@@ -6022,6 +6024,10 @@ class EquipmentCheckService:
             when = item.expiration_date if item.has_expiration else None
             is_recalled = (linked, lot_key(item.lot_number)) in recalled
             if not _wanted(when, item.lot_number, is_recalled):
+                continue
+            # Counting a position empty leaves its date behind. One nobody has
+            # counted is not known to be empty, so it stays listed.
+            if item.quantity_on_truck == 0:
                 continue
             held = self._on_truck(item) or 0
             if (needle is not None or include_undated or is_recalled) and held <= 0:

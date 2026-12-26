@@ -692,6 +692,30 @@ GET /api/v1/dashboard/operations
 GET /api/v1/dashboard/asset-widgets
 ```
 
+Every count is something waiting on somebody. Plain totals (shifts today,
+active members, events ahead, training records, inventory items) were removed
+on 2026-12-26.
+
+### `/dashboard/work`
+
+```
+GET    /api/v1/dashboard/work
+PUT    /api/v1/dashboard/work-layout
+DELETE /api/v1/dashboard/work-layout
+```
+
+What is waiting on the calling member because of the positions they hold.
+Response: `{ titles, areas, personal, items, figures, unavailable }`, built from
+the administration pages' attention queues and the two endpoints above, so each
+item keeps its own module and permission checks. `areas` is empty for a member
+whose positions carry no department work in a module that is switched on.
+`unavailable` names areas a source failed for; an area missing from `items` is
+clear only when it is not listed there.
+
+`PUT` saves the caller's own order and hidden areas (`{ areas: [{ id, visible }]
+}`), and `DELETE` returns to the order their positions give them. Neither grants
+access to an area.
+
 ### `/dashboard/widgets`
 
 Response: `{ period, period_label, finance, fundraising, community }`.
@@ -714,14 +738,10 @@ Response: `{ generated_at, timezone, sections: [{ key, title, items: [...] }] }`
 where each item is `{ key, label, severity, count, oldest_age_days,
 most_urgent, href }`.
 
-| Section                  | Requires (any of)                                                                                          | Module             |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------- | ------------------ |
-| `operational_readiness`  | `scheduling.manage`                                                                                        | `scheduling`       |
-| `critical_exceptions`    | `meetings.manage`, `minutes.manage`, `scheduling.manage`, `inventory.check_manage`, `notifications.manage` | per item           |
-| `membership_health`      | `members.manage`                                                                                           | `members`          |
-| `upcoming_command_dates` | `events.manage`                                                                                            | `events`           |
-| `period_trends`          | `training.manage`                                                                                          | `training`         |
-| `pending_approvals`      | `admin_hours.manage`                                                                                       | — (no module flag) |
+| Section               | Requires (any of)                                                                                          | Module             |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- | ------------------ |
+| `critical_exceptions` | `meetings.manage`, `minutes.manage`, `scheduling.manage`, `inventory.check_manage`, `notifications.manage` | per item           |
+| `pending_approvals`   | `admin_hours.manage`                                                                                       | — (no module flag) |
 
 `critical_exceptions` is finer-grained than the row above suggests: it is
 assembled item by item, each item behind its own module and the single

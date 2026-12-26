@@ -38,6 +38,7 @@ from app.models.event import (
 )
 from app.models.event_request import EventRequest, EventRequestStatus
 from app.models.finance import (
+    ApprovalEntityType,
     BudgetAmendment,
     BudgetAmendmentStatus,
     BudgetPlanningStage,
@@ -125,6 +126,7 @@ from app.services.dues_terms import dues_cutoff
 from app.services.event_attendance_petition_service import (
     pending_petition_criteria,
 )
+from app.services.finance_approval_notifications import DETAIL_PATHS
 from app.services.finance_service import (
     FinanceService,
     effective_dues_status,
@@ -630,7 +632,7 @@ async def _members_screening_attention(
                     ),
                     detail=_waiting_phrase(age) or "scheduled date has passed",
                     action_label="Reschedule",
-                    href="/medical-screening",
+                    href="/medical-screening?tab=records",
                     count=overdue_count,
                     oldest_age_days=age,
                 )
@@ -2470,6 +2472,28 @@ async def _finance_dues_collection(ctx: MetricContext) -> tuple[str, str]:
 _FINANCE_APPROVALS_SCAN = 1000
 
 
+async def _finance_own_steps(ctx: MetricContext) -> list[dict[str, Any]]:
+    """The approval steps waiting on this member, their own requests left out.
+
+    A step can name a member who holds no finance.approve, and being named is
+    enough to act on it.
+    """
+    service = FinanceService(ctx.db)
+    return [
+        row
+        for row in await service.get_pending_approvals(
+            ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+        )
+        if await service.approve_refusal(
+            ctx.user,
+            ApprovalEntityType(_enum_text(row["entity_type"])),
+            str(row["entity_id"]),
+            ctx.organization_id,
+        )
+        is None
+    ]
+
+
 async def _finance_approvals_for(
     ctx: MetricContext,
 ) -> tuple[int, Optional[datetime]]:
@@ -2482,6 +2506,10 @@ async def _finance_approvals_for(
     to a page that, for them, is empty. The metric keeps the
     department-wide figure.
 
+    Requests the page lists for them but not to approve are left out: their own
+    waiting on an emailed link, and one waiting on a second approver when they
+    were the first.
+
     Covers need their own read: cover routing leaves a request with no chain
     step, and the unrouted list skips it while its cover is pending. The
     first two lists need finance.approve; a finance.request line owner sees
@@ -2490,18 +2518,20 @@ async def _finance_approvals_for(
     service = FinanceService(ctx.db)
     stamped: list[tuple[str, str, Optional[datetime]]] = []
     if user_has_permission(ctx.user, "finance.approve"):
-        steps = await service.get_pending_approvals(
-            ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
-        )
-        for row in (
-            # Listed so an administrator can re-send its link, not to decide.
-            *(step for step in steps if not step["is_own_request"]),
-            *await service.get_unrouted_approvals(
-                ctx.organization_id,
-                viewer_id=str(ctx.user.id),
-                limit=_FINANCE_APPROVALS_SCAN,
-            ),
+        rows = await _finance_own_steps(ctx)
+        for row in await service.get_unrouted_approvals(
+            ctx.organization_id,
+            viewer_id=str(ctx.user.id),
+            limit=_FINANCE_APPROVALS_SCAN,
         ):
+            if await service.manual_approval_waits_on(
+                ctx.user,
+                ApprovalEntityType(_enum_text(row["entity_type"])),
+                str(row["entity_id"]),
+                ctx.organization_id,
+            ):
+                rows.append(row)
+        for row in rows:
             stamped.append(
                 (
                     _enum_text(row.get("entity_type")),
@@ -2575,7 +2605,12 @@ async def _finance_overdue_dues(ctx: MetricContext) -> tuple[int, Decimal]:
     return len(members), owed
 
 
-async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+async def _finance_decisions(ctx: MetricContext) -> list[AdminAttentionItem]:
+    """What waits on this member's own finance decision.
+
+    Apart from the rest of the Finance queue because an approver, a budget
+    reviewer or a budget line's owner need not administer Finance.
+    """
     items: list[AdminAttentionItem] = []
 
     # Each item links to a page with its own gate, and the hub's
@@ -2608,6 +2643,45 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                     oldest_age_days=age,
                 )
             )
+
+    # The Approvals page lists steps only to a finance.approve holder, so a
+    # member named on one without it goes to the request, which offers it.
+    if user_has_permission(ctx.user, "finance.request") and not user_has_permission(
+        ctx.user, "finance.approve"
+    ):
+        steps = await _finance_own_steps(ctx)
+        if steps:
+            # Newest first, as the page lists them.
+            oldest_step = steps[-1]
+            waiting = len(steps)
+            age = _age_days(
+                _as_utc(oldest_step["submitted_at"]), ctx.today, ctx.timezone_name
+            )
+            items.append(
+                AdminAttentionItem(
+                    key="finance_named_steps",
+                    title=(
+                        f"{waiting} {_plural(waiting, 'request')} "
+                        "waiting for your approval"
+                    ),
+                    detail=_waiting_phrase(age),
+                    action_label=(
+                        "Open request" if waiting == 1 else "Open the oldest"
+                    ),
+                    href=DETAIL_PATHS[
+                        ApprovalEntityType(_enum_text(oldest_step["entity_type"]))
+                    ].format(oldest_step["entity_id"]),
+                    severity="warning",
+                    count=waiting,
+                    oldest_age_days=age,
+                )
+            )
+
+    if not (
+        user_has_permission(ctx.user, "finance.manage")
+        or user_has_permission(ctx.user, "finance.budget_review")
+    ):
+        return items
 
     # An amendment does not move the line's budget until a second officer
     # confirms it, so until then the budget the department reads is wrong.
@@ -2642,6 +2716,11 @@ async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                 oldest_age_days=age,
             )
         )
+    return items
+
+
+async def _finance_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
+    items = await _finance_decisions(ctx)
 
     # A submitted request for next year's money is the treasurer's decision.
     requests, oldest_request = await _count_and_oldest(
@@ -3100,10 +3179,9 @@ class AdminHubService:
         ctx = await self._context(user)
 
         try:
-            attention = await spec.attention(ctx)
-            for permission, resolve in spec.extra_attention:
-                if user_has_permission(user, permission):
-                    attention.extend(await resolve(ctx))
+            attention: Optional[list[AdminAttentionItem]] = await self._attention(
+                spec, ctx
+            )
         except Exception as exc:
             # A broken exception query must not take the page down with it —
             # the tab body below is still the admin's work.
@@ -3141,6 +3219,94 @@ class AdminHubService:
             metrics=metrics,
             attention=attention,
         )
+
+    @staticmethod
+    async def _attention(
+        spec: ModuleSpec, ctx: MetricContext
+    ) -> list[AdminAttentionItem]:
+        items = await spec.attention(ctx)
+        for permission, resolve in spec.extra_attention:
+            if user_has_permission(ctx.user, permission):
+                items.extend(await resolve(ctx))
+        return items
+
+    async def get_dashboard_feed(
+        self,
+        user: User,
+        module_keys: Sequence[str],
+        figures: Sequence[tuple[str, str]],
+    ) -> tuple[dict[str, Optional[list[AdminAttentionItem]]], list[AdminMetric]]:
+        """The queues and chosen figures of several pages, for the dashboard.
+
+        Read by the member's own access: a page they do not administer, or
+        whose module is off, is left out. A queue that could not be read is
+        ``None``, never an empty list, so the dashboard does not call it clear.
+        """
+        ctx = await self._context(user)
+
+        def _open(module_key: str) -> bool:
+            spec = self.get_module(module_key)
+            # The Members and Events specs name no module because their pages
+            # are core; the dashboard still respects either being switched off.
+            module = spec.requires_module or module_key
+            return module in ctx.enabled_modules and user_has_permission(
+                user, spec.permission
+            )
+
+        queues: dict[str, Optional[list[AdminAttentionItem]]] = {}
+        for module_key in module_keys:
+            if not _open(module_key):
+                continue
+            try:
+                queues[module_key] = await self._attention(
+                    self.get_module(module_key), ctx
+                )
+            except Exception as exc:
+                logger.warning(
+                    "dashboard work: {} attention queue failed: {}", module_key, exc
+                )
+                queues[module_key] = None
+
+        rendered = [
+            await self._render_metric(self.get_module(module_key), metric_key, ctx)
+            for module_key, metric_key in figures
+            if _open(module_key)
+        ]
+        return queues, rendered
+
+    async def get_pipeline_queue(self, user: User) -> list[AdminAttentionItem]:
+        """The Members page's applications exception, on its own.
+
+        A pipeline manager need not administer Members, whose queue carries it.
+        The caller checks the pipeline's own permission.
+        """
+        return [
+            item
+            for item in await _members_attention(await self._context(user))
+            if item.key == "stalled_prospects"
+        ]
+
+    async def get_screening_queue(self, user: User) -> list[AdminAttentionItem]:
+        """The Members page's medical screening exceptions, on their own.
+
+        Whoever runs physicals need not administer Members. Each part keeps
+        the permission the page holds it to, and checks its module itself.
+        """
+        ctx = await self._context(user)
+        return [
+            item
+            for permission, resolve in self.get_module("members").extra_attention
+            if user_has_permission(user, permission)
+            for item in await resolve(ctx)
+        ]
+
+    async def get_finance_decisions(self, user: User) -> list[AdminAttentionItem]:
+        """The Finance page's decisions waiting on this member, on their own.
+
+        For a member who does not administer Finance; each item checks its own
+        permission, and the caller checks the module is on.
+        """
+        return await _finance_decisions(await self._context(user))
 
     async def _render_metric(
         self, spec: ModuleSpec, key: str, ctx: MetricContext

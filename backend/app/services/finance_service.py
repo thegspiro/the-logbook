@@ -5416,6 +5416,37 @@ class FinanceService:
             return str(e)
         return None
 
+    async def manual_approval_waits_on(
+        self,
+        user: User,
+        entity_type: ApprovalEntityType,
+        entity_id: str,
+        org_id: str,
+    ) -> bool:
+        """Whether ``user`` could give the manual approval this request needs.
+
+        Runs manual_approve's own refusals, so a reminder is not sent to the
+        requester, to whoever gave the first approval, or to someone outside
+        the office the second must come from. All of them may still deny it.
+        """
+        model, _pending_status, _label = self._unrouted_mapping(entity_type)
+        entity = await self.db.scalar(
+            select(model).where(model.id == entity_id, model.organization_id == org_id)
+        )
+        if entity is None:
+            return False
+        try:
+            await self._assert_may_approve(str(user.id), entity_type, entity_id, org_id)
+            people = await self._approvers_so_far(entity_type, entity, org_id)
+            if str(user.id) in people:
+                return False
+            await self._refuse_outside_the_office(
+                entity_type, entity, str(user.id), people, org_id
+            )
+        except SeparationOfDutiesError:
+            return False
+        return True
+
     async def step_actor_flags(
         self, user: User, records: list[ApprovalStepRecord], org_id: str
     ) -> dict[str, dict]:

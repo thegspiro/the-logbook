@@ -7,13 +7,14 @@
  * a card on the Dashboard — the same reload throws away the page the member
  * is reading because a decoration failed, and on a patchy connection it does
  * so every time the signal drops. So a failed import here renders nothing,
- * and the next full load of the page tries again.
+ * and the next full load of the page tries again. A part whose absence would
+ * mislead passes `whenUnavailable`, which is drawn in its place.
  */
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 
 export function lazyOptional<P extends object>(
-  importFn: () => Promise<{ default: ComponentType<P> }>
+  importFn: () => Promise<{ default: ComponentType<P> }>,
+  whenUnavailable: ComponentType<P> = () => null
 ): LazyExoticComponent<ComponentType<P>> {
-  const renderNothing: ComponentType<P> = () => null;
-  return lazy(() => importFn().catch(() => ({ default: renderNothing })));
+  return lazy(() => importFn().catch(() => ({ default: whenUnavailable })));
 }

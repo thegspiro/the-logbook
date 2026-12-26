@@ -99,29 +99,8 @@ describe('ChiefOperationsDashboard', () => {
     expect(within(section).getByRole('button', { name: /Shifts without an officer/ })).toHaveTextContent(
       'Nov 6 day shift'
     );
-  });
-
-  it('describes an empty row in the terms of its own section', () => {
-    renderWithRouter(
-      <ChiefOperationsDashboard
-        data={board([
-          {
-            key: 'operational_readiness',
-            title: 'Operational readiness',
-            items: [item('today_shifts', "Today's shifts", 0)],
-          },
-          {
-            key: 'period_trends',
-            title: 'Period-over-period trends',
-            items: [item('training_records', 'Training records (+0)', 0)],
-          },
-        ])}
-      />
-    );
-
-    expect(screen.getByRole('button', { name: /Today's shifts/ })).toHaveTextContent('None scheduled');
-    expect(screen.getByRole('button', { name: /Training records/ })).toHaveTextContent('None this period');
-    expect(screen.queryByText('None pending')).not.toBeInTheDocument();
+    // The check that found nothing folds away instead of showing a 0.
+    expect(within(section).getByText('1 other check clear')).toBeInTheDocument();
   });
 
   it('opens the row it was given', async () => {
@@ -135,23 +114,5 @@ describe('ChiefOperationsDashboard', () => {
 
     await userEvent.setup().click(screen.getByRole('button', { name: /Admin hours/ }));
     expect(mockNavigate).toHaveBeenCalledWith('/admin_hours');
-  });
-
-  it('writes the next command date as a date, not the stored ISO string', () => {
-    renderWithRouter(
-      <ChiefOperationsDashboard
-        data={board([
-          {
-            key: 'upcoming_command_dates',
-            title: 'Upcoming command dates',
-            items: [item('command_dates', 'Next 30 days', 2, { most_urgent: '2026-12-16' })],
-          },
-        ])}
-      />
-    );
-
-    const row = screen.getByRole('button', { name: /Next 30 days/ });
-    expect(row).toHaveTextContent('Next: Dec 16, 2026');
-    expect(row).not.toHaveTextContent('2026-12-16');
   });
 });

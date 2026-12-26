@@ -58,45 +58,56 @@ describe('SchedulingWidgets', () => {
     saveWidgetPreferences.mockResolvedValue({ widgets: {} });
   });
 
-  it('renders all operational totals without exposing the raw timezone identifier', async () => {
+  it('renders every operational count without exposing the raw timezone identifier', async () => {
     renderWidget();
-    expect(await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Future Coverage Gaps: 2. View filtered schedule.')).toBeInTheDocument();
     // The organization timezone still drives which day "today" is; it is not
     // copy for the member to read.
     expect(screen.queryByText('America/New_York', { exact: false })).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Future Coverage Gaps: 2. View filtered schedule.')).toBeInTheDocument();
     expect(screen.getByLabelText('Open Slots: 3. View filtered schedule.')).toBeInTheDocument();
     expect(screen.getByLabelText('Pending Changes: 4. View filtered schedule.')).toBeInTheDocument();
     expect(screen.getByLabelText('Incomplete Closeouts: 5. View filtered schedule.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Workload Balance: 6. View filtered schedule.')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /View filtered schedule/ })).toHaveLength(6);
+    // Its window is not the others': it counts every shift left open.
+    expect(screen.getByLabelText('Incomplete Closeouts: 5. View filtered schedule.')).toHaveTextContent(
+      'All ended shifts'
+    );
+    expect(screen.getAllByRole('button', { name: /View filtered schedule/ })).toHaveLength(4);
     expect(getWidgetSummary).toHaveBeenCalledTimes(1);
   });
 
-  it('opens Today’s Staffing on today alone, and the other tiles on their window', async () => {
-    getWidgetPreferences.mockResolvedValue({ widgets: { today_staffing: { horizon_days: 30, platoon: 'A' } } });
+  // How many people are on today, and the gap between the busiest member and the
+  // least busy one, ask nothing of anybody; the coverage gaps do.
+  it('shows no plain staffing total', async () => {
+    renderWidget();
+    await screen.findByLabelText('Open Slots: 3. View filtered schedule.');
+    expect(screen.queryByText('Today’s Staffing')).not.toBeInTheDocument();
+    expect(screen.queryByText('Workload Balance')).not.toBeInTheDocument();
+  });
+
+  it('opens each tile on its own saved window', async () => {
+    getWidgetPreferences.mockResolvedValue({ widgets: { open_slots: { horizon_days: 30, platoon: 'A' } } });
     const user = userEvent.setup();
     renderWidget();
 
-    await user.click(await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.'));
-    expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('1');
+    await user.click(await screen.findByLabelText('Open Slots: 3. View filtered schedule.'));
+    expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('30');
     expect(new URLSearchParams(window.location.search).get('platoon')).toBe('A');
 
-    await user.click(screen.getByLabelText('Open Slots: 3. View filtered schedule.'));
+    await user.click(screen.getByLabelText('Pending Changes: 4. View filtered schedule.'));
     expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('14');
   });
 
   it('requests one summary for each distinct saved filter set', async () => {
     getWidgetPreferences.mockResolvedValue({
       widgets: {
-        today_staffing: { horizon_days: 30, platoon: 'B' },
+        future_coverage_gaps: { horizon_days: 30, platoon: 'B' },
         open_slots: { horizon_days: 14, platoon: 'A' },
       },
     });
 
     renderWidget();
 
-    await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.');
+    await screen.findByLabelText('Future Coverage Gaps: 2. View filtered schedule.');
     expect(getWidgetSummary).toHaveBeenCalledTimes(3);
     expect(getWidgetSummary).toHaveBeenCalledWith(expect.objectContaining({ platoon: 'B' }));
     expect(getWidgetSummary).toHaveBeenCalledWith(expect.objectContaining({ platoon: 'A' }));
@@ -107,7 +118,7 @@ describe('SchedulingWidgets', () => {
     getWidgetSummary.mockResolvedValue({ ...summary, scheduling_enabled: false });
     renderWidget();
     expect(await screen.findByText('Scheduling is disabled for this organization.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Today’s Staffing: 11. View filtered schedule.')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Future Coverage Gaps: 2. View filtered schedule.')).not.toBeInTheDocument();
   });
 
   it('saves defaults for the selected widget and reloads validated preferences', async () => {
@@ -117,13 +128,13 @@ describe('SchedulingWidgets', () => {
     });
     const user = userEvent.setup();
     renderWidget();
-    await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.');
+    await screen.findByLabelText('Future Coverage Gaps: 2. View filtered schedule.');
     await user.selectOptions(screen.getByLabelText('Platoon'), 'A');
     await user.selectOptions(screen.getByLabelText('Days'), '30');
     await user.click(screen.getByRole('button', { name: 'Save defaults' }));
     await waitFor(() =>
       expect(saveWidgetPreferences).toHaveBeenCalledWith({
-        widgets: { today_staffing: { platoon: 'A', horizon_days: 30 } },
+        widgets: { future_coverage_gaps: { platoon: 'A', horizon_days: 30 } },
       })
     );
     expect(toastSuccess).toHaveBeenCalledWith('Widget defaults saved');
@@ -135,19 +146,11 @@ describe('SchedulingWidgets', () => {
       available_platoons: ['A', 'B'],
     });
     renderWidget();
-    await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.');
+    await screen.findByLabelText('Future Coverage Gaps: 2. View filtered schedule.');
 
     const platoon = screen.getByLabelText('Platoon');
     expect(platoon.tagName).toBe('SELECT');
     expect([...(platoon as HTMLSelectElement).options].map((o) => o.textContent)).toEqual(['All platoons', 'A', 'B']);
-  });
-
-  it('labels today’s staffing as today rather than as the rolling window', async () => {
-    renderWidget();
-    const today = await screen.findByLabelText('Today’s Staffing: 11. View filtered schedule.');
-    expect(today).toHaveTextContent('Today');
-    expect(today).not.toHaveTextContent('14-day window');
-    expect(screen.getByLabelText('Open Slots: 3. View filtered schedule.')).toHaveTextContent('14-day window');
   });
 
   it('reports permission loss or removed-filter failures without retaining a false success state', async () => {
