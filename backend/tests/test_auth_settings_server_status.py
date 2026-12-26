@@ -3,7 +3,8 @@ credentials.
 
 The page used to have Client ID and Client Secret boxes that no sign-in read.
 It now reports whether the server's environment is set up for each provider,
-and saves the provider alone, which must not erase what those boxes stored.
+and saves the provider alone. What the boxes stored is deleted by migration
+a91c5e7d2b48, and a client that still sends credentials has them dropped.
 """
 
 from types import SimpleNamespace
@@ -69,18 +70,21 @@ class TestSavingTheProvider:
             )
         return org.settings["auth"], response, audit
 
-    async def test_saving_the_provider_alone_keeps_stored_credentials(self):
-        stored = {
-            "provider": "google",
-            "google_client_id": "dept-client",
-            "google_client_secret": "enc:abc",
-        }
+    async def test_saves_the_provider(self):
         saved, response, audit = await self._save(
-            stored, AuthSettings(provider="local")
+            {"provider": "google"}, AuthSettings(provider="local")
         )
-        assert saved["provider"] == "local"
-        assert saved["google_client_id"] == "dept-client"
-        assert saved["google_client_secret"] == "enc:abc"
-        assert response.provider == "local"
-        assert response.google_client_secret != "enc:abc"
+        assert saved == {"provider": "local"}
+        assert response.model_dump() == {"provider": "local"}
         assert audit.await_args.kwargs["event_data"]["auth_provider"] == "local"
+
+    async def test_credentials_an_older_client_sends_are_not_stored(self):
+        payload = AuthSettings.model_validate(
+            {
+                "provider": "google",
+                "google_client_id": "dept-client",
+                "google_client_secret": "shh",
+            }
+        )
+        saved, _, _ = await self._save({"provider": "local"}, payload)
+        assert saved == {"provider": "google"}
