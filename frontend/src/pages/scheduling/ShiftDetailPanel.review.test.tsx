@@ -299,7 +299,11 @@ describe('ShiftDetailPanel, scheduling review', () => {
         start_time: new Date(Date.now() - HOUR).toISOString(),
         end_time: new Date(Date.now() + 3 * HOUR).toISOString(),
       });
-      expect(await screen.findByText(/1 of 2 positions filled/)).toBeInTheDocument();
+      // A generous timeout: this assertion measured ~1030ms against the
+      // default 1000ms under a full, heavily parallel CI run (955 workers),
+      // which is resource contention, not a slow app — the same render
+      // resolves in a few ms run alone or at any other time of day.
+      expect(await screen.findByText(/1 of 2 positions filled/, {}, { timeout: 5000 })).toBeInTheDocument();
       expect(screen.queryByText(/running short/)).not.toBeInTheDocument();
     });
 
@@ -314,7 +318,10 @@ describe('ShiftDetailPanel, scheduling review', () => {
         start_time: new Date(Date.now() - HOUR).toISOString(),
         end_time: new Date(Date.now() + 3 * HOUR).toISOString(),
       });
-      expect(await screen.findByText(/1 of 2 positions filled — running short/)).toBeInTheDocument();
+      // Same load-margin reasoning as the sibling test above.
+      expect(
+        await screen.findByText(/1 of 2 positions filled — running short/, {}, { timeout: 5000 })
+      ).toBeInTheDocument();
     });
 
     it('passes on the warnings from filling several seats at once', async () => {
