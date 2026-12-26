@@ -30,7 +30,7 @@ from app.api.v1.endpoints import scheduling as scheduling_endpoint
 from app.core.error_codes import ErrorCode
 from app.models.operational_rank import OperationalRank
 from app.models.qualification import MemberQualification
-from app.models.training import ShiftAssignment
+from app.models.training import Shift, ShiftAssignment
 from app.schemas.scheduling import (
     ShiftAssignmentCreate,
     ShiftAssignmentUpdate,
@@ -432,7 +432,8 @@ class TestOfficerOverride:
         member already loaded is read again, and by a locking read."""
         org_id, m = department
         svc = SchedulingService(db_session)
-        shift = await _shift(svc, org_id, m["manager"])
+        created = await _shift(svc, org_id, m["manager"])
+        shift = await db_session.get(Shift, created.id)
         loaded = await _user(db_session, m["firefighter"])
         assert loaded.no_longer_rides is False
         await db_session.execute(
