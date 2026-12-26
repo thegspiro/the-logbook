@@ -473,9 +473,13 @@ abandon_backup() {
 cleanup_old_backups() {
     print_info "Cleaning up old backups (older than $RETENTION_DAYS days, except one a month for $RETENTION_MONTHS months)..."
 
-    br_prune "$BACKUP_DIR" "$RETENTION_DAYS" "$RETENTION_MONTHS"
-
-    print_success "Old backups removed"
+    # The new archive is already published: a pruning problem, such as another
+    # run deleting the same files, must not stop its offsite upload.
+    if br_prune "$BACKUP_DIR" "$RETENTION_DAYS" "$RETENTION_MONTHS"; then
+        print_success "Old backups removed"
+    else
+        print_warning "Old backups were not all removed"
+    fi
 }
 
 # Offsite copies carry ciphertext only. A plaintext archive holds every

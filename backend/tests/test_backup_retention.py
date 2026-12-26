@@ -7,6 +7,7 @@ script counts back from is fixed; ages are set on the files themselves.
 import os
 import subprocess
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
@@ -47,8 +48,10 @@ def _prune(
     backups: Path, days: str = "30", months: str = "12", today: str = "202612"
 ) -> subprocess.CompletedProcess:
     bin_dir = backups.parent / "bin"
-    (bin_dir / "date").write_text(f"#!/bin/sh\necho {today}\n")
-    (bin_dir / "date").chmod(0o755)
+    stub = f"#!/bin/sh\necho {today}\n"
+    if not (bin_dir / "date").exists() or (bin_dir / "date").read_text() != stub:
+        (bin_dir / "date").write_text(stub)
+        (bin_dir / "date").chmod(0o755)
     return subprocess.run(
         [
             "bash",
@@ -166,6 +169,20 @@ def test_a_mistyped_setting_removes_nothing(backups, days, months):
 
     assert result.returncode != 0
     assert "must be whole numbers" in result.stderr
+    assert _names(backups) == kept
+
+
+def test_two_runs_pruning_at_once_keep_the_same_archives(backups):
+    kept = {_add(backups, f"2026{month:02d}01") for month in range(1, 11)}
+    for month in range(1, 11):
+        for day in range(2, 29):
+            _add(backups, f"2026{month:02d}{day:02d}")
+
+    # Writes the stub before the two runs share it.
+    _prune(backups, days="9999")
+    with ThreadPoolExecutor(2) as pool:
+        list(pool.map(lambda _: _prune(backups), range(2)))
+
     assert _names(backups) == kept
 
 
