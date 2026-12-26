@@ -209,7 +209,10 @@ def test_a_month_with_no_intact_archive_loses_nothing(backups):
 def test_a_space_after_the_equals_sign_in_env_is_ignored(tmp_path):
     """Docker Compose ignores it, so the host script must read the same value."""
     env_file = tmp_path / ".env"
-    env_file.write_text("BACKUP_RETENTION_MONTHS= 0\nAPP_NAME=' x '\n")
+    env_file.write_text(
+        "BACKUP_RETENTION_MONTHS= 0\nAPP_NAME=' x '\n"
+        "BACKUP_LOCATION= # use the default\n"
+    )
     script = (REPO / "scripts" / "backup.sh").read_text(encoding="utf-8")
     body = script[script.index("env_file_get() {") : script.index("if [[ -f")]
 
@@ -218,15 +221,15 @@ def test_a_space_after_the_equals_sign_in_env_is_ignored(tmp_path):
             "bash",
             "-c",
             f'ENV_FILE="{env_file}"\n{body}\n'
-            'printf "[%s][%s]" "$(env_file_get BACKUP_RETENTION_MONTHS)" '
-            '"$(env_file_get APP_NAME)"',
+            'printf "[%s][%s][%s]" "$(env_file_get BACKUP_RETENTION_MONTHS)" '
+            '"$(env_file_get APP_NAME)" "$(env_file_get BACKUP_LOCATION)"',
         ],
         capture_output=True,
         text=True,
         timeout=30,
     )
 
-    assert result.stdout == "[0][ x ]"
+    assert result.stdout == "[0][ x ][]"
 
 
 def test_two_runs_pruning_at_once_keep_the_same_archives(backups):

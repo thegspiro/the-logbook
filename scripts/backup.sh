@@ -38,7 +38,11 @@ env_file_get() {
     line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?${key}=" "$ENV_FILE" 2>/dev/null | tail -n1)"
     [[ -n "$line" ]] || return 0
     line="${line#*=}"
-    line="${line#"${line%%[![:space:]]*}"}"
+    if [[ "$line" == [[:space:]]* ]]; then
+        line="${line#"${line%%[![:space:]]*}"}"
+        # `KEY= # note` is an unset key, not a value starting with "#".
+        [[ "$line" != \#* ]] || return 0
+    fi
     line="${line%$'\r'}"
     if [[ "$line" =~ ^(\"[^\"]*\"|\'[^\']*\')[[:space:]]+#.*$ ]]; then
         line="${BASH_REMATCH[1]}"
