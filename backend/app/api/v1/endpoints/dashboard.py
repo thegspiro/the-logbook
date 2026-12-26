@@ -1191,9 +1191,16 @@ OPERATIONS_WORK: dict[str, tuple[WorkAreaId, str, str, str]] = {
         "Approve hours",
     ),
 }
-# Low stock and equipment requests are absent because the Inventory queue
-# already lists both, with their age.
+# Equipment requests are absent because the Inventory queue already lists them,
+# with their age. Low stock here is by category; that queue's is by item, from a
+# reorder point set apart from the category's threshold.
 ASSET_WORK: dict[str, tuple[WorkAreaId, str, str, str]] = {
+    "inventory-low-stock": (
+        "gear",
+        "category low on stock",
+        "categories low on stock",
+        "Review stock",
+    ),
     "inventory-expiring-lots": (
         "gear",
         "lot expired or expiring within 30 days",

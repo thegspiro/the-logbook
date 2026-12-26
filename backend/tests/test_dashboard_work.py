@@ -25,7 +25,12 @@ from app.api.v1.endpoints.dashboard import (
 )
 from app.core.permissions import DEFAULT_POSITIONS
 from app.models.grant import GrantOpportunity
-from app.models.inventory import MEDICAL_ITEM_TYPES
+from app.models.inventory import (
+    MEDICAL_ITEM_TYPES,
+    InventoryCategory,
+    InventoryItem,
+    ItemType,
+)
 from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
 from app.models.training import Shift, ShiftStatus
 from app.models.user import Organization, Position, User, UserStatus
@@ -407,6 +412,32 @@ class TestReadOnlyCounts:
             "medical-expiring-lots": "/medical-supplies",
             "medical-recalled-lots": "/medical-supplies",
         }
+
+    async def test_a_category_under_its_threshold_is_listed(self, db_session):
+        # A category's threshold and an item's reorder point are set apart, so
+        # the Inventory queue's "below par" items need not include it.
+        user = await _member(db_session, "quartermaster", modules={"inventory": True})
+        category = InventoryCategory(
+            organization_id=user.organization_id,
+            name="Gloves",
+            item_type=ItemType.PPE,
+            low_stock_threshold=5,
+        )
+        db_session.add(category)
+        await db_session.flush()
+        db_session.add(
+            InventoryItem(
+                organization_id=user.organization_id,
+                category_id=category.id,
+                name="Structural gloves",
+                quantity=2,
+            )
+        )
+        await db_session.flush()
+        work = await get_dashboard_work(db_session, user)
+        assert [(i.title, i.href) for i in work.items] == [
+            ("1 category low on stock", "/inventory?stock=low")
+        ]
 
     async def test_medical_lots_survive_inventory_being_switched_off(self, db_session):
         user = await _member(
