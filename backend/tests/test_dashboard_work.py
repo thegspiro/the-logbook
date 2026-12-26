@@ -376,6 +376,38 @@ class TestReadOnlyCounts:
         lots = next(i for i in work.items if i.key == "medical-expiring-lots")
         assert (lots.count, lots.href) == (2, "/medical-supplies")
 
+    async def test_lots_follow_the_list_their_officer_may_open(self, db_session):
+        # The stock room list needs `inventory.view`, which managing Inventory
+        # does not include. Without it, medical stock is still theirs to see.
+        user = await _member(
+            db_session,
+            "ems_supply_officer",
+            modules={"inventory": True, "medical_supplies": True},
+        )
+        user.positions = [
+            Position(
+                organization_id=user.organization_id,
+                name="Supply",
+                slug="supply",
+                permissions=[
+                    "inventory.manage",
+                    "inventory.manage_medical",
+                    "inventory.view_medical",
+                ],
+            )
+        ]
+        await db_session.flush()
+        lots = AsyncMock(return_value=[("lot", "Gauze")])
+        with (
+            patch(f"{DASHBOARD}.InventoryService.get_expiring_lots", lots),
+            patch(f"{DASHBOARD}.InventoryService.get_recalled_shelf_lots", lots),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        assert {i.key: i.href for i in work.items} == {
+            "medical-expiring-lots": "/medical-supplies",
+            "medical-recalled-lots": "/medical-supplies",
+        }
+
     async def test_medical_lots_survive_inventory_being_switched_off(self, db_session):
         user = await _member(
             db_session,

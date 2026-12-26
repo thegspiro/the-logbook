@@ -378,17 +378,11 @@ async def get_asset_widgets(
                 overdue_checkout_clause(datetime.now(timezone.utc)),
             )
         )
-        widgets.extend(
-            [
-                AssetWidget(
-                    id="inventory-low-stock",
-                    module="inventory",
-                    title="Low stock",
-                    count=len(low_stock),
-                    href="/inventory?stock=low",
-                    empty_state="All stocked categories are above their reorder thresholds.",
-                    severity="warning",
-                ),
+        lot_widgets: list[AssetWidget] = []
+        # The stock room list they open is `inventory.view`'s, which managing
+        # Inventory does not include.
+        if user_has_permission(current_user, "inventory.view"):
+            lot_widgets = [
                 AssetWidget(
                     id="inventory-expiring-lots",
                     module="inventory",
@@ -412,6 +406,19 @@ async def get_asset_widgets(
                     empty_state="No recalled lots are in the stock room.",
                     severity="danger",
                 ),
+            ]
+        widgets.extend(
+            [
+                AssetWidget(
+                    id="inventory-low-stock",
+                    module="inventory",
+                    title="Low stock",
+                    count=len(low_stock),
+                    href="/inventory?stock=low",
+                    empty_state="All stocked categories are above their reorder thresholds.",
+                    severity="warning",
+                ),
+                *lot_widgets,
                 AssetWidget(
                     id="inventory-equipment-requests",
                     module="inventory",
@@ -1432,6 +1439,7 @@ async def get_dashboard_work(
         and not (
             "inventory" in enabled
             and user_has_permission(current_user, "inventory.manage")
+            and user_has_permission(current_user, "inventory.view")
         )
     ):
         try:
