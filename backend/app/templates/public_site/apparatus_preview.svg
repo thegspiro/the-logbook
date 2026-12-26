@@ -1,0 +1,17 @@
+{# The settings screen's picture of a department's colors: the same engine the
+   fire station look draws, under the same door. It is shown as an image, which
+   no stylesheet reaches, so the caller puts each color where its class is. #}
+{% import "_station_drawings.html" as draw %}
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 860">
+<path d="M0 0H1000V860H0z" fill="#565E62"/>
+<path d="M24 24H976V860H24z" fill="#1B1716"/>
+<path d="M24 790H976V860H24z" fill="#2E2826"/>
+<path d="M24 24H976V118H24z" class="door-fill"/>
+{% for column in range(8) %}
+<path d="M{{ 40 + column * 116 }} 24v74h100v-74" fill="none" class="door-line" stroke-width="5"/>
+{% endfor %}
+<path d="M24 118H976v10H24z" fill="#0C0A09"/>
+<svg x="100" y="165" width="800" height="660" viewBox="0 0 800 660">
+{{ draw.engine(lettering) }}
+</svg>
+</svg>
