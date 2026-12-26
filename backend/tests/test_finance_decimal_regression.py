@@ -33,6 +33,7 @@ def test_repeated_decimal_payments_add_without_binary_drift() -> None:
                 payment_method=None,
                 transaction_reference="one",
                 notes=None,
+                reversed_at=None,
             ),
             SimpleNamespace(
                 amount=Decimal("0.20"),
@@ -40,6 +41,7 @@ def test_repeated_decimal_payments_add_without_binary_drift() -> None:
                 payment_method=None,
                 transaction_reference="two",
                 notes=None,
+                reversed_at=None,
             ),
         ],
         amount_due=Decimal("0.30"),

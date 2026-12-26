@@ -211,7 +211,7 @@ const zeffyPayments = [
     state: 'needs_review',
     stateDetail:
       'Changed in Zeffy after $1,250.00 was credited to dues; it now stands at $900.00. ' +
-      'It was last marked as handled at $1,000.00. Adjust the dues by hand.',
+      'It was last marked as handled at $1,000.00. Reverse the payment in Finance > Dues, under its payment history, then mark this as handled.',
     handledAt: '2026-10-05T12:00:00Z',
     handledByName: 'Maximiliana Rodriguez-Vandenberg',
     handledNote: 'Partial refund agreed with the member, reference RFND-2026-000184223-ANNUAL-DUES.',

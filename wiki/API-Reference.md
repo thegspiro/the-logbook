@@ -1188,6 +1188,7 @@ project the newest payment. Write payments, not totals.
 ```
 PUT    /api/v1/finance/dues/{dues_id}            # Record a payment (finance.manage)
 GET    /api/v1/finance/dues/{dues_id}/payments   # Payment ledger, oldest first, each with recordedByName (finance.view or finance.manage)
+POST   /api/v1/finance/dues/{dues_id}/payments/{payment_id}/reverse  # Take a returned or refunded payment back off; reason required (finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/waive      # Waive dues; reason required (finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/unwaive    # Reverse a waiver; reason required (finance.manage)
 POST   /api/v1/finance/dues/{dues_id}/exempt     # Mark a member's dues exempt; reason required (finance.manage)
@@ -1211,7 +1212,15 @@ the late fee to `amountDue` once and records it in `lateFeeApplied`.
 
 Each ledger row (`DuesPaymentResponse`) carries `id`, `memberDuesId`, `amount`,
 `paymentMethod`, `transactionReference`, `notes`, `receivedAt`, `recordedBy`,
-`createdAt`, `updatedAt`.
+`createdAt`, `updatedAt`, and `reversedAt`, `reversedByName` and
+`reversalReason` for a reversed payment.
+
+**Reversing a payment** _(2026-12-26)_. The body is `reason` (required, 1 to 500
+characters). The row stays in the ledger with `reversedAt` set and leaves every
+total; the dues' status is recomputed, except that waived and exempt dues stay
+so. A second reversal, or one on the caller's own dues, is `400`; a payment that
+is not on those dues is `404`. Recording a new payment with a reversed payment's
+reference is `400`.
 
 **Idempotency.** `PUT /finance/dues/{id}` is idempotent on
 `transactionReference`: resubmitting a reference already recorded against those

@@ -1444,9 +1444,10 @@ A refund in Zeffy is followed here:
 - **Fundraising events** — exactly what Zeffy added to **Money raised** and
   **Attendance** is taken back. Anything you entered by hand is untouched.
 - **Member dues** — **not** reversed. The payment shows **Needs review** with
-  the amounts. The dues ledger has no reversal entry, and undoing a payment a
-  member has been told was received is the treasurer's decision. Once it is put
-  right, use **Mark as handled**.
+  the amounts, because undoing a payment a member has been told was received is
+  the treasurer's decision. Reverse it from the member's payment history (see
+  [Reversing a Payment](./11-finance.md#reversing-a-payment)); after a partial
+  refund, also record the part that was kept. Then use **Mark as handled**.
 
 A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy

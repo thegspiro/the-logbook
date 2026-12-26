@@ -505,13 +505,23 @@ class TestFinanceDuesPaymentLocking:
     excludes the first payment: the ledger row itself survives, but the
     cached total silently drops it, understating what the member has paid."""
 
-    def test_record_dues_payment_locks_the_dues_row(self):
-        source = _source_of(finance_service.FinanceService.record_dues_payment)
-        assert "with_for_update()" in source, (
-            "Two concurrent dues payments on the same record both read the "
-            "ledger off a plain SELECT and the second to flush overwrites "
-            "amount_paid with a total that excludes the first -- unless "
-            "this read locks the row."
+    @pytest.mark.parametrize(
+        "method", ["record_dues_payment", "reverse_dues_payment", "_dues_owed_again"]
+    )
+    def test_every_change_to_the_ledger_goes_through_the_lock(self, method):
+        source = _source_of(getattr(finance_service.FinanceService, method))
+        assert "_lock_dues_with_ledger(" in source, (
+            f"{method} re-derives amount_paid from the ledger, so without the "
+            "lock the second of two concurrent changes overwrites the total "
+            "with one that excludes the first."
+        )
+
+    def test_the_lock_covers_the_dues_row_and_the_ledger(self):
+        source = _source_of(finance_service.FinanceService._lock_dues_with_ledger)
+        assert source.count("with_for_update()") == 2, (
+            "The dues row's lock makes concurrent changes take turns, and the "
+            "ledger needs a locking read of its own: a plain one answers from "
+            "the snapshot taken before the wait (CLAUDE.md pitfall #27)."
         )
 
 

@@ -3486,9 +3486,9 @@ were chosen deliberately and are open for the owner to confirm or change.
 **Owner decision (2026-11-06): all five confirmed as built.** The list is kept
 as the record of what the integration leaves to the treasurer:
 
-- **A refund of dues already credited is flagged, not reversed.** The dues
-  ledger has no reversal entry, so the payment shows **Needs review** and the
-  treasurer adjusts the dues by hand. Donations and event revenue are adjusted
+- **A refund of dues already credited is flagged, not reversed.** The payment
+  shows **Needs review** and the treasurer reverses it from the member's payment
+  history (since 2026-12-26; before that the dues ledger had no reversal). Donations and event revenue are adjusted
   automatically.
 - **Linking starts "from now on" by default.** Earlier Zeffy payments are
   recorded but applied only if the link's start date is moved back, so nothing
@@ -17620,13 +17620,17 @@ it.
   follow.** A reimbursement request's page reads Finance › Reimbursement
   Requests, a list that needs `finance.request`, `finance.view` or
   `finance.manage`.
-- **A returned dues check cannot be taken back off a member's dues.** A
+- ~~**A returned dues check cannot be taken back off a member's dues.**~~ A
   recorded dues payment cannot be edited, removed or reversed (the amount must
   be more than zero, and there is no delete or reversal route), so a check
   that bounces still counts toward what the member has paid. The payment
   history identifies which payment it was by its reference. Decide whether a
   finance manager may record a reversal, with a reason, that reopens the
-  balance.
+  balance. ✅ **Owner decision 2026-12-26: yes. Built the same day.** A finance
+  manager reverses a payment from the payment history with a reason; the row
+  stays, marked reversed, and leaves every total. The member sees it on My
+  Dues but is not emailed, and a donation made from an overpayment is not
+  changed.
 - **The Approvals queue still lists your own request.** Since 2026-12-22 a
   request's page withholds **Approve** from its requester and from the officer
   who raised a cash advance for a member (`approve_refusal`), but

@@ -174,7 +174,7 @@ export const DuesPaymentDialog: React.FC<DuesPaymentDialogProps> = ({ dues, memb
       <div className="space-y-4">
         <p id="dues-payment-form-description" className="text-theme-text-secondary text-sm">
           {memberLabel} owes {formatCurrency(dues.amountDue)} and has paid {formatCurrency(dues.amountPaid)}. A payment
-          is added to their ledger and cannot be edited afterwards.
+          is added to their ledger and cannot be edited afterwards, only reversed.
         </p>
 
         <FormField id={FIELD_IDS.amount} label="Amount received" error={errors.amount}>

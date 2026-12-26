@@ -25,7 +25,7 @@ import { getErrorMessage } from '@/utils/errorHandling';
 import { useTimezone } from '@/hooks/useTimezone';
 import { useAuthStore } from '@/stores/authStore';
 import { DuesStatus, DUES_STATUS_COLORS } from '../types';
-import type { DuesSchedule, DuesSummary, MemberDues } from '../types';
+import type { DuesPayment, DuesSchedule, DuesSummary, MemberDues } from '../types';
 import { FinancePageHeader } from '../hub/FinancePageHeader';
 import { duesService } from '../services/api';
 import { DuesScheduleDialog } from '../components/DuesScheduleDialog';
@@ -61,6 +61,7 @@ type DialogState =
   | { kind: 'generate'; schedule: DuesSchedule }
   | { kind: 'payment'; dues: MemberDues }
   | { kind: 'ledger'; dues: MemberDues }
+  | { kind: 'reverse'; dues: MemberDues; payment: DuesPayment }
   | { kind: 'waive'; dues: MemberDues }
   | { kind: 'unwaive'; dues: MemberDues }
   | { kind: 'exempt'; dues: MemberDues }
@@ -137,6 +138,7 @@ const DuesManagementPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [dialog, setDialog] = useState<DialogState>(null);
   const [busy, setBusy] = useState(false);
+  const [reverseError, setReverseError] = useState<string | null>(null);
 
   // Load schedules on mount
   useEffect(() => {
@@ -183,6 +185,22 @@ const DuesManagementPage: React.FC = () => {
     } catch (err: unknown) {
       // Includes the backend's refusal to let a member waive their own dues.
       toast.error(getErrorMessage(err, 'Could not waive these dues'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleReversePayment = async (dues: MemberDues, payment: DuesPayment, reason: string) => {
+    setBusy(true);
+    setReverseError(null);
+    try {
+      const updated = await duesService.reversePayment(dues.id, payment.id, reason);
+      toast.success(`Payment reversed. The dues are now ${STATUS_LABEL_MAP[updated.status] ?? updated.status}.`);
+      refresh();
+      // Back to the history, where the payment now reads as reversed.
+      setDialog({ kind: 'ledger', dues: { ...updated, memberName: memberLabelOf(dues) } });
+    } catch (err: unknown) {
+      setReverseError(getErrorMessage(err, 'Could not reverse the payment'));
     } finally {
       setBusy(false);
     }
@@ -560,8 +578,58 @@ const DuesManagementPage: React.FC = () => {
         />
       )}
       {dialog?.kind === 'ledger' && (
-        <DuesLedgerDialog dues={dialog.dues} memberLabel={memberLabelOf(dialog.dues)} onClose={closeDialog} />
+        <DuesLedgerDialog
+          dues={dialog.dues}
+          memberLabel={memberLabelOf(dialog.dues)}
+          onClose={closeDialog}
+          onReverse={
+            canManage
+              ? (payment) => {
+                  setReverseError(null);
+                  setDialog({ kind: 'reverse', dues: dialog.dues, payment });
+                }
+              : undefined
+          }
+        />
       )}
+      <PromptDialog
+        isOpen={dialog?.kind === 'reverse'}
+        onClose={() => {
+          if (dialog?.kind === 'reverse') setDialog({ kind: 'ledger', dues: dialog.dues });
+        }}
+        onSubmit={(reason) => {
+          if (dialog?.kind === 'reverse') void handleReversePayment(dialog.dues, dialog.payment, reason);
+        }}
+        title="Reverse payment"
+        message={
+          dialog?.kind === 'reverse' ? (
+            <>
+              <p>
+                For a returned check or a refund. The {formatCurrency(dialog.payment.amount)} payment received{' '}
+                {formatDate(dialog.payment.receivedAt, tz)} stays in {memberLabelOf(dialog.dues)}&apos;s history, marked
+                reversed, and no longer counts as paid.
+                {OWING.has(dialog.dues.status) || dialog.dues.status === DuesStatus.PAID
+                  ? ' They owe it again, and a late fee can be added if the grace period has ended.'
+                  : ''}{' '}
+                This cannot be undone.
+              </p>
+              <p className="mt-2">
+                If part of the payment was recorded as a donation, change that donation in Fundraising too.
+              </p>
+            </>
+          ) : undefined
+        }
+        label="Reason"
+        multiline
+        maxLength={500}
+        hint="Kept on the payment. The member sees it on My Dues."
+        confirmLabel="Reverse payment"
+        cancelLabel="Keep payment"
+        confirmVariant="warning"
+        loading={busy}
+        askBeforeDiscard
+        error={reverseError}
+      />
       <PromptDialog
         isOpen={dialog?.kind === 'waive'}
         onClose={closeDialog}

@@ -107,6 +107,7 @@ from app.schemas.finance import (
     DuesDelinquencyReportResponse,
     DuesExportReadinessResponse,
     DuesPaymentResponse,
+    DuesPaymentReverse,
     DuesPeriodResponse,
     DuesScheduleCreate,
     DuesScheduleResponse,
@@ -6346,7 +6347,10 @@ async def list_dues_payments(
         names = await recorder_names(db, str(current_user.organization_id), payments)
         return [
             DuesPaymentResponse.model_validate(payment).model_copy(
-                update={"recorded_by_name": names.get(str(payment.recorded_by or ""))}
+                update={
+                    "recorded_by_name": names.get(str(payment.recorded_by or "")),
+                    "reversed_by_name": names.get(str(payment.reversed_by or "")),
+                }
             )
             for payment in payments
         ]
@@ -6354,6 +6358,60 @@ async def list_dues_payments(
         raise HTTPException(status_code=409, detail=str(e))
     except ValueError as e:
         raise HTTPException(status_code=404, detail=safe_error_detail(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=safe_error_detail(e))
+
+
+@router.post(
+    "/dues/{dues_id}/payments/{payment_id}/reverse",
+    response_model=MemberDuesResponse,
+)
+async def reverse_dues_payment(
+    dues_id: str,
+    payment_id: str,
+    data: DuesPaymentReverse,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("finance.manage")),
+):
+    """
+    Take a returned or refunded payment back off a member's dues.
+
+    The payment stays in the ledger, marked reversed with ``reason``, and the
+    dues are owed again. Returns the dues as they now stand. A payment already
+    reversed is refused with 400, and nobody may reverse one on their own dues.
+
+    **Authentication required**
+    **Requires permission: finance.manage**
+    """
+    service = FinanceService(db)
+    try:
+        dues = await service.reverse_dues_payment(
+            dues_id,
+            payment_id,
+            str(current_user.organization_id),
+            reversed_by=str(current_user.id),
+            reason=data.reason,
+        )
+        # The reason stays on the payment: free text does not go into the
+        # immutable audit log.
+        await log_audit_event(
+            db=db,
+            event_type="finance.dues_payment_reversed",
+            event_category="finance",
+            severity="warning",
+            event_data={
+                "dues_id": dues_id,
+                "payment_id": payment_id,
+                "restored_status": dues.status.value,
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+        return dues
+    except FinanceEntityNotFoundError as e:
+        raise HTTPException(status_code=404, detail=safe_error_detail(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=safe_error_detail(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=safe_error_detail(e))
 

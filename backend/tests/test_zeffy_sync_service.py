@@ -1028,7 +1028,8 @@ class TestMarkHandled:
         assert again.state == ZeffyPaymentState.NEEDS_REVIEW
         assert again.state_detail == (
             "Changed in Zeffy after $120.00 was credited to dues; it now stands at "
-            "$0.00. It was last marked as handled at $100.00. Adjust the dues by hand."
+            "$0.00. It was last marked as handled at $100.00. Reverse the payment in "
+            "Finance > Dues, under its payment history, then mark this as handled."
         )
         assert again.handled_note == "Set the dues back."
 

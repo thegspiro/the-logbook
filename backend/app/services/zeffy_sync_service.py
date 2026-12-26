@@ -40,10 +40,10 @@ Effects by link target:
   overpayment is recorded as their donation. Once confirmed, the payment is
   credited to that member's oldest open dues on the schedule through
   ``FinanceService.record_dues_payment``. A refund after that is flagged for
-  the treasurer, never reversed automatically: the dues ledger has no
-  reversal, and undoing a payment a member has been told was received is a
-  human decision. Once it is put right they mark the payment as handled
-  (``mark_handled``), and only a new figure from Zeffy asks again.
+  the treasurer, never reversed automatically: undoing a payment a member has
+  been told was received is a human decision. The treasurer reverses it on the
+  dues ledger (``FinanceService.reverse_dues_payment``) and marks this one as
+  handled (``mark_handled``); only a new figure from Zeffy asks again.
 """
 
 from dataclasses import dataclass, replace
@@ -855,9 +855,12 @@ class ZeffySyncService:
                 if row.handled_net is not None
                 else ""
             )
+            kept = f" and record the ${net:.2f} that was kept" if net > 0 else ""
             row.state_detail = (
                 f"Changed in Zeffy after ${row.applied_amount:.2f} was credited to "
-                f"dues; it now stands at ${net:.2f}.{before} Adjust the dues by hand."
+                f"dues; it now stands at ${net:.2f}.{before} Reverse the payment in "
+                f"Finance > Dues, under its payment history{kept}, then mark this "
+                "as handled."
             )
             return
 

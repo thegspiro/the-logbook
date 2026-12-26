@@ -2817,9 +2817,43 @@ Dues page, so the history they can open is their own.
 
 This matters at audit time: the summary figure alone cannot show that a $100
 balance was three separate installments, or, by its check number, which of
-them was the check that bounced. The history is read-only: a payment cannot
-be edited or removed, and there is no reversal entry, so a returned check
-still counts in the amount paid.
+them was the check that bounced. A payment cannot be edited or removed, only
+reversed.
+
+### Reversing a Payment
+
+**Required Permission:** finance manager _(2026-12-26)_
+
+When a check bounces, or money is refunded, take the payment back off the
+member's dues:
+
+1. On the member's row, open **Payment history**.
+2. Next to the payment, select **Reverse payment**.
+3. Enter a **reason** (required), such as "Check returned unpaid".
+4. Select **Reverse payment**.
+
+The payment stays in the history, crossed out and marked **Reversed**, with who
+reversed it, when and why. It no longer counts in the amount paid, so the dues
+go back to **Pending**, **Partial** or **Overdue** and the member owes the money
+again. If the grace period has ended, the daily check then adds the schedule's
+late fee, unless it was already added once.
+
+- **The member sees the reversal and the reason** on **My Dues**. No email is
+  sent about it, so tell them yourself.
+- **A reversal cannot be undone.** If you reversed the wrong payment, record it
+  again. A reference used by a reversed payment is refused on the same dues, so
+  give the new one a slightly different reference.
+- **Only a whole payment is reversed.** For a partial refund, reverse the
+  payment and record the part that was kept.
+- **You cannot reverse a payment on your own dues.** Another finance manager
+  does it.
+- **Dues that are waived or exempt stay that way.** The money stops counting as
+  paid, but nothing becomes owed again.
+- **A donation made from an overpayment is separate.** If part of the check was
+  recorded as a donation, change that donation in Fundraising too.
+- **QuickBooks:** a payment already exported gets a matching entry the other way
+  round in the next export for the day it was reversed. See
+  [Dues Payments](#dues-payments).
 
 ### Waiving Dues
 
@@ -2959,6 +2993,7 @@ a list of only their own dues.
 | Two cash payments of the same amount, neither with a reference     | Both are recorded. Without a reference there is nothing to tell a duplicate from a genuine second payment, and dropping one would lose money              |
 | A later payment entered without a method or notes                  | Recorded as-is. Earlier payments keep their own detail                                                                                                    |
 | Payment recorded against waived or exempt dues                     | Refused with an explanatory error. Reverse the waiver or remove the exemption first                                                                       |
+| A check bounces or a payment is refunded                           | Reverse it from the payment history. It stays listed as Reversed, stops counting as paid, and the balance is owed again                                   |
 | Waiver reversed                                                    | Status returns to whatever the payment history says -- Pending, Partial or Paid. The original waive reason is erased and not copied to the audit log      |
 | Waiving dues that are already waived                               | Refused: "These dues are already waived." The first waiver's officer, date and reason stay. Reverse it first to record a new one                          |
 | Partial payment followed by waiver                                 | The waiver sets the status to Waived. The amount already paid is not refunded and stays in Total Collected; only the unpaid rest counts as waived         |
@@ -2981,7 +3016,8 @@ a list of only their own dues.
 Open **Finance > My Dues** to see your own dues: each schedule you are billed
 for, the amount, what you have paid, what you still owe, the due date and the
 status. If a late fee has been added it says so; if one will be added, it says
-how much and after which date. Your payments are listed under each. Payments
+how much and after which date. Your payments are listed under each; one that
+was returned or refunded is crossed out, with the reason. Payments
 are recorded by the Treasurer, so one you have just made may take a little
 while to appear. You see only your own dues.
 
@@ -3343,6 +3379,8 @@ Dues payments go to QuickBooks too: each one is an entry that puts the money in 
 - The **Dues** table shows each schedule's accounts, whether they are its own or the default, and **Ready** when its payments can be exported. An export with payments from a schedule that is not ready is refused, naming the schedule.
 
 In the file, a dues entry's Journal No starts with `DUES-`, its memo names the schedule, and its description names the member and how they paid.
+
+_(2026-12-26)_ **A reversed payment** that was already exported is taken back by a second entry: the same Journal No ending in `-V`, dated the day it was reversed, on the same two accounts the payment went to. It is sent once. A payment reversed before it was ever exported appears in no file.
 
 ### Cash Advances
 

@@ -736,6 +736,13 @@ payment** (partial payments add up), **Waive**, **Reverse waiver**, **Mark
 exempt**, **Remove exemption** and **Payment history**, which names who recorded each payment. A payment with
 a transaction reference cannot be recorded twice.
 
+- **Reverse payment** _(2026-12-26)_, in the payment history, takes a returned
+  check or a refund back off the dues, with a required reason. The payment stays
+  listed as **Reversed** and the balance is owed again. The member sees it, with
+  the reason, on My Dues; no email is sent. Nobody can reverse a payment on
+  their own dues, and a reversal cannot be undone. A payment already in a
+  QuickBooks export is taken back by a `DUES-…-V` entry in a later one.
+
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
   owing when the last day of the grace period (the due date plus its days) has
   ended.

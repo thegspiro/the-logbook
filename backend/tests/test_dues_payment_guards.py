@@ -72,6 +72,8 @@ def _service_for(dues: MemberDues) -> FinanceService:
     result = MagicMock()
     result.scalar_one_or_none = MagicMock(return_value=dues)
     db.execute = AsyncMock(return_value=result)
+    # The ledger is read by its own locking query, not off the relationship.
+    db.scalars = AsyncMock(side_effect=lambda _stmt: list(dues.payments))
     db.flush = AsyncMock()
     db.refresh = AsyncMock()
     return FinanceService(db)
