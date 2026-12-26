@@ -1984,4 +1984,23 @@ describe('MemberProfilePage member type', () => {
     expect(await screen.findByText('Life Member')).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText('Lifetime Service')).not.toBeInTheDocument());
   });
+
+  it('keeps a committee that shares the name of the tier', async () => {
+    getTierNames.mockResolvedValue([{ id: 'life', name: 'Honor Guard' }]);
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'life',
+      roles: [
+        { id: 'r1', name: 'Honor Guard', slug: 'r1', kind: 'committee', is_system: false, mirrors_rank: false },
+        { id: 'r2', name: 'Secretary', slug: 'secretary', kind: 'office', is_system: false, mirrors_rank: false },
+      ],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Secretary')).toBeInTheDocument();
+    // Once the tier names have loaded, so the names do match.
+    expect(await screen.findAllByText('Administrative · Honor Guard member')).not.toHaveLength(0);
+    expect(screen.getByText('Honor Guard')).toBeInTheDocument();
+  });
 });

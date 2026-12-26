@@ -39,7 +39,7 @@ import { useConnectedIntegrations } from '../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../modules/membership/constants/idCards';
 import { formatCalendarDate, formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatHours, sumHoursToQuarter } from '../utils/hoursFormatting';
-import { groupPositionsByKind } from '../utils/positions';
+import { groupPositionsByKind, isCommittee } from '../utils/positions';
 import {
   effectiveMemberClass,
   isAdministrativeMember,
@@ -906,10 +906,12 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   // A position named after the member's own class or status ("Administrative
   // Member") says what the line above it says; the roster leaves it out too.
   // Compared with the wording on this page, so a tier the department renamed
-  // hides only a position of its new name.
+  // hides only a position of its new name. A committee of that name is an
+  // assignment of its own and stays.
   const heldPositions = groupPositionsByKind(
     (user?.roles || []).filter(
-      (role) => !repeatsStanding(role.name, standingLabel) && !repeatsMemberClass(role.name, user ?? {})
+      (role) =>
+        isCommittee(role) || (!repeatsStanding(role.name, standingLabel) && !repeatsMemberClass(role.name, user ?? {}))
     )
   );
   const headerSubtitle = rankLabel ? [rankLabel, standingLabel].filter(Boolean).join(' · ') : memberTypeLabel;

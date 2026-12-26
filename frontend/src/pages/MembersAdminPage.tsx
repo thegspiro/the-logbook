@@ -731,8 +731,9 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                         const shown = withoutRankMirrors(user.roles).filter(
                           (role) =>
                             (role.slug !== 'member' || !isLockedBasePosition(user, role)) &&
-                            !repeatsMembershipStatus(role.name, user.member_status) &&
-                            !repeatsMemberClass(role.name, user)
+                            (isCommittee(role) ||
+                              (!repeatsMembershipStatus(role.name, user.member_status) &&
+                                !repeatsMemberClass(role.name, user)))
                         );
                         if (shown.length === 0) {
                           return (
