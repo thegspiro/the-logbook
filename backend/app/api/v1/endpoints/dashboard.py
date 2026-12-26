@@ -58,13 +58,25 @@ from app.models.user import (
     Organization,
     User,
 )
+from app.schemas.admin_hub import AdminAttentionItem
 from app.schemas.dashboard_pulse import (
     DashboardPulseLayout,
     DashboardPulseResponse,
     resolve_pulse_layout,
     stored_layout,
 )
+from app.schemas.dashboard_work import (
+    DashboardWork,
+    DashboardWorkLayout,
+    WorkAreaId,
+    WorkFigure,
+    WorkItem,
+    merged_work_layout,
+    normalize_work_layout,
+    resolve_work_areas,
+)
 from app.schemas.outreach_goal import OutreachGoalProgress
+from app.services.admin_hub_service import UNKNOWN_VALUE, AdminHubService
 from app.services.apparatus_service import ApparatusService
 from app.services.community_engagement_service import CommunityEngagementService
 from app.services.dashboard_widget_service import (
@@ -72,6 +84,23 @@ from app.services.dashboard_widget_service import (
     DashboardWidgetService,
     counted_outreach_clause,
 )
+from app.services.dashboard_work_service import (
+    APPARATUS_RULE,
+    AREA_FIGURES,
+    AREA_HUBS,
+    FINANCE_DECISION_RULE,
+    MAX_FIGURES,
+    MEDICAL_LOTS_RULE,
+    PIPELINE_RULE,
+    SCREENING_GAP_RULE,
+    SCREENING_RULE,
+    available_areas,
+    default_area_order,
+    held_duties,
+    rank_items,
+    rule_met,
+)
+from app.services.equipment_check_service import EquipmentCheckService
 from app.services.equipment_readiness_service import EquipmentReadinessService
 from app.services.facilities_service import (
     FACILITY_COMPLIANCE_DUE_DAYS,
@@ -217,6 +246,68 @@ class AssetWidgetDashboard(BaseModel):
     widgets: list[AssetWidget]
 
 
+async def _apparatus_widgets(
+    db: AsyncSession, org_id: str, today: date
+) -> list[AssetWidget]:
+    """The fleet's readiness counts. The caller has settled who may see them."""
+    fleet = await ApparatusService(db).get_fleet_summary(org_id)
+    defects = await db.scalar(
+        select(func.count(Apparatus.id)).where(
+            Apparatus.organization_id == org_id,
+            Apparatus.is_archived.is_(False),
+            Apparatus.has_deficiency.is_(True),
+        )
+    )
+    overdue_checks = await db.scalar(
+        select(func.count(Apparatus.id)).where(
+            Apparatus.organization_id == org_id,
+            Apparatus.is_archived.is_(False),
+            Apparatus.inspection_expiration < today,
+        )
+    )
+    return [
+        AssetWidget(
+            id="apparatus-service-status",
+            module="apparatus",
+            title="Out of service",
+            count=int(fleet["out_of_service_count"] + fleet["in_maintenance_count"]),
+            href="/apparatus?serviceStatus=unavailable",
+            empty_state="Every active apparatus is available for service.",
+        ),
+        AssetWidget(
+            id="apparatus-defects",
+            module="apparatus",
+            title="Unresolved defects",
+            count=int(defects or 0),
+            href="/apparatus?hasDeficiency=true",
+            empty_state="No active apparatus has an unresolved defect.",
+            severity="danger",
+        ),
+        AssetWidget(
+            id="apparatus-overdue-checks",
+            module="apparatus",
+            title="Overdue checks",
+            count=int(overdue_checks or 0),
+            href="/apparatus?inspection=overdue",
+            empty_state="No apparatus checks are overdue.",
+        ),
+        AssetWidget(
+            id="apparatus-maintenance",
+            module="apparatus",
+            title="Maintenance due",
+            count=int(fleet["maintenance_due_soon"]),
+            # No apparatus maintenance page is built (DASH-38, owner
+            # decision 2026-11-01): the fleet board carries the figure.
+            # `?maintenance=due` opens its due-maintenance list, read
+            # from `get_maintenance_due` with the same 30-day window
+            # as this summary count, overdue work included.
+            href="/apparatus?maintenance=due",
+            empty_state="No apparatus maintenance is due in the next 30 days.",
+            severity="warning",
+        ),
+    ]
+
+
 @router.get("/asset-widgets", response_model=AssetWidgetDashboard)
 async def get_asset_widgets(
     db: AsyncSession = Depends(get_db),
@@ -268,14 +359,6 @@ async def get_asset_widgets(
     # `settings.manage`, the `or` has to come back with it.
     if "inventory" in enabled and user_has_permission(current_user, "inventory.manage"):
         inventory = InventoryService(db)
-        summary = await inventory.get_inventory_summary(
-            org_id,
-            exclude_item_types=(
-                None
-                if user_has_permission(current_user, "inventory.view_medical")
-                else MEDICAL_ITEM_TYPES
-            ),
-        )
         # Medical categories are left out to match the `/inventory?stock=low`
         # list this tile opens, which carves the medical domain out of every
         # inventory listing; Medical Supplies reports its own low stock from
@@ -300,20 +383,11 @@ async def get_asset_widgets(
                 overdue_checkout_clause(datetime.now(timezone.utc)),
             )
         )
-        widgets.extend(
-            [
-                AssetWidget(
-                    id="inventory-summary",
-                    module="inventory",
-                    title="Inventory",
-                    count=(
-                        summary.total_items
-                        if hasattr(summary, "total_items")
-                        else summary["total_items"]
-                    ),
-                    href="/inventory",
-                    empty_state="Add the first inventory item to begin tracking assets.",
-                ),
+        stock_widgets: list[AssetWidget] = []
+        # The item and stock room lists they open are `inventory.view`'s, which
+        # managing Inventory does not include.
+        if user_has_permission(current_user, "inventory.view"):
+            stock_widgets = [
                 AssetWidget(
                     id="inventory-low-stock",
                     module="inventory",
@@ -346,6 +420,10 @@ async def get_asset_widgets(
                     empty_state="No recalled lots are in the stock room.",
                     severity="danger",
                 ),
+            ]
+        widgets.extend(
+            [
+                *stock_widgets,
                 AssetWidget(
                     id="inventory-equipment-requests",
                     module="inventory",
@@ -394,67 +472,7 @@ async def get_asset_widgets(
             or user_has_permission(current_user, "settings.manage")
         )
     ):
-        fleet = await ApparatusService(db).get_fleet_summary(org_id)
-        today = await department_today()
-        defects = await db.scalar(
-            select(func.count(Apparatus.id)).where(
-                Apparatus.organization_id == org_id,
-                Apparatus.is_archived.is_(False),
-                Apparatus.has_deficiency.is_(True),
-            )
-        )
-        overdue_checks = await db.scalar(
-            select(func.count(Apparatus.id)).where(
-                Apparatus.organization_id == org_id,
-                Apparatus.is_archived.is_(False),
-                Apparatus.inspection_expiration < today,
-            )
-        )
-        widgets.extend(
-            [
-                AssetWidget(
-                    id="apparatus-service-status",
-                    module="apparatus",
-                    title="Out of service",
-                    count=int(
-                        fleet["out_of_service_count"] + fleet["in_maintenance_count"]
-                    ),
-                    href="/apparatus?serviceStatus=unavailable",
-                    empty_state="Every active apparatus is available for service.",
-                ),
-                AssetWidget(
-                    id="apparatus-defects",
-                    module="apparatus",
-                    title="Unresolved defects",
-                    count=int(defects or 0),
-                    href="/apparatus?hasDeficiency=true",
-                    empty_state="No active apparatus has an unresolved defect.",
-                    severity="danger",
-                ),
-                AssetWidget(
-                    id="apparatus-overdue-checks",
-                    module="apparatus",
-                    title="Overdue checks",
-                    count=int(overdue_checks or 0),
-                    href="/apparatus?inspection=overdue",
-                    empty_state="No apparatus checks are overdue.",
-                ),
-                AssetWidget(
-                    id="apparatus-maintenance",
-                    module="apparatus",
-                    title="Maintenance due",
-                    count=int(fleet["maintenance_due_soon"]),
-                    # No apparatus maintenance page is built (DASH-38, owner
-                    # decision 2026-11-01): the fleet board carries the figure.
-                    # `?maintenance=due` opens its due-maintenance list, read
-                    # from `get_maintenance_due` with the same 30-day window
-                    # as this summary count, overdue work included.
-                    href="/apparatus?maintenance=due",
-                    empty_state="No apparatus maintenance is due in the next 30 days.",
-                    severity="warning",
-                ),
-            ]
-        )
+        widgets.extend(await _apparatus_widgets(db, org_id, await department_today()))
 
     # Same reasoning as apparatus: `facilities.view` is a baseline member
     # grant, while overdue work orders and compliance deadlines are facility
@@ -857,7 +875,10 @@ class OperationsDashboard(BaseModel):
 # This is deliberately a data-source permission map, not a chief-role or
 # settings.manage gate.  It is also mirrored by the frontend widget registry.
 OPERATIONS_SECTION_PERMISSIONS: dict[str, tuple[str, ...]] = {
-    "operational_readiness": ("scheduling.manage",),
+    # Every count here is something waiting on somebody (owner rule,
+    # 2026-12-26). Today's shifts, active members, events ahead and training
+    # records entered were totals nobody could act on, so they are not here.
+    #
     # Documentation only — `_has_any` is never called with this entry. The
     # section is assembled item by item, each behind the one permission that
     # owns its data source, and then emitted only if any item survived. That is
@@ -871,9 +892,6 @@ OPERATIONS_SECTION_PERMISSIONS: dict[str, tuple[str, ...]] = {
         "inventory.check_manage",
         "notifications.manage",
     ),
-    "membership_health": ("members.manage",),
-    "upcoming_command_dates": ("events.manage",),
-    "period_trends": ("training.manage",),
     "pending_approvals": ("admin_hours.manage",),
 }
 
@@ -927,42 +945,10 @@ async def get_operations_dashboard(
     timezone_name = org_tz.key
     now = datetime.now(timezone.utc)
     local_today = now.astimezone(org_tz).date()
-    local_midnight = datetime.combine(local_today, time.min, org_tz).astimezone(
-        timezone.utc
-    )
     enabled = set(
         (await OrganizationService(db).get_enabled_modules(org_id)).enabled_modules
     )
     sections: list[OperationsSection] = []
-
-    if "scheduling" in enabled and _has_any(
-        current_user, OPERATIONS_SECTION_PERMISSIONS["operational_readiness"]
-    ):
-        # Today's and future shifts are never overdue, so no age is reported:
-        # it would always be 0 and read as "0 days old".
-        count, _ = await _count_and_oldest(
-            db,
-            Shift,
-            Shift.organization_id == org_id,
-            Shift.shift_date == local_today,
-            Shift.status != ShiftStatus.CANCELLED,
-            date_column=Shift.shift_date,
-        )
-        sections.append(
-            OperationsSection(
-                key="operational_readiness",
-                title="Operational readiness",
-                items=[
-                    OperationsItem(
-                        key="today_shifts",
-                        label="Today's shifts",
-                        severity="info",
-                        count=count,
-                        href="/scheduling",
-                    )
-                ],
-            )
-        )
 
     exception_items: list[OperationsItem] = []
     if "scheduling" in enabled and user_has_permission(
@@ -1087,112 +1073,6 @@ async def get_operations_dashboard(
             )
         )
 
-    if "members" in enabled and _has_any(
-        current_user, OPERATIONS_SECTION_PERMISSIONS["membership_health"]
-    ):
-        result = await db.execute(
-            select(func.count(User.id)).where(
-                User.organization_id == org_id,
-                User.deleted_at.is_(None),
-                User.status.in_(ACTIVE_ACCOUNT_STATUSES),
-            )
-        )
-        sections.append(
-            OperationsSection(
-                key="membership_health",
-                title="Membership health",
-                items=[
-                    OperationsItem(
-                        key="active_members",
-                        label="Active members",
-                        severity="info",
-                        count=result.scalar() or 0,
-                        href="/members?status=active",
-                    )
-                ],
-            )
-        )
-
-    if "events" in enabled and _has_any(
-        current_user, OPERATIONS_SECTION_PERMISSIONS["upcoming_command_dates"]
-    ):
-        # 30 department days, not 30×24h. Adding the delta to `local_midnight`
-        # — already a UTC instant — lands on 23:00 or 01:00 local across a DST
-        # transition, which moves an event in that hour into or out of the
-        # window. Shift the local date and re-resolve midnight instead.
-        boundary = datetime.combine(
-            local_today + timedelta(days=30), time.min, org_tz
-        ).astimezone(timezone.utc)
-        result = await db.execute(
-            select(func.count(Event.id), func.min(Event.start_datetime)).where(
-                Event.organization_id == org_id,
-                Event.start_datetime >= local_midnight,
-                Event.start_datetime < boundary,
-                published_event_clause(),
-            )
-        )
-        count, first = result.one()
-        sections.append(
-            OperationsSection(
-                key="upcoming_command_dates",
-                title="Upcoming command dates",
-                items=[
-                    OperationsItem(
-                        key="command_dates",
-                        label="Next 30 days",
-                        severity="info",
-                        count=count or 0,
-                        most_urgent=(
-                            local_date(first, org_tz).isoformat() if first else None
-                        ),
-                        href="/events?range=next-30-days",
-                    )
-                ],
-            )
-        )
-
-    if "training" in enabled and _has_any(
-        current_user, OPERATIONS_SECTION_PERMISSIONS["period_trends"]
-    ):
-        current_start, previous_start = (
-            now - timedelta(days=30),
-            now - timedelta(days=60),
-        )
-        result = await db.execute(
-            select(func.count(TrainingRecord.id)).where(
-                TrainingRecord.organization_id == org_id,
-                TrainingRecord.created_at >= current_start,
-            )
-        )
-        current_count = result.scalar() or 0
-        result = await db.execute(
-            select(func.count(TrainingRecord.id)).where(
-                TrainingRecord.organization_id == org_id,
-                TrainingRecord.created_at >= previous_start,
-                TrainingRecord.created_at < current_start,
-            )
-        )
-        previous_count = result.scalar() or 0
-        sections.append(
-            OperationsSection(
-                key="period_trends",
-                title="Period-over-period trends",
-                items=[
-                    OperationsItem(
-                        key="training_records",
-                        label=f"Training records ({current_count - previous_count:+d})",
-                        severity="info",
-                        count=current_count,
-                        # `/training/reports` has never existed. The training
-                        # administration hub is the real home for this, and
-                        # this is the same target `/training/officer`
-                        # redirects to.
-                        href="/training/admin?page=dashboard&tab=overview",
-                    )
-                ],
-            )
-        )
-
     if _has_any(current_user, OPERATIONS_SECTION_PERMISSIONS["pending_approvals"]):
         count, oldest = await _count_and_oldest(
             db,
@@ -1273,6 +1153,535 @@ async def get_main_dashboard_widgets(
         fundraising=fundraising,
         community=community,
     )
+
+
+# How each count from the operations and asset summaries reads as a line of
+# work: (area, one, many, action). A count with no entry here is a figure, not
+# something waiting, and stays off the section.
+OPERATIONS_WORK: dict[str, tuple[WorkAreaId, str, str, str]] = {
+    "unassigned_shift_officers": (
+        "scheduling",
+        "shift without an officer",
+        "shifts without an officer",
+        "Assign officer",
+    ),
+    "overdue_action_items": (
+        "events",
+        "meeting action item overdue",
+        "meeting action items overdue",
+        "Review items",
+    ),
+    "minutes_action_items": (
+        "events",
+        "minutes action item overdue",
+        "minutes action items overdue",
+        "Review items",
+    ),
+    "equipment_checks": (
+        "apparatus",
+        "failed equipment check unresolved",
+        "failed equipment checks unresolved",
+        "Open check log",
+    ),
+    "notification_failures": (
+        "communications",
+        "message failed to send",
+        "messages failed to send",
+        "Review failures",
+    ),
+    "admin_hours": (
+        "members",
+        "admin hours entry to approve",
+        "admin hours entries to approve",
+        "Approve hours",
+    ),
+}
+# Pages open to `inventory.manage` whose records only load with `inventory.view`.
+INVENTORY_VIEW_PAGES = frozenset(
+    {"/inventory/admin/items", "/inventory/admin/maintenance"}
+)
+
+# Equipment requests are absent because the Inventory queue already lists them,
+# with their age. Low stock here is by category; that queue's is by item, from a
+# reorder point set apart from the category's threshold.
+ASSET_WORK: dict[str, tuple[WorkAreaId, str, str, str]] = {
+    "inventory-low-stock": (
+        "gear",
+        "category low on stock",
+        "categories low on stock",
+        "Review stock",
+    ),
+    "inventory-expiring-lots": (
+        "gear",
+        "lot expired or expiring within 30 days",
+        "lots expired or expiring within 30 days",
+        "Review lots",
+    ),
+    "inventory-recalled-lots": (
+        "gear",
+        "recalled lot in the stock room",
+        "recalled lots in the stock room",
+        "Pull lots",
+    ),
+    "inventory-overdue-returns": (
+        "gear",
+        "return overdue",
+        "returns overdue",
+        "Review returns",
+    ),
+    "apparatus-service-status": (
+        "apparatus",
+        "apparatus out of service",
+        "apparatus out of service",
+        "View apparatus",
+    ),
+    "apparatus-defects": (
+        "apparatus",
+        "apparatus with an unresolved defect",
+        "apparatus with unresolved defects",
+        "View defects",
+    ),
+    "apparatus-overdue-checks": (
+        "apparatus",
+        "apparatus inspection expired",
+        "apparatus inspections expired",
+        "View inspections",
+    ),
+    "apparatus-maintenance": (
+        "apparatus",
+        "apparatus due for maintenance",
+        "apparatus due for maintenance",
+        "View maintenance",
+    ),
+    "facilities-urgent-work-orders": (
+        "facilities",
+        "work order overdue",
+        "work orders overdue",
+        "Open work orders",
+    ),
+    "facilities-inspections": (
+        "facilities",
+        "facility inspection due",
+        "facility inspections due",
+        "Open inspections",
+    ),
+    "facilities-compliance": (
+        "facilities",
+        "compliance deadline due",
+        "compliance deadlines due",
+        "Open facilities",
+    ),
+    "facilities-maintenance-due": (
+        "facilities",
+        "maintenance job due within 30 days",
+        "maintenance jobs due within 30 days",
+        "Open maintenance",
+    ),
+}
+# An apparatus that cannot respond is the first thing its officer needs, and
+# the asset tile leaves it neutral because its own page is a roster.
+URGENT_ASSETS = {"apparatus-service-status"}
+
+
+def _attention_item(area: WorkAreaId, entry: AdminAttentionItem) -> WorkItem:
+    return WorkItem(
+        key=f"{area}:{entry.key}",
+        area=area,
+        title=entry.title,
+        detail=entry.detail,
+        action_label=entry.action_label,
+        href=entry.href,
+        severity="critical" if entry.severity == "critical" else "warning",
+        count=entry.count,
+    )
+
+
+MEDICAL_WORK: dict[str, tuple[tuple[WorkAreaId, str, str, str], str]] = {
+    "medical-low-stock": (
+        (
+            "gear",
+            "medical supply at or below its reorder point",
+            "medical supplies at or below their reorder point",
+            "Review supplies",
+        ),
+        "/medical-supplies?tab=low",
+    ),
+    "medical-expiring-lots": (
+        (
+            "gear",
+            "medical lot expired or expiring within 30 days",
+            "medical lots expired or expiring within 30 days",
+            "Review lots",
+        ),
+        "/medical-supplies",
+    ),
+    "medical-recalled-lots": (
+        (
+            "gear",
+            "recalled medical lot in the stock room",
+            "recalled medical lots in the stock room",
+            "Pull lots",
+        ),
+        "/medical-supplies",
+    ),
+    "medical-expiring-aboard": (
+        (
+            "gear",
+            "medical supply on apparatus expired or expiring within 30 days",
+            "medical supplies on apparatus expired or expiring within 30 days",
+            "Review supplies",
+        ),
+        "/medical-supplies",
+    ),
+    "medical-recalled-aboard": (
+        (
+            "gear",
+            "recalled medical supply on apparatus",
+            "recalled medical supplies on apparatus",
+            "Pull supplies",
+        ),
+        "/medical-supplies",
+    ),
+}
+URGENT_MEDICAL = {"medical-recalled-lots", "medical-recalled-aboard"}
+
+
+async def _medical_work_counts(
+    db: AsyncSession, org_id: str, include_shelf_lots: bool
+) -> dict[str, int]:
+    """What Medical Supplies has waiting, from the scans its own page reads."""
+    inventory = InventoryService(db)
+    today = await resolve_org_today(db, org_id)
+    aboard = await EquipmentCheckService(db).apparatus_expiring_stock(
+        org_id,
+        list(MEDICAL_ITEM_TYPES),
+        days_ahead=30,
+        today=today,
+        include_recalled=True,
+    )
+    recalled_aboard = sum(1 for row in aboard if row["recalled"])
+    counts = {
+        "medical-low-stock": len(
+            await inventory.get_low_stock_items_for_alerts(
+                org_id, item_types=MEDICAL_ITEM_TYPES
+            )
+        ),
+        "medical-expiring-aboard": len(aboard) - recalled_aboard,
+        "medical-recalled-aboard": recalled_aboard,
+    }
+    if include_shelf_lots:
+        counts["medical-expiring-lots"] = len(
+            await inventory.get_expiring_lots(
+                org_id,
+                30,
+                item_types=MEDICAL_ITEM_TYPES,
+                today=today,
+                include_recalled=False,
+            )
+        )
+        counts["medical-recalled-lots"] = len(
+            await inventory.get_recalled_shelf_lots(
+                org_id, item_types=MEDICAL_ITEM_TYPES
+            )
+        )
+    return counts
+
+
+def _work_item(
+    key: str,
+    copy: tuple[WorkAreaId, str, str, str],
+    count: int,
+    href: str,
+    critical: bool,
+    age: int | None = None,
+) -> WorkItem:
+    area, one, many, action = copy
+    return WorkItem(
+        key=key,
+        area=area,
+        title=f"{count} {one if count == 1 else many}",
+        detail=(
+            f"Oldest has waited {age} {'day' if age == 1 else 'days'}" if age else ""
+        ),
+        action_label=action,
+        href=href,
+        severity="critical" if critical else "warning",
+        count=count,
+    )
+
+
+@router.get("/work", response_model=DashboardWork)
+async def get_dashboard_work(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+) -> DashboardWork:
+    """What is waiting on the calling member because of the positions they hold.
+
+    Each source keeps its own permission and module checks; this only gathers
+    them. An area the member hid is left out. A source that fails names its
+    area in ``unavailable`` and leaves the others standing.
+    """
+    org_id = str(current_user.organization_id)
+    enabled = set(
+        (await OrganizationService(db).get_enabled_modules(org_id)).enabled_modules
+    )
+    available = available_areas(current_user, enabled)
+    stored = current_user.dashboard_work
+    unavailable: set[WorkAreaId] = set()
+    decisions: list[AdminAttentionItem] = []
+    # A finance manager's come with the Finance queue below.
+    if rule_met(
+        current_user, enabled, FINANCE_DECISION_RULE
+    ) and not user_has_permission(current_user, "finance.manage"):
+        try:
+            decisions = await AdminHubService(db).get_finance_decisions(current_user)
+        except Exception as exc:
+            logger.warning("dashboard work: finance decisions failed: {}", exc)
+            # Whether they decide anything is what could not be read, so the
+            # failure is said even to a member who may turn out to have none.
+            available.add("finance")
+            unavailable.add("finance")
+        if decisions:
+            available.add("finance")
+    personal = normalize_work_layout(stored) is not None
+    if not available:
+        return DashboardWork(
+            titles=[],
+            areas=[],
+            personal=personal,
+            items=[],
+            figures=[],
+            unavailable=[],
+        )
+
+    duties = await held_duties(db, current_user, enabled)
+    areas = resolve_work_areas(
+        available, default_area_order([slug for slug, _ in duties]), stored
+    )
+    shown: list[WorkAreaId] = [area.id for area in areas if area.visible]
+    items: list[WorkItem] = []
+
+    hub_areas: dict[str, WorkAreaId] = {
+        hub: area for area in shown for hub in AREA_HUBS.get(area, ())
+    }
+    queues, metrics = await AdminHubService(db).get_dashboard_feed(
+        current_user,
+        list(hub_areas),
+        [figure for area in shown for figure in AREA_FIGURES.get(area, ())],
+    )
+    for hub, queue in queues.items():
+        if queue is None:
+            unavailable.add(hub_areas[hub])
+            continue
+        items.extend(
+            WorkItem(
+                key=f"{hub}:{entry.key}",
+                area=hub_areas[hub],
+                title=entry.title,
+                detail=entry.detail,
+                action_label=entry.action_label,
+                href=entry.href,
+                severity="critical" if entry.severity == "critical" else "warning",
+                count=entry.count,
+            )
+            for entry in queue
+            # Read below instead: the pipeline has a module and a permission of
+            # its own, and managing members neither includes nor is needed for it.
+            if entry.key != "stalled_prospects"
+            and (
+                entry.href.partition("?")[0] not in INVENTORY_VIEW_PAGES
+                or user_has_permission(current_user, "inventory.view")
+            )
+        )
+
+    if "finance" in shown:
+        items.extend(_attention_item("finance", entry) for entry in decisions)
+
+    if "members" in shown and rule_met(current_user, enabled, PIPELINE_RULE):
+        try:
+            pipeline = await AdminHubService(db).get_pipeline_queue(current_user)
+        except Exception as exc:
+            logger.warning("dashboard work: pipeline queue failed: {}", exc)
+            unavailable.add("members")
+        else:
+            items.extend(_attention_item("members", entry) for entry in pipeline)
+
+    # The Members queue above already carries these for whoever administers it.
+    if (
+        "members" in shown
+        and "members" not in queues
+        and any(
+            rule_met(current_user, enabled, rule)
+            for rule in (SCREENING_RULE, SCREENING_GAP_RULE)
+        )
+    ):
+        try:
+            screenings = await AdminHubService(db).get_screening_queue(current_user)
+        except Exception as exc:
+            logger.warning("dashboard work: screening queue failed: {}", exc)
+            unavailable.add("members")
+        else:
+            items.extend(_attention_item("members", entry) for entry in screenings)
+
+    if any(area in shown for area, *_ in OPERATIONS_WORK.values()):
+        try:
+            operations = await get_operations_dashboard(db, current_user)
+        except Exception as exc:
+            logger.warning("dashboard work: operations summary failed: {}", exc)
+            unavailable.update(
+                area for area, *_ in OPERATIONS_WORK.values() if area in shown
+            )
+        else:
+            items.extend(
+                _work_item(
+                    entry.key,
+                    copy,
+                    entry.count,
+                    entry.href,
+                    entry.severity == "critical",
+                    entry.oldest_age_days,
+                )
+                for section in operations.sections
+                for entry in section.items
+                if entry.count
+                and (copy := OPERATIONS_WORK.get(entry.key)) is not None
+                and copy[0] in shown
+            )
+
+    if any(area in shown for area, *_ in ASSET_WORK.values()):
+        try:
+            tiles = (await get_asset_widgets(db, current_user)).widgets
+            if (
+                "apparatus" in shown
+                and rule_met(current_user, enabled, APPARATUS_RULE)
+                and not any(tile.module == "apparatus" for tile in tiles)
+            ):
+                tiles = tiles + await _apparatus_widgets(
+                    db, org_id, await resolve_org_today(db, org_id)
+                )
+        except Exception as exc:
+            logger.warning("dashboard work: asset summary failed: {}", exc)
+            unavailable.update(
+                area for area, *_ in ASSET_WORK.values() if area in shown
+            )
+        else:
+            items.extend(
+                _work_item(
+                    tile.id,
+                    copy,
+                    tile.count,
+                    tile.href,
+                    tile.severity == "danger" or tile.id in URGENT_ASSETS,
+                )
+                for tile in tiles
+                if tile.count
+                and (copy := ASSET_WORK.get(tile.id)) is not None
+                and copy[0] in shown
+            )
+
+    # Shortages and truck stock are nobody else's rows: the Inventory queue leaves
+    # medical items out, and the lots above are the stock room's alone.
+    if "gear" in shown and rule_met(current_user, enabled, MEDICAL_LOTS_RULE):
+        # Those lots already include the medical ones for an inventory manager;
+        # they are counted here for the officer who keeps only medical stock.
+        shelf_counted = (
+            "inventory" in enabled
+            and user_has_permission(current_user, "inventory.manage")
+            and user_has_permission(current_user, "inventory.view")
+        )
+        try:
+            counts = await _medical_work_counts(db, org_id, not shelf_counted)
+        except Exception as exc:
+            logger.warning("dashboard work: medical supplies failed: {}", exc)
+            unavailable.add("gear")
+        else:
+            items.extend(
+                _work_item(
+                    key,
+                    copy,
+                    counts[key],
+                    href,
+                    key in URGENT_MEDICAL,
+                )
+                for key, (copy, href) in MEDICAL_WORK.items()
+                if counts.get(key)
+            )
+
+    if "grants" in shown:
+        try:
+            deadlines = (await DashboardWidgetService(db).fundraising(org_id, "month"))[
+                "grant_deadlines_30_days"
+            ]
+        except Exception as exc:
+            logger.warning("dashboard work: grant deadlines failed: {}", exc)
+            unavailable.add("grants")
+        else:
+            if deadlines:
+                items.append(
+                    _work_item(
+                        "grant-deadlines",
+                        (
+                            "grants",
+                            "grant deadline within 30 days",
+                            "grant deadlines within 30 days",
+                            "Open grants",
+                        ),
+                        deadlines,
+                        "/grants?period=month#deadlines",
+                        False,
+                    )
+                )
+
+    figure_areas: dict[str, WorkAreaId] = {
+        key: area for area, figures in AREA_FIGURES.items() for _, key in figures
+    }
+    return DashboardWork(
+        titles=[name for _, name in duties],
+        areas=areas,
+        personal=personal,
+        items=rank_items(items, [area.id for area in areas]),
+        figures=[
+            WorkFigure(
+                key=metric.key,
+                area=figure_areas[metric.key],
+                label=metric.label,
+                value=metric.value,
+                context=metric.context,
+            )
+            for metric in metrics
+            # Nothing to follow up, or nothing known: neither is worth a tile.
+            if metric.value not in ("0", UNKNOWN_VALUE)
+        ][:MAX_FIGURES],
+        unavailable=[area for area in shown if area in unavailable],
+    )
+
+
+@router.put("/work-layout", response_model=DashboardWorkLayout)
+async def set_my_work_layout(
+    body: DashboardWorkLayout,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+) -> DashboardWorkLayout:
+    """Save the calling member's own order and hidden areas.
+
+    A preference only: naming an area the member may not have stores it and
+    shows them nothing.
+    """
+    saved = merged_work_layout(body, current_user.dashboard_work)
+    current_user.dashboard_work = saved
+    await db.commit()
+    return DashboardWorkLayout.model_validate(saved)
+
+
+@router.delete("/work-layout", response_model=DashboardWorkLayout)
+async def reset_my_work_layout(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_active_user),
+) -> DashboardWorkLayout:
+    """Drop the member's choice, so their positions decide the order again."""
+    current_user.dashboard_work = None
+    await db.commit()
+    return DashboardWorkLayout()
 
 
 async def _pulse_response(

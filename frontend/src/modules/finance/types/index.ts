@@ -941,6 +941,11 @@ export interface PendingApproval {
   canAct: boolean;
   /** The viewer is an approvals admin who is not the named approver, and must give an override reason to act. */
   requiresOverride: boolean;
+  /**
+   * The viewer's own request, or a cash advance they raised. They may not
+   * decide it; it is listed only so an approvals admin can re-send its link.
+   */
+  isOwnRequest?: boolean;
   /** Expense reports: lines submitted after the substantiation deadline; approving must acknowledge them. */
   lateLineCount?: number;
   /** How far it would take its restricted funds past what they have left; null when it fits. */
@@ -1479,6 +1484,10 @@ export interface DuesPayment {
   recordedBy?: string | null;
   /** Who recorded it, by name; null when their account is gone. */
   recordedByName?: string | null;
+  /** Set when a returned or refunded payment was taken back off the dues; it then counts in no total. */
+  reversedAt?: string | null;
+  reversedByName?: string | null;
+  reversalReason?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1489,6 +1498,9 @@ export interface MyDuesPayment {
   amount: MonetaryAmount;
   paymentMethod?: string | null;
   receivedAt: string;
+  /** Set when the payment was returned or refunded; it is not in `amountPaid`. */
+  reversedAt?: string | null;
+  reversalReason?: string | null;
 }
 
 /** One of the signed-in member's own dues records (`GET /finance/my-dues`). */

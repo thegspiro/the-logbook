@@ -133,6 +133,26 @@ describe('ApprovalsPage', () => {
     useFinanceStore.setState({ pendingApprovals: [], error: null, isLoading: false });
   });
 
+  it('offers no decision on your own request, only the link to re-send', async () => {
+    mockGetPending.mockResolvedValue([
+      {
+        ...hosePurchase,
+        approverType: 'email',
+        assigneeLabel: 'cpa@example.com',
+        canAct: false,
+        requiresOverride: false,
+        isOwnRequest: true,
+        emailDelivery: 'failed',
+        canResendEmail: true,
+      },
+    ]);
+    renderPage();
+    await screen.findByRole('link', { name: 'New supply hose' });
+    expect(rowFor('New supply hose').getByText('Your own request')).toBeInTheDocument();
+    const buttons = rowFor('New supply hose').getAllByRole('button');
+    expect(buttons.map((b) => b.textContent)).toEqual(['Re-send link']);
+  });
+
   it('shows a finance.approve-only approver the step lists and the covers they may override', async () => {
     // The cover routes open to finance.approve as well, so an approvals
     // administrator without finance.request can still override a cover.

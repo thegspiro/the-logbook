@@ -4,6 +4,8 @@ import { formatRelativeTime } from '../hooks/useRelativeTime';
 import { useRegisterPullToRefresh } from '../hooks/useRegisterPullToRefresh';
 import DashboardStatCard from '../components/dashboard/DashboardStatCard';
 import DashboardNeedsYou from '../components/dashboard/DashboardNeedsYou';
+import DashboardWork from '../components/dashboard/DashboardWork';
+import { WORK_AREAS } from '../components/dashboard/workAreas';
 import DashboardOrientation from '../components/dashboard/DashboardOrientation';
 import type { NeedsYouItem } from '../components/dashboard/DashboardNeedsYou';
 import DashboardHoursCard from '../components/dashboard/DashboardHoursCard';
@@ -11,7 +13,6 @@ import type { HoursSegment } from '../components/dashboard/DashboardHoursCard';
 import DashboardReadiness from '../components/dashboard/DashboardReadiness';
 import { screeningsNeedAction } from '../utils/readiness';
 import { SCREENING_INFO_PATH } from '../modules/medical-screening/paths';
-import SchedulingWidgets from '../components/dashboard/SchedulingWidgets';
 import DashboardOrganizationWidgets from '../components/dashboard/DashboardOrganizationWidgets';
 import DashboardSectionUnavailable from '../components/dashboard/DashboardSectionUnavailable';
 import { AssetWidgetRegistry } from '../components/dashboard/AssetWidgetRegistry';
@@ -28,7 +29,6 @@ import {
   Calendar,
   CalendarPlus,
   ClipboardCheck,
-  ClipboardList,
   ChevronDown,
   ChevronRight,
   GraduationCap,
@@ -41,7 +41,6 @@ import {
   Share,
   Shield,
   Smartphone,
-  Users,
   UserPlus,
   Loader2,
   X,
@@ -57,6 +56,7 @@ import {
   eventService,
   medicalScreeningService,
 } from '../services/api';
+import type { DashboardWork as DashboardWorkData } from '../services/communicationsServices';
 import type { AdminSummary, OperationsDashboard, InboxMessage, MyComplianceSummary } from '../services/api';
 import { schedulingService } from '../modules/scheduling/services/api';
 import { MAX_BULK_ELIGIBILITY_SHIFTS } from '../constants/config';
@@ -66,6 +66,7 @@ import { adminHoursEntryService } from '../modules/admin-hours/services/api';
 import type { PendingSignOff } from '../modules/prospective-members/types';
 import { endOfReportingDayUTC, startOfReportingDayUTC } from '../modules/admin-hours/utils/reportingRange';
 import { getErrorMessage } from '../utils/errorHandling';
+import { EventType } from '../constants/enums';
 import {
   getProgressBarColor,
   getEventTypeLabel,
@@ -74,7 +75,6 @@ import {
   isRsvpClosed,
 } from '../utils/eventHelpers';
 import { requirementTarget } from '../utils/pipelineProgress';
-import { formatHours } from '../utils/hoursFormatting';
 import { givenName } from '../utils/memberName';
 import { useTimezone } from '../hooks/useTimezone';
 import { useDeclineWithWaiver } from '../hooks/useDeclineWithWaiver';
@@ -114,6 +114,19 @@ import {
 // Optional, not lazyWithRetry: a card that will not load (offline, a dropped
 // signal) is left out rather than reloading the Dashboard around it.
 const TodayInHistoryCard = lazyOptional(() => import('../modules/history/components/TodayInHistoryCard'));
+
+// Lazy for the same budget: only an officer who opens My Department needs it.
+// A gap here would read as no staffing problems, so a failure is said.
+const SchedulingWidgets = lazyOptional(
+  () => import('../components/dashboard/SchedulingWidgets'),
+  () => (
+    <DashboardSectionUnavailable
+      title="Staffing summary is unavailable"
+      message="We could not load coverage gaps, open slots and closeouts."
+      onRetry={() => window.location.reload()}
+    />
+  )
+);
 
 /**
  * Main Dashboard Component — "station board"
@@ -254,11 +267,19 @@ const SectionError: React.FC<SectionErrorProps> = ({ message, source, busy, onRe
   );
 };
 
-const TIMELINE_ACCENT: Record<TimelineKind, string> = {
-  'my-shift': 'bg-theme-accent-blue',
-  'open-shift': 'bg-theme-accent-green',
-  event: 'bg-theme-accent-purple',
+// The same colors the areas carry everywhere else on the page: a shift is blue,
+// a drill violet, any other event teal. Green is a seat to take.
+const timelineAccent = (entry: TimelineEntry): string => {
+  if (entry.kind === 'my-shift') return 'bg-blue-700 dark:bg-blue-400';
+  if (entry.kind === 'open-shift') return 'bg-green-700 dark:bg-green-400';
+  return entry.event?.event_type === EventType.TRAINING
+    ? 'bg-violet-600 dark:bg-violet-400'
+    : 'bg-teal-700 dark:bg-teal-400';
 };
+
+const ACTION_CLASS =
+  'card text-theme-text-primary focus:ring-theme-focus-ring flex min-h-14 flex-[1_1_9rem] items-center gap-3 px-3 py-2 text-left text-[15px] font-semibold hover:shadow-md focus:ring-2 focus:outline-hidden';
+const ACTION_TILE_CLASS = 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg';
 
 const daysText = (days: number): string => `${days} ${days === 1 ? 'day' : 'days'}`;
 
@@ -303,13 +324,14 @@ const Dashboard: React.FC = () => {
     canViewLegacyAdmin || ['inventory.manage', 'apparatus.manage', 'facilities.manage'].some(checkPermission);
   const canViewChiefOperations = canViewChiefDashboard(checkPermission);
   const canViewOrganization = canViewLegacyAdmin || canViewChiefOperations || canViewAssets;
-  const canManageAdminHours = checkPermission('admin_hours.manage');
   const canViewScheduling = checkPermission('scheduling.manage');
   // Readiness is a verdict on responding, which an administrative member does
   // not do. Class, not a permission, because nothing a position grants changes
   // that; and not shiftsExcluded, which is also true of an operational member
   // with no qualifying seat yet -- exactly who should still read "Not clear".
   const isAdministrative = isAdministrativeMember(undefined, currentUser?.membership_type);
+  const [work, setWork] = useState<DashboardWorkData | null>(null);
+  const [workError, setWorkError] = useState(false);
   const [adminSummary, setAdminSummary] = useState<AdminSummary | null>(null);
   const [loadingAdmin, setLoadingAdmin] = useState(canViewLegacyAdmin);
   const [adminError, setAdminError] = useState(false);
@@ -407,7 +429,7 @@ const Dashboard: React.FC = () => {
   const [trainingError, setTrainingError] = useState(false);
 
   // Inventory
-  const [myEquipment, setMyEquipment] = useState({ issued: 0, checkedOut: 0, overdue: 0 });
+  const [myEquipment, setMyEquipment] = useState({ checkedOut: 0, overdue: 0 });
   const [loadingMyEquipment, setLoadingMyEquipment] = useState(true);
   const [equipmentError, setEquipmentError] = useState(false);
 
@@ -526,6 +548,7 @@ const Dashboard: React.FC = () => {
     void runRetry('training', () => loadTrainingProgress());
     void runRetry('equipment', () => loadMyEquipment());
     void runRetry('hours', () => loadHours());
+    void runRetry('work', () => loadWork());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modulesLoading]);
 
@@ -567,6 +590,15 @@ const Dashboard: React.FC = () => {
     }
   };
 
+  const loadWork = async () => {
+    try {
+      setWork(await dashboardService.getWork());
+      setWorkError(false);
+    } catch {
+      setWorkError(true);
+    }
+  };
+
   const loadAssetWidgets = async () => {
     try {
       setAssetWidgets(await dashboardService.getAssetWidgets());
@@ -591,15 +623,6 @@ const Dashboard: React.FC = () => {
     try {
       const data = await inventoryService.getUserInventory(currentUser.id);
       setMyEquipment({
-        // One gear entry, one to the tally — matching the "Issued to Me" list
-        // on /inventory/my-equipment, whose tile and section header both count
-        // rows. Summing `quantity_issued` here instead reported 7 against the
-        // page's 4 for the same locker, under the same label. The units are
-        // not lost: each row carries its own "Qty: 3".
-        // Assignment rows are counted rather than summed for a second reason —
-        // the response's `quantity` field historically carried the catalog's
-        // on-hand stock, so one coat off a shelf of 50 displayed as 50.
-        issued: data.permanent_assignments.length + data.issued_items.length,
         checkedOut: data.active_checkouts.length,
         overdue: data.active_checkouts.filter((item) => item.is_overdue).length,
       });
@@ -1420,7 +1443,8 @@ const Dashboard: React.FC = () => {
       detail: cert.expiration_date ? `Expires ${formatDate(cert.expiration_date, tz)}` : undefined,
       actionLabel: 'Start Renewal',
       onAction: () => void navigate('/training/my-training'),
-      tone: needsYouItems.length === 0 ? 'primary' : 'neutral',
+      area: 'training',
+      urgent: cert.is_expired,
     });
   }
   for (const msg of pendingAcknowledgements) {
@@ -1431,7 +1455,7 @@ const Dashboard: React.FC = () => {
       detail: [msg.author_name, msg.created_at ? formatDate(msg.created_at, tz) : ''].filter(Boolean).join(' · '),
       actionLabel: 'Acknowledge',
       onAction: () => void acknowledgeMessage(msg.id),
-      tone: needsYouItems.length === 0 ? 'primary' : 'warning',
+      area: 'communications',
       busy: acknowledgingId === msg.id,
     });
   }
@@ -1447,7 +1471,7 @@ const Dashboard: React.FC = () => {
       detail: [...new Set(mySignOffs.map((s) => s.step_name))].join(', '),
       actionLabel: 'Review',
       onAction: () => void navigate('/prospective-members/sign-offs'),
-      tone: needsYouItems.length === 0 ? 'primary' : 'warning',
+      area: 'members',
     });
   }
   // Department-wide action-item and setup totals belong in Organization. They
@@ -1671,6 +1695,16 @@ const Dashboard: React.FC = () => {
   // disabled, took the 403, and raised an error the module-aware initial load
   // had correctly avoided. The ref keeps the identity stable and the body
   // current.
+  const showTrainingCompliance = trainingOn && (loadingAdmin || adminSummary?.training_completion_pct != null);
+  // The operations summary lists these for the officers who run the meetings,
+  // but only from the sources each may manage. The total stays unless those
+  // rows already account for all of it.
+  const overdueItemsListed = (operations?.sections ?? [])
+    .flatMap((section) => section.items)
+    .filter((item) => item.key === 'overdue_action_items' || item.key === 'minutes_action_items')
+    .reduce((total, item) => total + item.count, 0);
+  const showOverdueActionItems = (adminSummary?.overdue_action_items ?? 0) > overdueItemsListed;
+
   const refreshImpl = useRef<() => Promise<void>>(async () => {});
   refreshImpl.current = async () => {
     // `true` throughout: a pull-to-refresh runs with the page already on
@@ -1710,6 +1744,7 @@ const Dashboard: React.FC = () => {
         ? []
         : [
             runRetry('hours', () => loadHours(true)),
+            runRetry('work', () => loadWork()),
             runRetry('notifications', () => loadNotifications(true)),
             runRetry('myShifts', () => loadMyShifts(true)),
             runRetry('openShifts', () => loadOpenShifts(true)),
@@ -1770,8 +1805,14 @@ const Dashboard: React.FC = () => {
             <div className="text-theme-text-primary text-lg font-bold tabular-nums sm:text-xl">
               {formatCalendarDate(entry.dateOnly, { day: 'numeric' })}
             </div>
+            {/* The list crosses into next month, where a bare "4" is ambiguous. */}
+            {entry.dateOnly.slice(0, 7) !== windowStart.slice(0, 7) && (
+              <div className="text-theme-text-muted text-xs">
+                {formatCalendarDate(entry.dateOnly, { month: 'short' })}
+              </div>
+            )}
           </div>
-          <div className={`w-1 self-stretch rounded-full ${TIMELINE_ACCENT[entry.kind]}`} aria-hidden="true" />
+          <div className={`w-1 self-stretch rounded-full ${timelineAccent(entry)}`} aria-hidden="true" />
           <div className="min-w-0 flex-1">
             {/* The title and the detail wrap on a phone, where they share the
                 row with the date and the Sign Up button: a single truncated
@@ -1994,19 +2035,6 @@ const Dashboard: React.FC = () => {
               {/* First thing a new member sees, because the dashboard is where
                   they land and nothing here pointed at the lessons before. */}
               <DashboardOrientation />
-              {/* "Today in history" for any member, when the department keeps
-                  its history here. It hides itself on a day with nothing to
-                  show, so it never takes room for an empty card. */}
-              {!modulesLoading && isModuleOn('history') && (
-                <Suspense fallback={null}>
-                  <TodayInHistoryCard hideWhenEmpty />
-                </Suspense>
-              )}
-              {/* Department-wide money, grant and outreach totals. A leader has
-                  a My Department tab for exactly this, and here it pushed their
-                  own shifts and training below the fold; a member whose grants
-                  feed the pulse but open no such tab still sees it here. */}
-              {!canViewOrganization && <DashboardOrganizationWidgets />}
               {/* Both carry the default flex order, so source order puts the
                   verdict above the panel it summarises — on phones too, where
                   the actions and timeline swap around them. */}
@@ -2053,79 +2081,68 @@ const Dashboard: React.FC = () => {
 
               <DashboardNeedsYou items={needsYouItems} />
 
-              {/* Three actions, not one. The page's own data says taking a
-                  shift and clocking in are as common as logging training.
-                  On a phone they sit *below* the week: at 2am the thumb
-                  reaches the bottom third, and the week is what you read. */}
-              <div className="@container order-3 sm:order-1">
-                <div
-                  className={`grid gap-3 ${trainingOn || showTakeShift ? 'grid-cols-2' : 'grid-cols-1'} ${trainingOn && showTakeShift ? '@[32rem]:grid-cols-3' : ''}`}
-                >
-                  {trainingOn && (
-                    <button
-                      onClick={() => void navigate('/training/submit')}
-                      className={`focus:ring-theme-focus-ring flex min-h-[72px] items-center gap-3.5 rounded-lg bg-red-800 px-4 py-4 text-left text-white shadow-sm transition-colors hover:bg-red-900 focus:ring-2 focus:ring-offset-2 focus:outline-hidden active:bg-red-900 sm:min-h-[88px] @[32rem]:col-span-1 ${showTakeShift ? 'col-span-2' : 'col-span-1'}`}
-                    >
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white/20">
-                        <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block text-base font-bold">Log Training</span>
-                        <span className="mt-0.5 block truncate text-[13px] text-red-50">Record a course or hours</span>
-                      </span>
-                    </button>
-                  )}
+              {workError ? (
+                <div className="card">
+                  <SectionError
+                    message="Your department work could not be checked."
+                    source="your work"
+                    busy={allBusy('work')}
+                    onRetry={() => void runRetry('work', () => loadWork())}
+                  />
+                </div>
+              ) : (
+                work && (
+                  <DashboardWork
+                    work={work}
+                    busy={allBusy('work')}
+                    // Fresh, not joined: a read that began before the member's
+                    // choice was saved would bring back the old order.
+                    onReload={() => runFresh('work', () => loadWork())}
+                  />
+                )
+              )}
 
-                  {showTakeShift && (
-                    <button
-                      onClick={() => void navigate('/scheduling')}
-                      className="card focus:ring-theme-focus-ring flex min-h-[72px] items-center gap-2.5 px-3.5 py-4 text-left hover:shadow-md focus:ring-2 focus:outline-hidden sm:min-h-[88px] sm:gap-3.5 sm:px-4"
-                    >
-                      <span className="bg-theme-accent-green-muted text-theme-accent-green flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-11 sm:w-11">
-                        <CalendarPlus className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="text-theme-text-primary block text-[15px] font-bold sm:text-base">
-                          Take a Shift
-                        </span>
-                        {/* Shown at every width: on a phone, where a member most often
-                            grabs a seat, the count is what says one needs filling. It
-                            may wrap there; from sm up there is room for one line. */}
-                        <span className="text-theme-text-muted mt-0.5 block text-[13px] sm:truncate">
-                          {openShiftsError ? (
-                            'Open shifts unavailable'
-                          ) : (
-                            <>
-                              <span className="font-bold tabular-nums">{openShiftsInWindow.length}</span> open
-                              {/* Its own line on a phone rather than wrapping mid-phrase. */}
-                              {shortStaffedOpenShifts > 0 && (
-                                <span className="block sm:inline">
-                                  <span className="hidden sm:inline"> · </span>
-                                  {shortStaffedOpenShifts} short-staffed
-                                </span>
-                              )}
-                            </>
-                          )}
-                        </span>
-                      </span>
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => void navigate('/admin-hours')}
-                    className="card focus:ring-theme-focus-ring flex min-h-[72px] items-center gap-2.5 px-3.5 py-4 text-left hover:shadow-md focus:ring-2 focus:outline-hidden sm:min-h-[88px] sm:gap-3.5 sm:px-4"
-                  >
-                    <span className="bg-theme-accent-purple-muted text-theme-accent-purple flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-11 sm:w-11">
-                      <ClipboardCheck className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
+              {/* Three equal actions: none of them outranks what the member has
+                  been asked to do above. On a phone they sit *below* the week:
+                  at 2am the thumb reaches the bottom third, and the week is
+                  what you read. */}
+              <div className="order-3 flex flex-wrap gap-2 sm:order-1 sm:gap-3">
+                {trainingOn && (
+                  <button type="button" onClick={() => void navigate('/training/submit')} className={ACTION_CLASS}>
+                    <span className={`${ACTION_TILE_CLASS} ${WORK_AREAS.training.tint}`}>
+                      <Plus className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    Log Training
+                  </button>
+                )}
+                {showTakeShift && (
+                  <button type="button" onClick={() => void navigate('/scheduling')} className={ACTION_CLASS}>
+                    <span className={`${ACTION_TILE_CLASS} ${WORK_AREAS.scheduling.tint}`}>
+                      <CalendarPlus className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <span className="min-w-0">
-                      <span className="text-theme-text-primary block text-[15px] font-bold sm:text-base">Clock In</span>
-                      <span className="text-theme-text-muted mt-0.5 hidden truncate text-[13px] sm:block">
-                        Administrative hours
+                      Take a Shift
+                      {/* Shown at every width: the count is what says a seat
+                          needs filling. */}
+                      <span className="text-theme-text-secondary block text-[13px] font-normal">
+                        {openShiftsError ? (
+                          'Open shifts unavailable'
+                        ) : (
+                          <>
+                            <span className="font-bold tabular-nums">{openShiftsInWindow.length}</span> open
+                            {shortStaffedOpenShifts > 0 && ` · ${shortStaffedOpenShifts} short-staffed`}
+                          </>
+                        )}
                       </span>
                     </span>
                   </button>
-                </div>
+                )}
+                <button type="button" onClick={() => void navigate('/admin-hours')} className={ACTION_CLASS}>
+                  <span className={`${ACTION_TILE_CLASS} ${WORK_AREAS.gear.tint}`}>
+                    <ClipboardCheck className="h-5 w-5" aria-hidden="true" />
+                  </span>
+                  Clock In
+                </button>
               </div>
 
               {/* One time list: my shifts, open slots and events, merged */}
@@ -2237,6 +2254,24 @@ const Dashboard: React.FC = () => {
                 )}
               </section>
 
+              {/* "Today in history" for any member, when the department keeps
+                  its history here. It hides itself on a day with nothing to
+                  show, and sits below the member's own week on one that has. */}
+              {!modulesLoading && isModuleOn('history') && (
+                <div className="order-4 empty:hidden">
+                  <Suspense fallback={null}>
+                    <TodayInHistoryCard hideWhenEmpty />
+                  </Suspense>
+                </div>
+              )}
+              {/* Targets and follow-ups for a member with no My Department tab,
+                  such as a board member. What "Your work" already lists is
+                  left out of it. */}
+              {!canViewOrganization && (
+                <div className="order-4 empty:hidden">
+                  <DashboardOrganizationWidgets work={work} />
+                </div>
+              )}
               {/* PWA Install Banner. Two variants: browsers that fire
                   `beforeinstallprompt` get a one-tap Install button; iOS Safari
                   has no such event, so it gets Share-sheet instructions. */}
@@ -2581,12 +2616,13 @@ const Dashboard: React.FC = () => {
                 )}
               </div>
 
-              {/* Issued gear — compact in the rail; the full picture is in Organization */}
-              {!loadingMyEquipment && (equipmentError || myEquipment.issued > 0 || myEquipment.checkedOut > 0) && (
+              {/* Only gear that has to come back. How much is issued to a
+                  member asks nothing of them; it is on their equipment page. */}
+              {!loadingMyEquipment && (equipmentError || myEquipment.checkedOut > 0) && (
                 <section className="card p-4" aria-labelledby="my-equipment-heading">
-                  <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 id="my-equipment-heading" className="text-theme-text-primary text-[15px] font-bold">
-                      My Issued Gear
+                      Gear to Return
                     </h3>
                     <button
                       onClick={() => void navigate('/inventory/my-equipment')}
@@ -2596,33 +2632,22 @@ const Dashboard: React.FC = () => {
                       <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>
-                  {equipmentError && (
+                  {equipmentError ? (
                     <SectionError
-                      message="Issued gear could not be verified."
-                      source="issued gear"
+                      message="Gear on loan to you could not be verified."
+                      source="gear to return"
                       busy={allBusy('equipment')}
                       onRetry={() => void runRetry('equipment', () => loadMyEquipment(true))}
                     />
-                  )}
-                  {!equipmentError && (
-                    <dl className="flex flex-col gap-1.5 text-[13px]">
-                      <div className="flex items-center justify-between gap-2">
-                        <dt className="text-theme-text-secondary">Issued to me</dt>
-                        <dd className="text-theme-text-primary font-bold tabular-nums">{myEquipment.issued}</dd>
-                      </div>
-                      <div className="flex items-center justify-between gap-2">
-                        <dt className="text-theme-text-secondary">Temporary loans</dt>
-                        <dd className="text-theme-text-primary font-bold tabular-nums">{myEquipment.checkedOut}</dd>
-                      </div>
+                  ) : (
+                    <p className="text-theme-text-secondary text-sm">
+                      {myEquipment.checkedOut} {myEquipment.checkedOut === 1 ? 'item' : 'items'} on loan to you
                       {myEquipment.overdue > 0 && (
-                        <div className="flex items-center justify-between gap-2">
-                          <dt className="text-theme-text-secondary">Overdue</dt>
-                          <dd className="font-bold text-red-700 tabular-nums dark:text-red-400">
-                            {myEquipment.overdue}
-                          </dd>
-                        </div>
+                        <span className="font-bold text-red-800 dark:text-red-300">
+                          , {myEquipment.overdue} overdue
+                        </span>
                       )}
-                    </dl>
+                    </p>
                   )}
                 </section>
               )}
@@ -2646,7 +2671,7 @@ const Dashboard: React.FC = () => {
                   My Department
                 </h3>
                 <p className="text-theme-text-muted mt-1 text-sm">
-                  Department-wide staffing, compliance, events, action items, and operations.
+                  What needs attention across the department, and progress against its targets.
                 </p>
               </div>
               <DashboardOrganizationWidgets />
@@ -2667,85 +2692,46 @@ const Dashboard: React.FC = () => {
                     onRetry={() => void loadAdminSummary()}
                   />
                 ) : (
-                  <div
-                    className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-5"
-                    role="region"
-                    aria-label="Department overview"
-                  >
-                    <DashboardStatCard
-                      label="Active Members"
-                      value={adminSummary?.active_members ?? 0}
-                      icon={Users}
-                      iconColor="text-blue-700 dark:text-blue-400"
-                      description={`${adminSummary?.total_members ?? 0} total`}
-                      loading={loadingAdmin}
-                    />
-
-                    {/*
-                      Null, not 0, is what says "this department does not run
-                      Training" — a genuine 0% still gets its card. Kept
-                      mounted while loading so the skeleton row does not
-                      reflow once the summary lands.
-                    */}
-                    {trainingOn && (loadingAdmin || adminSummary?.training_completion_pct != null) && (
-                      <DashboardStatCard
-                        label="Training Compliance"
-                        value={`${adminSummary?.training_completion_pct ?? 0}%`}
-                        icon={GraduationCap}
-                        iconColor="text-green-700 dark:text-green-400"
-                        description={`${formatHours(adminSummary?.recent_training_hours)} hrs last 30 days`}
-                        loading={loadingAdmin}
-                      />
-                    )}
-
-                    <DashboardStatCard
-                      label="Upcoming Events"
-                      value={adminSummary?.upcoming_events_count ?? 0}
-                      icon={Calendar}
-                      iconColor="text-purple-700 dark:text-purple-400"
-                      description="Next 30 days"
-                      loading={loadingAdmin}
-                    />
-
-                    {(loadingAdmin || adminSummary?.open_action_items != null) && (
-                      <DashboardStatCard
-                        label="Action Items"
-                        value={adminSummary?.open_action_items ?? 0}
-                        icon={(adminSummary?.overdue_action_items ?? 0) > 0 ? AlertTriangle : ClipboardList}
-                        iconColor={
-                          (adminSummary?.overdue_action_items ?? 0) > 0
-                            ? 'text-red-700 dark:text-red-400'
-                            : 'text-yellow-700 dark:text-yellow-400'
-                        }
-                        description={
-                          (adminSummary?.overdue_action_items ?? 0) > 0
-                            ? `${adminSummary?.overdue_action_items} overdue`
-                            : 'All on track'
-                        }
-                        loading={loadingAdmin}
-                        // The tile counts open items, so it opens the list on
-                        // exactly those: `?status=open` asks the feed for
-                        // the same open rule the count uses (DASH-40).
-                        onClick={() => void navigate('/action-items?status=open')}
-                        ariaLabel={`Action Items: ${adminSummary?.open_action_items ?? 0} open${(adminSummary?.overdue_action_items ?? 0) > 0 ? `, ${adminSummary?.overdue_action_items} overdue` : ''}`}
-                      />
-                    )}
-
-                    <DashboardStatCard
-                      label="Admin Hours"
-                      value={formatHours(adminSummary?.recent_admin_hours)}
-                      icon={ClipboardCheck}
-                      iconColor="text-indigo-700 dark:text-indigo-400"
-                      description={
-                        (adminSummary?.pending_admin_hours_approvals ?? 0) > 0
-                          ? `${adminSummary?.pending_admin_hours_approvals} pending approval`
-                          : 'Last 30 days'
-                      }
-                      loading={loadingAdmin}
-                      {...(canManageAdminHours ? { onClick: () => void navigate('/admin-hours/manage') } : {})}
-                      ariaLabel={`Admin Hours: ${formatHours(adminSummary?.recent_admin_hours)}${(adminSummary?.pending_admin_hours_approvals ?? 0) > 0 ? `, ${adminSummary?.pending_admin_hours_approvals} pending approval` : ''}`}
-                    />
-                  </div>
+                  // No member, event or hours totals: a figure here is a target
+                  // or a count to follow up (owner rule, 2026-12-26). Pending
+                  // hours and overdue items also reach the summary above for the
+                  // officers who settle them.
+                  (showTrainingCompliance || showOverdueActionItems) && (
+                    <div
+                      className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4"
+                      role="region"
+                      aria-label="Department overview"
+                    >
+                      {/* Null, not 0, is what says "this department does not
+                          run Training" — a genuine 0% still gets its card. */}
+                      {showTrainingCompliance && (
+                        <DashboardStatCard
+                          label="Training Compliance"
+                          value={`${adminSummary?.training_completion_pct ?? 0}%`}
+                          icon={GraduationCap}
+                          iconColor="text-violet-700 dark:text-violet-300"
+                          description="Members meeting every requirement"
+                          loading={loadingAdmin}
+                          {...(checkPermission('training.manage')
+                            ? { onClick: () => void navigate('/training/admin?page=dashboard&tab=overview') }
+                            : {})}
+                          ariaLabel={`Training Compliance: ${adminSummary?.training_completion_pct ?? 0}% of members meet every requirement`}
+                        />
+                      )}
+                      {showOverdueActionItems && (
+                        <DashboardStatCard
+                          label="Overdue Action Items"
+                          value={adminSummary?.overdue_action_items ?? 0}
+                          icon={AlertTriangle}
+                          iconColor="text-red-700 dark:text-red-400"
+                          description="Past their due date"
+                          loading={loadingAdmin}
+                          onClick={() => void navigate('/action-items?status=overdue')}
+                          ariaLabel={`Overdue Action Items: ${adminSummary?.overdue_action_items ?? 0}`}
+                        />
+                      )}
+                    </div>
+                  )
                 ))}
             </div>
 
@@ -2756,7 +2742,11 @@ const Dashboard: React.FC = () => {
               fail. The permission says who may see the crew figures; the
               module flag says whether this department schedules here at all.
             */}
-            {canViewScheduling && schedulingOn && <SchedulingWidgets timezone={tz} />}
+            {canViewScheduling && schedulingOn && (
+              <Suspense fallback={null}>
+                <SchedulingWidgets timezone={tz} />
+              </Suspense>
+            )}
 
             {canViewOrganization && setupProgress && (
               <OrganizationSetupWidget

@@ -174,6 +174,7 @@ class DashboardWidgetService:
                 DuesPayment.organization_id == organization_id,
                 DuesPayment.received_at >= start,
                 DuesPayment.received_at < end,
+                DuesPayment.reversed_at.is_(None),
             )
         )
         expenses = await self.db.scalar(

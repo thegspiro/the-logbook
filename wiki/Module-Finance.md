@@ -61,7 +61,7 @@ file next year's budget requests for their lines and decide cover approvals.
 
 **Nobody approves their own request.** Whoever holds `finance.approve`, the
 requester can never approve or issue their own purchase, check or report — they
-may still deny (withdraw) it.
+may still deny (withdraw) it. Their **Approvals** page leaves it out _(2026-12-26)_.
 
 ## Pages
 
@@ -736,9 +736,19 @@ payment** (partial payments add up), **Waive**, **Reverse waiver**, **Mark
 exempt**, **Remove exemption** and **Payment history**, which names who recorded each payment. A payment with
 a transaction reference cannot be recorded twice.
 
+- **Reverse payment** _(2026-12-26)_, in the payment history, takes a returned
+  check or a refund back off the dues, with a required reason. The payment stays
+  listed as **Reversed** and the balance is owed again. The member sees it, with
+  the reason, on My Dues; no email is sent. Nobody can reverse a payment on
+  their own dues, and a reversal cannot be undone. A payment already in a
+  QuickBooks export is taken back by a `DUES-…-V` entry in a later one.
+
 - **Late fees** _(2026-11-06)_ are added once, by a daily task, to dues still
   owing when the last day of the grace period (the due date plus its days) has
   ended.
+- **Retiring a schedule** (clearing **Active**) stops its late fees and dues
+  emails as well as its billing _(2026-12-26)_. Dues already billed are still
+  owed. Making it active again charges nothing for the time it was retired.
 - **Overdue** starts the day after the due date, when the due day has ended in
   the department's timezone _(2026-12-22, FIN2-6; it was the due date itself)_.
 - **Summary totals** _(2026-11-27)_: **Total Waived** is the unpaid part of

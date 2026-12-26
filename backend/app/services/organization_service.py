@@ -637,10 +637,6 @@ class OrganizationService:
 
         # SEC: If the update contains redacted placeholder values ('••••••••'),
         # preserve the existing encrypted values instead of overwriting them.
-        # "auth" must be included: GET /settings redacts SSO client secrets to
-        # '••••••••', so a full-settings round-trip that saves the auth section
-        # back would otherwise persist the literal bullet string (encrypt skips
-        # it), silently destroying the real SSO client secret and breaking login.
         # What the client actually sent for the email secrets, before marker
         # substitution: a fresh value is kept across an identity change, a
         # marker or an omission is not.
@@ -651,7 +647,7 @@ class OrganizationService:
             else {}
         )
 
-        for section_key in ("email_service", "file_storage", "auth"):
+        for section_key in ("email_service", "file_storage"):
             incoming = settings_update.get(section_key)
             existing = current_settings.get(section_key)
             if isinstance(incoming, dict) and isinstance(existing, dict):

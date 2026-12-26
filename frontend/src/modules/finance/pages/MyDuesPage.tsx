@@ -92,10 +92,16 @@ const DuesCard: React.FC<{ dues: MyDues; tz: string }> = ({ dues, tz }) => {
             {dues.payments.map((payment) => (
               <li key={payment.id} className="flex flex-wrap justify-between gap-2">
                 <span className="text-theme-text-primary">
-                  {formatCurrency(payment.amount)}
+                  {payment.reversedAt ? <s>{formatCurrency(payment.amount)}</s> : formatCurrency(payment.amount)}
                   {payment.paymentMethod ? ` · ${METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod}` : ''}
                 </span>
                 <span className="text-theme-text-secondary">{formatDateTime(payment.receivedAt, tz)}</span>
+                {payment.reversedAt && (
+                  <span className="text-theme-text-secondary w-full">
+                    Reversed {formatDate(payment.reversedAt, tz)}, so it does not count as paid:{' '}
+                    {payment.reversalReason}
+                  </span>
+                )}
               </li>
             ))}
           </ul>

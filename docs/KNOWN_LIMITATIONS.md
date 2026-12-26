@@ -3486,9 +3486,9 @@ were chosen deliberately and are open for the owner to confirm or change.
 **Owner decision (2026-11-06): all five confirmed as built.** The list is kept
 as the record of what the integration leaves to the treasurer:
 
-- **A refund of dues already credited is flagged, not reversed.** The dues
-  ledger has no reversal entry, so the payment shows **Needs review** and the
-  treasurer adjusts the dues by hand. Donations and event revenue are adjusted
+- **A refund of dues already credited is flagged, not reversed.** The payment
+  shows **Needs review** and the treasurer reverses it from the member's payment
+  history (since 2026-12-26; before that the dues ledger had no reversal). Donations and event revenue are adjusted
   automatically.
 - **Linking starts "from now on" by default.** Earlier Zeffy payments are
   recorded but applied only if the link's start date is moved back, so nothing
@@ -3506,7 +3506,9 @@ as the record of what the integration leaves to the treasurer:
 - ~~**Membership payments are matched to members by email only.**~~
   Superseded 2026-11-21 (ADV2-11): no membership payment is credited on the
   payer's email. Each waits as **Awaiting confirmation** until a treasurer
-  chooses the member, and the email only pre-selects one.
+  chooses the member, and the email only pre-selects one. Since 2026-12-26
+  (owner decision) one the treasurer recorded by hand instead can be marked as
+  handled, so it does not wait there for good.
 
 ## Members — Members See the Built-In Tier Names (2026-10-31)
 
@@ -11216,9 +11218,8 @@ destination pages already filtered.
 and each one needs a product decision about which of its filters are
 addressable by URL — which is also the decision Scheduling's settings sections
 turned on (CLAUDE.md, "How a section is addressed differs, deliberately"). The
-announcement is separately wrong on an informational tile such as
-`inventory-summary`, where a department's total item count has nothing to
-filter and the alert-triangle affordance should not appear at all.
+informational tile this once named separately, `inventory-summary`, is gone:
+since 2026-12-26 the dashboard shows no plain totals.
 
 **Bounded, not harmless.** Nothing is disclosed and nothing errors; the cost is
 that a chief who taps "Unresolved defects: 4" gets the whole fleet and must
@@ -17616,12 +17617,13 @@ it.
   a prepaid order would need. The handbook and short 8JE describe the screen.
   Decide whether the screen should offer payment from Approved and Ordered, or
   the server should require Received.
-- **A retired dues schedule still charges late fees and sends reminders.**
-  Clearing **Active** stops the schedule generating dues, but neither
-  `dues_terms.apply_late_fees` nor `dues_reminders.send_dues_reminders` checks
-  `is_active`, so dues already generated from it still get the late fee and
-  the dues emails. The dialog and handbook now say retiring stops new billing
-  only. Decide whether retiring should also stop those.
+- ~~**A retired dues schedule still charges late fees and sends reminders.**~~
+  ✅ **Owner decision 2026-12-26: retiring stops both.** Built 2026-12-26:
+  `apply_late_fees` and `send_dues_reminders` skip a schedule that is not
+  active, and My Dues no longer announces a fee that will not be added. Dues
+  already billed are still owed. Making the schedule active again moves
+  `terms_effective_at` to that moment, so a grace period that ended while it
+  was retired is not charged for.
 - **A cash advance's payee can be edited, and nothing on the server ties it to
   the holder.** The advance form leaves **Payee Name** editable. Decide whether
   to lock it to the member the advance is for.
@@ -17629,20 +17631,24 @@ it.
   follow.** A reimbursement request's page reads Finance › Reimbursement
   Requests, a list that needs `finance.request`, `finance.view` or
   `finance.manage`.
-- **A returned dues check cannot be taken back off a member's dues.** A
+- ~~**A returned dues check cannot be taken back off a member's dues.**~~ A
   recorded dues payment cannot be edited, removed or reversed (the amount must
   be more than zero, and there is no delete or reversal route), so a check
   that bounces still counts toward what the member has paid. The payment
   history identifies which payment it was by its reference. Decide whether a
   finance manager may record a reversal, with a reason, that reopens the
-  balance.
-- **The Approvals queue still lists your own request.** Since 2026-12-22 a
-  request's page withholds **Approve** from its requester and from the officer
-  who raised a cash advance for a member (`approve_refusal`), but
-  `get_pending_approvals` does not apply that check, so such a request still
-  appears in that person's **Approvals** queue as one they can act on, and an
-  approval from there is refused. Decide whether the queue should leave those out,
-  or keep them for **Deny**.
+  balance. ✅ **Owner decision 2026-12-26: yes. Built the same day.** A finance
+  manager reverses a payment from the payment history with a reason; the row
+  stays, marked reversed, and leaves every total. The member sees it on My
+  Dues but is not emailed, and a donation made from an overpayment is not
+  changed.
+- ~~**The Approvals queue still lists your own request.**~~ ✅ **Owner decision
+  2026-12-26: leave them out.** Built 2026-12-26 for all three lists on the
+  page (approval steps, requests decided on their own page, and grant covers)
+  and for the Administration reminder that counts them. A request is withdrawn
+  from its own page. An approvals administrator's own request that waits on an
+  emailed link stays listed with no decision, because **Re-send link** is
+  offered nowhere else.
 - **A late fee is charged on the day members are told is still safe.**
   `late_fee_deadline` (`dues_terms.py`) is the due date's local midnight plus
   the grace days, which is the _start_ of the day it names. My Dues and the

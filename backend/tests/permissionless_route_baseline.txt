@@ -141,12 +141,22 @@ app/api/v1/endpoints/course_syllabus.py::list_course_classes
 app/api/v1/endpoints/dashboard.py::get_action_items_page
 app/api/v1/endpoints/dashboard.py::get_asset_widgets
 app/api/v1/endpoints/dashboard.py::get_dashboard_stats
+# Your work (2026-12-26): open to every member because which areas it holds
+# depends on their positions. available_areas checks each area's module and
+# permissions in the body, and a member who meets none gets empty lists. Every
+# count is the caller's organization's; it returns counts, labels and links.
+app/api/v1/endpoints/dashboard.py::get_dashboard_work
 app/api/v1/endpoints/dashboard.py::get_main_dashboard_widgets
 app/api/v1/endpoints/dashboard.py::get_operations_dashboard
 app/api/v1/endpoints/dashboard.py::get_pulse_layout
 app/api/v1/endpoints/dashboard.py::get_unified_action_items
 app/api/v1/endpoints/dashboard.py::reset_my_pulse_layout
+# Clears dashboard_work on current_user's own row; it takes no id.
+app/api/v1/endpoints/dashboard.py::reset_my_work_layout
 app/api/v1/endpoints/dashboard.py::set_my_pulse_layout
+# Saves area order and hiding on current_user's own row; it takes no id, and
+# naming an area the member may not have shows them nothing.
+app/api/v1/endpoints/dashboard.py::set_my_work_layout
 
 app/api/v1/endpoints/elections.py::cast_bulk_votes
 app/api/v1/endpoints/elections.py::cast_proxy_vote

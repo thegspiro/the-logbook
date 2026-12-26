@@ -15,7 +15,7 @@ The downgrade works the same campaigns out from their donations alone, which is
 what the earlier release would store.
 
 Revision ID: 4d1f8a6b93ce
-Revises: c4e8a1d7f253
+Revises: 9e3b7c51d2a8
 Create Date: 2026-12-26 07:30:00.000000
 
 """
@@ -27,7 +27,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "4d1f8a6b93ce"
-down_revision: Union[str, None] = "c4e8a1d7f253"
+down_revision: Union[str, None] = "9e3b7c51d2a8"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

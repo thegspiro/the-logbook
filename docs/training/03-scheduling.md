@@ -455,10 +455,9 @@ a seat is a safety question that doesn't go away when the shift ends.
 
 ### On the dashboard
 
-Officers who can manage schedules see six staffing tiles on the dashboard's
-**My Department** tab when Scheduling is turned on: Today's Staffing, Future
-Coverage Gaps, Open Slots, Pending Changes, Incomplete Closeouts and Workload
-Balance. Each opens a scheduling tab already filtered to the tile's platoon and
+Officers who can manage schedules see four staffing tiles on the dashboard's
+**My Department** tab when Scheduling is turned on: Future Coverage Gaps, Open
+Slots, Pending Changes and Incomplete Closeouts. Each opens a scheduling tab already filtered to the tile's platoon and
 days _(2026-12-22)_. Each tile remembers its own time range and filters, for
 each person. _(2026-12-23)_ The Special Operations tile and the **Station**
 filter were removed, because no shift records either.
@@ -475,7 +474,6 @@ today, today included. On each tab:
 - **Schedule** and **Open Shifts** show only the shifts that match. Cancelled
   shifts and outreach events are left off the calendar while it is filtered.
   **Open Shifts** includes a shift that began yesterday and is still running.
-  **Today's Staffing** opens the schedule on today alone.
 - **Requests** shows swaps that give up or ask for a matching shift. Time off is
   kept when it overlaps those days and, with a platoon chosen, when
   the member is rostered on a matching shift in the dates asked for.
@@ -713,10 +711,10 @@ but not on a duty shift. See
 
 **An outreach sheet is named by its event, not as a shift** _(2026-11-24)_. A
 station tour or school visit is staffed from the schedule but is not duty
-coverage. Everywhere in Scheduling — the Open Shifts card, the board's day
+coverage. Everywhere in Scheduling (the Open Shifts card, the board's day
 panel and phone day sheet, **Your next shift** (**Your next event** since
 2026-12-05), **My Shifts** (upcoming and
-past), the give-up dialog, the shift report picker and the printed roster —
+past), the give-up dialog, the shift report picker and the printed roster),
 the sheet is headed by the event it staffs, for example **Station Tour for
 Lincoln Elementary**, with a **Community outreach** tag, instead of a crew
 name such as "Day Duty Crew". A **Recruitment** event's sheet _(2026-12-12)_
@@ -788,8 +786,8 @@ _(2026-11-24)_. Checking in and out on the sheet credits the event it staffs,
 and the hours go to the Admin Hours category the event's type is mapped to
 (by default only **Public Education** maps to Community Outreach; an event type
 with no mapping credits nothing). The sheet's time is left out of every
-shift-hours figure — **Department hours this month**, **My Shifts → Hours**, the Member
-Hours report, the Shift Compliance report — and out of the shifts that count
+shift-hours figure (**Department hours this month**, **My Shifts → Hours**, the Member
+Hours report, the Shift Compliance report) and out of the shifts that count
 toward a shift requirement. This applies to sheets worked before the change
 too, so a member's shift hours can drop on upgrade; their outreach hours
 appear in Admin Hours once the event is ended, or once an officer has
@@ -926,7 +924,7 @@ counts once a scheduling officer approves it."_ The confirmation reads
 "Shift logged; it counts once an officer approves it". Until it is approved it
 counts toward nothing: not your hours, not compliance, not a shift
 evaluation. You can still edit or delete it while it waits. You are not told
-when it is approved; it simply stops being marked.
+when it is approved; it stops being marked.
 
 - **Editing a counted entry can send it back.** Changing its date, times,
   hours or unit puts it back to **Awaiting approval** ("Shift updated; it
@@ -1261,7 +1259,7 @@ cancelled or were marked a no-show _(2026-12-22)_. The crew list in it leaves
 the same members out. A member whose assignment is still pending is reminded,
 but only assigned or confirmed members can submit the shift's checks.
 
-![The notification inbox with a shift reminder expanded — the crew by position, the apparatus checklists, and a View Shift button — between collapsed cards showing only a summary line](./images/03-97-shift-reminder-expanded.png)
+![The notification inbox with a shift reminder expanded: the crew by position, the apparatus checklists, and a View Shift button, between collapsed cards showing only a summary line](./images/03-97-shift-reminder-expanded.png)
 
 > **What if a shift link doesn't open the shift?** The schedule says _"That
 > shift could not be opened. The full schedule is shown below instead."_
@@ -1441,7 +1439,7 @@ Switching never deletes anything. Calls already recorded stay visible and can
 still be removed. Your call types are kept, even through **Don't track
 calls**.
 
-![Scheduling Settings, General section — the 'How calls are recorded' choices, with 'Record a call count at close-out' selected](./images/03-74-settings-call-count-toggle.png)
+![Scheduling Settings, General section: the 'How calls are recorded' choices, with 'Record a call count at close-out' selected](./images/03-74-settings-call-count-toggle.png)
 
 The change applies at once in **your own** browser. **Tell your officers
 before you switch.** It changes what they see at close-out: the usual
@@ -1660,7 +1658,7 @@ event's volunteer list matches the roster.
 | **Specific Shift**         | "Choose which shift you want". Pick a shift under **Select Shift**. If an officer approves, you move to that shift in the same seat, and your original seat becomes open |
 | **Exchange With a Member** | "Trade seats: you take theirs, they take yours". Pick a member's seat under **Exchange With**. Only seats you are both qualified for, in the next 90 days, are listed |
 
-![The Request Shift Swap dialog — the three swap-type cards (Open Swap, Specific Shift, Exchange With a Member) with Specific Shift chosen, the shift picker and the reason field](./images/03-67-swap-request-dialog.png)
+![The Request Shift Swap dialog: the three swap-type cards (Open Swap, Specific Shift, Exchange With a Member) with Specific Shift chosen, the shift picker and the reason field](./images/03-67-swap-request-dialog.png)
 
 The request then appears under **Requests → Swap Requests**, where you can
 follow it or cancel it.
@@ -2007,7 +2005,7 @@ If the close-out cannot be loaded, the wizard says _"The close-out could not
 be loaded."_ with **Cancel** and **Try again** _(2026-12-07)_. Before, it
 showed nothing at all.
 
-#### Step 1 — When was everyone on?
+#### Step 1: When was everyone on?
 
 The crew is listed with their **Start** and **End** times. These are filled in
 from check-in and check-out, and you can change them.
@@ -2042,7 +2040,7 @@ are counted from the shift's scheduled start. The end time fills itself in.
 Step 1 may also list pre-shift work logged against the shift, for you to
 review.
 
-![Close-out wizard step 1 — each member's on and off times, the combined-hours figure for the crew, one member flagged for a missing check-out and one assigned member with empty times](./images/03-75-closeout-step1-attendance.png)
+![Close-out wizard step 1: each member's on and off times, the combined-hours figure for the crew, one member flagged for a missing check-out and one assigned member with empty times](./images/03-75-closeout-step1-attendance.png)
 
 > **"Combined hours" is not the shift's length.** It adds up every member's
 > time. A 24-hour tour with four people present approaches 96 combined hours.
@@ -2051,13 +2049,13 @@ review.
 > above it reads 47.8 because two members have missing times. Members with no
 > times add nothing until someone fills them in.
 
-#### Step 2 — How many calls did the apparatus run?
+#### Step 2: How many calls did the apparatus run?
 
 There is one row per call type, plus **Not categorised**. Enter a number
 against each type you ran. The **Total calls** figure is added up from the rows.
 You cannot type it directly.
 
-![Close-out wizard step 2 — per-call-type rows with three EMS and one fire entered, and the total derived from them shown read-only above](./images/03-76-closeout-step2-calls.png)
+![Close-out wizard step 2: per-call-type rows with three EMS and one fire entered, and the total derived from them shown read-only above](./images/03-76-closeout-step2-calls.png)
 
 **Calls another unit already logged.** If another unit logged a call while
 your shift was on, it may appear under **Already logged by another unit**.
@@ -2083,13 +2081,13 @@ and nothing on screen warns you.
 > as you select **Next** on this step. If you stop there and never close out,
 > the call-volume report already includes them.
 
-#### Step 3 — Does this look right?
+#### Step 3: Does this look right?
 
 Step 3 shows the **Combined hours** and **Calls** totals. Every member starts
 credited with the apparatus's full call count. Lower the number for anyone who
 came on late or left early.
 
-![Close-out wizard step 3 — every member credited with the apparatus's four calls except the first, lowered to two for a late arrival, with the pass-down notes field below](./images/03-77-closeout-step3-confirm.png)
+![Close-out wizard step 3: every member credited with the apparatus's four calls except the first, lowered to two for a late arrival, with the pass-down notes field below](./images/03-77-closeout-step3-confirm.png)
 
 - If nobody is credited with every call, a warning says so. That is right if
   the crew changed mid-shift. Otherwise, a member is credited too low or the
@@ -2201,8 +2199,8 @@ out again. Change it, or clear the box to remove it _(2026-12-23)_.
 When assigning a seat, an officer can tick **Training position (supervised
 rider)**. They can then pick:
 
-- **Program (optional)** — the trainee's training program; and
-- **Evaluating officer (optional)** — who writes the report. If left blank,
+- **Program (optional)**: the trainee's training program; and
+- **Evaluating officer (optional)**: who writes the report. If left blank,
   the officer who closes out the shift writes it.
 
 When the shift is closed out, a draft report is made for that member against
@@ -2554,7 +2552,7 @@ an officer has not yet reviewed is left out.
 **Scheduled Hours** is the length of the shifts a member was assigned. A
 **Difference** column shows the gap.
 
-These will not match, and that is the point. A shift can run short or long,
+These will not match, and they are not meant to. A shift can run short or long,
 and a member can be rostered for a shift they never work. Anything that
 credits a member uses the worked figure.
 
@@ -2762,7 +2760,7 @@ You write reports for a whole crew at once, starting from the shift.
 8. Select **Submit Reports (N)** to file them all, or **Save as Draft** to
    finish later.
 
-![The batch shift-report form — shared hours and calls, the whole crew, and one trainee's evaluation open](./images/03-63-batch-report-form.png)
+![The batch shift-report form: shared hours and calls, the whole crew, and one trainee's evaluation open](./images/03-63-batch-report-form.png)
 
 A message confirms how many reports were created. Crew who already have a
 report for that shift show **Already reported** and are skipped, not
@@ -2811,7 +2809,7 @@ department saves its own labels, they are:
 A department that has set its own labels in **Shift Reports settings → Rating
 Scale** sees its own wording everywhere the scale appears.
 
-![Skills Observed — three skills scored 1-5, each showing the department's label for the score chosen](./images/03-64-skill-score-buttons.png)
+![Skills Observed: three skills scored 1-5, each showing the department's label for the score chosen](./images/03-64-skill-score-buttons.png)
 
 **Where skill scores go.** Scores are saved on the report and shown wherever
 the report is read. A score also counts in the Training module (as a skill
@@ -2885,7 +2883,7 @@ reports are held on the device:
 
 **Save as Draft** needs a connection. Only submitting can be held offline.
 
-![The Shift Reports tab offline banner — reports are saved on this device and sent automatically when you're back online](./images/03-63-offline-banner.png)
+![The Shift Reports tab offline banner: reports are saved on this device and sent automatically when you're back online](./images/03-63-offline-banner.png)
 
 Held reports are not listed one by one. The banner count is how you know they
 are waiting.
@@ -2946,7 +2944,7 @@ Below the report are:
 
 The window is taller than the screen, so scroll down to reach the controls.
 
-![The review modal scrolled to its foot — the redaction choices, the reviewer comment box, and Flag for Revision and Approve](./images/03-65-review-modal-full.png)
+![The review modal scrolled to its foot: the redaction choices, the reviewer comment box, and Flag for Revision and Approve](./images/03-65-review-modal-full.png)
 
 > **Important.** Redacting a field **deletes it from the report**. It is gone
 > for everyone, including officers and the printed copy, not just hidden from
@@ -3012,7 +3010,7 @@ remain after an administrator turns review off, officers still see the
 **Flagged** view until they are cleared. It stays while you are in it, even
 after you clear the last one.
 
-![The Flagged view — two reports, one expanded to its reviewer's reason and Re-Review Report button](./images/03-62-flagged-queue.png)
+![The Flagged view: two reports, one expanded to its reviewer's reason and Re-Review Report button](./images/03-62-flagged-queue.png)
 
 #### Reviewing: what if …?
 
@@ -3041,7 +3039,7 @@ returns the credit, once.
 
 The sheet is formatted for letter-size paper (8.5 × 11 inches).
 
-![The print layout of a shift report — its sections, the skills and tasks tables, and the two signature lines](./images/03-66-print-report.png)
+![The print layout of a shift report: its sections, the skills and tasks tables, and the two signature lines](./images/03-66-print-report.png)
 
 **What the printed report includes:**
 
@@ -3167,10 +3165,10 @@ shift has no apparatus, or the type has no list, the general lists are used.
 
 Each skill under **Apparatus Skills** has a coloured tag:
 
-- **Green** — the name matches a skill under **Training Administration > Evaluations >
+- **Green**: the name matches a skill under **Training Administration > Evaluations >
   Skill Evaluations**. Scores count toward competency, check-offs and program
   progress.
-- **Amber** — no match. The skill is recorded on reports but goes no further.
+- **Amber**: no match. The skill is recorded on reports but goes no further.
 
 A key below the list explains the colours. It only appears once your
 department has at least one skill evaluation set up.
@@ -3267,7 +3265,7 @@ This is the compliance matrix, My Training and the
 
 | Requirement type | What counts toward it                                                                                         |
 | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| **Shifts**       | Closed-out shifts the member attended, plus counted outside shifts — if **Shift attendance satisfies this requirement** is ticked (it is by default) |
+| **Shifts**       | Closed-out shifts the member attended, plus counted outside shifts, if **Shift attendance satisfies this requirement** is ticked (it is by default) |
 | **Hours**        | Training records. Shift hours count only on the Scheduling **Shift Compliance** report, and only if the box is ticked |
 | **Calls**        | Training records, not the shift call log                                                                      |
 
@@ -3332,7 +3330,7 @@ department's **Months on leave** setting _(2026-11-02)_. By default any day of
 leave excuses the whole month; the two 15-day rules excuse it by share or by
 half. This report and the Training screens use the same rule, so a month reads
 the same on both. See
-[Training > Months on leave](./02-training.md#months-on-leave--the-department-rule-2026-11-02).
+[Training > Months on leave](./02-training.md#months-on-leave-the-department-rule-2026-11-02).
 
 > For full details on leave adjustments, see
 > [Membership > Leave of Absence](./01-membership.md#leave-of-absence) and
@@ -3360,11 +3358,11 @@ use them. Crews still reach their checks from their shift, as described below.
 
 This section is in three parts:
 
-1. [Doing your shift checks](#doing-your-shift-checks) — for every crew member.
-2. [Supply tracking](#supply-tracking-keeping-the-truck-and-the-shelf-in-step)
-   — what is on each truck, and restocking it.
+1. [Doing your shift checks](#doing-your-shift-checks): for every crew member.
+2. [Supply tracking](#supply-tracking-keeping-the-truck-and-the-shelf-in-step):
+   what is on each truck, and restocking it.
 3. [Building a check template](#building-a-check-template) and
-   [reports](#for-officers-reports) — for officers and the quartermaster.
+   [reports](#for-officers-reports): for officers and the quartermaster.
 
 ### Where Equipment Checks Live
 
@@ -3473,7 +3471,7 @@ A **statement** is text for you to read, such as "Verify all compartment doors
 are secure before moving apparatus". You do not answer it, and it is not
 scored.
 
-![The flat check form on a phone — a compartment heading, a bold section header beneath it, and the items it groups](./images/03-73-flat-check-form-header.png)
+![The flat check form on a phone: a compartment heading, a bold section header beneath it, and the items it groups](./images/03-73-flat-check-form-header.png)
 
 #### Answering each item
 
@@ -3485,14 +3483,14 @@ Every item asks for one of five kinds of answer:
 | **Count**    | Set the count with the stepper                                 | The count is at or above its **Min to Pass**. Short of _par_ but at the minimum passes and becomes a restock line   |
 | **Level**    | Enter the reading, then pass or fail                           | The reading meets its minimum. An empty box means "not read yet", not zero. The reading is kept, so trends show     |
 | **Expiry**   | Check the serial number, lot number and expiry date on record, then pass or fail | The date on record has not passed. Items close to their date show amber on every shift until they are replaced |
-| **Present**  | Select **Present** or **Absent**                               | It is on the truck. **Absent** fails the item without a note — it already says what is wrong. **Not on truck** and **Out of service** are not offered |
+| **Present**  | Select **Present** or **Absent**                               | It is on the truck. **Absent** fails the item without a note; it already says what is wrong. **Not on truck** and **Out of service** are not offered |
 
 ![The Utility 1 Walkaround check form on a phone: the Cab's Portable radio, Hand light and Traffic vest, each with Present and Absent buttons](./images/03-136-check-form-present.png)
 
 For an item linked to the department's stock, the expiry date, lot and serial
 number come from the stock records and you cannot change them on the check
 form. To record a replacement, use **Swap** (below) or
-[Apparatus Inventory](#apparatus-inventory--what-the-truck-is-carrying-right-now).
+[Apparatus Inventory](#apparatus-inventory-what-the-truck-is-carrying-right-now).
 
 **Replaced an expiring item that is not linked to stock?** Select **Put in a
 replacement? Record its date** and enter the date printed on the unit you put
@@ -3510,10 +3508,10 @@ their own.
 
 **When an item fails.** After you select **Fail**, two more choices appear:
 
-- **Not on truck** — it is not on this truck, or does not apply to it. This
+- **Not on truck**: it is not on this truck, or does not apply to it. This
   counts as answered, not as a failure. _(2026-12-22)_ It is offered only on
   optional items; a required item has to be checked.
-- **Out of service** — it is on the truck but cannot be used. This counts as a
+- **Out of service**: it is on the truck but cannot be used. This counts as a
   failure.
 
 Neither choice is offered on an expired item.
@@ -3529,7 +3527,7 @@ can be up to 5 MB, in JPEG, PNG or WebP format. Select the **✕** on a photo to
 remove it before you submit. Only the member who did the
 check, or an officer who can edit checklists, can add photos to it.
 
-![Check items on a phone — a quantity stepper, the note panel open with its photo button, and a pass/fail item below](./images/03-72-check-item-controls.png)
+![Check items on a phone: a quantity stepper, the note panel open with its photo button, and a pass/fail item below](./images/03-72-check-item-controls.png)
 
 **Par, Min to Pass and Critical Min.** A count item can carry three numbers,
 and they answer two different questions:
@@ -3549,8 +3547,8 @@ more; a count of 5 fails. With only a par of 10 set, a count of 3 still passes
 and asks for 7. A count exactly at a minimum is not below it, and a count that
 meets par is never critical.
 
-**Count units.** A count item can say what is counted — each, rolls, boxes,
-pairs, packs, bottles, or the department's own word — and the count reads with
+**Count units.** A count item can say what is counted: each, rolls, boxes,
+pairs, packs, bottles, or the department's own word, and the count reads with
 it, for example "8/10 each". Count a partly used pack in the smaller unit (12
 each rather than half a box). An item linked to an inventory item always counts
 in that item's unit.
@@ -3662,7 +3660,7 @@ Select **Submit Report** at the bottom of the form.
   that the report will be filed as incomplete. Choose **Go back** or **Submit
   anyway**.
 
-![The confirmation before filing an incomplete equipment check — how many of the items are unanswered, and the choice between going back and submitting anyway](./images/03-98-incomplete-check-warning.png)
+![The confirmation before filing an incomplete equipment check: how many of the items are unanswered, and the choice between going back and submitting anyway](./images/03-98-incomplete-check-warning.png)
 
 **Only one check per checklist per shift.** Whoever on the crew files it first,
 that is the check for the shift. A check already filed shows **Submitted for
@@ -3674,8 +3672,8 @@ this shift** on My Checklists.
 
 If you lose signal, the button reads **Save Offline**. The check is kept on
 your phone and sent when the signal returns. The phone labels each check before
-sending it. So a check sent twice — from a double tap, a dropped connection or
-a resend after reconnecting — still files only once.
+sending it. So a check sent twice (from a double tap, a dropped connection or
+a resend after reconnecting) still files only once.
 
 _(2026-12-05)_ The same holds with signal on a check that is not part of a
 shift. If you select **Submit** and the answer never comes back, leave the
@@ -3722,7 +3720,7 @@ always today's. While the checklist is off the shift, answers saved on your
 device are listed under **Unfinished on this device**: select **Continue
 checklist** there to finish it.
 
-![My Equipment Checklists — a part-answered check with its progress and Continue checklist button, a finished one reading Passed, and the untouched ones offering Open checklist](./images/03-99-checklists-resume.png)
+![My Equipment Checklists: a part-answered check with its progress and Continue checklist button, a finished one reading Passed, and the untouched ones offering Open checklist](./images/03-99-checklists-resume.png)
 
 > **What if the checklist changed while I was part-way through?** Answers to
 > items that did not change are restored. A notice lists the items that were
@@ -3765,7 +3763,7 @@ Logging a repair does not clear it.
 
 ### Standalone Equipment Checks
 
-A standalone check is any check run with no shift attached — for example,
+A standalone check is any check run with no shift attached, for example,
 after a call, or when a truck comes back from the shop. Any member who can
 submit equipment checks can run one:
 
@@ -3801,7 +3799,7 @@ check, and keeps them and the check form telling the same story:
 > ready stock and no restock reports. See
 > [Linking a checklist item to the catalog](#linking-a-checklist-item-to-the-catalog).
 
-#### Apparatus Inventory — what the truck is carrying, right now
+#### Apparatus Inventory: what the truck is carrying, right now
 
 Open **Operations → Apparatus Inventory** and pick a truck. You can also open it
 from **Apparatus Inventory** at the top of My Checklists. Its subtitle reads:
@@ -3810,11 +3808,11 @@ check required."_
 
 You see the truck's tracked items compartment by compartment: what is aboard,
 the lot and expiry date, and the ready stock on the shelf. **No check and no
-shift are needed.** It is open to every member who can submit equipment checks
-— the default member position can. Recording what you just used is crew work,
+shift are needed.** It is open to every member who can submit equipment checks;
+the default member position can. Recording what you just used is crew work,
 and it should not wait for an officer.
 
-![Apparatus Inventory on a phone — counted positions with what is aboard against par, the short ones called out](./images/03-95-apparatus-inventory.png)
+![Apparatus Inventory on a phone: counted positions with what is aboard against par, the short ones called out](./images/03-95-apparatus-inventory.png)
 
 The header counts the truck three ways: how many items are **tracked**, how
 many **need restock**, and how many are **expiring** (within 30 days).
@@ -3834,8 +3832,8 @@ changes saved**, or **Last change didn't save** if it failed (tap again).
 
 ![Apparatus Inventory on a phone with the need restock chip selected: the chip row under the header, and the location heading pinned under the app header above only the items that need restock](./images/03-125-apparatus-inventory-filtered.png)
 
-The lot number shown is **the lot the date belongs to** — the one expiring
-soonest — not the last one put aboard.
+The lot number shown is **the lot the date belongs to** (the one expiring
+soonest), not the last one put aboard.
 
 > **What if a truck shows nothing?** Tracked items come from a checklist set up
 > for **that one truck**. A checklist that applies to every engine, by vehicle
@@ -3857,7 +3855,7 @@ Each item offers these actions:
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | **−**                   | **You used one.** The count drops and a restock report goes up, so the supply officer sees the gap without anyone filling in a form                                   | Crew                                           |
 | **+**                   | You put one back yourself                                                                                                                                             | Crew                                           |
-| **Flag**                | On a counted item: damaged, contaminated, missing or recalled. It raises a restock report **without** changing the count — use **−** for units actually used         | Crew                                           |
+| **Flag**                | On a counted item: damaged, contaminated, missing or recalled. It raises a restock report **without** changing the count; use **−** for units actually used         | Crew                                           |
 | **Used**                | On an item with no count: report it used or pulled                                                                                                                    | Crew                                           |
 | **_N_ lots**            | Opens the lots aboard. An item carrying lots shows this **instead of** the − and + buttons, because two units with two dates cannot move with one plus or minus       | Crew                                           |
 | **Swap**                | Takes units off a shelf lot and puts them on the truck. It suggests the shortfall, so filling a gap needs no arithmetic                                               | Crew, up to the shortfall on a counted item. Any other swap: officers who can edit checklists, or the quartermaster |
@@ -3867,11 +3865,11 @@ Each item offers these actions:
 call". The report shows who raised it, when, and the note. It appears on the
 supply worklist next to the expiring items.
 
-![The Flag sheet on a counted position — it raises the restock report with an optional note, leaving the count to the minus button](./images/03-60-report-used-sheet.png)
+![The Flag sheet on a counted position: it raises the restock report with an optional note, leaving the count to the minus button](./images/03-60-report-used-sheet.png)
 
 **A report clears only when the truck is back at par.** Two of four back is
-still a truck two short, so the report stays open. When the count reaches par —
-by **+**, a swap or a check — the report clears, along with the reporter's name
+still a truck two short, so the report stays open. When the count reaches par
+(by **+**, a swap or a check), the report clears, along with the reporter's name
 and note. An item with no par clears on any restock.
 
 #### Lots Aboard
@@ -3889,7 +3887,7 @@ Logbook records each lot aboard separately:
   crew should draw from.
 - **Lots with no date go last.**
 
-![The lots-aboard sheet on a phone — two lots on one position, each with its own count and expiry](./images/03-96-lots-aboard-sheet.png)
+![The lots-aboard sheet on a phone: two lots on one position, each with its own count and expiry](./images/03-96-lots-aboard-sheet.png)
 
 The sheet lists lots soonest to expire first. On Apparatus Inventory:
 
@@ -3903,7 +3901,7 @@ changing a lot number or expiry date, needs an officer who can edit checklists,
 or the quartermaster.** On the check form, the lots aboard are shown for
 reference only.
 
-#### Expiring on Apparatus — the supply officer's worklist
+#### Expiring on Apparatus: the supply officer's worklist
 
 <!-- video: 04-chief-10-expiring.mp4 -->
 <!-- /video -->
@@ -3911,8 +3909,8 @@ reference only.
 Open **Administration → Inventory Administration** and select **Expiring on Apparatus**.
 A truck's own page also has **Open the supply worklist**.
 
-The page lists items on the trucks that need attention — expiring, reported
-used, or short of par — **with the ready replacement stock for each**. "Swap
+The page lists items on the trucks that need attention: expiring, reported
+used, or short of par, **with the ready replacement stock for each**. "Swap
 it" and "order it" are different jobs, and this shows which each row is.
 
 | Control    | Options                                       |
@@ -3924,7 +3922,7 @@ it" and "order it" are different jobs, and this shows which each row is.
 **Needs restock** shows only rows with no ready stock behind them.
 
 Summary pills sit above the list: how many rows need attention, and how many
-have ready stock. A third, red pill — **_N_ need restock** — appears only when
+have ready stock. A third, red pill (**_N_ need restock**) appears only when
 something has no ready stock. If you never see it, there is nothing you have to
 order this week.
 
@@ -4050,7 +4048,7 @@ settings. Select any chip to change them:
 - **Timing:** **Start of shift** or **End of shift**.
 - **Scope:** **Equipment Check**, **Vehicle Check** or **Combined**,
   optionally for one truck or for every truck of a type.
-- **Seats:** **Whole crew**, unless you name seats — for example, only the
+- **Seats:** **Whole crew**, unless you name seats; for example, only the
   Driver/Operator sees this checklist.
 - **Description.**
 
@@ -4080,7 +4078,7 @@ against** right in the row. The five answer types are:
 The builder shows what each type stores beside its label. A **statement**
 (text the crew reads) and a **section header** are layout rows, not checks.
 
-Numbers keep their labels once they hold a value — "par 4" and "min 2" on a
+Numbers keep their labels once they hold a value: "par 4" and "min 2" on a
 count, "30 days" on an expiry warning. So two numbers side by side are never
 confused.
 
@@ -4154,8 +4152,8 @@ The preview shows the checklist the way a crew will walk it.
 
 - On screens **1440 pixels wide or more**, it sits beside the checklist and
   updates as you edit.
-- On narrower screens — tablets, many laptops (a 1366-pixel screen included)
-  and phones — select **Preview** to open it in a window.
+- On narrower screens (tablets, many laptops (a 1366-pixel screen included)
+  and phones), select **Preview** to open it in a window.
 
 On a phone, the builder uses compact rows, a full-height item editor and a
 search-inventory add sheet.
@@ -4172,7 +4170,7 @@ ways to link them.
 **1. While adding an item.** The add box searches the catalog as you type.
 Pick a result to link it. The item takes the catalog's name, whether it is
 counted, and whether it carries dated stock. Typing a name nobody stocks still
-adds a plain checklist line — plenty of lines are not stock. If the catalog has
+adds a plain checklist line; plenty of lines are not stock. If the catalog has
 no exact match, the box offers **Create "_name_" in inventory**. That adds it to
 the catalog and links it in one step. This option needs permission to manage
 inventory.
@@ -4190,13 +4188,13 @@ with **Try again** instead of "Everything is already linked.", and the link
 button stays at **Link 0 items**. Reopening the dialog starts afresh, so
 proposals and ticks from the last time it was open are never applied.
 
-![The bulk inventory-match dialog — coverage in the header, exact matches pre-selected, a close match left for the reader to decide](./images/03-68-inventory-match-dialog.png)
+![The bulk inventory-match dialog: coverage in the header, exact matches pre-selected, a close match left for the reader to decide](./images/03-68-inventory-match-dialog.png)
 
 - **Only exact name matches are pre-selected.** A close match never is.
   "Oxygen Mask" scores high against both the adult and the child's mask, and
   picking the wrong one would put the wrong expiry on a truck.
 - Items with nothing like them in the catalog are grouped in one panel at the
-  bottom — "_N_ items have nothing like them in inventory". Add them to
+  bottom: "_N_ items have nothing like them in inventory". Add them to
   inventory, or leave them as plain lines if they are not stock.
 
 #### Copying, bulk changes and drafts
@@ -4208,8 +4206,8 @@ proposals and ticks from the last time it was open are never applied.
   not change the original. _(2026-12-23)_ The locations stored inside it are
   copied too; before, a cabinet holding three bags was copied empty.
 - **Bulk edit** saves every item you selected.
-- **Bulk delete** is safe to retry. If it is sent twice — a weak connection, a
-  double tap — the second one cannot delete rows you did not select.
+- **Bulk delete** is safe to retry. If it is sent twice (a weak connection, a
+  double tap), the second one cannot delete rows you did not select.
 - **A check already started keeps its version of the checklist.** If you change
   the checklist while someone is part-way through, they finish and file the
   version they started, including a question you have since deleted (see
@@ -4225,7 +4223,7 @@ date range at the top. It applies to all three tabs.
 
 | Tab             | What it shows                                                                                                                                      |
 | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Compliance**  | Total checks, pass rate, overdue checks and average items per check. Then each truck — with its **Deficiency** badge if flagged — and each member's checks, passes and failures |
+| **Compliance**  | Total checks, pass rate, overdue checks and average items per check. Then each truck, with its **Deficiency** badge if flagged, and each member's checks, passes and failures |
 | **Failures**    | Every failed item in the date range, a page at a time. Search by item name. An item marked out of service says **Out of service**                 |
 | **Item Trends** | Pick a checklist and an item to see its pass/fail history over the date range                                                                      |
 
@@ -4303,7 +4301,7 @@ session, equipment check or call, is **deactivated** rather than deleted, so
 existing shifts keep their checklists and templates keep saving. Inactive
 records are hidden from pickers for new records. Unused ones are deleted. The
 confirmation and toast say which happened. A pattern that uses an inactive
-template — as its own template, or as its day or night template — **stops
+template (as its own template, or as its day or night template) **stops
 generating shifts**: automatic generation skips it, **Generate shifts** is
 refused, and the pattern shows _Template inactive — this pattern is not
 generating shifts_. Shifts it already made stay. It resumes once the template is
@@ -4496,7 +4494,7 @@ dates before you select **Generate**. Afterwards, The Logbook tells you:
 | **"No new shifts. Dates already on the schedule are skipped, as are dates outside the pattern's own start and end and dates whose generated shift was deleted or moved."** | The normal answer when you run a range again. Nothing is wrong                                                                                                            |
 | **"N driver seats were left unfilled: …"** (red, stays 8 seconds)                                                         | A member in the rotation doesn't hold the Emergency Vehicle Operations Course (EVOC) level the vehicle needs. The driver seat was left empty and each one is named. Fill them before the shift |
 
-![The shift patterns page — each pattern with its type badge, rotation settings and Generate Shifts action](./images/03-13-shift-patterns.png)
+![The shift patterns page: each pattern with its type badge, rotation settings and Generate Shifts action](./images/03-13-shift-patterns.png)
 
 ![Shift Patterns after generating a range already on the schedule: the No new shifts. Dates already on the schedule are skipped… message over the pattern list](./images/03-119-pattern-generate-nothing-new.png)
 
@@ -4961,7 +4959,7 @@ template is usually a shift that keeps coming up short.
 **Shift Close-Out** lists every ended shift not yet closed out, oldest first,
 beside the close-out settings.
 
-![The shift close-out queue — ended shifts that were never closed out, oldest first, beside the close-out settings](./images/20-06-scheduling-closeout-queue.png)
+![The shift close-out queue: ended shifts that were never closed out, oldest first, beside the close-out settings](./images/20-06-scheduling-closeout-queue.png)
 
 Every page in Scheduling Administration opens under the hub's header, with the area
 cards and page strip above it, in place of the back arrow and page title each
@@ -5058,7 +5056,7 @@ individual members. It is staffing information, not a member list.
 - A shift officer sees the roster **only on their own shift**. It appears and
   disappears as they are named on and taken off the shift.
 - A member without permission sees no error and no empty panel. The roster is
-  simply not there, and the rest of the shift page works normally.
+  not there, and the rest of the shift page works normally.
 
 ![Platoon Management refusing a member who does not hold scheduling.manage: an Access Denied page offering Return to Dashboard](./images/19-01-platoons-permission-error.png)
 
@@ -5192,7 +5190,7 @@ then your department's own.
 **Which seats a qualification clears.** A qualification on a member's profile
 clears these seats while it is in force on the day of the shift. One an
 officer has withdrawn _(2026-12-12)_ clears nothing until it is restored; see
-[01 — Membership](./01-membership.md#entering-qualifications-directly).
+[01: Membership](./01-membership.md#entering-qualifications-directly).
 
 | Qualification               | Seats it clears                |
 | --------------------------- | ------------------------------ |
@@ -5259,7 +5257,7 @@ member who completes it is cleared for the seat, as for a built-in one.
 
 **Your department's own qualifications** _(2026-12-11)_. A qualification your
 department defined under **Training Administration → Curriculum → Qualifications**
-(see [02 — Training](./02-training.md#department-qualifications-2026-12-11))
+(see [02: Training](./02-training.md#department-qualifications-2026-12-11))
 is offered here too, after the built-in ones. Tick it for the seat it should
 clear. This is the only place it clears a seat, and only a seat you added
 yourself can list it: it never clears a built-in seat such as driver or
@@ -5347,7 +5345,7 @@ before they take certain seats, such as the interior firefighter seats. A
 member is cleared when they meet every medical screening requirement marked
 **Required for duty** that applies to them, grace periods included. Those
 requirements are set up in Medical Screening; see
-[13 — Medical Screening](./13-medical-screening.md#required-for-duty-2026-12-14).
+[13: Medical Screening](./13-medical-screening.md#required-for-duty-2026-12-14).
 
 **To set it up:**
 
@@ -5418,7 +5416,7 @@ cleared." A member who needs no clearance gets no badge.
 screening are emailed each morning the members in marked seats over the next
 14 days who will not be cleared on the day of their shift: name, date and
 seat only. See
-[13 — Medical Screening](./13-medical-screening.md#daily-clearance-digest-2026-12-15).
+[13: Medical Screening](./13-medical-screening.md#daily-clearance-digest-2026-12-15).
 
 | What if …                                                                   | What happens                                                                                                                                                                  |
 | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -5558,7 +5556,7 @@ When a member declines, is removed or has time off approved for that day:
 > says so under the heading. A shift with no seats shows a plain **Crew
 > Roster** of whoever is assigned, with no open seats to fill.
 
-![A shift's crew board — open positions each offering Assign someone and Sign myself up, with the bulk Fill All Open action beneath them](./images/03-54-crew-board-open-slots.png)
+![A shift's crew board: open positions each offering Assign someone and Sign myself up, with the bulk Fill All Open action beneath them](./images/03-54-crew-board-open-slots.png)
 
 **Other things to know about shift lists:**
 
@@ -5693,7 +5691,7 @@ Only shifts still waiting for an answer have a box. A confirmed shift shows a
 green **Confirmed** badge and drops out of the selection, so the count always
 matches what is still waiting.
 
-![The My Shifts bulk bar — every pending assignment selected, with Confirm All and Decline All](./images/03-56-bulk-confirm-shifts.png)
+![The My Shifts bulk bar: every pending assignment selected, with Confirm All and Decline All](./images/03-56-bulk-confirm-shifts.png)
 
 > **What if one of them fails?** If you confirm five and one was cancelled by
 > an officer meanwhile, the other four are confirmed. The fifth is reported as
@@ -6242,7 +6240,7 @@ rather than starting from zero. It needs `scheduling.manage`.
    as an **archived** former member with no password, who is sent no email;
    the record keeps the file's email address when it has one. They stay off the current roster; the Members list opens on **All Current**, and **Archived** or **All Statuses** still show them. A bulk create handles names
    nobody matches), **Units** (your own apparatus, another agency's unit, or add
-   a new outside unit — names must match exactly, so `A106` is not `A106E`),
+   a new outside unit; names must match exactly, so `A106` is not `A106E`),
    **Positions**, **Shifts** (the shifts the import proposes; a member's entry
    joined to a shift on anything short of a full match shows its score, such
    as **85% match**, with **Same shift** and **Keep separate**), joined entries

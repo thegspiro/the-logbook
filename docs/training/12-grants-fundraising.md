@@ -23,7 +23,7 @@ tickets and memberships a department sells through Zeffy.
 11. [Recording Donations](#recording-donations)
 12. [Pledges](#pledges)
 13. [Fundraising Events](#fundraising-events)
-14. [Zeffy — Online Donations, Tickets and Memberships](#zeffy--online-donations-tickets-and-memberships)
+14. [Zeffy: Online Donations, Tickets and Memberships](#zeffy-online-donations-tickets-and-memberships)
 15. [Reports & Analytics](#reports--analytics)
 16. [Realistic Example: Applying for an AFG Grant](#realistic-example-applying-for-an-afg-grant)
 17. [Troubleshooting](#troubleshooting)
@@ -55,7 +55,7 @@ viewing. An officer who has only **Manage fundraising** cannot open the
 dashboard, the lists or the reports. Give officers who run fundraising **both**
 permissions.
 
-Members with view access only do not see the add and edit buttons — **New
+Members with view access only do not see the add and edit buttons: **New
 Campaign**, **Add Donor**, **New Application**, **Add Budget Item**, **Add
 Task**, **Add Note** and the rest. Those appear only for officers who can
 manage fundraising.
@@ -78,14 +78,14 @@ Finance](#spending-recorded-by-finance)).
 - **Active Campaigns** and **Total Donors**
 - **Total Grant Funding**, **Active Grants** and **Pending Applications**
 - **Outstanding Pledges**
-- **Upcoming Deadlines** — grant deadlines in the next 90 days, with how many
+- **Upcoming Deadlines**: grant deadlines in the next 90 days, with how many
   days are left
-- **Compliance Tasks Due** — open tasks (Pending, In Progress or Overdue) due
+- **Compliance Tasks Due**: open tasks (Pending, In Progress or Overdue) due
   in the next 30 days or already past due, soonest first. _(2026-12-23)_ Every
   such task is listed; before, the list stopped at ten.
   _(2026-11-27)_ A task you marked **Overdue** used to drop off this list
 - **Recent Donations**
-- **Grant Pipeline** — applications in each stage
+- **Grant Pipeline**: applications in each stage
 
 _(2026-12-05)_ **Recent Donations** names a donor from the donor directory
 instead of "Unknown", and _(2026-12-23)_ shows each gift to the cent with its
@@ -121,7 +121,7 @@ opens the application list filtered to the same applications the card counted.
 
 ## Grant Opportunities Library
 
-**Opportunities** — "Browse grant programs and start an application" — lists
+**Opportunities** ("Browse grant programs and start an application") lists
 your department's grant programs, with their award range, deadline and match
 requirement. Every department starts with four well-known programs already in
 the list, as ordinary opportunities you can start an application from, edit
@@ -165,7 +165,7 @@ Retiring one keeps it under **Show retired**; it is not added back.
 **Required Permission:** Manage fundraising
 
 1. Select **Add Opportunity**. The form is titled **Add Grant Opportunity**.
-2. Enter the **Program name** — the only required field. As you know them, add
+2. Enter the **Program name**, the only required field. As you know them, add
    the agency or funder, category (it starts on **Other**), federal program
    code, description, eligible uses and who is eligible.
 3. Enter the typical award range (smallest and largest). The largest cannot be
@@ -235,16 +235,16 @@ program and leave the applications started from it without one (#5178).
    that program chosen under **Grant Opportunity**. Only the link carries
    over; the program name, agency and deadline are still typed.
 2. Fill in:
-   - **Grant Program Name** — required, even when a program is chosen under
+   - **Grant Program Name**: required, even when a program is chosen under
      **Grant Opportunity**
-   - **Grant Agency** — the funding organization; required
-   - **Amount Requested** — what you are asking for
-   - **Amount Awarded** — what the funder granted, once you know it
-   - **Match Amount** / **Match Source** — the local match
-   - **Application Deadline** — when it must be submitted
-   - **Project Description** — what the grant will pay for
-   - **Priority** — Low, Medium (the default), High or Critical
-   - **Assigned To** — the member managing the application, chosen from the
+   - **Grant Agency**: the funding organization; required
+   - **Amount Requested**: what you are asking for
+   - **Amount Awarded**: what the funder granted, once you know it
+   - **Match Amount** / **Match Source**: the local match
+   - **Application Deadline**: when it must be submitted
+   - **Project Description**: what the grant will pay for
+   - **Priority**: Low, Medium (the default), High or Critical
+   - **Assigned To**: the member managing the application, chosen from the
      member list (the list needs permission to view members; without it the
      field keeps whoever is already assigned). Only current members (active
      or probationary) are listed _(2026-11-19)_. An application already
@@ -253,7 +253,7 @@ program and leave the applications started from it without one (#5178).
      ("Only current members can be chosen as the assignee").
    - once decided, **Submitted** and **Award Date**, and
      under **Reporting** the **Next Report Due** and **Final Report Due**
-   - **Grant Start Date** and **Grant End Date** — the end cannot be before the
+   - **Grant Start Date** and **Grant End Date**; the end cannot be before the
      start
 3. Select **Create Application**. The application starts in **Researching**
    unless you chose another **Application Status** on the form.
@@ -311,19 +311,19 @@ the application, was taken out (#5178).
 
 So a submitted application cannot slip back into drafting, and a closed grant
 cannot return to Researching. Any other move is refused with a message naming
-the stages that are allowed. A **new** application can start at any stage —
+the stages that are allowed. A **new** application can start at any stage,
 useful when entering a grant the department already has.
 
 ### Pipeline View vs Table View
 
 You can view applications two ways:
 
-- **Pipeline** — one column per stage. Each column's header shows how many
+- **Pipeline**: one column per stage. Each column's header shows how many
   applications are in that stage. A column shows 25 cards at a time; **Show
   more** at the bottom shows the next batch. A passed deadline is red only until
   the application is submitted. Change an application's stage from
   its own page.
-- **Table** — a sortable, filterable list with status badges, one page at a
+- **Table**: a sortable, filterable list with status badges, one page at a
   time. The pager under the table moves between pages and sets how many rows a
   page shows (25 by default). Sorting by a column sorts every application, not
   only the page you are on. On a phone or tablet, where the table shows as
@@ -337,9 +337,9 @@ many the department has.
 **Filtering.** Search matches the program name or the agency. The **Status**
 filter offers single statuses and three groups:
 
-- **Active grants** — Active and Reporting
-- **Pending** — Researching through Under Review
-- **Funded** — Awarded, Active, Reporting and Closed
+- **Active grants**: Active and Reporting
+- **Pending**: Researching through Under Review
+- **Funded**: Awarded, Active, Reporting and Closed
 
 **Clear filters** resets them.
 
@@ -493,7 +493,7 @@ _(2026-12-01)_ **"Saved, but the grant could not be refreshed."** After a
 budget line, expenditure, compliance task or note is saved, the page re-reads
 the grant to update its totals. If only that re-read fails, the red box at the
 top says _"Saved, but the grant could not be refreshed. Reload the page to see
-the latest totals."_ The entry **is** saved — reload rather than enter it
+the latest totals."_ The entry **is** saved; reload rather than enter it
 again. Before, this read as a failed save, and officers entered the same line
 twice.
 
@@ -547,7 +547,7 @@ click no longer records it twice.
 When an application is **Awarded**, whether it moves to that status or is
 created in it, The Logbook creates its compliance tasks for you:
 
-- **Performance Report #1, #2…** — one per reporting period, if the application
+- **Performance Report #1, #2…**: one per reporting period, if the application
   has a **Reporting Frequency** (monthly, quarterly, semi-annual or annual), a
   grant start date and a grant end date. The first is due one period after the
   start date; the last falls on or before the end date. Each date is counted
@@ -555,11 +555,11 @@ created in it, The Logbook creates its compliance tasks for you:
   them due February 28, March 31, April 30 and so on. _(2026-11-27)_ Before,
   every report after a short month stayed on the 28th. Tasks already created
   keep their dates.
-- **Grant Closeout Report** — due on the application's **Final Report Due**
+- **Grant Closeout Report**: due on the application's **Final Report Due**
   date, if one is entered. Otherwise it is due 120 days after the grant end
   date, the federal deadline (2 CFR 200.344). With neither date, it is not
   created.
-- **Grant-Funded Equipment Inventory** — if the application is linked to an
+- **Grant-Funded Equipment Inventory**: if the application is linked to an
   opportunity in the Equipment or Vehicles category. It is due on the grant end
   date. If no end date is set, it is still created, due on the day of the award
   (the department's date).
@@ -610,7 +610,7 @@ closeout report was due 90 days after the end date.
 The Logbook emails a reminder about each task that is not Completed or
 Waived:
 
-- **Before it is due** — 14 days before the due date. The **Grant Closeout
+- **Before it is due**: 14 days before the due date. The **Grant Closeout
   Report** and **Grant-Funded Equipment Inventory** tasks created at the award
   start 30 days before. The **Add Task** form does not change this.
 - **On the due date.** If that day's reminder could not go out, it is sent on
@@ -664,8 +664,8 @@ Each entry is labelled with its type:
 
 ## Fundraising Campaigns
 
-A campaign groups fundraising around one goal. **Campaigns** — "Track each
-campaign's progress toward its goal" — lists them with a progress bar toward
+A campaign groups fundraising around one goal. **Campaigns** ("Track each
+campaign's progress toward its goal") lists them with a progress bar toward
 each goal, rounded down so it reads 100% only once the goal is met. Filter by status or type.
 
 ### Creating a Campaign
@@ -677,16 +677,16 @@ each goal, rounded down so it reads 100% only once the goal is met. Filter by st
 
 1. Select **Grants & Fundraising → Campaigns**, then **New Campaign**.
 2. Fill in:
-   - **Name** (required) — for example, "2026 Annual Fund Drive"
-   - **Campaign Type** — General (the default), Equipment, Training,
+   - **Name** (required), for example, "2026 Annual Fund Drive"
+   - **Campaign Type**: General (the default), Equipment, Training,
      Community, Memorial, Event or Other
    - **Goal Amount** (required, more than zero)
    - **Start Date** (required)
-   - **End Date** — optional, and not before the start date. A campaign
+   - **End Date**: optional, and not before the start date. A campaign
      without one reads "Ongoing"
-   - **Status** — Draft (the default), Active, Paused, Completed or Cancelled
-   - **Description** — the campaign's purpose and story
-   - **Restricted fund — donors are giving for a stated purpose** — tick it when
+   - **Status**: Draft (the default), Active, Paused, Completed or Cancelled
+   - **Description**: the campaign's purpose and story
+   - **Restricted fund — donors are giving for a stated purpose**: tick it when
      donors are giving for something specific, then say what under **What the
      donors are giving for** (required when ticked)
 3. Select **Create Campaign**.
@@ -749,20 +749,20 @@ it, campaign by campaign and figure by figure.
 2. Tick **Show this campaign on the public website**. The campaign's name and
    description will be listed.
 3. Under **Figures the public may see**, tick any you want shown:
-   - **Show the goal** — "The amount the campaign is trying to
+   - **Show the goal**: "The amount the campaign is trying to
      raise. The progress bar needs it."
-   - **Show the amount raised** — "Completed donations, plus what linked
+   - **Show the amount raised**: "Completed donations, plus what linked
      fundraising events made after expenses, as this page shows it."
-   - **Show a progress bar** — "How far along the campaign is, as a
+   - **Show a progress bar**: "How far along the campaign is, as a
      percentage of its goal. Shown only while the goal is: beside the
      amount raised it would give a hidden goal away."
 4. _(2026-12-06)_ Under **Donors**, choose what the page says about the
    people who gave:
-   - **Say nothing about donors** — "No count and no names." This is where
+   - **Say nothing about donors**: "No count and no names." This is where
      every campaign starts.
-   - **Show the number of gifts** — "How many completed gifts the campaign has
+   - **Show the number of gifts**: "How many completed gifts the campaign has
      received. Names nobody." The page reads, for example, "42 gifts so far".
-   - **Show the names you have approved** — "Each name is shown only after it
+   - **Show the names you have approved**: "Each name is shown only after it
      is approved below. Never an amount, and never a gift marked anonymous."
      The names are listed under **With thanks to** on the campaign's own page
      _(2026-12-09)_, not on the Support page itself.
@@ -935,7 +935,7 @@ its names before then. Anonymous gifts are never counted.
 
 ## Donor Management
 
-**Donors** — "Look up donors and what each has given" — lists every person,
+**Donors** ("Look up donors and what each has given") lists every person,
 business and organization that supports the department.
 
 ### Creating a Donor Record
@@ -1021,18 +1021,18 @@ Officers who can manage fundraising still see everything.
 2. Fill in:
    - **Amount** and **Date received** (both required; the date defaults to
      today)
-   - **Payment method** — Cash, Check, Credit Card, Bank Transfer, PayPal, Venmo
+   - **Payment method**: Cash, Check, Credit Card, Bank Transfer, PayPal, Venmo
      or Other; it starts at Check
-   - **Payment status** — defaults to Completed. Only a completed gift counts
+   - **Payment status**: defaults to Completed. Only a completed gift counts
      toward the campaign's raised total and the donor's giving history
-   - **Campaign** — optional
-   - **Donor** — choose from the donor directory, or leave it as "Not in the
+   - **Campaign**: optional
+   - **Donor**: choose from the donor directory, or leave it as "Not in the
      donor directory" and enter a name and email for a one-time gift
-   - **Pays toward a pledge** — shown once you choose a donor who has an open
+   - **Pays toward a pledge**: shown once you choose a donor who has an open
      pledge (Pending, Partly received or Overdue). Pick the pledge this gift
      pays; a completed gift is added to the pledge's amount received, and the
      pledge becomes Fulfilled once it is paid in full
-   - **Anonymous** — the box reads "Anonymous — keep the donor's name out of
+   - **Anonymous**: the box reads "Anonymous — keep the donor's name out of
      public views". It hides who gave from members with view access only. The
      Donations list and the dashboard's recent donations show **Anonymous** to
      everyone, officers included. Officers who can manage fundraising still
@@ -1041,15 +1041,15 @@ Officers who can manage fundraising still see everything.
      the same way to view-only members, even with this box unticked: the
      donor and any pledge it pays are withheld, while the amount, date and
      campaign still show
-   - _(2026-12-09)_ **Name to show publicly (optional)** — how the donor asked
+   - _(2026-12-09)_ **Name to show publicly (optional)**: how the donor asked
      to be named on the public website, such as "The Smith Family", when that
      differs from the donor's own name. The hint reads: "Leave it blank to
      offer the donor's own name. Either way a name appears only after it is
      approved, and an anonymous gift is never named." It changes nothing on
      receipts or in the donor list, which keep the donor's own name. See
      [Approving donor names](#approving-donor-names-2026-12-06)
-   - **Dedication** — In honor of or In memory of, with the name
-   - **Tax deductible** — on by default
+   - **Dedication**: In honor of or In memory of, with the name
+   - **Tax deductible**: on by default
    - **Notes**
 3. Select **Record donation**. You return to the Donations list.
 
@@ -1129,8 +1129,8 @@ and shows no rows from an earlier filter.
 <!-- /video -->
 
 Record each payment as a donation and choose the pledge under **Pays toward a
-pledge**: the pledge's **Received**, **Remaining** and **Status** then follow
-on their own — Partly received while money is still owed, Fulfilled once paid
+pledge**: the pledge's **Received**, **Remaining** and **Status** then follow on
+their own. It reads Partly received while money is still owed, Fulfilled once paid
 in full. If that donation is later refunded or its amount corrected, the
 pledge moves back by the difference. A Cancelled pledge stays Cancelled, and
 an Overdue one stays Overdue until it is paid in full.
@@ -1187,7 +1187,7 @@ Overdue pledges _(2026-11-27; Overdue pledges used to be left out)_.
 
 ## Fundraising Events
 
-Fundraising events — dinners, galas, auctions, raffles and the like — can be
+Fundraising events (dinners, galas, auctions, raffles and the like) can be
 tied to a campaign.
 
 Open **Grants & Fundraising → Events**. Each event shows its type, date and
@@ -1224,7 +1224,7 @@ breakfast say, is Other.
 Select **Edit** on the event. The **Results** section, which only editing
 shows, sets:
 
-- **Status** — Planning, Open, Sold out, Completed or Cancelled
+- **Status**: Planning, Open, Sold out, Completed or Cancelled
 - **Attendance**
 - **Money raised**
 - **Expenses**
@@ -1259,12 +1259,12 @@ the meantime.
 If the event's tickets are sold through Zeffy and its Zeffy campaign is linked
 to this event, **Money raised** and **Attendance** go up by themselves as
 tickets sell, and back down if a sale is refunded. Zeffy adds to the figures
-rather than replacing them, so you can still enter money raised another way —
-cash at the door, say — and it is kept. See [Zeffy](#zeffy--online-donations-tickets-and-memberships).
+rather than replacing them, so you can still enter money raised another way
+(cash at the door, say) and it is kept. See [Zeffy](#zeffy-online-donations-tickets-and-memberships).
 
 ---
 
-## Zeffy — Online Donations, Tickets and Memberships
+## Zeffy: Online Donations, Tickets and Memberships
 
 [Zeffy](https://www.zeffy.com) is a zero-fee fundraising platform: donation
 forms, event ticketing and membership sales. A department that sells through
@@ -1276,8 +1276,8 @@ Nothing is ever changed in Zeffy, and no card details reach The Logbook.
 
 ### Before You Start
 
-An administrator connects Zeffy first, on the Integrations page — see
-[Zeffy in the Integrations guide](./16-integrations.md#zeffy--fundraising-payments).
+An administrator connects Zeffy first, on the Integrations page; see
+[Zeffy in the Integrations guide](./16-integrations.md#zeffy-fundraising-payments).
 Until then, the Zeffy page says Zeffy is not connected.
 
 Open **Grants & Fundraising → Zeffy**.
@@ -1298,10 +1298,10 @@ its buttons.
 
 At the top of the page:
 
-- **Instant updates** — _On_ when the Zeffy webhook is set up, so payments
+- **Instant updates**: _On_ when the Zeffy webhook is set up, so payments
   arrive within seconds. _Off_ means payments arrive on the hourly sync.
-- **Last sync** — when The Logbook last read from Zeffy.
-- **Needs attention** — how many payments are **Awaiting confirmation** or
+- **Last sync**: when The Logbook last read from Zeffy.
+- **Needs attention**: how many payments are **Awaiting confirmation** or
   **Needs review** (see below).
 
 **Sync now** reads Zeffy at once instead of waiting for the hour.
@@ -1343,7 +1343,7 @@ they fall on or after the start date.
 The start date is what stops a gift being counted twice.
 
 - **Leave it blank** to apply only payments from now on. Use this if anyone has
-  been typing Zeffy gifts in by hand — those are already in The Logbook.
+  been typing Zeffy gifts in by hand; those are already in The Logbook.
 - **Choose an earlier date** to bring in that campaign's history from that date.
   Do this only for payments nobody has entered by hand.
 
@@ -1370,17 +1370,17 @@ The payer's email address is never shown here. Filter by status with the
 buttons above the list. _(2026-12-05)_ If the list cannot be loaded it says so
 with **Try again**, instead of "No Zeffy payments".
 
-| Status                    | Meaning                                                                                                                                                 | What to do                                                                                                             |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| **Applied**               | Recorded on the linked record; the line under it says which kind                                                                                        | Nothing                                                                                                                |
-| **Processing**            | Zeffy has not finished the payment                                                                                                                      | Nothing — it is applied once Zeffy reports it succeeded                                                                |
-| **Campaign not linked**   | Its Zeffy campaign has no link, or the record it was linked to was deleted                                                                              | Link the campaign. Waiting payments are applied at once                                                                |
-| **Before link start**     | Made before the link's start date                                                                                                                       | Nothing, unless it should count — then move the start date back                                                        |
-| **Awaiting confirmation** | A dues payment waiting for someone with finance access to confirm whose dues it pays. The line under it says whether the payer's email matches a member | **Confirm member** (see below). Generate the member's dues first if they have none open, or record the payment by hand |
-| **Not counted**           | Failed, deleted, or refunded before anything was applied                                                                                                | Nothing                                                                                                                |
-| **Reversed**              | Applied, then refunded, deleted in Zeffy, or lost to a dispute — and taken back                                                                         | Nothing                                                                                                                |
-| **Needs review**          | Changed in Zeffy after it was applied, in a way The Logbook will not undo by itself                                                                     | The line under the status says what changed. Put the record right by hand, then **Mark as handled** (see below)        |
-| **Handled**               | Needed review, and a treasurer has dealt with it. The line under it says who, when and what was done                                                    | Nothing                                                                                                                |
+| Status                    | Meaning                                                                                                                                                 | What to do                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Applied**               | Recorded on the linked record; the line under it says which kind                                                                                        | Nothing                                                                                                                                          |
+| **Processing**            | Zeffy has not finished the payment                                                                                                                      | Nothing; it is applied once Zeffy reports it succeeded                                                                                           |
+| **Campaign not linked**   | Its Zeffy campaign has no link, or the record it was linked to was deleted                                                                              | Link the campaign. Waiting payments are applied at once                                                                                          |
+| **Before link start**     | Made before the link's start date                                                                                                                       | Nothing, unless it should count; then move the start date back                                                                                   |
+| **Awaiting confirmation** | A dues payment waiting for someone with finance access to confirm whose dues it pays. The line under it says whether the payer's email matches a member | **Confirm member** (see below). Generate the member's dues first if they have none open, or record the payment by hand, then **Mark as handled** |
+| **Not counted**           | Failed, deleted, or refunded before anything was applied                                                                                                | Nothing                                                                                                                                          |
+| **Reversed**              | Applied, then refunded, deleted in Zeffy, or lost to a dispute, and taken back                                                                          | Nothing                                                                                                                                          |
+| **Needs review**          | Changed in Zeffy after it was applied, in a way The Logbook will not undo by itself                                                                     | The line under the status says what changed. Put the record right by hand, then **Mark as handled** (see below)                                  |
+| **Handled**               | Needed review or a confirmation, and a treasurer has dealt with it by hand. The line under it says who, when and what was done                          | Nothing                                                                                                                                          |
 
 ### Confirming a Dues Payment
 
@@ -1408,13 +1408,14 @@ confirmation** until you say whose dues it pays.
    and shows **Applied**.
 
 If no current member has open dues on the schedule, the window says so.
-Generate the dues first, or record the payment by hand in Finance.
+Generate the dues first, or record the payment by hand in Finance and then mark
+it as handled here (see below).
 
 **More than they owe.** If the payment is larger than the chosen member's
 balance, the window says by how much. **Credit dues** stays greyed out until you
 tick **Record the extra … as a donation from** that member. If the extra should
-not be a donation, leave the payment unconfirmed and record it by hand in
-Finance.
+not be a donation, record the payment by hand in Finance, then mark it as
+handled here instead of confirming it.
 
 **Not your own dues.** You cannot confirm a payment onto your own dues; ask
 another treasurer.
@@ -1444,8 +1445,16 @@ The payment now shows **Handled**, with your name, the date and your note under
 it. People who can only view fundraising see your name and the date, not the
 note. The audit log keeps all three.
 
+**A membership payment you recorded by hand.** _(2026-12-26)_ A payment at
+**Awaiting confirmation** has **Mark as handled** too, beside **Confirm
+member**. Use it when you have already recorded the payment in Finance, so it
+does not wait here for good. It credits nobody's dues, and afterwards no member
+can be credited from that payment, so do not use it on one that still needs to
+be recorded.
+
 If Zeffy changes the payment while the window is open, it is not marked. The
-window shows the new reason, so you can check it and try again. If Zeffy changes
+window shows the new reason and any amount refunded, so you can check it and try
+again. If Zeffy changes
 the payment later, for example with a second refund, it goes back to **Needs
 review**.
 
@@ -1453,15 +1462,18 @@ review**.
 
 A refund in Zeffy is followed here:
 
-- **Donations** — a partial refund lowers the donation; a full refund marks it
+- **Donations**: a partial refund lowers the donation; a full refund marks it
   **Refunded**, which takes it out of the campaign's total and the donor's
   history.
-- **Fundraising events** — exactly what Zeffy added to **Money raised** and
+- **Fundraising events**: exactly what Zeffy added to **Money raised** and
   **Attendance** is taken back. Anything you entered by hand is untouched.
-- **Member dues** — **not** reversed. The payment shows **Needs review** with
-  the amounts. The dues ledger has no reversal entry, and undoing a payment a
-  member has been told was received is the treasurer's decision. Once it is put
-  right, use **Mark as handled**.
+- **Member dues**: **not** reversed. The payment shows **Needs review** with
+  the amounts, because undoing a payment a member has been told was received is
+  the treasurer's decision. Reverse it from the member's payment history (see
+  [Reversing a Payment](./11-finance.md#reversing-a-payment)); after a partial
+  refund, also record the part that was kept. If part of the payment was
+  recorded as a donation, the message says how much: correct that donation too,
+  so the two together come to what was kept. Then use **Mark as handled**.
 
 A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy
@@ -1506,7 +1518,7 @@ Before, the next sync put Zeffy's figure back within the hour.
 
 ## Reports & Analytics
 
-Select **Grants & Fundraising → Reports** — _"Grant results and fundraising
+Select **Grants & Fundraising → Reports**: _"Grant results and fundraising
 totals for the dates you choose"_. Choose a **Start date** and **End date**. The
 range includes the whole end date, and dates are counted in the department's
 time zone (UTC if none is set). An end date before the start date is pointed out
@@ -1519,14 +1531,14 @@ The **Grants** tab shows:
 - **Total Applications**, **Total Requested** and **Total Awarded**
 - **Awarded / Denied** and **Success Rate**
 - **Total Spent**
-- **Compliance Summary** — tasks by status. **Overdue** counts the tasks you
+- **Compliance Summary**: tasks by status. **Overdue** counts the tasks you
   marked Overdue and every open task (Pending or In Progress) whose due date
   has passed; **Pending** counts the open tasks not yet past due; **Waived**
   counts the excused ones _(2026-12-23)_. A task due
   today is not yet overdue. _(2026-12-14)_ Before, an open task past its due
   date was counted as pending, so a financial report a month late left
   Overdue at 0
-- **Spending by Category** — spending against budget lines. An expenditure
+- **Spending by Category**: spending against budget lines. An expenditure
   with no budget line is in **Total Spent** but in no category, so the
   categories can add up to less
 
@@ -1563,7 +1575,7 @@ local match:
 - **Category:** Equipment
 - **Deadline:** Recurring (applications accepted January to March)
 - **Typical award:** $50,000–$500,000
-- **Local match:** yes — 15%
+- **Local match:** yes, 15%
 
 He selects **Start Application** and fills in:
 
@@ -1590,7 +1602,7 @@ Lt. Walsh moves the application to **Preparing** and:
 ### Part 3: Submission (March 1)
 
 Chief Morrison reviews it in **Internal Review** and approves. Lt. Walsh
-submits it to FEMA and sets the status to **Submitted** — two weeks before the
+submits it to FEMA and sets the status to **Submitted**, two weeks before the
 deadline.
 
 ### Part 4: Award (June 15)
@@ -1619,9 +1631,9 @@ Task**.
 He moves the application to **Active**. As SCBA units arrive, he records
 expenditures:
 
-- July 15: MSA Safety invoice — $82,500 (30 SCBA units, first shipment)
-- August 20: training vendor — $7,500 (SCBA certification course)
-- October 1: MSA Safety invoice — $82,500 (30 SCBA units, second shipment)
+- July 15: MSA Safety invoice, $82,500 (30 SCBA units, first shipment)
+- August 20: training vendor, $7,500 (SCBA certification course)
+- October 1: MSA Safety invoice, $82,500 (30 SCBA units, second shipment)
 
 Spent so far: $172,500 of $180,000 (95.8%).
 

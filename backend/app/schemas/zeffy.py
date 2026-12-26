@@ -154,17 +154,21 @@ class ZeffyDuesConfirm(BaseModel):
 
 
 class ZeffyMarkHandled(BaseModel):
-    """A treasurer saying a payment that needed review is dealt with."""
+    """A treasurer saying a payment waiting on them is dealt with."""
 
     model_config = _request_config
 
     note: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)
     ]
-    # The reason for review the treasurer was looking at (``stateDetail``).
-    # Refused when it no longer matches, so a refund that arrives while the
-    # note is being typed is not cleared unseen.
+    # The reason and the refunded amount the treasurer was looking at
+    # (``stateDetail``, ``refundedAmount``). Refused when they no longer match,
+    # so a refund that arrives while the note is being typed is not cleared
+    # unseen.
     reviewed_detail: str = Field(..., min_length=1, max_length=255)
+    reviewed_refunded_amount: Decimal = Field(
+        ..., ge=0, max_digits=12, decimal_places=2
+    )
 
 
 class ZeffyPaymentListResponse(BaseModel):

@@ -7,7 +7,7 @@ payment history names who recorded each payment.
 
 The status and the late fee a member is shown come from the same rules the
 Treasurer's screen and the late-fee task use (``effective_dues_status``,
-``last_day_before_late_fee``), so the two screens cannot disagree about one record
+``upcoming_late_fee``), so the two screens cannot disagree about one record
 (CLAUDE.md pitfall #29).
 """
 
@@ -25,9 +25,8 @@ from app.models.finance import DuesPayment, DuesSchedule, DuesStatus, MemberDues
 from app.models.user import User
 from app.services.dues_terms import (
     OWING_STATUSES,
-    last_day_before_late_fee,
     overdue_cutoff,
-    terms_apply,
+    upcoming_late_fee,
 )
 from app.utils.member_names import format_display_name
 from app.utils.org_timezone import resolve_scheduling_timezone
@@ -40,12 +39,17 @@ MAX_ROWS = 200
 async def recorder_names(
     db: AsyncSession, org_id: str, payments: Iterable[DuesPayment]
 ) -> dict[str, Optional[str]]:
-    """The display name of whoever recorded each payment, by user id.
+    """The display name of whoever recorded or reversed each payment, by user id.
 
-    Confined to the organization; a recorder whose account is gone (the
+    Confined to the organization; a member whose account is gone (the
     column is SET NULL) has no entry and reads as unnamed.
     """
-    ids = {str(p.recorded_by) for p in payments if p.recorded_by}
+    ids = {
+        str(user_id)
+        for p in payments
+        for user_id in (p.recorded_by, p.reversed_by)
+        if user_id
+    }
     if not ids:
         return {}
     rows = await db.execute(
@@ -92,22 +96,9 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
             if owing
             else Decimal("0")
         )
-        # A fee not yet charged, and from when it will be: only while the
-        # schedule's terms are in effect and the dues still owe money.
-        pending_fee = None
-        fee_after = None
-        if (
-            owing
-            and balance > 0
-            and dues.late_fee_applied is None
-            and terms_apply(schedule)
-            and schedule.late_fee_amount
-            and Decimal(schedule.late_fee_amount) > 0
-        ):
-            pending_fee = schedule.late_fee_amount
-            fee_after = last_day_before_late_fee(
-                dues.due_date, schedule.grace_period_days, tz
-            )
+        # A fee not yet charged, and from when it will be.
+        upcoming = upcoming_late_fee(dues, schedule, tz)
+        pending_fee, fee_after = upcoming if upcoming else (None, None)
         rows.append(
             {
                 "id": dues.id,
@@ -132,6 +123,8 @@ async def list_my_dues(db: AsyncSession, org_id: str, user_id: str) -> list[dict
                         "amount": p.amount,
                         "payment_method": p.payment_method,
                         "received_at": p.received_at,
+                        "reversed_at": p.reversed_at,
+                        "reversal_reason": p.reversal_reason,
                     }
                     for p in dues.payments
                 ],

@@ -733,6 +733,23 @@ input:is(.form-checkbox, [class~='h-4']) {
   @apply bg-theme-surface-secondary border-theme-surface-border rounded-lg border shadow-sm transition-shadow duration-200;
 }
 
+@utility legend-inside {
+  /* The visible title of a <fieldset> that has a fill or a divider line.
+
+     A browser centres a fieldset's legend on its top border, so on a card the
+     title sits half outside the box. Floating it takes it out of that
+     treatment (HTML spec, "rendered legend"), and it lays out as the first
+     line inside, with the group still named for a screen reader. An outlined
+     group with no fill keeps the notched border instead: `px-1` on the legend.
+     `fieldsetLegendIntegrity.test.ts` holds this. */
+  float: left;
+  width: 100%;
+
+  & + * {
+    clear: both;
+  }
+}
+
 @utility card-grid {
   /* A list of record cards — one card per event, document, course, etc.
 

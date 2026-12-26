@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**479 tables · 7270 columns · 1589 foreign keys**
+**479 tables · 7278 columns · 1591 foreign keys**
 
 ---
 
@@ -344,7 +344,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`budget_requests`](#budget_requests) | `BudgetRequest` | 22 | A line owner's proposed amount for a budget line in a draft year. |
 | [`budgets`](#budgets) | `Budget` | 13 | Budget line for a category within a fiscal year |
 | [`check_requests`](#check_requests) | `CheckRequest` | 44 | Request to cut a check for payment |
-| [`dues_payments`](#dues_payments) | `DuesPayment` | 13 | A single payment received against a member's dues (FIN-6). |
+| [`dues_payments`](#dues_payments) | `DuesPayment` | 20 | A single payment received against a member's dues (FIN-6). |
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
 | [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
 | [`expense_reports`](#expense_reports) | `ExpenseReport` | 30 | Expense report submitted by a member for reimbursement |
@@ -1020,7 +1020,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`prospects`](#prospects) | `Prospect` | 17 | Prospective member – someone who has expressed interest in joining |
 | [`sessions`](#sessions) | `Session` | 12 | User session model for tracking active sessions |
 | [`user_positions`](#user_positions) | _(association table)_ | 4 |  |
-| [`users`](#users) | `User` | 72 | User model with comprehensive authentication and profile support. |
+| [`users`](#users) | `User` | 73 | User model with comprehensive authentication and profile support. |
 
 ### Youth_Firesetter
 
@@ -5517,7 +5517,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **DuesPayment** · `app/models/finance.py`
 
-> A single payment received against a member's dues (FIN-6). ``MemberDues`` used to be the only record of payment: one ``amount_paid`` total plus one set of ``payment_method`` / ``transaction_reference`` / ``notes`` columns, all overwritten by whichever payment was entered last. Nothing recorded that a payment had *happened*, so a retry could not be distinguished from a second instalment, and the detail of every earlier payment was destroyed as soon as another arrived. Each payment is now a row here, and the columns on ``MemberDues`` are derived from this ledger rather than mutated in place — see ``_apply_payment_totals``. That makes the total recomputable rather than accumulated, which is what allows a double-submission to be rejected without guessing.
+> A single payment received against a member's dues (FIN-6). ``MemberDues`` used to be the only record of payment: one ``amount_paid`` total plus one set of ``payment_method`` / ``transaction_reference`` / ``notes`` columns, all overwritten by whichever payment was entered last. Nothing recorded that a payment had *happened*, so a retry could not be distinguished from a second instalment, and the detail of every earlier payment was destroyed as soon as another arrived. Each payment is now a row here, and the columns on ``MemberDues`` are derived from this ledger rather than mutated in place — see ``_apply_payment_totals``. That makes the total recomputable rather than accumulated, which is what allows a double-submission to be rejected without guessing. A payment that did not stand (a returned check, a refund) is reversed, not deleted: the row stays with who reversed it, when and why, and the totals leave it out (owner decision 2026-12-26).
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -5532,6 +5532,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `recorded_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `qb_exported_at` | DATETIME | yes |  |  |  |
 | `qb_export_log_id` | VARCHAR(36) | yes | FK |  | → `finance_export_logs.id` ON DELETE SET NULL |
+| `qb_deposit_account` | VARCHAR(200) | yes |  |  |  |
+| `qb_income_account` | VARCHAR(200) | yes |  |  |  |
+| `reversed_at` | DATETIME | yes |  |  |  |
+| `reversed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `reversal_reason` | TEXT | yes |  |  |  |
+| `qb_reversal_exported_at` | DATETIME | yes |  |  |  |
+| `qb_reversal_export_log_id` | VARCHAR(36) | yes | FK |  | → `finance_export_logs.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
 
@@ -15809,6 +15816,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `profile_visibility` | JSON | yes |  |  |  |
 | `bottom_nav_slots` | JSON | yes |  |  |  |
 | `dashboard_pulse` | JSON | yes |  |  |  |
+| `dashboard_work` | JSON | yes |  |  |  |
 | `membership_type` | VARCHAR(50) | yes |  | `'active'` |  |
 | `member_class` | VARCHAR(20) | yes | IDX |  |  |
 | `member_status` | VARCHAR(50) | yes | IDX |  |  |
@@ -16009,7 +16017,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (557 references)
+### → `users` (558 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16110,6 +16118,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `driver_exceptions` | `reviewed_by` | SET NULL | yes |
 | `driver_exceptions` | `user_id` | CASCADE | no |
 | `dues_payments` | `recorded_by` | SET NULL | yes |
+| `dues_payments` | `reversed_by` | SET NULL | yes |
 | `dues_schedules` | `created_by` | RESTRICT | no |
 | `elections` | `closed_by` | SET NULL | yes |
 | `elections` | `created_by` | SET NULL | yes |
@@ -17349,6 +17358,18 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `training_records` | `external_provider_id` | SET NULL | yes |
 | `xapi_statements` | `source_provider_id` | SET NULL | yes |
 
+### → `finance_export_logs` (7 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `advance_returns` | `qb_export_log_id` | SET NULL | yes |
+| `check_requests` | `qb_export_log_id` | SET NULL | yes |
+| `check_requests` | `qb_void_export_log_id` | SET NULL | yes |
+| `dues_payments` | `qb_export_log_id` | SET NULL | yes |
+| `dues_payments` | `qb_reversal_export_log_id` | SET NULL | yes |
+| `expense_reports` | `qb_export_log_id` | SET NULL | yes |
+| `purchase_requests` | `qb_export_log_id` | SET NULL | yes |
+
 ### → `fiscal_years` (7 references)
 
 | From table | Column | On delete | Nullable |
@@ -17442,17 +17463,6 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `budget_requests` | `category_id` | SET NULL | yes |
 | `budgets` | `category_id` | CASCADE | no |
 | `reimbursement_request_types` | `budget_category_id` | SET NULL | yes |
-
-### → `finance_export_logs` (6 references)
-
-| From table | Column | On delete | Nullable |
-|---|---|---|---|
-| `advance_returns` | `qb_export_log_id` | SET NULL | yes |
-| `check_requests` | `qb_export_log_id` | SET NULL | yes |
-| `check_requests` | `qb_void_export_log_id` | SET NULL | yes |
-| `dues_payments` | `qb_export_log_id` | SET NULL | yes |
-| `expense_reports` | `qb_export_log_id` | SET NULL | yes |
-| `purchase_requests` | `qb_export_log_id` | SET NULL | yes |
 
 ### → `history_articles` (6 references)
 

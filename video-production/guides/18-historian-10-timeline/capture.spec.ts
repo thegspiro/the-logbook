@@ -75,9 +75,7 @@ historianGuide(
       async () => {
         await beat(1);
         await ring(
-          page
-            .getByRole('region', { name: 'Edit service' })
-            .getByRole('group', { name: 'Chief: held from', exact: true })
+          page.getByRole('region', { name: 'Edit service' }).getByRole('group', { name: 'Chief', exact: true })
         );
       },
       async () => {

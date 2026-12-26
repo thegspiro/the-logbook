@@ -1208,6 +1208,12 @@ export const duesService = {
     return asArray(response.data);
   },
 
+  /** Take a returned or refunded payment back off the dues; it stays in the ledger, marked reversed. */
+  async reversePayment(duesId: string, paymentId: string, reason: string): Promise<MemberDues> {
+    const response = await api.post<MemberDues>(`/finance/dues/${duesId}/payments/${paymentId}/reverse`, { reason });
+    return response.data;
+  },
+
   async waive(duesId: string, reason: string): Promise<MemberDues> {
     const response = await api.post<MemberDues>(`/finance/dues/${duesId}/waive`, { reason });
     return response.data;

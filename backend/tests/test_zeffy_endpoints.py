@@ -487,7 +487,11 @@ class TestMarkHandled:
     async def _handle(self, db_session, user, row, note="  Entered twice.  "):
         return await endpoints.mark_zeffy_payment_handled(
             row.zeffy_payment_id,
-            ZeffyMarkHandled(note=note, reviewed_detail=row.state_detail),
+            ZeffyMarkHandled(
+                note=note,
+                reviewed_detail=row.state_detail,
+                reviewed_refunded_amount=row.refunded_amount,
+            ),
             db=db_session,
             current_user=user,
         )
@@ -533,7 +537,9 @@ class TestMarkHandled:
     @pytest.mark.parametrize("note", ["", "   ", "x" * 501])
     def test_a_note_is_required_and_limited(self, note):
         with pytest.raises(ValidationError):
-            ZeffyMarkHandled(note=note, reviewed_detail="Changed.")
+            ZeffyMarkHandled(
+                note=note, reviewed_detail="Changed.", reviewed_refunded_amount=0
+            )
 
     async def test_the_note_is_only_for_those_who_manage_the_money(
         self, db_session, scene
