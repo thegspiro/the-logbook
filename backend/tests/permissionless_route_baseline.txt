@@ -361,8 +361,13 @@ app/api/v1/endpoints/knowledge_tests.py::delete_evidence
 app/api/v1/endpoints/knowledge_tests.py::download_evidence
 app/api/v1/endpoints/knowledge_tests.py::get_attempt
 app/api/v1/endpoints/knowledge_tests.py::get_knowledge_test
+# Leaving and coming back: the member sitting the attempt only (_load_attempt
+# owner_only, org-scoped).
+app/api/v1/endpoints/knowledge_tests.py::leave_attempt
 app/api/v1/endpoints/knowledge_tests.py::list_attempts
 app/api/v1/endpoints/knowledge_tests.py::list_knowledge_tests
+# As leave_attempt.
+app/api/v1/endpoints/knowledge_tests.py::return_to_attempt
 app/api/v1/endpoints/knowledge_tests.py::save_answers
 app/api/v1/endpoints/knowledge_tests.py::start_attempt
 app/api/v1/endpoints/knowledge_tests.py::submit_attempt
