@@ -11495,14 +11495,15 @@ class FinanceService:
             if dues_setup["enabled"]
             else 0
         )
+        # Whatever the settings say now: QuickBooks already holds the payment
+        # each of these takes back.
         dues_reversal_count = (
             await self.db.scalar(
                 select(func.count())
                 .select_from(DuesPayment)
                 .where(*dues_reversal_filters)
             )
-            if dues_setup["enabled"]
-            else 0
+            or 0
         )
         return_count = await self.db.scalar(
             select(func.count()).select_from(AdvanceReturn).where(*return_filters)
@@ -11514,7 +11515,7 @@ class FinanceService:
                 er_filters,
                 void_filters,
                 dues_filters if dues_setup["enabled"] else None,
-                dues_reversal_filters if dues_setup["enabled"] else None,
+                dues_reversal_filters,
                 return_filters,
                 org_id,
             )
@@ -11589,13 +11590,16 @@ class FinanceService:
         dues_accounts: dict[str, tuple[str, str]] = {}
         other_issues: list[str] = []
         if dues_count or dues_reversal_count:
+            sent_now = and_(*dues_reversal_filters)
+            if dues_setup["enabled"]:
+                sent_now = or_(and_(*dues_filters), sent_now)
             exported_schedules = set(
                 (
                     await self.db.execute(
                         select(MemberDues.dues_schedule_id)
                         .join(DuesPayment, DuesPayment.member_dues_id == MemberDues.id)
                         .where(
-                            or_(and_(*dues_filters), and_(*dues_reversal_filters)),
+                            sent_now,
                             DuesPayment.qb_income_account.is_(None),
                             MemberDues.organization_id == org_id,
                         )
@@ -12802,7 +12806,7 @@ class FinanceService:
         er_filters: list,
         void_filters: list,
         dues_filters: Optional[list],
-        dues_reversal_filters: Optional[list],
+        dues_reversal_filters: list,
         return_filters: list,
         org_id: str,
     ) -> int:
@@ -12832,21 +12836,18 @@ class FinanceService:
             select(func.count())
             .select_from(AdvanceReturn)
             .where(*return_filters, AdvanceReturn.qb_export_log_id.in_(imported_logs)),
+            select(func.count())
+            .select_from(DuesPayment)
+            .where(
+                *dues_reversal_filters,
+                DuesPayment.qb_reversal_export_log_id.in_(imported_logs),
+            ),
         ]
         if dues_filters is not None:
             counts.append(
                 select(func.count())
                 .select_from(DuesPayment)
                 .where(*dues_filters, DuesPayment.qb_export_log_id.in_(imported_logs))
-            )
-        if dues_reversal_filters is not None:
-            counts.append(
-                select(func.count())
-                .select_from(DuesPayment)
-                .where(
-                    *dues_reversal_filters,
-                    DuesPayment.qb_reversal_export_log_id.in_(imported_logs),
-                )
             )
         total = 0
         for statement in counts:

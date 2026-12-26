@@ -68,8 +68,9 @@ def engine():
         for statement in (
             "CREATE TABLE users (id TEXT PRIMARY KEY)",
             "CREATE TABLE finance_export_logs (id TEXT PRIMARY KEY)",
-            "CREATE TABLE dues_payments (id TEXT PRIMARY KEY, amount NUMERIC)",
-            "INSERT INTO dues_payments VALUES ('p1', 100), ('p2', 40)",
+            "CREATE TABLE dues_payments "
+            "(id TEXT PRIMARY KEY, amount NUMERIC, qb_exported_at TEXT)",
+            "INSERT INTO dues_payments (id, amount) VALUES ('p1', 100), ('p2', 40)",
         ):
             connection.execute(sa.text(statement))
     try:
@@ -112,6 +113,27 @@ def test_downgrade_leaves_no_reversed_payment_to_be_counted_again(engine):
     with engine.connect() as connection:
         ids = connection.execute(sa.text("SELECT id FROM dues_payments")).scalars()
         assert list(ids) == ["p1"]
+
+
+def test_downgrade_waits_for_a_reversal_quickbooks_has_not_had(engine):
+    """The row is the only record that QuickBooks still counts the payment."""
+    _run(engine, "upgrade")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text(
+                "UPDATE dues_payments SET reversed_at = '2026-12-26', "
+                "qb_exported_at = '2026-12-01' WHERE id = 'p2'"
+            )
+        )
+    with pytest.raises(RuntimeError, match="1 reversed dues payment"):
+        _run(engine, "downgrade")
+    assert NEW_COLUMNS <= _columns(engine)
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("UPDATE dues_payments SET qb_reversal_exported_at = '2026-12-27'")
+        )
+    _run(engine, "downgrade")
+    assert not NEW_COLUMNS & _columns(engine)
 
 
 @pytest.mark.parametrize("step", ["upgrade", "downgrade"])

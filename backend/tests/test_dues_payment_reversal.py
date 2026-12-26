@@ -19,7 +19,11 @@ from app.core.database import database_manager
 from app.models.audit import AuditLog
 from app.models.finance import DuesPayment, DuesStatus, MemberDues
 from app.services.dashboard_widget_service import DashboardWidgetService
-from app.services.finance_service import FinanceEntityNotFoundError, FinanceService
+from app.services.finance_service import (
+    FinanceEntityNotFoundError,
+    FinanceService,
+    ReimportConfirmationRequired,
+)
 from app.services.my_dues import list_my_dues
 from app.services.separation_of_duties import SeparationOfDutiesError
 from tests.test_finance_approver_enforcement import _client, _make_member, _make_org
@@ -317,6 +321,39 @@ class TestQuickBooks:
         content = "".join([chunk async for chunk in stream])
         assert content.count(f"DUES-{books['check_payment'].id[:8]}") == 2
         assert "Other Income" not in content
+
+    async def test_the_reversal_goes_out_after_dues_leave_the_export(
+        self, db_session, books
+    ):
+        """QuickBooks holds the payment, whatever the settings say now."""
+        await _defaults(db_session, books["org_id"])
+        await _export(db_session, books)
+        await _defaults(db_session, books["org_id"], None, None)
+        await self._reversed(
+            db_session,
+            books["check_payment"],
+            datetime(2026, 4, 3, 15, tzinfo=timezone.utc),
+        )
+
+        async def april(**kwargs):
+            stream = await FinanceService(db_session).generate_export(
+                books["org_id"], books["user_id"], *APRIL, **kwargs
+            )
+            return "".join([chunk async for chunk in stream])
+
+        number = f"DUES-{books['check_payment'].id[:8]}-V"
+        assert (await april()).count(number) == 2
+
+        log_id = await db_session.scalar(
+            select(DuesPayment.qb_reversal_export_log_id).where(
+                DuesPayment.id == books["check_payment"].id
+            )
+        )
+        await FinanceService(db_session).confirm_export_imported(
+            books["org_id"], log_id, books["user_id"]
+        )
+        with pytest.raises(ReimportConfirmationRequired):
+            await april(include_exported=True)
 
 
 @pytest.mark.usefixtures("_initialize_database")

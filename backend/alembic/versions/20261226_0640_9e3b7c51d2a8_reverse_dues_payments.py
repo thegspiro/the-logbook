@@ -22,7 +22,9 @@ migration, so the step is skipped when it is absent.
 The downgrade deletes the payments that were reversed, then drops the columns.
 The earlier release adds up every row it finds, so a reversed payment left
 behind would count as money received again; the members' totals already leave
-it out. Who reversed it, when and why are lost with it.
+it out. Who reversed it, when and why are lost with it. It stops first, changing
+nothing, while QuickBooks still holds a payment whose reversal has not been
+exported: these rows are the only record that the entry is owed.
 
 Revision ID: 9e3b7c51d2a8
 Revises: c4e8a1d7f253
@@ -97,10 +99,26 @@ def upgrade() -> None:
             )
 
 
+def _refuse_unsent_reversals() -> None:
+    unsent = op.get_bind().scalar(
+        sa.text(
+            f"SELECT COUNT(*) FROM {TABLE} WHERE reversed_at IS NOT NULL "
+            "AND qb_exported_at IS NOT NULL AND qb_reversal_exported_at IS NULL"
+        )
+    )
+    if unsent:
+        raise RuntimeError(
+            f"{unsent} reversed dues payment(s) are still in QuickBooks. Export "
+            "the days they were reversed and import that file, then downgrade; "
+            "or restore the database backup taken before this upgrade."
+        )
+
+
 def downgrade() -> None:
     if TABLE not in _tables():
         return
     if "reversed_at" in _columns():
+        _refuse_unsent_reversals()
         op.execute(sa.text(f"DELETE FROM {TABLE} WHERE reversed_at IS NOT NULL"))
     keys = _foreign_keys()
     for _column, _target, name in FOREIGN_KEYS:

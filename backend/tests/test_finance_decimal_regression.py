@@ -129,11 +129,11 @@ async def test_csv_export_preserves_two_decimal_money_strings() -> None:
     empty.scalars.return_value = []
     db = AsyncMock()
     db.add = MagicMock()
-    # Seven counts (purchase requests, check requests, expense lines, voided
-    # checks, advance returns, reports settling an advance, new advances)
+    # Eight counts (purchase requests, check requests, expense lines, voided
+    # checks, dues reversals, advance returns, reports settling an advance, new advances)
     # precede the stream; the stream then resolves the org's timezone and
     # pages the one purchase.
-    db.scalar.side_effect = [1, 0, 0, 0, 0, 0, 0]
+    db.scalar.side_effect = [1, 0, 0, 0, 0, 0, 0, 0]
     org = MagicMock()
     org.scalar_one_or_none.return_value = SimpleNamespace(timezone="UTC")
     # The reimbursement checks in the period, their voids and the reports

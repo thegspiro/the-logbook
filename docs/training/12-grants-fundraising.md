@@ -1447,7 +1447,9 @@ A refund in Zeffy is followed here:
   the amounts, because undoing a payment a member has been told was received is
   the treasurer's decision. Reverse it from the member's payment history (see
   [Reversing a Payment](./11-finance.md#reversing-a-payment)); after a partial
-  refund, also record the part that was kept. Then use **Mark as handled**.
+  refund, also record the part that was kept. If part of the payment was
+  recorded as a donation, the message says how much: correct that donation too,
+  so the two together come to what was kept. Then use **Mark as handled**.
 
 A dispute the department loses is treated like a full refund. A refund made
 more than seven days after the sale reaches The Logbook only if the Zeffy

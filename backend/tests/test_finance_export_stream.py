@@ -82,10 +82,10 @@ def _before_stream():
 def _db(counts, results, tz="America/New_York"):
     """``counts`` answer the export's count queries in order: purchases,
     checks, expense lines, voids. Dues are off (``_service`` stubs them), so
-    there is no dues count; the three cash-advance counts that follow (returns,
-    settling reports, new advances) answer zero."""
+    there is no dues count; the dues reversals and the three cash-advance counts
+    that follow (returns, settling reports, new advances) answer zero."""
     db = Mock()
-    db.scalar = AsyncMock(side_effect=list(counts) + [0, 0, 0])
+    db.scalar = AsyncMock(side_effect=list(counts) + [0, 0, 0, 0])
     db.execute = AsyncMock(
         side_effect=_before_stream() + [_OrgResult(tz)] + [_Result(r) for r in results]
     )

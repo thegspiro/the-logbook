@@ -630,7 +630,7 @@ describe('ZeffyPage — confirming a held membership payment (ADV2-11)', () => {
 
 describe('ZeffyPage — a payment that needs review', () => {
   const REASON =
-    'Changed in Zeffy after $120.00 was credited to dues; it now stands at $0.00. Reverse the payment in Finance > Dues, under its payment history, then mark this as handled.';
+    'Changed in Zeffy after $120.00 was credited to dues; it now stands at $0.00. Reverse the payment in Finance > Dues, then mark this as handled.';
   const forReview = (overrides: Partial<ZeffyPayment> = {}): ZeffyPayment =>
     payment({
       zeffyPaymentId: 'pay_r',
