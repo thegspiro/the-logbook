@@ -17685,9 +17685,12 @@ it.
   knew its id could open it and its receipts. ✅ **Owner decision 2026-12-26:
   record when a request is submitted. Built the same day.** Purchase and check
   requests gained `submitted_at`, and all four kinds of request open to their
-  approvers only once it is set. Existing rows were settled from their status
-  and step records; a cancelled one with no step records stays closed to
-  approvers, since nothing shows whether it was ever submitted.
+  approvers only once it is set. Existing rows were settled from their status,
+  approval step records, grant cover decisions and approval times; a cancelled
+  one with none of these stays closed to approvers, since nothing shows whether
+  it was ever submitted. A reimbursement request's list of the member's other
+  requests this year leaves out a draft cancelled before submitting, as it
+  already left out drafts.
 - **The screening costs report compares part of a year with all of it.**
   **Expected** covers today to the year's end, but **Budget** is the category's
   whole `amount_budgeted` (`screening_cost_forecast`), with nothing already

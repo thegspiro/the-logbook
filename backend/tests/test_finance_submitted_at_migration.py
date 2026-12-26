@@ -42,17 +42,21 @@ def _create_tables(engine):
             connection.execute(
                 sa.text(
                     f"CREATE TABLE {table} (id TEXT PRIMARY KEY, status TEXT, "
-                    "created_at TEXT)"
+                    "created_at TEXT, approved_at TEXT, first_approved_at TEXT)"
                 )
             )
             connection.execute(
                 sa.text(
                     f"INSERT INTO {table} VALUES "
-                    f"('draft', 'draft', '{CREATED}'), "
-                    f"('pending', 'pending_approval', '{CREATED}'), "
-                    f"('paid', 'paid', '{CREATED}'), "
-                    f"('cancelled-draft', 'cancelled', '{CREATED}'), "
-                    f"('cancelled-routed', 'cancelled', '{CREATED}')"
+                    f"('draft', 'draft', '{CREATED}', NULL, NULL), "
+                    f"('pending', 'pending_approval', '{CREATED}', NULL, NULL), "
+                    f"('paid', 'paid', '{CREATED}', '{SENT}', NULL), "
+                    f"('cancelled-draft', 'cancelled', '{CREATED}', NULL, NULL), "
+                    f"('cancelled-routed', 'cancelled', '{CREATED}', NULL, NULL), "
+                    f"('cancelled-covered', 'cancelled', '{CREATED}', NULL, NULL), "
+                    f"('cancelled-approved', 'cancelled', '{CREATED}', '{SENT}', "
+                    "NULL), "
+                    f"('cancelled-half', 'cancelled', '{CREATED}', NULL, '{SENT}')"
                 )
             )
         for table in ("expense_reports", "reimbursement_requests"):
@@ -87,6 +91,21 @@ def _create_tables(engine):
                 "('r3', 'expense_report', 'cancelled-draft')"
             )
         )
+        # A cover decision is asked for at submit, before any chain step.
+        connection.execute(
+            sa.text(
+                "CREATE TABLE grant_cover_approvals (id TEXT PRIMARY KEY, "
+                "entity_type TEXT, entity_id TEXT)"
+            )
+        )
+        connection.execute(
+            sa.text(
+                "INSERT INTO grant_cover_approvals VALUES "
+                "('c1', 'purchase_request', 'cancelled-covered'), "
+                "('c2', 'check_request', 'cancelled-covered'), "
+                "('c3', 'expense_report', 'cancelled-draft')"
+            )
+        )
 
 
 def _run(engine, step):
@@ -118,10 +137,14 @@ def test_rows_that_were_submitted_are_settled(engine, table):
         "draft": None,
         "pending": CREATED,
         "paid": CREATED,
-        # Cancelled with no step record of its own kind: it may never have
-        # been submitted, so it stays closed to approvers.
+        # Cancelled with nothing of its own kind to show a submit: it may
+        # never have been submitted, so it stays closed to approvers.
         "cancelled-draft": None,
         "cancelled-routed": CREATED,
+        "cancelled-covered": CREATED,
+        # Approved by hand, with no chain, before it was cancelled.
+        "cancelled-approved": CREATED,
+        "cancelled-half": CREATED,
     }
 
 
@@ -157,7 +180,7 @@ def test_downgrade_drops_the_new_columns_and_keeps_the_rows(engine):
     _run(engine, "downgrade")
     for table in ("purchase_requests", "check_requests"):
         assert "submitted_at" not in _columns(engine, table)
-        assert len(_submitted_ids(engine, table)) == 5
+        assert len(_submitted_ids(engine, table)) == 8
     assert "submitted_at" in _columns(engine, "expense_reports")
 
 
