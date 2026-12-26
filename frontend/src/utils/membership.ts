@@ -211,3 +211,60 @@ export function memberClassAndStatusFor(selection: string): {
     member_status: status[selection] ?? MemberStatus.REGULAR,
   };
 }
+
+/**
+ * Class and standing in one line, each fact stated once: "Operational · Life
+ * member", "Administrative member".
+ *
+ * A department can name a tier after the class ("Administrative Member"), and
+ * the two halves then say one thing, so the class is left out. A row written
+ * before the pair existed takes its standing from the legacy type.
+ */
+export function membershipSummary(
+  member: {
+    member_class?: string | null | undefined;
+    member_status?: string | null | undefined;
+    membership_type?: string | null | undefined;
+  },
+  tiers?: readonly MembershipTierName[]
+): string {
+  const cls = memberClassLabel(effectiveMemberClass(member.member_class, member.membership_type));
+  const standing = member.member_status
+    ? memberStandingLabel(member.member_status, tiers)
+    : membershipTypeLabel(member.membership_type);
+  if (!cls || !standing) return standing || cls;
+  return standingKey(standing) === standingKey(cls) ? `${cls} member` : `${cls} · ${standing}`;
+}
+
+/** "Life Member", "life" and "Life member" all name the same standing. */
+function standingKey(text: string): string {
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/\s+member$/, '');
+}
+
+/**
+ * A position named after the member's own membership status — a department's
+ * "Life Member" or "Probationary Member" office held by a life or probationary
+ * member. The Membership cell already says it, so the roster row leaves the
+ * chip out (owner decision 2026-11-10); Manage Positions still lists it.
+ */
+export function repeatsMembershipStatus(roleName: string, memberStatus: string | null | undefined): boolean {
+  const standing = memberStatusLabel(memberStatus);
+  return !!standing && standingKey(roleName) === standingKey(standing);
+}
+
+/**
+ * A position named after the member's own member class — a department's
+ * "Administrative Member" office held by an administrative member. Same rule
+ * and reason as `repeatsMembershipStatus`, for the class half of the
+ * Membership cell (owner decision 2026-11-10).
+ */
+export function repeatsMemberClass(
+  roleName: string,
+  member: { member_class?: string | null | undefined; membership_type?: string | null | undefined }
+): boolean {
+  const cls = memberClassLabel(effectiveMemberClass(member.member_class, member.membership_type));
+  return !!cls && standingKey(roleName) === standingKey(cls);
+}

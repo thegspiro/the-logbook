@@ -47,7 +47,7 @@ import { DeleteMemberModal } from '../components/DeleteMemberModal';
 import { useRanks } from '../hooks/useRanks';
 import { UserStatus, userStatusLabel } from '../constants/enums';
 import { useConfirm } from '../contexts/ConfirmContext';
-import { effectiveMemberClass, memberClassLabel, memberStatusLabel, membershipTypeLabel } from '../utils/membership';
+import { membershipSummary, repeatsMemberClass, repeatsMembershipStatus } from '../utils/membership';
 import { useTimezone } from '../hooks/useTimezone';
 import { OverduePropertyReturnsPanel } from '../components/members/OverduePropertyReturnsPanel';
 import { RowActionsMenu } from '../components/members/RowActionsMenu';
@@ -73,54 +73,6 @@ const FORMER_MEMBER_STATUSES: readonly string[] = [
 
 function isFormerMember(status: string | null | undefined): boolean {
   return !!status && FORMER_MEMBER_STATUSES.includes(status);
-}
-
-/** "Life Member", "life" and "Life member" all name the same standing. */
-function standingKey(text: string): string {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/\s+member$/, '');
-}
-
-/**
- * A position named after the member's own membership status — a department's
- * "Life Member" or "Probationary Member" office held by a life or probationary
- * member. The Membership cell already says it, so the roster row leaves the
- * chip out (owner decision 2026-11-10); Manage Positions still lists it.
- */
-function repeatsMembershipStatus(roleName: string, memberStatus: string | null | undefined): boolean {
-  const standing = memberStatusLabel(memberStatus);
-  return !!standing && standingKey(roleName) === standingKey(standing);
-}
-
-/**
- * A position named after the member's own member class — a department's
- * "Administrative Member" office held by an administrative member. Same rule
- * and reason as `repeatsMembershipStatus`, for the class half of the
- * Membership cell (owner decision 2026-11-10).
- */
-function repeatsMemberClass(
-  roleName: string,
-  member: { member_class?: string | null | undefined; membership_type?: string | undefined }
-): boolean {
-  const cls = memberClassLabel(effectiveMemberClass(member.member_class, member.membership_type));
-  return !!cls && standingKey(roleName) === standingKey(cls);
-}
-
-/**
- * "Administrative · Life member", or the legacy label for a row written before
- * the pair existed. The class is omitted when it only repeats the status.
- */
-function membershipSummary(user: {
-  member_class?: string | null | undefined;
-  member_status?: string | null | undefined;
-  membership_type?: string | undefined;
-}): string {
-  const cls = memberClassLabel(effectiveMemberClass(user.member_class, user.membership_type));
-  const status = user.member_status ? memberStatusLabel(user.member_status) : '';
-  if (!status) return cls || membershipTypeLabel(user.membership_type) || '-';
-  return cls ? `${cls} · ${status} member` : `${status} member`;
 }
 
 interface MembersAdminPageProps {
@@ -752,7 +704,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
                           and value side by side — the badge and the lock note
                           stack under the membership text instead of beside it. */}
                       <div className="flex flex-col items-start gap-1 @max-5xl/rwd-table:items-end @max-5xl/rwd-table:text-right">
-                        {membershipSummary(user)}
+                        {membershipSummary(user) || '-'}
                         {/* The account status, only when it is news: Active is
                             the default, and "Probationary" beside "Probationary
                             member" says nothing twice (owner decision 2026-11-10). */}

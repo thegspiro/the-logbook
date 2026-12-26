@@ -1930,3 +1930,43 @@ describe('MemberProfilePage event attendance requirements', () => {
     expect(getMemberEventProgress).not.toHaveBeenCalled();
   });
 });
+
+describe('MemberProfilePage member type', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    routeUserId = TARGET_ID;
+    grantedPermissions = [];
+    checkContactInfoEnabled.mockReset();
+    checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getEnabledModules.mockReset();
+    getEnabledModules.mockResolvedValue({ enabled_modules: [] });
+    getUserWithRoles.mockReset();
+    getTierNames.mockReset();
+    getTierNames.mockResolvedValue([{ id: 'administrative', name: 'Administrative Member' }]);
+  });
+
+  // Rank, class, status and a position each said "Administrative" on one page.
+  it('says a member is administrative once in the header and once on the Membership card', async () => {
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'regular',
+      roles: [
+        {
+          id: 'r1',
+          name: 'Administrative Member',
+          slug: 'administrative_member',
+          is_system: false,
+          mirrors_rank: false,
+        },
+        { id: 'r2', name: 'Secretary', slug: 'secretary', is_system: true, mirrors_rank: false },
+      ],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Secretary')).toBeInTheDocument();
+    await waitFor(() => expect(screen.getAllByText(/administrative/i)).toHaveLength(2));
+    expect(screen.getByText('Member type')).toBeInTheDocument();
+    expect(screen.queryByText('Rank')).not.toBeInTheDocument();
+  });
+});
