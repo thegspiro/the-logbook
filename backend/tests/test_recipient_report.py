@@ -325,6 +325,7 @@ def test_a_sensitive_message_does_not_also_report_hidden_subjects():
 @pytest.mark.parametrize(
     "key",
     [
+        "attendance_request_update",
         "department_message",
         "event_headcount",
         "event_reminder",

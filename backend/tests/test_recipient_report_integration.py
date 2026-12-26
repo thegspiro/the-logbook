@@ -556,3 +556,48 @@ async def test_a_targeted_department_message_title_is_not_listed(
     assert row["withheld_subject_count"] == 3
     assert "Sent by mistake" not in json.dumps(report, default=str)
     assert "About your conduct" not in json.dumps(report, default=str)
+
+
+async def test_an_attendance_decision_is_listed_unless_its_event_is_restricted(
+    db_session: AsyncSession,
+):
+    """Owner decision, 2026-12-26: the decision on a member's attendance
+    request is listed. Its subject carries the event's title, so a restricted
+    event's is still left out."""
+    org_id = await _org(db_session)
+    chief, _ = await _member(db_session, org_id, "Rivera")
+    open_event = await _event(db_session, org_id, "Live burn drill", False)
+    closed_event = await _event(db_session, org_id, "Disciplinary hearing", True)
+
+    def decision(subject, event_id):
+        return NotificationLog(
+            id=_uid(),
+            organization_id=org_id,
+            recipient_id=chief,
+            channel=NotificationChannel.IN_APP,
+            category="attendance_request_update",
+            subject=subject,
+            action_url=f"/events/{event_id}",
+            sent_at=_ago(days=1),
+        )
+
+    db_session.add_all(
+        [
+            decision("Attendance request approved — Live burn drill", open_event),
+            decision(
+                "Attendance request not approved — Disciplinary hearing",
+                closed_event,
+            ),
+        ]
+    )
+    await db_session.flush()
+
+    report = await _report(db_session, org_id, "in_app")
+
+    row = _message(report, "attendance_request_update")
+    assert row["subjects"] == [
+        {"subject": "Attendance request approved — Live burn drill", "count": 1}
+    ]
+    assert row["subjects_hidden"] is False
+    assert row["withheld_subject_count"] == 1
+    assert "Disciplinary hearing" not in json.dumps(report, default=str)

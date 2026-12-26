@@ -567,7 +567,11 @@ What the report does and does not count, settled in review on 2026-12-11:
   deleted or not named on the row is counted in a note ("3 subject lines are
   not shown…") in place of its title. Recipients are still listed. An event
   restricted after its reminder went out is withheld too, because the check
-  reads the event as it is now.
+  reads the event as it is now. **Attendance request decisions are listed
+  too (owner decision, 2026-12-26)**, under the same restricted-event check:
+  the subject reads "Attendance request approved — <event>" or "not
+  approved", so the report shows which member's request was decided which
+  way.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming

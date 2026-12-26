@@ -150,6 +150,10 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
 # and one whose event cannot be found, or is restricted, lists no subject.
 EVENT_TITLE_CATEGORIES: frozenset[str] = frozenset(
     {
+        # The decision on one member's attendance request, with the event's
+        # title. Shown by owner decision (2026-12-26); the report then says
+        # whose request was approved or not.
+        "attendance_request_update",
         "event_headcount",
         "event_reminder",
         "event_transfer",
@@ -205,7 +209,6 @@ SUBJECT_HIDDEN_CATEGORIES: frozenset[str] = frozenset(
         "training_submission",
         # Sent to one member about their own record: the subject says how it
         # was decided.
-        "attendance_request_update",
         "election_nomination",
         "time_off",
         "training_record_update",
