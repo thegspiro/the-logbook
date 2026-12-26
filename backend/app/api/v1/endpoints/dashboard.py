@@ -92,6 +92,8 @@ from app.services.dashboard_work_service import (
     MAX_FIGURES,
     MEDICAL_LOTS_RULE,
     PIPELINE_RULE,
+    SCREENING_GAP_RULE,
+    SCREENING_RULE,
     available_areas,
     default_area_order,
     held_duties,
@@ -1435,8 +1437,10 @@ async def get_dashboard_work(
             decisions = await AdminHubService(db).get_finance_decisions(current_user)
         except Exception as exc:
             logger.warning("dashboard work: finance decisions failed: {}", exc)
-            if "finance" in available:
-                unavailable.add("finance")
+            # Whether they decide anything is what could not be read, so the
+            # failure is said even to a member who may turn out to have none.
+            available.add("finance")
+            unavailable.add("finance")
         if decisions:
             available.add("finance")
     personal = normalize_work_layout(stored) is not None
@@ -1501,6 +1505,23 @@ async def get_dashboard_work(
             unavailable.add("members")
         else:
             items.extend(_attention_item("members", entry) for entry in pipeline)
+
+    # The Members queue above already carries these for whoever administers it.
+    if (
+        "members" in shown
+        and "members" not in queues
+        and any(
+            rule_met(current_user, enabled, rule)
+            for rule in (SCREENING_RULE, SCREENING_GAP_RULE)
+        )
+    ):
+        try:
+            screenings = await AdminHubService(db).get_screening_queue(current_user)
+        except Exception as exc:
+            logger.warning("dashboard work: screening queue failed: {}", exc)
+            unavailable.add("members")
+        else:
+            items.extend(_attention_item("members", entry) for entry in screenings)
 
     if any(area in shown for area, *_ in OPERATIONS_WORK.values()):
         try:

@@ -32,6 +32,7 @@ from app.models.inventory import (
     ItemType,
     NFPAItemCompliance,
 )
+from app.models.medical_screening import ScreeningRequirement, ScreeningType
 from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
 from app.models.training import Shift, ShiftStatus
 from app.models.user import Organization, Position, User, UserStatus
@@ -606,6 +607,46 @@ class TestReadOnlyCounts:
         work = await get_dashboard_work(db_session, user)
         assert [i.count for i in work.items if "stalled_prospects" in i.key] == [1]
 
+    @pytest.mark.parametrize("screening_on", [True, False])
+    async def test_a_physicals_coordinator_gets_screenings_without_member_access(
+        self, db_session, screening_on
+    ):
+        user = await _member(
+            db_session,
+            "physicals_coordinator",
+            modules={"medical_screening": screening_on},
+        )
+        db_session.add(
+            ScreeningRequirement(
+                organization_id=user.organization_id,
+                name="Annual physical",
+                screening_type=ScreeningType.PHYSICAL_EXAM,
+                frequency_months=12,
+                is_active=True,
+            )
+        )
+        await db_session.flush()
+        work = await get_dashboard_work(db_session, user)
+        if not screening_on:
+            assert (work.areas, work.items) == ([], [])
+            return
+        assert work.titles == ["Physicals Coordinator"]
+        assert _area_ids(work) == ["members"]
+        assert [(i.key, i.count, i.href) for i in work.items] == [
+            ("members:screenings_not_compliant", 1, "/medical-screening?tab=compliance")
+        ]
+
+    async def test_a_failed_screening_read_is_said(self, db_session):
+        user = await _member(
+            db_session, "physicals_coordinator", modules={"medical_screening": True}
+        )
+        with patch(
+            "app.services.admin_hub_service._member_screening_rows",
+            AsyncMock(side_effect=RuntimeError),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        assert work.unavailable == ["members"]
+
 
 @pytest.mark.integration
 class TestTheMembersChoice:
@@ -728,8 +769,10 @@ class TestFinanceDecisions:
         assert (work.areas, work.items) == ([], [])
         read.assert_not_awaited()
 
-    async def test_a_failed_read_is_said_to_the_approver(self, db_session):
-        user = await self._holder(db_session, "finance.approve")
+    @pytest.mark.parametrize("permission", ["finance.approve", "finance.request"])
+    async def test_a_failed_read_is_said_to_the_approver(self, db_session, permission):
+        # A budget line's owner holds only finance.request, as every member does.
+        user = await self._holder(db_session, permission)
         with patch(self.APPROVALS, AsyncMock(side_effect=RuntimeError)):
             work = await get_dashboard_work(db_session, user)
         assert work.unavailable == ["finance"]

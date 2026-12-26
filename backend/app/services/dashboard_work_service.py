@@ -49,6 +49,16 @@ PIPELINE_RULE: AreaRule = (
     "prospective_members",
     (("prospective_members.manage",),),
 )
+#: The physicals coordinator's work. It is about members, so it sits in their
+#: area, but it needs no grant to administer them.
+SCREENING_RULE: AreaRule = (
+    "medical_screening",
+    (("medical_screening.manage",), ("medical_screening.view",)),
+)
+SCREENING_GAP_RULE: AreaRule = (
+    "medical_screening",
+    (("medical_screening.approve_gap",),),
+)
 GRANTS_RULE: AreaRule = (
     "grants",
     (("fundraising.manage",), ("fundraising.view",)),
@@ -78,6 +88,8 @@ AREA_RULES: dict[WorkAreaId, tuple[AreaRule, ...]] = {
         PIPELINE_RULE,
         ("members", (("members.manage",),)),
         (None, (("admin_hours.manage",),)),
+        SCREENING_RULE,
+        SCREENING_GAP_RULE,
     ),
     "gear": (
         ("inventory", (("inventory.manage",),)),
@@ -144,6 +156,7 @@ POSITION_AREAS: dict[str, tuple[WorkAreaId, ...]] = {
     "compliance_officer": ("training",),
     "membership_coordinator": ("members",),
     "assistant_membership_coordinator": ("members",),
+    "physicals_coordinator": ("members",),
     "facilities_manager": ("facilities", "gear"),
     "meeting_hall_coordinator": ("events",),
     "public_outreach": ("events",),
