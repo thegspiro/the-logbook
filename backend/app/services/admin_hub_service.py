@@ -126,6 +126,7 @@ from app.services.dues_terms import dues_cutoff
 from app.services.event_attendance_petition_service import (
     pending_petition_criteria,
 )
+from app.services.finance_approval_notifications import DETAIL_PATHS
 from app.services.finance_service import (
     FinanceService,
     effective_dues_status,
@@ -2471,6 +2472,28 @@ async def _finance_dues_collection(ctx: MetricContext) -> tuple[str, str]:
 _FINANCE_APPROVALS_SCAN = 1000
 
 
+async def _finance_own_steps(ctx: MetricContext) -> list[dict[str, Any]]:
+    """The approval steps waiting on this member, their own requests left out.
+
+    A step can name a member who holds no finance.approve, and being named is
+    enough to act on it.
+    """
+    service = FinanceService(ctx.db)
+    return [
+        row
+        for row in await service.get_pending_approvals(
+            ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+        )
+        if await service.approve_refusal(
+            ctx.user,
+            ApprovalEntityType(_enum_text(row["entity_type"])),
+            str(row["entity_id"]),
+            ctx.organization_id,
+        )
+        is None
+    ]
+
+
 async def _finance_approvals_for(
     ctx: MetricContext,
 ) -> tuple[int, Optional[datetime]]:
@@ -2483,6 +2506,9 @@ async def _finance_approvals_for(
     to a page that, for them, is empty. The metric keeps the
     department-wide figure.
 
+    Requests the page lists for them only to deny are left out: their own, and
+    one waiting on a second approver when they were the first.
+
     Covers need their own read: cover routing leaves a request with no chain
     step, and the unrouted list skips it while its cover is pending. The
     first two lists need finance.approve; a finance.request line owner sees
@@ -2491,14 +2517,18 @@ async def _finance_approvals_for(
     service = FinanceService(ctx.db)
     stamped: list[tuple[str, str, Optional[datetime]]] = []
     if user_has_permission(ctx.user, "finance.approve"):
-        for row in (
-            *await service.get_pending_approvals(
-                ctx.user, ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
-            ),
-            *await service.get_unrouted_approvals(
-                ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
-            ),
+        rows = await _finance_own_steps(ctx)
+        for row in await service.get_unrouted_approvals(
+            ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
         ):
+            if await service.manual_approval_waits_on(
+                ctx.user,
+                ApprovalEntityType(_enum_text(row["entity_type"])),
+                str(row["entity_id"]),
+                ctx.organization_id,
+            ):
+                rows.append(row)
+        for row in rows:
             stamped.append(
                 (
                     _enum_text(row.get("entity_type")),
@@ -2633,6 +2663,39 @@ async def _finance_decisions(ctx: MetricContext) -> list[AdminAttentionItem]:
                     href="/finance/approvals",
                     severity="warning",
                     count=pending,
+                    oldest_age_days=age,
+                )
+            )
+
+    # The Approvals page lists steps only to a finance.approve holder, so a
+    # member named on one without it goes to the request, which offers it.
+    if user_has_permission(ctx.user, "finance.request") and not user_has_permission(
+        ctx.user, "finance.approve"
+    ):
+        steps = await _finance_own_steps(ctx)
+        if steps:
+            # Newest first, as the page lists them.
+            oldest_step = steps[-1]
+            waiting = len(steps)
+            age = _age_days(
+                _as_utc(oldest_step["submitted_at"]), ctx.today, ctx.timezone_name
+            )
+            items.append(
+                AdminAttentionItem(
+                    key="finance_named_steps",
+                    title=(
+                        f"{waiting} {_plural(waiting, 'request')} "
+                        "waiting for your approval"
+                    ),
+                    detail=_waiting_phrase(age),
+                    action_label=(
+                        "Open request" if waiting == 1 else "Open the oldest"
+                    ),
+                    href=DETAIL_PATHS[
+                        ApprovalEntityType(_enum_text(oldest_step["entity_type"]))
+                    ].format(oldest_step["entity_id"]),
+                    severity="warning",
+                    count=waiting,
                     oldest_age_days=age,
                 )
             )

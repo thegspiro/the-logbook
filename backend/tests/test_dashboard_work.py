@@ -53,6 +53,12 @@ from app.services.dashboard_work_service import (
     default_area_order,
     rank_items,
 )
+from app.services.finance_service import FinanceService
+from tests.test_finance_approver_enforcement import (
+    _approval,
+    _make_member,
+    _pending_pr,
+)
 
 DASHBOARD = "app.api.v1.endpoints.dashboard"
 
@@ -727,3 +733,53 @@ class TestFinanceDecisions:
         with patch(self.APPROVALS, AsyncMock(side_effect=RuntimeError)):
             work = await get_dashboard_work(db_session, user)
         assert work.unavailable == ["finance"]
+
+    async def test_a_named_approver_without_the_grant_is_sent_to_the_request(
+        self, db_session
+    ):
+        # Being named on a step is enough to decide it.
+        requester = await self._holder(db_session, "finance.request")
+        chief = await _make_member(
+            db_session, requester.organization_id, "finance.request", slug="chief"
+        )
+        bystander = await _make_member(
+            db_session, requester.organization_id, "finance.request"
+        )
+        request, _chain, _records = await _pending_pr(
+            FinanceService(db_session),
+            requester.organization_id,
+            requester.id,
+            [_approval(1, "position", "chief", name="Chief")],
+        )
+        work = await get_dashboard_work(db_session, chief)
+        assert [(i.title, i.href) for i in work.items] == [
+            (
+                "1 request waiting for your approval",
+                f"/finance/purchase-requests/{request.id}",
+            )
+        ]
+        assert (await get_dashboard_work(db_session, bystander)).items == []
+
+    async def test_a_second_approval_does_not_wait_on_the_first_approver(
+        self, db_session
+    ):
+        requester = await self._holder(db_session, "finance.request")
+        org_id = requester.organization_id
+        first = await _make_member(db_session, org_id, "finance.approve")
+        second = await _make_member(db_session, org_id, "finance.approve")
+        request, _chain, _records = await _pending_pr(
+            FinanceService(db_session), org_id, requester.id, []
+        )
+        assert len((await get_dashboard_work(db_session, first)).items) == 1
+
+        request.first_approved_by = str(first.id)
+        await db_session.flush()
+        assert (await get_dashboard_work(db_session, first)).items == []
+        assert len((await get_dashboard_work(db_session, second)).items) == 1
+
+    async def test_nobody_is_asked_to_approve_their_own_request(self, db_session):
+        approver = await self._holder(db_session, "finance.approve")
+        await _pending_pr(
+            FinanceService(db_session), approver.organization_id, approver.id, []
+        )
+        assert (await get_dashboard_work(db_session, approver)).items == []

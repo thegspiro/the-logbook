@@ -148,18 +148,20 @@ class TestPendingApprovals:
     async def test_counts_every_kind_and_ages_the_oldest(self, db_session):
         org_id = await _org(db_session)
         treasurer = await _officer(db_session, org_id)
+        # Someone else's requests: nobody approves their own.
+        requester = await _make_member(db_session, org_id, "finance.request")
         line = await _year_with_lines(db_session, org_id, treasurer.id)
         now = datetime.now(timezone.utc)
         db_session.add_all(
             [
                 _purchase(
-                    org_id, line.fiscal_year_id, treasurer.id, now - timedelta(days=5)
+                    org_id, line.fiscal_year_id, requester.id, now - timedelta(days=5)
                 ),
                 CheckRequest(
                     organization_id=org_id,
                     fiscal_year_id=line.fiscal_year_id,
                     request_number=f"CR-{uuid.uuid4().hex[:8]}",
-                    requested_by=treasurer.id,
+                    requested_by=requester.id,
                     payee_name="Hose Supply Co",
                     amount=Decimal("80.00"),
                     memo="Hose",
