@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 import type { ReviewSuggestionDetail, ReviewSuggestionSummary } from '../types/suggestions';
@@ -414,6 +414,26 @@ describe('SuggestionReviewPanel overlapping list loads (MSG2-29)', () => {
 
     await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1));
     expect(JSON.parse(JSON.stringify(mockUpdate.mock.calls[0]?.[1]))).toEqual({ internalNote: null });
+  });
+
+  it('keeps an edit made the moment the submission appears', async () => {
+    mockGet.mockResolvedValue(detail({ internalNote: 'Ask facilities.' }));
+    mockList.mockResolvedValue({ items: [summary()], total: 1 });
+    const edited = new Promise<HTMLElement>((resolve) => {
+      const observer = new MutationObserver(() => {
+        const field = screen.queryByLabelText(/Internal note/);
+        if (!field) return;
+        observer.disconnect();
+        fireEvent.change(field, { target: { value: 'Ask the chief.' } });
+        resolve(field);
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
+    renderWithRouter(<SuggestionReviewPanel boxes={[]} selectedId="s1" onSelect={vi.fn()} />);
+
+    const field = await edited;
+    await screen.findByRole('button', { name: 'Save' });
+    expect(field).toHaveValue('Ask the chief.');
   });
 
   it('says so when the people to forward to cannot be loaded, and tries again', async () => {

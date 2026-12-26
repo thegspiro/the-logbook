@@ -4,7 +4,7 @@
  * screen does not filter anything itself.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import toast from 'react-hot-toast';
 import { ChevronRight, Forward, Inbox, Lightbulb, Loader2, MessageSquare, Paperclip, X } from 'lucide-react';
 import { EmptyState } from '../../../components/ux';
@@ -65,7 +65,9 @@ const ReviewDetail: React.FC<ReviewDetailProps> = ({ detail, onChange }) => {
   const [isPublishing, setIsPublishing] = useState(false);
   const { confirm } = useConfirm();
 
-  useEffect(() => {
+  // Before the browser takes input again: run any later, this would put the
+  // saved note back over one the reviewer had already begun to change.
+  useLayoutEffect(() => {
     setDisposition(detail.disposition);
     setNote(detail.internalNote ?? '');
   }, [detail.id, detail.disposition, detail.internalNote]);
