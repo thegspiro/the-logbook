@@ -54,6 +54,8 @@ import { seatHoursService, type SeatHoursMember } from '../services/seatHoursSer
 import { RosterSeatFilter } from './members/RosterSeatFilter';
 import { SEAT_PERIOD_LABELS, SeatPeriod, seatPeriodDates } from './members/rosterSeatPeriod';
 import { readRosterFilters, writeRosterFilters, type RosterFilters } from './members/rosterFilterMemory';
+import { readRosterPlace } from './members/rosterPlaceMemory';
+import { useRosterPlace } from './members/useRosterPlace';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../constants/config';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
 
@@ -146,6 +148,9 @@ const Members: React.FC = () => {
       : { position: '', period: SeatPeriod.THIS_YEAR }
   );
   const [seatHours, setSeatHours] = useState<Map<string, SeatHoursMember> | null>(null);
+  // The unfiltered roster is listed until the hours arrive, so a place in the
+  // filtered one cannot be found again before then.
+  const [seatHoursPending, setSeatHoursPending] = useState(canSeeSeatHours && seatFilter.position !== '');
   // The seat and period the loaded hours were read for. While a newer choice
   // is loading, seatHours still holds the older figures, so an export labels
   // them from here rather than from the picker.
@@ -207,6 +212,9 @@ const Members: React.FC = () => {
     show_phone: false,
     show_mobile: false,
   });
+  // Contact details make the rows taller, so the place in the list is found
+  // once it is known whether they show.
+  const [contactInfoPending, setContactInfoPending] = useState(true);
   const [deleteModalMember, setDeleteModalMember] = useState<RosterMember | null>(null);
   const [reactivateModalMember, setReactivateModalMember] = useState<RosterMember | null>(null);
 
@@ -218,7 +226,6 @@ const Members: React.FC = () => {
   const [sortDirection, setSortDirection] = useState<SortDirection>(() => rememberedFilters?.sortDirection ?? null);
 
   // Pagination state (#11)
-  const [requestedPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(() => {
     const remembered = rememberedFilters?.pageSize;
     return remembered !== undefined && (PAGE_SIZE_OPTIONS as readonly number[]).includes(remembered)
@@ -242,6 +249,14 @@ const Members: React.FC = () => {
     pageSize,
   };
   const shownFiltersKey = JSON.stringify(shownFilters);
+  // The page and the part of it on screen, from when this list was last open
+  // today. A list a link opened has its own, so opening a member from it and
+  // coming back does not start it over.
+  const [rememberedPlace] = useState(() =>
+    memberId ? readRosterPlace(memberId, getTodayLocalDate(tz), shownFiltersKey) : null
+  );
+  const [requestedPage, setCurrentPage] = useState(() => rememberedPlace?.page ?? 1);
+  const listRef = useRef<HTMLDivElement>(null);
   const linkViewKey = useRef<string | null>(linkedStatus ? shownFiltersKey : null);
   useEffect(() => {
     if (!memberId) return;
@@ -306,6 +321,8 @@ const Members: React.FC = () => {
       setContactInfoEnabled(settings);
     } catch (_err) {
       // Error silently handled - contact info settings default to disabled
+    } finally {
+      setContactInfoPending(false);
     }
   };
 
@@ -345,6 +362,7 @@ const Members: React.FC = () => {
   useEffect(() => {
     if (!canSeeSeatHours || !seatFilter.position) {
       setSeatHours(null);
+      setSeatHoursPending(false);
       return;
     }
     let cancelled = false;
@@ -360,6 +378,9 @@ const Members: React.FC = () => {
         if (cancelled) return;
         setSeatHours(null);
         toast.error(getErrorMessage(err, 'Could not read time in that seat'));
+      })
+      .finally(() => {
+        if (!cancelled) setSeatHoursPending(false);
       });
     return () => {
       cancelled = true;
@@ -479,10 +500,42 @@ const Members: React.FC = () => {
     seatHours !== null;
   const showEmptyState = canManageMembers || listIsNarrowed;
 
-  // Reset to page 1 when filters change
+  // Reset to page 1 when the viewer changes what is listed. Compared with what
+  // the page was chosen for, not run on mount or when the seat hours arrive:
+  // either would send a returning viewer from the page they left to the first.
+  const listKey = JSON.stringify([shownFiltersKey, searchQuery]);
+  const pagedListKey = useRef(listKey);
   useEffect(() => {
+    if (pagedListKey.current === listKey) return;
+    pagedListKey.current = listKey;
     setCurrentPage(1);
-  }, [searchQuery, filterStatus, filterClass, filterMemberStatus, seatHours, sortField, sortDirection]);
+  }, [listKey]);
+
+  useRosterPlace({
+    userId: memberId,
+    tz,
+    view: shownFiltersKey,
+    page: currentPage,
+    initial: rememberedPlace,
+    ready: !loading && !contactInfoPending && !seatHoursPending,
+    keep: searchQuery === '',
+    listRef,
+  });
+
+  // A new page is read from its top. Pressing Next under a long list used to
+  // leave the viewer at the foot of the next page. Focus moves with the view,
+  // so a keyboard user carries on from the rows and not from below them.
+  const changePage = (page: number) => {
+    setCurrentPage(page);
+    const list = listRef.current;
+    if (!list || list.getBoundingClientRect().top >= 0) return;
+    list.scrollIntoView({ block: 'start', behavior: 'instant' });
+    list.focus({ preventScroll: true });
+  };
+  const changePageSize = (size: number) => {
+    setPageSize(size);
+    changePage(1);
+  };
 
   // The roster's sortable columns, offered in card mode where the headers are
   // hidden. Conditional exactly as the headers are, so a column that is not
@@ -815,7 +868,26 @@ const Members: React.FC = () => {
             </div>
           )
         ) : (
-          <>
+          <div
+            ref={listRef}
+            tabIndex={-1}
+            role="group"
+            aria-label="Member list"
+            className="scroll-mt-16 focus:outline-none md:scroll-mt-2"
+          >
+            {/* The controls are repeated above the list, so changing page does
+                not mean scrolling past every row first. */}
+            {filteredMembers.length > PAGE_SIZE_OPTIONS[0] && (
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredMembers.length}
+                pageSize={pageSize}
+                onPageChange={changePage}
+                onPageSizeChange={changePageSize}
+                label="Pagination, above the list"
+                className="mb-2"
+              />
+            )}
             {/* Mobile card view */}
             {/* No tier: the phone list shows below 768px, which is exactly
                 where an untiered control shows. */}
@@ -830,6 +902,7 @@ const Members: React.FC = () => {
                 <div
                   key={member.id}
                   role="listitem"
+                  data-roster-row
                   className="card cursor-pointer p-4 transition-colors"
                   onClick={(e) => handleRowClick(e, member.id)}
                 >
@@ -1074,6 +1147,7 @@ const Members: React.FC = () => {
                     {paginatedMembers.map((member) => (
                       <tr
                         key={member.id}
+                        data-roster-row
                         onClick={(e) => handleRowClick(e, member.id)}
                         className={`hover:bg-theme-surface-secondary cursor-pointer transition-colors ${selectedIds.has(member.id) ? 'bg-blue-500/5' : ''}`}
                       >
@@ -1220,14 +1294,11 @@ const Members: React.FC = () => {
               currentPage={currentPage}
               totalItems={filteredMembers.length}
               pageSize={pageSize}
-              onPageChange={setCurrentPage}
-              onPageSizeChange={(size) => {
-                setPageSize(size);
-                setCurrentPage(1);
-              }}
+              onPageChange={changePage}
+              onPageSizeChange={changePageSize}
               className="mt-4"
             />
-          </>
+          </div>
         )}
       </div>
 

@@ -909,6 +909,122 @@ describe('Members roster — filter choices kept for the day', () => {
   });
 });
 
+describe('Members roster — page kept for the day', () => {
+  // Owner request, 2026-12-26. How far down the page the viewer was needs a
+  // real layout, so members-return-to-place.spec.ts covers that half.
+  const crew = Array.from({ length: 60 }, (_, i) =>
+    makeMember({
+      id: `m${i}`,
+      username: `m${i}`,
+      email: `m${i}@example.org`,
+      first_name: 'Crew',
+      last_name: `Member${String(i).padStart(2, '0')}`,
+      membership_number: String(i),
+    })
+  );
+
+  beforeEach(() => {
+    installDefaults(['members.manage']);
+    mockRoster.mockResolvedValue(crew);
+  });
+
+  afterEach(() => vi.useRealTimers());
+
+  const openRoster = async (url = '/members') => {
+    const view = render(
+      <MemoryRouter initialEntries={[url]}>
+        <ConfirmProvider>
+          <Members />
+        </ConfirmProvider>
+      </MemoryRouter>
+    );
+    await screen.findByRole('table');
+    return view;
+  };
+  const pager = () => within(screen.getByRole('navigation', { name: 'Pagination' }));
+  const topPager = () => within(screen.getByRole('navigation', { name: 'Pagination, above the list' }));
+
+  it('reopens on the page the viewer left', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.click(pager().getByRole('button', { name: '2' }));
+    first.unmount();
+
+    await openRoster();
+
+    expect(pager().getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page');
+    expect(within(table()).getByText('Crew Member25')).toBeInTheDocument();
+    expect(within(table()).queryByText('Crew Member00')).not.toBeInTheDocument();
+  });
+
+  it('opens on the first page the next day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 11:30 PM in the department's time zone (America/New_York).
+    vi.setSystemTime(new Date('2026-12-27T04:30:00Z'));
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.click(pager().getByRole('button', { name: '2' }));
+    first.unmount();
+    expect(localStorage.getItem('members_roster_place:me')).toContain('"page":2');
+
+    // 12:05 AM.
+    vi.setSystemTime(new Date('2026-12-27T05:05:00Z'));
+    await openRoster();
+
+    expect(pager().getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('goes to the first page when a filter changes, and keeps that', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.click(pager().getByRole('button', { name: '2' }));
+    await user.selectOptions(screen.getByLabelText('Filter by status'), 'all');
+    expect(pager().getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');
+    first.unmount();
+
+    await openRoster();
+
+    expect(pager().getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('comes back to the page from before a search', async () => {
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.click(pager().getByRole('button', { name: '2' }));
+    await user.type(screen.getByLabelText(/search by name/i), 'Member4');
+    first.unmount();
+
+    await openRoster();
+
+    expect(pager().getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('keeps the page of a list a dashboard link opened, apart from the chosen list', async () => {
+    const user = userEvent.setup();
+    const linked = await openRoster('/members?status=active');
+    await user.click(pager().getByRole('button', { name: '3' }));
+    linked.unmount();
+
+    const again = await openRoster('/members?status=active');
+    expect(pager().getByRole('button', { name: '3' })).toHaveAttribute('aria-current', 'page');
+    again.unmount();
+    await openRoster();
+
+    expect(screen.getByLabelText('Filter by status')).toHaveValue('current');
+    expect(pager().getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('changes page from the controls above the list too', async () => {
+    const user = userEvent.setup();
+    await openRoster();
+
+    await user.click(topPager().getByRole('button', { name: 'Next page' }));
+
+    expect(within(table()).getByText('Crew Member25')).toBeInTheDocument();
+    expect(pager().getByRole('button', { name: '2' })).toHaveAttribute('aria-current', 'page');
+  });
+});
+
 describe('Members roster — ID card officer (members.manage_id_cards only)', () => {
   // The officer who issues ID credentials selects members to print their
   // badges and cards, but does not thereby gain the roster CSV export.
@@ -967,7 +1083,9 @@ describe('Members roster — selection across pages and filters', () => {
 
     await user.click(selectPage());
     expect(screen.getByText('25 selected')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /next/i }));
+    // The page buttons are above the list as well as below it.
+    const pager = within(screen.getByRole('navigation', { name: 'Pagination' }));
+    await user.click(pager.getByRole('button', { name: /next/i }));
     expect(selectPage()).not.toBeChecked();
     await user.click(selectPage());
 
