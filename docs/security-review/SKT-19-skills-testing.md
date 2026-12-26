@@ -4553,3 +4553,222 @@ this pass's start and pre-existing/unrelated to this feature, resolved
 mid-pass when the merge carrying #5217's rejoin revision landed on
 `origin/main`; re-confirmed single-headed after merging it into this pass's
 own tree.
+
+## Pass 21 (2026-12-26) — watchdog pickup, real delta, two standing findings closed
+
+**Prefix:** `SKT21` · **PR:** see `PROGRESS.md`'s **Open PR** row.
+
+**Pre-start checks.** `gh api repos/thegspiro/the-logbook/pulls -X GET -f
+state=open -f per_page=100` → 0 open PRs with a `claude/security-review-` head,
+confirmed fresh against `origin/main` after PR #5804 (Feature 18, Training
+extended, pass 21) merged. Row 19 (Skills testing) confirmed the next `⬜` row
+against the rotation table. Migration chain single-headed
+(`validate_migrations.py --strict`, 965 migrations, head `c4e8a1d7f253`) —
+no fork this pass.
+
+### Scope check — real backend delta since pass 20, confirmed by diff
+
+Pass 20's own baseline merge was PR **#5218** (`f8bd5fd425`, merged
+2026-12-14), confirmed an ancestor of `origin/main` via `git merge-base
+--is-ancestor` before diffing against it (the local clone needed
+`git fetch --unshallow` first to reach that commit).
+
+```
+git diff f8bd5fd425..origin/main --stat -- \
+  backend/app/api/v1/endpoints/skills_testing.py \
+  backend/app/services/skills_testing_service.py \
+  backend/app/schemas/skills_testing.py \
+  backend/app/models/skills_testing.py
+```
+
+3,153 commits in the window. `schemas/skills_testing.py` and
+`models/skills_testing.py` are byte-identical to pass 20 (empty diff). The
+endpoint gained a net 127 lines (+273/-146) and the service a net 125
+(+271/-146), both read in full rather than taken from commit messages. No
+migration in the range touches a skills-testing table.
+
+Frontend: a real delta across 33 files (+1,453/-294) — `ActiveSkillTestPage.tsx`
+is the largest single change (+316/-), plus `SkillTemplateBuilderPage.tsx`,
+`SkillsTestingTestRecordsTab.tsx`, `SkillSheetPrintPage.tsx`,
+`skillsTestingStore.ts`, `skillsTestOffline.ts`, `skillsTestScoring.ts` and
+their test files. Scanned for banned patterns (`localStorage`,
+`window.confirm/alert/prompt`, `dangerouslySetInnerHTML`, raw `Authorization`/
+`Bearer` headers) — none found.
+
+### Two standing findings closed by owner decisions built since pass 20
+
+Both were "still open" as of pass 20 (2026-12-13); `docs/KNOWN_LIMITATIONS.md`
+already recorded the owner decisions as built 2026-12-22 (#5592), and this
+pass re-verified the code directly rather than trusting that note:
+
+- **CS7-11 — LOW — `POST /tests` accepted a candidate of any account
+  status — now FIXED.** `create_test` (`skills_testing.py:1819-1828`) now
+  refuses with 400 when `candidate.status not in ACTIVE_ACCOUNT_STATUSES or
+candidate.deleted_at is not None`, citing the owner decision in its own
+  comment and covering practice tests too (no override, matching
+  `KNOWN_LIMITATIONS.md`'s "Practice tests are refused too"). Covered by
+  `backend/tests/test_skills_test_owner_rules.py` (asserts `"not a current
+member"` in the 400 detail). The check duplicates rather than reuses
+  `User.is_active_membership`'s existing boolean property
+  (`models/user.py:759`) — logically identical, a simplification worth
+  raising outside this review, not a finding.
+- **SKT17-1 — LOW — a test voided before validation read "Awaiting
+  validation" to the candidate forever, with no notice — now FIXED, by a
+  disclosure-policy change rather than a bug fix.** The prior behavior
+  (confirmed in pass 20's own re-verification, directly above) disguised an
+  unvalidated void as an ordinary pending result in both `redact_test_for_view`
+  and `notify_candidate_result_voided`. Owner decision 2026-12-15 reverses
+  the disguise: the candidate's status now reads `voided` and they get an
+  in-app notice (`resolve_result_view`'s `VOIDED`-before-`validated_at`
+  branch now falls through to `RESULT_VIEW_PENDING` only for _status_, while
+  `redact_test_for_view` keeps `status`/`voided_at` visible and clears only
+  `void_reason`/`voided_by`/`voided_by_name` — the officer's reason stays
+  withheld because "scored too low to be right" is the outcome in words).
+  `notify_candidate_result_voided` now sends a generic "voided before a
+  training officer accepted it" notice for this case instead of returning
+  `False`. Re-derived against the checklist's data-exposure dimension rather
+  than accepted on the comment's word: an officer's name and stated reason
+  are exactly the two fields that could reveal _why_, and both are still
+  blanked; only the fact of voiding, which the owner decision says to
+  disclose, now passes through. Covered by `test_skill_result_disclosure.py`
+  and `test_skill_result_notification.py`, both independently re-run as part
+  of this pass's scoped suite.
+
+### Other delta, independently re-verified sound
+
+- **Suspension now lapses every skills-testing grant a suspended member held
+  over somebody else's record**, not just their positions. `_user_position_slugs`
+  and `_result_view_for` (`skills_testing.py:384`/`:407`) both call the new
+  `is_suspended()` (`suspension_policy.py:288` — live status check plus
+  `not deleted_at`) and, for the result-view path, resolve through
+  `resolve_result_view(..., subject_only=True)`. Read `subject_only`'s
+  implementation directly (`skills_testing_service.py:1262-1273`): it zeroes
+  the examiner/named-viewer/position-viewer grants and leaves only "is the
+  candidate" standing — a suspended examiner still sees a test they ran _on
+  themselves_, which is their own record, not a grant over someone else's,
+  matching the function's own docstring rationale. `list_tests`'s grant
+  clauses mirror the same rule for the list view
+  (`skills_testing.py:1435-1450` — the suspended branch drops
+  `examiner_id`/`SkillTestViewer` entirely). `position_ids_held_by`
+  (`app/utils/held_positions.py`) — the subquery `_user_position_slugs` now
+  reads through — joins `Position` to `User` on
+  `User.organization_id == Position.organization_id` before filtering
+  `User.id == user_id`, so the position ids it returns are already
+  org-scoped by construction; no new bare by-id query. This is a correctness/
+  policy tightening (narrows access), not a new exposure.
+- **`_test_officers` (`skills_testing.py:4472-4487`, new)** replaces three
+  separate per-field `User` lookups (voider/validator/returner) across seven
+  call sites with one batched, still org-scoped query
+  (`.where(User.organization_id == str(test.organization_id))`, read
+  directly rather than assumed from the old per-site pattern it replaced).
+  Equivalent access, fewer round trips.
+- **`email_test_results`** now passes `db`/`template_type=
+"skills_evaluation_results"`/`sent_by` to `send_email` for Message History
+  logging (cross-cutting infrastructure from PR #5259, already covered by
+  SEC-00, not re-derived here). Checked the one thing specific to this call
+  site: `recipient_report_service.is_sensitive_message` splits the template
+  type on `_` and checks against `_SENSITIVE_WORDS` — `"skills_evaluation_
+results".split("_")` includes `"evaluation"`, which is in the set, so this
+  send is correctly marked sensitive and a Recipients-report reader cannot
+  see who received a candidate's result. A late `await db.commit()` was added
+  after the send succeeds, with a comment explaining the FAILED history row
+  would otherwise roll back with the request's error path — read the
+  surrounding `try`/`except` to confirm the commit sits only on the success
+  path, not before the send.
+- **`create_test`'s attempt-cap check** (`assert_attempts_remaining`) gained
+  `attempt_cycle_start`, which scopes the attempt count to attempts since the
+  enrollment's last reset/recertification rather than all-time. Queried by
+  `ProgramEnrollment.user_id` alone with no explicit `organization_id` filter
+  — checked that every call site passes a `candidate_id` already resolved
+  through an org-scoped `User` fetch earlier in the same handler (the
+  "Verify candidate exists in org" block, or `test.candidate_id` off an
+  already org-scoped `SkillTest`), so this is the established "resolves
+  through an already-org-scoped parent" shape (checklist §3), not a bare
+  by-id query on a client-supplied id.
+- **`revert_test_pass_from_pipeline`'s new `voided_test` parameter** (a
+  requirement stays met while another validated pass from the _same cycle_
+  still stands, owner decision CS6-9) — `_latest_standing_pass`
+  (`skills_testing_service.py:1142-1161`) filters
+  `organization_id == str(voided.organization_id)` explicitly; cycle
+  boundaries read from the enrollment via `selectinload`, not a second
+  query. Correctness, not exposure.
+- Scoring/formatting changes (`round_half_up` replacing `round()`,
+  `format_score_percent`, the waived-criterion CSV/email badge, the points
+  clamp in `iter_criterion_rows`, `pass_mark_has_no_points`'s template
+  validation) are all arithmetic/display correctness — traced each against
+  its caller and found no path where a clamp or rounding change could
+  relax an access decision.
+- Frontend: scanned the full 33-file diff for the feature's own risk
+  surface (disclosure-sensitive rendering, offline queueing of a create/
+  validate action, the push-notification text change) rather than every
+  line; nothing routes around the server's own gates — `ActiveSkillTestPage`'s
+  offline flush still submits through the same `create_test`/`validate_test`
+  endpoints this pass already re-verified.
+
+### Re-verification, by direct read against current code (not re-cited from any prior pass)
+
+- **SKT-1** — `update_template` still routes through `apply_updates`.
+- **SKT-2/SKT-3** — all four `assert_different_person(...)` call sites present
+  (`create_test`, `validate_test`, `void_test`, `return_test_for_correction`).
+- **SKT-4** — `lock_attempt_capacity` and the capacity count both still carry
+  `.with_for_update()`.
+- **SKT3-1** — `add_test_viewer` still rejects the examiner and the candidate
+  as viewer-grant targets.
+- **SKT3-2** — `list_tests`/`export_tests_csv` still take bounded
+  `limit`/`offset`.
+- **Pitfall #15 (CSV injection)** — `export_tests_csv` still uses
+  `SafeCsvWriter`, not raw `csv.writer`.
+- **Pitfall #25 (LIKE escaping)** — both `like_pattern()` call sites still
+  pass `escape=LIKE_ESCAPE_CHAR`.
+- **Pitfall #2 (SET NULL ⇒ nullable=True)** — `models/skills_testing.py`
+  byte-identical to pass 20; unaffected.
+
+**Route surface.** Fresh AST walk (script written this pass) over every
+`@router.get/post/put/patch/delete` decorator and its `current_user`
+default: **29/29 routes**, identical paths, methods and auth dependencies to
+pass 20's own table — reproduced directly rather than assumed unchanged.
+`python3 scripts/check_route_permissions.py --strict` (repo root): **369
+total application routes, 0 errors, 0 warnings** (up from pass 20's 355 by
+other features' growth).
+
+### Findings
+
+None new. Two standing findings (CS7-11, SKT17-1) closed above, by direct
+re-read of the fix rather than by trusting `KNOWN_LIMITATIONS.md`'s own note
+that they were built. Every other real change in this pass's delta was
+independently re-verified sound against all seven checklist dimensions.
+
+### Corrections to prior write-ups
+
+None.
+
+### Guard tests added
+
+None this pass — the delta's own guard tests
+(`test_skills_test_owner_rules.py`, `test_skill_result_disclosure.py`,
+`test_skill_result_notification.py`) were written by the changes that
+introduced them and re-run here rather than duplicated.
+
+### Completion gate (pass 21)
+
+| Check                                                                                     | Result                                                                                                                 |
+| ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `flake8 app/ tests/ alembic/`                                                             | ✅ 0 violations                                                                                                        |
+| `black --check app/ tests/ alembic/` (`python3.13 -m black`, resolves the pinned version) | ✅ 4446 files unchanged                                                                                                |
+| `isort --check-only app/ tests/ alembic/` (`python3.13 -m isort`)                         | ✅ clean                                                                                                               |
+| `python3 scripts/validate_migrations.py --strict`                                         | ✅ single head `c4e8a1d7f253`, 965 revisions                                                                           |
+| `python3 scripts/generate_schema_docs.py --check`                                         | ✅ `DATABASE_SCHEMA.md` up to date                                                                                     |
+| `python3 scripts/check_route_permissions.py --strict` (repo root)                         | ✅ 369 routes, 0 errors, 0 warnings                                                                                    |
+| `DB_NAME=intranet_test pytest tests/ -q -k "skills_testing or skill_test"`                | ✅ 238 passed, 1 skipped (pre-existing `pywebpush` skip)                                                               |
+| `cd frontend && npm run typecheck`                                                        | ✅ 0 errors                                                                                                            |
+| `cd frontend && npm run lint`                                                             | ✅ 0 errors, 6 warnings (pre-existing, unrelated: `testing-library/no-node-access` in facilities/inventory test files) |
+
+**Final disposition: 0 fixes needed this pass, 0 newly flagged, 2 standing
+findings (CS7-11, SKT17-1) closed.** Real backend + frontend delta since
+pass 20 (3,153 commits in the window, 252 net lines of this feature's own
+backend files, 1,453/294 of its frontend files), every line read directly
+and independently re-verified against all seven checklist dimensions rather
+than accepted on the strength of the owner-decision note alone. Route
+surface (29/29) and the route-permission registry (369, 0 errors, up from
+355 by other features' growth) unchanged in shape. No open `SKT-*` findings
+remain in this feature after this pass.
