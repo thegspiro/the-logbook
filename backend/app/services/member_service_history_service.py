@@ -363,6 +363,12 @@ def resolve_rejoin_credit(settings: Optional[Mapping[str, Any]]) -> RejoinServic
         return RejoinServiceCredit.CONTINUE
 
 
+STALE_HISTORY_MESSAGE = (
+    "This member's service history was changed after you opened it. Reload the "
+    "page and make your changes again."
+)
+
+
 class MemberServiceHistoryService:
     """Reads and writes a member's service stints."""
 
@@ -720,11 +726,20 @@ class MemberServiceHistoryService:
         kept: List[MemberServicePeriod] = []
         for item in items:
             period_id = item.get("id")
+            hire_linked = item.get("start_date") is None
             if period_id:
                 period = by_id.get(str(period_id))
                 if period is None:
                     raise ValueError("A listed service stint does not exist.")
+                # The editor sends no start for the stint it loaded as the
+                # first. Earlier service added since has made another stint the
+                # first, and starting this one on the hire date now would
+                # credit the time away between the two.
+                if hire_linked and period.start_date is not None:
+                    raise ValueError(STALE_HISTORY_MESSAGE)
             else:
+                if hire_linked and existing:
+                    raise ValueError(STALE_HISTORY_MESSAGE)
                 period = MemberServicePeriod(
                     organization_id=str(member.organization_id),
                     user_id=str(member.id),
