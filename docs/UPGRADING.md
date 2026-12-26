@@ -161,6 +161,19 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Sign-in credentials saved in Settings are deleted (2026-12-26)
+
+Migration `a91c5e7d2b48` deletes the client IDs, secrets and server address
+that **Settings > Authentication** used to store for Google, Microsoft and
+Authentik. No sign-in ever read them: the credentials in use are the
+`GOOGLE_*`, `AZURE_AD_*` and `AUTHENTIK_*` settings in `.env`, which this does
+not touch, and members keep signing in as before. The email settings'
+Microsoft credentials are kept.
+
+**This cannot be undone.** If the only copy of a client secret is in those old
+boxes, note it down before upgrading; once upgraded, it is only in your
+database backup.
+
 ### Critical security alerts are emailed as they are raised (2026-12-23)
 
 Nothing blocks a restart. No migration.
