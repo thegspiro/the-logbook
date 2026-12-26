@@ -231,8 +231,10 @@ def _photo_view(photo: PublicSitePhoto) -> PublicSitePhotoView:
 
 
 async def _uploaded_photo(
-    db: AsyncSession, file: UploadFile, user: User
-) -> PreparedPhoto:
+    db: AsyncSession, file: Optional[UploadFile], user: User
+) -> Optional[PreparedPhoto]:
+    if file is None:
+        return None
     try:
         contents = await read_upload_limited(file, _MAX_PHOTO_BYTES)
     except ValueError:
@@ -269,14 +271,13 @@ async def _save_photo(
     request: Request,
     user: User,
     *,
-    file: Optional[UploadFile],
+    picture: Optional[PreparedPhoto],
     alt_text: str,
     focus: PublicSitePhotoFocus,
     slot: Optional[str] = None,
     post_id: Optional[str] = None,
 ) -> PublicSitePhotoView:
     organization_id = str(user.organization_id)
-    picture = await _uploaded_photo(db, file, user) if file is not None else None
     try:
         photo = await PublicSitePhotoService(db).save(
             organization_id,
@@ -390,7 +391,7 @@ async def save_public_site_photo(
         db,
         request,
         current_user,
-        file=file,
+        picture=await _uploaded_photo(db, file, current_user),
         alt_text=alt_text,
         focus=focus,
         slot=slot.value,
@@ -646,7 +647,7 @@ async def save_public_site_post_photo(
         db,
         request,
         current_user,
-        file=file,
+        picture=await _uploaded_photo(db, file, current_user),
         alt_text=alt_text,
         focus=focus,
         post_id=str(post_id),
