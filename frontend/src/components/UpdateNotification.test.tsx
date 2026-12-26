@@ -17,6 +17,7 @@ vi.mock('../hooks/useAppUpdate', () => ({
 }));
 
 import { UpdateNotification } from './UpdateNotification';
+import { useFocusedTask } from '../hooks/useFocusedTask';
 import { renderWithRouter } from '../test/utils';
 
 describe('UpdateNotification', () => {
@@ -39,6 +40,18 @@ describe('UpdateNotification', () => {
     expect(screen.getByRole('alert')).toBeInTheDocument();
     expect(screen.getByText('A new version of The Logbook is available.')).toBeInTheDocument();
     expect(screen.getByText('Reload now')).toBeInTheDocument();
+  });
+
+  it('waits while a test is open, when reloading would count as leaving it', () => {
+    mockUpdateAvailable = true;
+    const Task = ({ open }: { open: boolean }) => {
+      useFocusedTask(open);
+      return <UpdateNotification />;
+    };
+    const { rerender } = render(<Task open />);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    rerender(<Task open={false} />);
+    expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
   it('calls applyUpdate when "Reload now" is clicked', async () => {

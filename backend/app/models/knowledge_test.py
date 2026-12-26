@@ -192,6 +192,10 @@ class KnowledgeTest(Base):
     retake_requires_unlock: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
+    # How many times a member may leave a sitting before it is submitted as it
+    # stands. Null: leaving is warned about and recorded, never submitted. No
+    # column default: the ORM would write it over an author's explicit null.
+    leave_limit: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
     status: Mapped[str] = mapped_column(
         String(20), nullable=False, default=KnowledgeTestStatus.DRAFT.value
     )
@@ -524,6 +528,17 @@ class KnowledgeTestAttempt(Base):
     passing_score: Mapped[float] = mapped_column(Float, nullable=False)
     show_correct_answers: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False
+    )
+    # The test's leave_limit when the attempt started.
+    leave_limit: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    # Each time the member left the open test, oldest first:
+    # [{"id": str, "left_at": ISO UTC str, "seconds": int | null}]. The id is
+    # the browser's and makes a repeated report a no-op; seconds is null until
+    # they come back.
+    leaves: Mapped[Optional[list[dict[str, Any]]]] = mapped_column(JSON, nullable=True)
+    # Submitted by the server because the member left leave_limit times.
+    ended_by_leaving: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
     )
     # Whether the result reached a pipeline requirement, and if not, why.
     credited: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)

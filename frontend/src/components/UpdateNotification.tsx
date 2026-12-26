@@ -16,11 +16,15 @@ import React from 'react';
 import { RefreshCw, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { useAppUpdate } from '../hooks/useAppUpdate';
+import { useIsFocusedTask } from '../hooks/useFocusedTask';
 
 export const UpdateNotification: React.FC = () => {
   const { updateAvailable, updateBlocked, applyUpdate, dismiss } = useAppUpdate();
 
-  if (!updateAvailable) return null;
+  // Reloading would count as leaving an open test; the banner waits for its end.
+  const focused = useIsFocusedTask();
+
+  if (!updateAvailable || focused) return null;
 
   return (
     <div

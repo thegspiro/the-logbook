@@ -5,19 +5,34 @@ import { EvidenceList } from './EvidenceAnswer';
 
 const readOnly = () => undefined;
 
+/** Why the test ended, when it was not the member who submitted it. */
+function LeavingNotice({ attempt }: { attempt: KnowledgeAttempt }) {
+  if (!attempt.ended_by_leaving) return null;
+  return (
+    <p className="alert-warning card p-4" role="status">
+      This test was submitted because you left it {attempt.leave_count} time{attempt.leave_count === 1 ? '' : 's'}. The
+      answers you had given were graded.
+    </p>
+  );
+}
+
 export function ResultView({ attempt }: { attempt: KnowledgeAttempt }) {
   if (attempt.status === 'pending_review')
     return (
-      <div className="alert-info card space-y-2 p-4" role="status">
-        <p className="text-lg font-semibold">Awaiting officer review</p>
-        <p>
-          Your answers were submitted. Your score, pass or fail result, and training requirement credit will be
-          finalized after an officer grades your attempt.
-        </p>
+      <div className="space-y-4">
+        <LeavingNotice attempt={attempt} />
+        <div className="alert-info card space-y-2 p-4" role="status">
+          <p className="text-lg font-semibold">Awaiting officer review</p>
+          <p>
+            Your answers were submitted. Your score, pass or fail result, and training requirement credit will be
+            finalized after an officer grades your attempt.
+          </p>
+        </div>
       </div>
     );
   return (
     <div className="space-y-4">
+      <LeavingNotice attempt={attempt} />
       <div className={`card p-4 ${attempt.passed ? 'alert-success' : 'alert-danger'}`} role="status">
         <p className="text-lg font-semibold">
           {attempt.passed ? 'Passed' : 'Not passed'} — {attempt.score ?? 0}%

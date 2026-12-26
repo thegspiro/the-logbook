@@ -26,6 +26,22 @@ Training officers create and publish tests in **Training Administration → Eval
 
 ![The top of a test's settings: name, instructions, passing score, time limit, scoring mode and whether members see the correct answers](./images/02-258-knowledge-test-settings.png)
 
+#### Keep members in the test
+
+Each test has a **Leaving the test** setting, **Submit after leaving this many times**. It starts at 3: a member is warned the first and second time they leave, and the third time the test is submitted and graded with the answers they had given. Choose a whole number from 1 to 20. Clear the box to warn and record without ever submitting. A change applies to attempts started after it; an attempt keeps the number it started with.
+
+These count as leaving:
+
+- switching to another browser tab, app or window, or locking the phone
+- leaving full screen, on a computer
+- reloading or closing the page, or going to another page
+
+Choosing a photo or file for an upload question does not count, as long as it takes less than five minutes. A lost connection does not count either.
+
+Members cannot copy the questions, or paste into an answer, while a test is open.
+
+> **What this cannot do.** A web page can notice that a member left, but no website can lock a phone or computer, see a second device, or stop someone taking a photo of the screen. For a test that must be closed-book, have an officer in the room.
+
 ![The question editor open on a single choice question, with its options, the correct one marked, and its points](./images/02-259-knowledge-question-editor.png)
 
 ### Reusable banks, topics and test-specific questions
@@ -198,10 +214,11 @@ The test grade stands even when the score is not recorded on a linked requiremen
 <!-- video: 27-testing-02-knowledge-test.mp4 -->
 <!-- /video -->
 
-1. Open **Training → Knowledge Tests** and choose **Start** (**Take again** for a retake). Choosing **Continue** resumes the same open paper instead of drawing another. When you cannot start yet, the card says why: **Officer unlock needed**, **Retake cooldown** with the **Next eligible** time, or **Retake unavailable**. Questions, keys and the passing score are fixed when the attempt starts.
-2. Answer the questions. Ordinary answers save as you go: wait for **Saved** before closing the page. If you see **Confirm locked answers to save them**, use **Lock answer and continue** on those questions. If there is a time limit, the server grades what was saved when time expires.
+1. Open **Training → Knowledge Tests** and choose **Start** (**Take again** for a retake). Read the rules, tick **I am ready to finish this test in one sitting**, and select **Start the test**. The questions, and any time limit, start only then. On a computer the test opens in full screen. Choosing **Continue** resumes the same open paper instead of drawing another. When you cannot start yet, the card says why: **Officer unlock needed**, **Retake cooldown** with the **Next eligible** time, or **Retake unavailable**. Questions, keys and the passing score are fixed when the attempt starts.
+2. Answer the questions. Ordinary answers save as you go: wait for **Saved**. If you see **Confirm locked answers to save them**, use **Lock answer and continue** on those questions. If there is a time limit, the server grades what was saved when time expires.
 3. Select **Submit answers** and confirm. If no response needs an officer, the score is available immediately. Otherwise the attempt reads **Awaiting officer review**; the score and requirement credit are pending.
-4. Return to the test card to open the result. If the test was set to **Show correct answers after grading**, the final result can show the key and explanations. Members are not given the keys during an attempt.
+4. Stay on the test until you submit it. The menus are hidden while it is open. If you leave, the questions are covered and a message says how many times you have left and what happens next; select **Return to the test** to go on. The clock keeps running while you are away. On most tests, the third time you leave submits the test as it stands.
+5. Return to the test card to open the result. If the test was set to **Show correct answers after grading**, the final result can show the key and explanations. Members are not given the keys during an attempt.
 
 ![A member's graded result: Passed with the percentage, the points earned out of those possible, the passing score, and whether it was recorded on a training requirement](./images/02-261-knowledge-result.png)
 
@@ -222,6 +239,8 @@ On a phone the paper is one column, and **Submit answers** stays at the bottom o
 Open **Training Administration → Evaluations → Knowledge Tests → Grading Queue**. It lists the attempts awaiting review, oldest first; pick a test under **Filter by test** to see every attempt on it instead. Select **Review attempt** on the member's row. Submitted open-ended responses and evidence need an officer’s grade; short text, fill-in-the-blank and numeric questions can also be configured to hold an answer for review instead of finalizing its automatic grade.
 
 ![The Grading Queue filtered to Engine 4 Training and EMS Review: a Pending review attempt with Review attempt, and a graded attempt with Review attempt and Unlock retake](./images/02-255-knowledge-grading-queue.png)
+
+Each attempt shows how many times the member left the test and for how long, and whether leaving is what submitted it. The same record is in the **Left the test** column under **Questions & results**. A phone call or an alarm also counts as leaving, so ask the member before treating it as misconduct; an officer can unlock a retake.
 
 Read the rubric, inspect the answer or evidence, select **Enter grade**, enter points up to the question’s maximum, and add feedback as needed. To change a question the system graded, select **Override automatic grade** and explain why. Officers cannot grade their own attempts: the dialog reads “You cannot grade your own attempt.” **Save draft** keeps your work and leaves the attempt pending. **Finalize attempt** confirms the grade once every pending answer has a score; the final percentage, result and eligible requirement credit then become available.
 

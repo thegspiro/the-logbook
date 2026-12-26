@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**480 tables · 7284 columns · 1593 foreign keys**
+**480 tables · 7288 columns · 1593 foreign keys**
 
 ---
 
@@ -536,7 +536,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`knowledge_question_banks`](#knowledge_question_banks) | `KnowledgeQuestionBank` | 8 | A standalone, reusable set of questions any test may draw from. |
 | [`knowledge_test_attempt_requirements`](#knowledge_test_attempt_requirements) | `KnowledgeTestAttemptRequirement` | 5 | The requirements an attempt counts toward, frozen when it starts. |
-| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 24 | One member's sitting of a test. |
+| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 27 | One member's sitting of a test. |
 | [`knowledge_test_bank_links`](#knowledge_test_bank_links) | `KnowledgeTestBankLink` | 6 | A test drawing from a standalone bank. |
 | [`knowledge_test_draw_rules`](#knowledge_test_draw_rules) | `KnowledgeTestDrawRule` | 9 | Draw ``count`` random units matching the filters onto every paper. |
 | [`knowledge_test_evidence`](#knowledge_test_evidence) | `KnowledgeTestEvidence` | 10 | A file a member uploaded as the answer to a ``file_upload`` question. |
@@ -545,7 +545,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`knowledge_test_requirement_links`](#knowledge_test_requirement_links) | `KnowledgeTestRequirementLink` | 6 | A ``knowledge_test`` requirement a passed attempt at the test credits. |
 | [`knowledge_test_retake_unlocks`](#knowledge_test_retake_unlocks) | `KnowledgeTestRetakeUnlock` | 8 | An officer's permission for one member to sit a test once more. |
 | [`knowledge_test_scenarios`](#knowledge_test_scenarios) | `KnowledgeTestScenario` | 13 | A story or case that several questions build on, in sequence. |
-| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 18 | A test definition: its settings, sources, draw rules and retake rules. |
+| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 19 | A test definition: its settings, sources, draw rules and retake rules. |
 | [`knowledge_topic_categories`](#knowledge_topic_categories) | `KnowledgeTopicCategory` | 7 | A department's own topic label (HazMat, EMS, ...) for draw quotas. |
 
 ### Label_Printer
@@ -9372,6 +9372,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `passed` | BOOL | yes |  |  |  |
 | `passing_score` | FLOAT | no |  |  |  |
 | `show_correct_answers` | BOOL | no |  | `False` |  |
+| `leave_limit` | INTEGER | yes |  |  |  |
+| `leaves` | JSON | yes |  |  |  |
+| `ended_by_leaving` | BOOL | no |  | `0` |  |
 | `credited` | BOOL | no |  | `False` |  |
 | `credit_note` | VARCHAR(500) | yes |  |  |  |
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -9618,6 +9621,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `retake_fresh_draw` | BOOL | no |  | `1` |  |
 | `retake_cooldown_hours` | INTEGER | yes |  |  |  |
 | `retake_requires_unlock` | BOOL | no |  | `0` |  |
+| `leave_limit` | INTEGER | yes |  |  |  |
 | `status` | VARCHAR(20) | no |  | `'draft'` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |

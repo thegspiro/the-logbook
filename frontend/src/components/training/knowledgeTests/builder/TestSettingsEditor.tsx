@@ -24,6 +24,9 @@ interface TestSettingsEditorProps {
   onClose: () => void;
 }
 
+/** The server's default for a new test (`DEFAULT_LEAVE_LIMIT`). */
+const DEFAULT_LEAVE_LIMIT = 3;
+
 function settingsFrom(test: TestSettingsEditorProps['test']) {
   const existing = test === 'new' ? null : test;
   return {
@@ -35,6 +38,7 @@ function settingsFrom(test: TestSettingsEditorProps['test']) {
       time_limit_minutes: existing?.time_limit_minutes ?? null,
       question_count: existing?.question_count ?? null,
       retake_cooldown_hours: existing?.retake_cooldown_hours ?? null,
+      leave_limit: existing ? existing.leave_limit : DEFAULT_LEAVE_LIMIT,
     },
     scoring_mode: existing?.scoring_mode ?? 'all_or_nothing',
     shuffle_questions: existing?.shuffle_questions ?? true,
@@ -106,6 +110,8 @@ export function TestSettingsEditor({
         time_limit_minutes: form.limits.time_limit_minutes ?? empty,
         question_count: form.limits.question_count ?? empty,
         retake_cooldown_hours: form.limits.retake_cooldown_hours ?? null,
+        // Null on a new test too: leaving it out would mean the default.
+        leave_limit: form.limits.leave_limit,
         bank_ids: form.bank_ids,
         requirement_ids: form.requirement_ids,
         draw_rules: form.draw_rules,
@@ -198,6 +204,20 @@ export function TestSettingsEditor({
             change={(show_correct_answers) => setForm({ ...form, show_correct_answers })}
           />
         </div>
+        <fieldset className="space-y-2">
+          <legend className="form-label">Leaving the test</legend>
+          <p className="text-theme-text-muted text-sm">
+            Members are warned each time they switch away from an open test, and the results show how often they left
+            and for how long. Leave this blank to warn and record without ever submitting the test.
+          </p>
+          <NumberField
+            label="Submit after leaving this many times (optional)"
+            value={form.limits.leave_limit}
+            change={(value) => limit('leave_limit', value)}
+            min={1}
+            max={20}
+          />
+        </fieldset>
         <fieldset className="space-y-2">
           <legend className="form-label">Counts toward requirements</legend>
           <p className="text-theme-text-muted text-sm">

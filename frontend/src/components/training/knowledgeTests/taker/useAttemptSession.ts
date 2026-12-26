@@ -70,19 +70,34 @@ export function useAttemptSession(attemptId: string) {
     };
   }, [adopt, attemptId]);
 
+  /** The full set to send, which replaces what the server has. */
+  const outgoingAnswers = useCallback((current: KnowledgeAttempt, lockId?: string) => {
+    const outgoing: KnowledgeAnswers = {};
+    for (const question of current.questions) {
+      if (question.locked || question.question_type === 'file_upload') continue;
+      const draft = drafts.current[question.id];
+      const useDraft = draft !== undefined && (!needsLockConfirmation(question) || question.id === lockId);
+      const value = useDraft ? draft : current.answers[question.id];
+      if (hasAnswer(value)) outgoing[question.id] = value;
+    }
+    return outgoing;
+  }, []);
+
+  /** Ordinary answers the server does not have yet; undefined when it has all. */
+  const unsaved = useCallback(
+    () =>
+      server.current?.status === 'in_progress' && (dirty.current || savingAnswers.current)
+        ? outgoingAnswers(server.current)
+        : undefined,
+    [outgoingAnswers]
+  );
+
   const save = useCallback(
     async (lockId?: string) => {
       const current = server.current;
       if (current?.status !== 'in_progress' || (!dirty.current && !lockId)) return;
       const wasDirty = dirty.current;
-      const outgoing: KnowledgeAnswers = {};
-      for (const question of current.questions) {
-        if (question.locked || question.question_type === 'file_upload') continue;
-        const draft = drafts.current[question.id];
-        const useDraft = draft !== undefined && (!needsLockConfirmation(question) || question.id === lockId);
-        const value = useDraft ? draft : current.answers[question.id];
-        if (hasAnswer(value)) outgoing[question.id] = value;
-      }
+      const outgoing = outgoingAnswers(current, lockId);
       dirty.current = false;
       savingAnswers.current = true;
       try {
@@ -95,7 +110,7 @@ export function useAttemptSession(attemptId: string) {
         savingAnswers.current = false;
       }
     },
-    [adopt, attemptId]
+    [adopt, attemptId, outgoingAnswers]
   );
 
   const run = useCallback(
@@ -152,16 +167,9 @@ export function useAttemptSession(attemptId: string) {
     const flushWhenHidden = () => {
       if (document.visibilityState === 'hidden' && dirty.current) void flushRef.current();
     };
-    const protectPendingAnswers = (event: BeforeUnloadEvent) => {
-      if (dirty.current || savingAnswers.current || hasUnconfirmedAnswers()) event.preventDefault();
-    };
     document.addEventListener('visibilitychange', flushWhenHidden);
-    window.addEventListener('beforeunload', protectPendingAnswers);
-    return () => {
-      document.removeEventListener('visibilitychange', flushWhenHidden);
-      window.removeEventListener('beforeunload', protectPendingAnswers);
-    };
-  }, [attempt?.status, hasUnconfirmedAnswers]);
+    return () => document.removeEventListener('visibilitychange', flushWhenHidden);
+  }, [attempt?.status]);
 
   const choose = (id: string, value: KnowledgeAnswer, lockConfirmation: boolean) => {
     drafts.current[id] = value;
@@ -209,6 +217,8 @@ export function useAttemptSession(attemptId: string) {
   }, [adopt, attempt, attemptId]);
 
   return {
+    adopt,
+    unsaved,
     attempt,
     answers,
     loadError,
