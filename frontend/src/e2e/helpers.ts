@@ -287,6 +287,42 @@ const DASHBOARD_WORK = {
 };
 
 /**
+ * Backend AssetWidgetDashboard. The first is also a row in DASHBOARD_WORK, so
+ * it must not be drawn as a tile; one count waits and one is clear.
+ */
+const ASSET_WIDGETS = {
+  widgets: [
+    {
+      id: 'apparatus-service-status',
+      module: 'apparatus',
+      title: 'Out of service',
+      count: 2,
+      href: '/apparatus?status=out_of_service',
+      empty_state: 'Every apparatus is in service.',
+      severity: 'danger',
+    },
+    {
+      id: 'inventory-low-stock',
+      module: 'inventory',
+      title: 'Low stock',
+      count: 4,
+      href: '/inventory?stock=low',
+      empty_state: 'All stocked categories are above their reorder thresholds.',
+      severity: 'warning',
+    },
+    {
+      id: 'inventory-expiring-lots',
+      module: 'inventory',
+      title: 'Expiring lots',
+      count: 0,
+      href: '/inventory/admin/checklists/supply',
+      empty_state: 'No stocked lots are expired or expire in the next 30 days.',
+      severity: 'warning',
+    },
+  ],
+};
+
+/**
  * The Outreach Impact report, shaped as
  * backend/app/api/v1/endpoints/dashboard.py returns it. Without it the tab
  * reads the catch-all `{}` and the sweep measures its error state. One event
@@ -6550,6 +6586,8 @@ const routes = ({
   // the catch-all's `{}` throws. Six rows, one urgent, so the sweeps measure
   // the list, its chips and its figures.
   ['**/api/v1/dashboard/work', () => DASHBOARD_WORK],
+  // Also on the My Department tab, and also read as an object with a list.
+  ['**/api/v1/dashboard/asset-widgets', () => ASSET_WIDGETS],
   ['**/api/v1/dashboard/community-engagement**', () => COMMUNITY_ENGAGEMENT],
   // After the glob above, which also matches this URL: the per-event list is an
   // array, and answered with the summary object the printable report's

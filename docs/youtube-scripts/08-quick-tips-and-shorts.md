@@ -20918,10 +20918,12 @@ an id survives without a name; such a payment shows no "Recorded by" line at
 all, like a Zeffy payment credited before 2026-11-21. An anonymized officer
 keeps a row and is named by the placeholder anonymization gives them. The
 handbook's claim was corrected; the dialog's dead fallback is reported, not
-changed. The bounced check is told, not shown: the ledger has no reversal
-entry and a payment cannot be edited or removed, so a returned check stays in
-the total, and the short says only that the reference identifies it (the
-handbook now says so too). The handbook's **Required Permission: finance
+changed. The bounced check is told, not shown: when this was filmed the ledger had no
+reversal, so the short says only that the reference identifies it. **Changed
+2026-12-26 (#5815):** a finance manager can now select **Reverse payment** here,
+with a reason. The narration ("Nothing here can be edited or removed") is still
+true, but each payment now has that button, so the shot of a dialog offering only
+**Close** is out of date. Film the reversal at the next re-record. The handbook's **Required Permission: finance
 viewer** is right only for a viewer's own dues; any member's history needs
 **finance.manage**, which the last shot shows and the handbook now states.
 Asserted: the row's figures and its single button, the dialog's summary line,

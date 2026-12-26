@@ -484,8 +484,9 @@ today, today included. On each tab:
 A trainee in a [training seat](#training-shifts-a-training-seat-for-the-driver-or-officer)
 does not fill a crew seat on Open Slots or Future Coverage Gaps _(2026-12-11;
 before, a shift with an empty crew seat and a trainee read as staffed)_.
-Today's Staffing still counts the trainee, because it is a headcount of who is
-on duty.
+
+_(2026-12-26)_ The **Today's Staffing** and **Workload Balance** tiles were
+removed. To see who is on duty today, open the schedule.
 
 ---
 

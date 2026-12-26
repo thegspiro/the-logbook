@@ -1340,16 +1340,16 @@ forwards to the section's route.
 
 ### Dashboard staffing widgets
 
-Six tiles for `scheduling.manage` — Today's Staffing, Future Coverage Gaps,
-Open Slots, Pending Changes, Incomplete Closeouts, Workload Balance — each linking into the schedule already filtered to what it
-counted. The exception is Incomplete Closeouts: it counts the whole close-out
+Four tiles for `scheduling.manage` — Future Coverage Gaps, Open Slots, Pending
+Changes and Incomplete Closeouts — each linking into the schedule already filtered to what it
+counted. Today's Staffing and Workload Balance were removed on 2026-12-26: a
+dashboard number has to be something to follow up or progress against a target. The exception is Incomplete Closeouts: it counts the whole close-out
 backlog, narrowed by platoon only, and those shifts are listed on Shift
 Close-Out, not on the Shift Reports tab it opens. Each tile keeps its own horizon and filters, stored per member
 (`/scheduling/dashboard/widget-preferences`).
 
 A trainee in a training seat fills a crew seat on Open Slots and Future
-Coverage Gaps only when they are cleared for the seat they use _(2026-12-22)_;
-Today's Staffing counts every trainee as on duty _(2026-12-11, SCH2-65)_.
+Coverage Gaps only when they are cleared for the seat they use _(2026-12-22)_.
 
 `GET /scheduling/dashboard/widgets` bounds its own window: a range that is
 inverted, or 93 days or longer, is a `422`. `station_id` and `platoon` are

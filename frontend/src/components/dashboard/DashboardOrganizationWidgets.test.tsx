@@ -191,6 +191,49 @@ describe('DashboardOrganizationWidgets', () => {
       expect(cardTitles()).toEqual(['Campaign progress']);
     });
 
+    // The row says who owes; only the card says how much of the period is in.
+    // Rounded down, so it reads 100% only once every dollar is in.
+    it.each([
+      [250, 400, '62% paid', '$250 of $400 expected'],
+      [9975, 10000, '99% paid', '$9,975 of $10,000 expected'],
+      [580, 1000, '58% paid', '$580 of $1,000 expected'],
+    ])(
+      'turns the Dues card to progress when the work lists who is overdue: %d of %d',
+      async (paid, due, value, detail) => {
+        getWidgets.mockResolvedValue(
+          widgets({
+            finance: {
+              dues_due: due,
+              dues_paid: paid,
+              overdue_dues: 2,
+              cash_in: 0,
+              cash_out: 0,
+              net_cash_flow: 0,
+              budgeted: 0,
+              spent: 0,
+              encumbered: 0,
+            },
+          })
+        );
+        renderWithRouter(
+          <DashboardOrganizationWidgets work={work([['finance:finance_dues_overdue', 'finance', 1]])} />
+        );
+
+        expect(await screen.findByText(value)).toBeInTheDocument();
+        expect(screen.getByText(detail)).toBeInTheDocument();
+        expect(screen.queryByText(/overdue/)).not.toBeInTheDocument();
+      }
+    );
+
+    it('still lets the member arrange a card the work stands in for today', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<DashboardOrganizationWidgets work={work([['grant-deadlines', 'grants', 1]])} />);
+
+      await user.click(await screen.findByRole('button', { name: 'Customize' }));
+
+      expect(await screen.findByRole('checkbox', { name: 'Show Grant deadlines' })).toBeInTheDocument();
+    });
+
     // The work lists requests nobody has answered; the card also counts the
     // ones in progress or postponed.
     it.each([[[]], [[['events:pending_event_requests', 'events', 1]]]] as Array<[Array<[string, WorkAreaId, number]>]>)(

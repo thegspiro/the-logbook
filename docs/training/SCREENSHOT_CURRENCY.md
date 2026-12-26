@@ -1,5 +1,49 @@
 # Screenshot currency
 
+## Queued by the December 25 – 26 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-25--26-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The December 23 – 24 queue below is still open as well.
+
+**Replace (38 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 00, 08 | `00-04-dashboard-overview`, `00-07-dashboard-panels`, `00-20-member-dashboard`, `00-24-dashboard-my-department`, `00-36-mfa-grace-banner`, `08-76-org-dashboard-without-finance`, `08-87-dashboard-next-30-days` | The **Personal** tab: old red **Needs you** panel and large **Log Training** button. An officer's now has **Your work** |
+| 10 | `10-04-mobile-dashboard`, `10-10-mobile-minimum-text` | The same, on a phone |
+| 00 | `00-32-dashboard-needs-you-sign-off` | **Needs you** is now a plain card with colored icons and edges |
+| 00 | `00-25-dashboard-organization` | **My Department**: shows removed panels, totals, seven staffing tiles and zero-count asset cards |
+| 08 | `08-75-org-dashboard-with-finance`, `08-105-pulse-customize` | Shows the removed **Cash flow**, **Application stages** and **Community engagement** cards |
+| 02 (knowledge tests) | The 19 question pictures, `02-160-knowledge-single-choice` to `02-178-knowledge-file-upload`, and `02-262-knowledge-test-phone` | The question sat across the top edge of its box; it is now inside |
+| 02 | `02-197-evaluation-preview-goal-review-member` | The same, for the **Last year's goals** title |
+| 04 | `04-104-type-role-preset` | The same, for **Roles a Fire Safety Demo usually needs** |
+| 01 | `01-94-history-station-form` | The same, for **Name 1** |
+| 12 | `12-19-zeffy-page` | No **Handled** filter or **Mark as handled** button |
+| 12 | `12-21-zeffy-confirm-dues` | The same, in the page behind the window |
+
+Take `02-160` to `02-178` in one run: they are the same test. The numbers `02-161`
+and `02-165` are each used twice; `02-161-evaluation-goal-review` and
+`02-165-evaluation-goals-list` are different pictures and are not in this list.
+
+**Create (6)**
+
+| Guide | Screen |
+| --- | --- |
+| 00 | **Your work as Captain** on the **Personal** tab, with an **Urgent** row and **Also waiting** |
+| 00 | The same section with **Choose areas** open |
+| 11 | **Payment history** with the **Reverse payment** form open and a reason typed |
+| 11 | **Payment history** with one payment crossed out and marked **Reversed** |
+| 11 | **My Dues** as the member, showing the reversed payment and its reason |
+| 12 | The **Mark as handled** window on a payment that needs review |
+
+Use invented members, and a reason such as "Check returned unpaid".
+
+**Check (5):** `03-60-dashboard-my-shifts` and `03-62-dashboard-signup-positions`
+(the colored bars in the timeline changed), `02-184-dashboard-cant-opens-rsvp`
+(the dashboard behind the window changed), `08-60-dashboard-notification-cards`,
+and `11-21-approvals-admin-view` (it must not list the viewer's own requests).
+
 ## December 25 documentation pass: nothing new
 
 No screen changed between `859316c5` and `eee2b8ff`, so this pass adds nothing to

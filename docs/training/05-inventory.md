@@ -4108,7 +4108,9 @@ total. Gear is unchanged: it is still judged on the shelf alone.
   visits, and the weekly email keeps 30 days.
 - On the **Expiring** tab, a row for stock on a truck names the apparatus and
   compartment and links to that apparatus's inventory, where the swap and
-  restock are done.
+  restock are done. A spot a crew has counted as empty is left off
+  _(2026-12-26; its old date used to keep it listed)_. A spot nobody has counted
+  stays listed.
 
 > **An item's own lot and date end where its lots begin** _(2026-12-22)_. The
 > lot number and date typed on a checklist item describe units aboard before

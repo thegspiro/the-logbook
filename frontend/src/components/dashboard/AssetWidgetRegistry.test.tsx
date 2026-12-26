@@ -20,7 +20,8 @@ describe('AssetWidgetRegistry', () => {
   it('promises filtered results on a tile that counts rows needing attention', () => {
     renderWithRouter(<AssetWidgetRegistry widgets={[tile({})]} />);
 
-    expect(screen.getByRole('button', { name: 'Low stock: 3. Open filtered results' })).toBeInTheDocument();
+    // Named by what it shows, so saying the words on the card activates it.
+    expect(screen.getByRole('button', { name: '3 Low stock View filtered results' })).toBeInTheDocument();
     expect(screen.getByText('View filtered results')).toBeInTheDocument();
   });
 
@@ -37,5 +38,11 @@ describe('AssetWidgetRegistry', () => {
 
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.getByText('Clear: Recalled lots, Overdue returns')).toBeInTheDocument();
+  });
+
+  it('leaves out what is listed above it, and the section with it', () => {
+    renderWithRouter(<AssetWidgetRegistry widgets={[tile({})]} listed={new Set(['inventory-low-stock'])} />);
+
+    expect(screen.queryByRole('region', { name: /Assets/ })).not.toBeInTheDocument();
   });
 });
