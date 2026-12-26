@@ -5,7 +5,7 @@ import { CheckCircle2, SlidersHorizontal } from 'lucide-react';
 import { dashboardService } from '../../services/api';
 import type { DashboardWork as Work, WorkAreaId, WorkAreaPreference } from '../../services/communicationsServices';
 import { joinClauses } from '../../utils/readiness';
-import DashboardWorkCustomizer from './DashboardWorkCustomizer';
+import type Customizer from './DashboardWorkCustomizer';
 import { WORK_AREAS } from './workAreas';
 
 /** Rows shown before the rest fold into one chip per area. */
@@ -28,7 +28,10 @@ interface DashboardWorkProps {
  * the rows come; this only draws them.
  */
 export default function DashboardWork({ work, onReload, busy }: DashboardWorkProps) {
-  const [customizing, setCustomizing] = useState(false);
+  // The panel itself, while it is open. Fetched on the click: the Dashboard is
+  // in the first load, which has a size budget, and most visits never open it.
+  const [Panel, setPanel] = useState<typeof Customizer | null>(null);
+  const customizing = Panel !== null;
   const [saving, setSaving] = useState(false);
   const [opened, setOpened] = useState<ReadonlySet<WorkAreaId>>(new Set());
   const rowRefs = useRef(new Map<string, HTMLLIElement>());
@@ -54,8 +57,17 @@ export default function DashboardWork({ work, onReload, busy }: DashboardWorkPro
     });
   };
 
+  const openCustomizer = async () => {
+    try {
+      const { default: Loaded } = await import('./DashboardWorkCustomizer');
+      setPanel(() => Loaded);
+    } catch {
+      toast.error('Could not open your choices. Check your connection and try again.');
+    }
+  };
+
   const closeCustomizer = () => {
-    setCustomizing(false);
+    setPanel(null);
     window.requestAnimationFrame(() => customizeButton.current?.focus());
   };
 
@@ -92,7 +104,7 @@ export default function DashboardWork({ work, onReload, busy }: DashboardWorkPro
           type="button"
           aria-expanded={customizing}
           aria-controls={customizing ? 'work-customizer' : undefined}
-          onClick={() => (customizing ? closeCustomizer() : setCustomizing(true))}
+          onClick={() => (customizing ? closeCustomizer() : void openCustomizer())}
           className="text-theme-text-secondary hover:text-theme-text-primary ml-auto inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold"
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
@@ -100,8 +112,8 @@ export default function DashboardWork({ work, onReload, busy }: DashboardWorkPro
         </button>
       </div>
 
-      {customizing && (
-        <DashboardWorkCustomizer
+      {Panel && (
+        <Panel
           areas={work.areas}
           personal={work.personal}
           isSaving={saving}

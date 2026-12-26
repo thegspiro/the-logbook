@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import toast from 'react-hot-toast';
 import type { DashboardWork as Work, WorkAreaId, WorkItem } from '../../services/communicationsServices';
 
 const saveWorkLayout = vi.fn();
@@ -112,7 +113,7 @@ describe('DashboardWork', () => {
     const user = userEvent.setup();
     show(work());
     await user.click(screen.getByRole('button', { name: 'Choose areas' }));
-    const panel = screen.getByRole('group', { name: 'Choose what you see first' });
+    const panel = await screen.findByRole('group', { name: 'Choose what you see first' });
     expect(within(panel).queryByRole('button', { name: /order for my positions/ })).not.toBeInTheDocument();
 
     await user.click(within(panel).getByRole('button', { name: 'Move Training up' }));
@@ -134,7 +135,7 @@ describe('DashboardWork', () => {
     const user = userEvent.setup();
     show(work());
     await user.click(screen.getByRole('button', { name: 'Choose areas' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await user.click(await screen.findByRole('button', { name: 'Save' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled());
     expect(screen.getByRole('group', { name: 'Choose what you see first' })).toBeInTheDocument();
@@ -145,10 +146,26 @@ describe('DashboardWork', () => {
     const user = userEvent.setup();
     show(work({ personal: true }));
     await user.click(screen.getByRole('button', { name: 'Choose areas' }));
-    await user.click(screen.getByRole('button', { name: 'Use the order for my positions' }));
+    await user.click(await screen.findByRole('button', { name: 'Use the order for my positions' }));
 
     await waitFor(() => expect(onReload).toHaveBeenCalledTimes(1));
     expect(resetWorkLayout).toHaveBeenCalledTimes(1);
+  });
+
+  it('says so when the choices cannot be loaded, and can be tried again', async () => {
+    const failed = vi.spyOn(toast, 'error').mockReturnValue('');
+    vi.resetModules();
+    vi.doMock('./DashboardWorkCustomizer', () => Promise.reject(new Error('offline')));
+    const user = userEvent.setup();
+    show(work());
+    await user.click(screen.getByRole('button', { name: 'Choose areas' }));
+    await waitFor(() => expect(failed).toHaveBeenCalledWith(expect.stringMatching(/^Could not open your choices/)));
+
+    vi.doUnmock('./DashboardWorkCustomizer');
+    vi.resetModules();
+    await user.click(screen.getByRole('button', { name: 'Choose areas' }));
+    expect(await screen.findByRole('group', { name: 'Choose what you see first' })).toBeInTheDocument();
+    failed.mockRestore();
   });
 
   it('still offers the choice when every area is hidden', () => {

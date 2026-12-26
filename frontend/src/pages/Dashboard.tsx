@@ -13,7 +13,6 @@ import type { HoursSegment } from '../components/dashboard/DashboardHoursCard';
 import DashboardReadiness from '../components/dashboard/DashboardReadiness';
 import { screeningsNeedAction } from '../utils/readiness';
 import { SCREENING_INFO_PATH } from '../modules/medical-screening/paths';
-import SchedulingWidgets from '../components/dashboard/SchedulingWidgets';
 import DashboardOrganizationWidgets from '../components/dashboard/DashboardOrganizationWidgets';
 import DashboardSectionUnavailable from '../components/dashboard/DashboardSectionUnavailable';
 import { AssetWidgetRegistry } from '../components/dashboard/AssetWidgetRegistry';
@@ -115,6 +114,19 @@ import {
 // Optional, not lazyWithRetry: a card that will not load (offline, a dropped
 // signal) is left out rather than reloading the Dashboard around it.
 const TodayInHistoryCard = lazyOptional(() => import('../modules/history/components/TodayInHistoryCard'));
+
+// Lazy for the same budget: only an officer who opens My Department needs it.
+// A gap here would read as no staffing problems, so a failure is said.
+const SchedulingWidgets = lazyOptional(
+  () => import('../components/dashboard/SchedulingWidgets'),
+  () => (
+    <DashboardSectionUnavailable
+      title="Staffing summary is unavailable"
+      message="We could not load coverage gaps, open slots and closeouts."
+      onRetry={() => window.location.reload()}
+    />
+  )
+);
 
 /**
  * Main Dashboard Component — "station board"
@@ -2730,7 +2742,11 @@ const Dashboard: React.FC = () => {
               fail. The permission says who may see the crew figures; the
               module flag says whether this department schedules here at all.
             */}
-            {canViewScheduling && schedulingOn && <SchedulingWidgets timezone={tz} />}
+            {canViewScheduling && schedulingOn && (
+              <Suspense fallback={null}>
+                <SchedulingWidgets timezone={tz} />
+              </Suspense>
+            )}
 
             {canViewOrganization && setupProgress && (
               <OrganizationSetupWidget
