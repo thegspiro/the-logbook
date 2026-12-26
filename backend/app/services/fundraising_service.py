@@ -838,13 +838,17 @@ class FundraisingService:
         lock this row this transaction (see the callers for the deadlock
         this avoids).
 
+        A request's ids are UUID objects, which SQLAlchemy sends to MySQL
+        without dashes, so compared as they are they match no row: hence
+        ``str`` here and below.
+
         Lock several in sorted order. ``wait=False`` raises instead of waiting
         for another transaction, for a caller already holding a child row.
         """
         await self.db.execute(
             select(FundraisingCampaign.id)
             .where(
-                FundraisingCampaign.id == campaign_id,
+                FundraisingCampaign.id == str(campaign_id),
                 FundraisingCampaign.organization_id == organization_id,
             )
             .with_for_update(nowait=not wait)
@@ -858,7 +862,7 @@ class FundraisingService:
         await self.db.execute(
             select(Donor.id)
             .where(
-                Donor.id == donor_id,
+                Donor.id == str(donor_id),
                 Donor.organization_id == organization_id,
             )
             .with_for_update()
@@ -881,7 +885,7 @@ class FundraisingService:
         camp_result = await self.db.execute(
             select(FundraisingCampaign)
             .where(
-                FundraisingCampaign.id == campaign_id,
+                FundraisingCampaign.id == str(campaign_id),
                 FundraisingCampaign.organization_id == organization_id,
             )
             .with_for_update()
@@ -907,7 +911,7 @@ class FundraisingService:
         donor_result = await self.db.execute(
             select(Donor)
             .where(
-                Donor.id == donor_id,
+                Donor.id == str(donor_id),
                 Donor.organization_id == organization_id,
             )
             .with_for_update()
@@ -923,7 +927,7 @@ class FundraisingService:
                 func.max(Donation.donation_date),
             )
             .where(
-                Donation.donor_id == donor_id,
+                Donation.donor_id == str(donor_id),
                 Donation.organization_id == organization_id,
                 Donation.payment_status == PaymentStatus.COMPLETED.value,
             )

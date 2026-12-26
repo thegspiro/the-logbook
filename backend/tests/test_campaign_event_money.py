@@ -34,6 +34,7 @@ from app.services.dashboard_widget_service import DashboardWidgetService
 from app.services.fundraising_service import FundraisingService
 from app.services.restricted_funds import fund_balances
 from app.services.zeffy_sync_service import ZeffySyncService
+from tests.audit_cleanup import discard_committed_audit_rows
 
 pytestmark = pytest.mark.integration
 
@@ -98,7 +99,7 @@ class Books:
         assert await self.service.update_fundraising_event(event_id, self.org_id, data)
 
     async def gift(
-        self, campaign_id: str | uuid.UUID, amount: str, on: datetime = WHEN
+        self, campaign_id: str | uuid.UUID, amount: str, on: datetime = WHEN, **extra
     ) -> None:
         await self.service.create_donation(
             self.org_id,
@@ -108,6 +109,7 @@ class Books:
                 "donation_date": on,
                 "payment_method": "cash",
                 "payment_status": PaymentStatus.COMPLETED,
+                **extra,
             },
             self.user_id,
         )
@@ -177,8 +179,13 @@ class TestTheCampaignTotal:
         campaign = await books.campaign()
         event = await books.event(uuid.UUID(campaign))
         await books.results(event, "300", "0")
-        await books.gift(uuid.UUID(campaign), "200")
+        donor = await books.service.create_donor(
+            books.org_id, {"first_name": "Ann", "last_name": "Lee"}
+        )
+        await books.gift(uuid.UUID(campaign), "200", donor_id=uuid.UUID(donor.id))
         assert await books.raised(campaign) == 500
+        await books.db.refresh(donor)
+        assert donor.total_donated == 200
 
     async def test_an_edit_that_moves_no_money_leaves_the_total(self, books):
         campaign = await books.campaign()
@@ -232,6 +239,9 @@ async def _committed_books():
     try:
         yield make, books
     finally:
+        await discard_committed_audit_rows(
+            "organization_id = :org", {"org": books.org_id}
+        )
         async with make() as db:
             for table in ("donations", "fundraising_events"):
                 await db.execute(
