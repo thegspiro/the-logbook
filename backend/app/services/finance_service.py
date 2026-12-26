@@ -10537,21 +10537,23 @@ class FinanceService:
             )
             previous = before.get(user.id)
             tier_reason = tier_exemption(tiers, user)
-            if tier_reason is not None:
-                # No officer and no time: the tier excused them, and that is
-                # what tells the branch below not to carry it past the tier.
-                dues.status = DuesStatus.EXEMPT
-                dues.waive_reason = tier_reason
-                self.dues_generated_exempt += 1
-            elif (
+            if (
                 previous is not None
                 and previous.status == DuesStatus.EXEMPT
                 and previous.waived_at is not None
             ):
+                # First, so an officer's exemption is still there to carry on
+                # once the member leaves a tier that also excuses them.
                 dues.status = DuesStatus.EXEMPT
                 dues.waived_by = previous.waived_by
                 dues.waived_at = previous.waived_at
                 dues.waive_reason = previous.waive_reason
+                self.dues_generated_exempt += 1
+            elif tier_reason is not None:
+                # No officer and no time: the tier excused them, and that is
+                # what tells the branch above not to carry it past the tier.
+                dues.status = DuesStatus.EXEMPT
+                dues.waive_reason = tier_reason
                 self.dues_generated_exempt += 1
             self.db.add(dues)
             count += 1

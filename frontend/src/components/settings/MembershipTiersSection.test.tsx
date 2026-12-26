@@ -27,7 +27,7 @@ const onSetRejoinServiceCredit = vi.fn();
 const onUpdateBenefits = vi.fn();
 const onUpdateTier = vi.fn();
 
-const renderSection = (tiers: MembershipTier[]) =>
+const renderSection = (tiers: MembershipTier[], extra: { canExcuseDues?: boolean } = {}) =>
   renderWithRouter(
     <MembershipTiersSection
       tiers={tiers}
@@ -46,6 +46,7 @@ const renderSection = (tiers: MembershipTier[]) =>
       onMoveTier={vi.fn()}
       onSave={vi.fn()}
       onReset={vi.fn()}
+      {...extra}
     />
   );
 
@@ -153,6 +154,18 @@ describe('excusing a tier from dues', () => {
     expect(box).not.toBeChecked();
     await user.click(box);
     expect(onUpdateBenefits).toHaveBeenCalledWith('active', { dues_exempt: true });
+  });
+});
+
+describe('excusing a tier from dues without managing finances', () => {
+  it('shows the setting, locked, with who can change it', async () => {
+    const user = userEvent.setup();
+    renderSection([tier({ benefits: { dues_exempt: true } })], { canExcuseDues: false });
+    await openRights(user);
+
+    const box = screen.getByRole('checkbox', { name: /^no dues.*takes the manage finances permission/i });
+    expect(box).toBeChecked();
+    expect(box).toBeDisabled();
   });
 });
 

@@ -24,12 +24,14 @@
 
 import React from 'react';
 import { useTierEditor } from '../../../../hooks/useTierEditor';
+import { useAuthStore } from '../../../../stores/authStore';
 import MembershipTiersSection from '../../../../components/settings/MembershipTiersSection';
 import TierRefreshAlert from '../../../../components/settings/TierRefreshAlert';
 import { SettingsPanelHead } from '../../../../components/settings/SettingsPanelHead';
 
 const TiersSection: React.FC = () => {
   const editor = useTierEditor();
+  const canExcuseDues = useAuthStore((state) => state.checkPermission)('finance.manage');
 
   return (
     <div className="space-y-6">
@@ -82,6 +84,7 @@ const TiersSection: React.FC = () => {
             onRemoveTier={editor.removeTier}
             onMoveTier={editor.moveTier}
             nothingStored={editor.neverSaved}
+            canExcuseDues={canExcuseDues}
             onSave={() => {
               void editor.save();
             }}

@@ -22,13 +22,15 @@ import uuid
 
 import pytest
 from fastapi import HTTPException
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.member_status import (
     get_membership_tier_config,
     update_membership_tier_config,
 )
-from app.models.user import Organization, User
+from app.models.audit import AuditLog
+from app.models.user import Organization, Position, User
 from app.schemas.organization import MembershipTierSettings
 from app.services.onboarding import OnboardingService
 from app.utils.membership import ranks_as_from_tiers
@@ -140,6 +142,45 @@ class TestTheConfigIsValidatedByItsOwnModel:
             )
         assert exc.value.status_code == 400
         assert "Duplicate tier ids" in exc.value.detail
+
+    async def test_no_dues_takes_the_finance_permission(self, db_session: AsyncSession):
+        """Excusing one member from dues does, and this excuses a whole tier."""
+        org = await _org(db_session)
+        excused = _config(_tier("life", "Life", dues_exempt=True))
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(excused, db_session, coordinator)
+        assert refused.value.status_code == 403
+        assert "membership_tiers" not in org.settings
+
+        coordinator.positions.append(
+            Position(
+                organization_id=org.id,
+                name="Treasurer",
+                slug="treasurer-test",
+                permissions=["finance.manage"],
+            )
+        )
+        await db_session.flush()
+        await update_membership_tier_config(excused, db_session, coordinator)
+        event = await db_session.scalar(
+            select(AuditLog).where(
+                AuditLog.event_type == "membership_tier_config_updated",
+                AuditLog.user_id == str(coordinator.id),
+            )
+        )
+        assert event.event_data["dues_exempt_changes"] == {
+            "life": {"from": False, "to": True}
+        }
+
+        # Without it, everything else on the ladder can still be changed.
+        coordinator.positions.clear()
+        await db_session.flush()
+        renamed = _config(_tier("life", "Life Member", dues_exempt=True))
+        await update_membership_tier_config(renamed, db_session, coordinator)
+        assert org.settings["membership_tiers"]["tiers"][0]["name"] == "Life Member"
 
     async def test_a_valid_ladder_is_stored_in_full(self, db_session: AsyncSession):
         org = await _org(db_session)

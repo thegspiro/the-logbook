@@ -290,6 +290,42 @@ class TestGeneration:
         assert second[str(dept.life.id)].status == DuesStatus.PENDING
         assert second[str(dept.life.id)].waive_reason is None
 
+    async def test_an_officers_exemption_outlasts_a_tier_that_also_excused_them(
+        self, db_session, dept  # noqa: F811
+    ):
+        async def life_pays_no_dues(value):
+            tiers = [
+                {"id": "active", "name": "Active"},
+                {"id": "life", "name": "Life", "benefits": {"dues_exempt": value}},
+            ]
+            await db_session.execute(
+                update(Organization)
+                .where(Organization.id == dept.org_id)
+                .values(settings={"membership_tiers": {"tiers": tiers}})
+            )
+
+        async def lifes_dues(key):
+            await dept.service.generate_member_dues(schedule.id, dept.org_id, key)
+            return await db_session.scalar(
+                select(MemberDues).where(
+                    MemberDues.billing_period == key,
+                    MemberDues.user_id == dept.life.id,
+                )
+            )
+
+        schedule = await self._quarterly(db_session, dept)
+        first = await lifes_dues("2027-Q1")
+        await dept.service.exempt_dues(
+            first.id, dept.org_id, dept.treasurer.id, "Hardship"
+        )
+        await life_pays_no_dues(True)
+        await lifes_dues("2027-Q2")
+        await life_pays_no_dues(False)
+        third = await lifes_dues("2027-Q3")
+
+        assert third.status == DuesStatus.EXEMPT
+        assert (third.waive_reason, third.waived_by) == ("Hardship", dept.treasurer.id)
+
     async def test_the_database_refuses_a_second_bill_for_a_period(
         self, db_session, dept  # noqa: F811
     ):

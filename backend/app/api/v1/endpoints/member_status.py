@@ -19,7 +19,12 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.api.dependencies import get_current_user, require_permission, require_stepup
+from app.api.dependencies import (
+    get_current_user,
+    require_permission,
+    require_stepup,
+    user_has_permission,
+)
 from app.api.v1.endpoints.users import _enforce_account_reset_ceiling
 from app.core.audit import log_audit_event
 from app.core.constants import ADMIN_NOTIFY_ROLE_SLUGS
@@ -73,6 +78,7 @@ from app.utils.membership import (
     configured_tiers,
     is_administrative,
     split_membership_type,
+    tier_benefits,
 )
 from app.utils.org_timezone import (
     resolve_org_today,
@@ -2087,6 +2093,23 @@ async def _tier_member_counts(db: AsyncSession, organization_id: str) -> dict[st
     return counts
 
 
+def _dues_right_changes(settings: Any, tiers: list[dict]) -> dict[str, dict[str, bool]]:
+    """The tiers whose "No dues" right a save turns on or off, by tier id."""
+
+    def excused(ladder: list[dict]) -> dict[str, bool]:
+        return {
+            str(t.get("id")): tier_benefits(t).get("dues_exempt") is True
+            for t in ladder
+        }
+
+    was, now = excused(configured_tiers(settings)), excused(tiers)
+    return {
+        tier_id: {"from": was.get(tier_id, False), "to": now.get(tier_id, False)}
+        for tier_id in sorted(was.keys() | now.keys())
+        if was.get(tier_id, False) != now.get(tier_id, False)
+    }
+
+
 @router.put("/membership-tiers/config")
 async def update_membership_tier_config(
     config: dict,
@@ -2206,6 +2229,19 @@ async def update_membership_tier_config(
                 ),
             )
 
+    # Excusing one member from dues takes finance.manage, so excusing a whole
+    # tier does too.
+    dues_changes = _dues_right_changes(organization.settings, tiers)
+    if dues_changes and not user_has_permission(current_user, "finance.manage"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                "Changing which tiers pay no dues takes the Manage finances "
+                "permission. Ask your Treasurer to change it, or put No dues "
+                "back as it was and save the rest."
+            ),
+        )
+
     # A tier id is what `User.membership_type` stores, and nothing cascades a
     # rename or backfills a removal. Dropping a rung members are standing on
     # does not move them down it — `split_membership_type` refuses to guess a
@@ -2258,6 +2294,7 @@ async def update_membership_tier_config(
         event_data={
             "tier_count": len(tiers),
             "tier_ids": [t["id"] for t in tiers],
+            "dues_exempt_changes": dues_changes,
         },
         user_id=str(current_user.id),
         username=current_user.username,

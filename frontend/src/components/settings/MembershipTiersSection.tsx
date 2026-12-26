@@ -38,6 +38,11 @@ interface MembershipTiersSectionProps {
    * the same defaults, so offering Discard names a way out that does not exist.
    */
   nothingStored?: boolean | undefined;
+  /**
+   * False when the viewer may not decide who pays dues: the server refuses a
+   * changed "No dues" without finance.manage.
+   */
+  canExcuseDues?: boolean | undefined;
   onSave: () => void;
   onReset: () => void;
 }
@@ -73,6 +78,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
   onMoveTier,
   onPendingTierChange,
   nothingStored,
+  canExcuseDues = true,
   onSave,
   onReset,
 }) => {
@@ -370,6 +376,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         <input
                           type="checkbox"
                           className="form-checkbox mt-0.5"
+                          disabled={!canExcuseDues}
                           checked={tier.benefits.dues_exempt === true}
                           onChange={(e) => onUpdateBenefits(tier.id, { dues_exempt: e.target.checked })}
                         />
@@ -378,6 +385,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                           <span className="text-theme-text-muted block text-xs">
                             When dues are generated, on any schedule, these members&apos; dues read Exempt. Dues already
                             generated do not change.
+                            {!canExcuseDues && ' Changing this takes the Manage finances permission.'}
                           </span>
                         </span>
                       </label>
