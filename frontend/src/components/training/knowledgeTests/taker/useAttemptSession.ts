@@ -38,6 +38,9 @@ export function useAttemptSession(attemptId: string) {
 
   const adopt = useCallback((next: KnowledgeAttempt) => {
     if (!mounted.current) return;
+    // A save sent before the test was submitted can be answered after it. A
+    // submitted attempt never reopens, so that older reply is dropped.
+    if (next.status === 'in_progress' && server.current && server.current.status !== 'in_progress') return;
     server.current = next;
     if (next.status !== 'in_progress') {
       drafts.current = {};
