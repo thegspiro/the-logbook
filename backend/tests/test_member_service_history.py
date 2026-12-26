@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
+from sqlalchemy import event
 
 from app.models.user import MemberServicePeriod, Organization, User, UserStatus
 from app.schemas.member_service import (
@@ -1247,6 +1248,58 @@ class TestHireDateEdit:
 
         await db_session.refresh(member)
         assert member.hire_date == date(2011, 3, 1)
+
+    async def test_a_future_hire_date_is_refused_once_a_stint_is_recorded(
+        self, db_session, monkeypatch
+    ):
+        org = await _org(db_session)
+        officer = await _user(db_session, org, hire_date=date(2000, 1, 1))
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        db_session.add(MemberServicePeriod(organization_id=org.id, user_id=member.id))
+        await db_session.flush()
+        tomorrow = org_today(org) + timedelta(days=1)
+
+        with pytest.raises(HTTPException) as exc:
+            await self._edit(db_session, monkeypatch, officer, member, tomorrow)
+
+        assert exc.value.status_code == 400
+        assert "cannot be in the future" in exc.value.detail
+        await db_session.refresh(member)
+        assert member.hire_date == date(2010, 1, 1)
+
+    async def test_someone_yet_to_join_can_have_a_future_hire_date(
+        self, db_session, monkeypatch
+    ):
+        org = await _org(db_session)
+        officer = await _user(db_session, org, hire_date=date(2000, 1, 1))
+        member = await _user(db_session, org)
+        tomorrow = org_today(org) + timedelta(days=1)
+
+        await self._edit(db_session, monkeypatch, officer, member, tomorrow)
+
+        await db_session.refresh(member)
+        assert member.hire_date == tomorrow
+
+    async def test_the_check_reads_stints_saved_while_it_waited(self, db_session):
+        """Two connections are needed to race it, so assert the mechanism: a
+        plain read answers from before the member's row was locked."""
+        _, member = await self._setup(db_session)
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_):
+            statements.append(" ".join(statement.split()))
+
+        engine = db_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            await MemberServiceHistoryService(db_session).check_hire_date_change(
+                member, date(2011, 3, 1), today=TODAY
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+
+        [stint_read] = [s for s in statements if "FROM member_service_periods" in s]
+        assert stint_read.endswith("FOR UPDATE")
 
 
 @pytest.mark.unit

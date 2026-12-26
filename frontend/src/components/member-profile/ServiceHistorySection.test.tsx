@@ -110,7 +110,7 @@ describe('ServiceHistorySection', () => {
     await waitFor(() =>
       expect(mockReplaceServicePeriods).toHaveBeenCalledWith('u1', [
         {
-          start_date: '2010-01-01',
+          start_date: null,
           end_date: '2015-01-01',
           counts_toward_service: true,
           separation_status: 'dropped_voluntary',
@@ -157,6 +157,28 @@ describe('ServiceHistorySection', () => {
         },
       ])
     );
+  });
+
+  it('leaves an untouched hire date to the server, and sends one the officer changes', async () => {
+    const user = userEvent.setup();
+    renderSection();
+
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.type(screen.getByLabelText(/^Notes/), 'Joined as a cadet');
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
+    await waitFor(() => expect(mockReplaceServicePeriods).toHaveBeenCalledTimes(1));
+    expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith('u1', [
+      expect.objectContaining({ start_date: null, notes: 'Joined as a cadet' }),
+    ]);
+
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.clear(screen.getByLabelText('Start'));
+    await user.type(screen.getByLabelText('Start'), '2009-06-01');
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
+    await waitFor(() => expect(mockReplaceServicePeriods).toHaveBeenCalledTimes(2));
+    expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith('u1', [
+      expect.objectContaining({ start_date: '2009-06-01' }),
+    ]);
   });
 
   it('says when an earlier stint will move the hire date, and tells the page after saving', async () => {
