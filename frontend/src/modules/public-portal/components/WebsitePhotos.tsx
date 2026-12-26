@@ -62,7 +62,7 @@ export const WebsitePhotos: React.FC = () => {
           {loadError}
         </p>
       ) : !photos ? (
-        <div className="space-y-3" aria-busy="true" aria-label="Loading the photos">
+        <div className="space-y-3" role="status" aria-label="Loading the photos">
           <SkeletonText className="w-48" />
           <SkeletonText className="w-full" />
         </div>

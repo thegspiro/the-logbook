@@ -5074,6 +5074,14 @@ const routes = ({
           body: 'Free smoke alarms for residents, while supplies last.',
           status: 'published',
           published_at: '2026-11-20T15:00:00Z',
+          photo: {
+            id: 'photo-post',
+            alt_text: 'A member handing a resident a smoke alarm',
+            focus: 'center',
+            width: 1600,
+            height: 900,
+            version: 'e2e',
+          },
           created_at: '2026-11-19T12:00:00Z',
           updated_at: '2026-11-20T15:00:00Z',
         },
@@ -5084,6 +5092,7 @@ const routes = ({
           body: 'More than four hundred neighbours came out.',
           status: 'draft',
           published_at: '2026-10-04T13:00:00Z',
+          photo: null,
           created_at: '2026-10-03T12:00:00Z',
           updated_at: '2026-11-01T09:00:00Z',
         },
@@ -5094,6 +5103,7 @@ const routes = ({
           body: 'Slow down and leave room for apparatus.',
           status: 'draft',
           published_at: null,
+          photo: null,
           created_at: '2026-09-28T12:00:00Z',
           updated_at: '2026-09-28T12:00:00Z',
         },
@@ -5103,13 +5113,30 @@ const routes = ({
       limit: 50,
     }),
   ],
-  // The department's own public website: published, with the About page on
+  // Its photos: one place filled, so both kinds of row are drawn.
+  [
+    '**/api/v1/public-site/photos',
+    () => ({
+      photos: {
+        main: {
+          id: 'photo-main',
+          alt_text: 'Two engines parked in the open bays of the station',
+          focus: 'center',
+          width: 1600,
+          height: 900,
+          version: 'e2e',
+        },
+      },
+    }),
+  ],
+  // The department's own public website: published, in the look that also asks
+  // for the apparatus colors, with the About page on
   // and one contact detail the record does not hold.
   [
     '**/api/v1/public-site/settings',
     () => ({
       enabled: true,
-      theme: 'classic',
+      theme: 'station',
       tagline: 'Neighbors serving neighbors since 1947',
       welcome_text: 'We answer fire, rescue and medical calls around the clock.',
       about_text: 'Founded by eleven farmers with a single hand-me-down pumper.',
@@ -5138,6 +5165,29 @@ const routes = ({
       join_form_id: 'form-join',
       program_request_form_id: null,
       public_url: 'https://www.example.org',
+      door_color: null,
+      apparatus_color: '#cbdd2a',
+      apparatus_cab_color: null,
+      apparatus_stripe_color: null,
+      apparatus_lettering: 'CEDAR HOLLOW',
+      apparatus_presets: [
+        {
+          value: 'red-white',
+          label: 'Red with a white cab',
+          door_color: '#b3151d',
+          apparatus_color: '#b3151d',
+          apparatus_cab_color: '#f1f4f4',
+          apparatus_stripe_color: '#f1f4f4',
+        },
+        {
+          value: 'green-white',
+          label: 'Green with a white cab',
+          door_color: '#1d5c3a',
+          apparatus_color: '#1d5c3a',
+          apparatus_cab_color: '#f1f4f4',
+          apparatus_stripe_color: '#f3c22f',
+        },
+      ],
       form_options: [
         { id: 'form-join', name: 'Membership interest' },
         { id: 'form-visit', name: 'Request a visit or program' },
@@ -5147,6 +5197,7 @@ const routes = ({
         { value: 'classic', label: 'Classic', description: 'White pages under a deep red header.' },
         { value: 'modern', label: 'Modern', description: 'Cool greys under a navy header, with blue accents.' },
         { value: 'heritage', label: 'Heritage', description: 'Cream pages, serif headings and a dark green header.' },
+        { value: 'station', label: 'Fire station', description: 'The front of your station, in your colors.' },
       ],
       contact_on_record: {
         phone: '(540) 555-0142',

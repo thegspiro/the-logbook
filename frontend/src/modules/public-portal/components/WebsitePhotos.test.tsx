@@ -27,6 +27,7 @@ describe('WebsitePhotos', () => {
 
   it('offers every place and shows the photo in the one that has it', async () => {
     renderWithRouter(<WebsitePhotos />);
+    expect(screen.getByRole('status', { name: 'Loading the photos' })).toBeInTheDocument();
     const places = await screen.findAllByRole('listitem');
     expect(places.map((place) => within(place).getByRole('heading').textContent)).toEqual([
       'Home page',
