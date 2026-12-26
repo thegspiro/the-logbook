@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 const mockGetUserWithRoles = vi.fn();
 const mockUpdateUserProfile = vi.fn();
 const mockUpdateContactInfo = vi.fn();
+const mockUpdateNotifications = vi.fn();
 const mockGetUserConsents = vi.fn();
 const mockChangeStatus = vi.fn();
 const mockReactivate = vi.fn();
@@ -22,6 +23,7 @@ vi.mock('../services/api', () => ({
     getUserWithRoles: (...args: unknown[]) => mockGetUserWithRoles(...args) as unknown,
     updateUserProfile: (...args: unknown[]) => mockUpdateUserProfile(...args) as unknown,
     updateContactInfo: (...args: unknown[]) => mockUpdateContactInfo(...args) as unknown,
+    updateNotificationPreferences: (...args: unknown[]) => mockUpdateNotifications(...args) as unknown,
     getUserConsents: (...args: unknown[]) => mockGetUserConsents(...args) as unknown,
     uploadPhoto: (...args: unknown[]) => mockUploadPhoto(...args) as unknown,
     setComplianceExemption: vi.fn(),
@@ -121,6 +123,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
       mockGetUserWithRoles,
       mockUpdateUserProfile,
       mockUpdateContactInfo,
+      mockUpdateNotifications,
       mockGetUserConsents,
       mockChangeStatus,
       mockReactivate,
@@ -131,6 +134,7 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
     mockGetUserWithRoles.mockResolvedValue(member);
     mockUpdateUserProfile.mockResolvedValue({});
     mockUpdateContactInfo.mockResolvedValue({});
+    mockUpdateNotifications.mockResolvedValue(undefined);
     mockGetUserConsents.mockResolvedValue([{ consent_type: 'sms_notifications', granted: true }]);
     mockChangeStatus.mockResolvedValue({ user_id: 'u1', previous_status: 'active', new_status: 'leave' });
     mockReactivate.mockResolvedValue({ user_id: 'u1', new_status: 'active' });
@@ -215,21 +219,38 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
     expect(mockUpdateContactInfo).not.toHaveBeenCalled();
   });
 
-  it('switches notifications off without resetting the other choices', async () => {
+  // The other choices belong to the member, who may have changed them since the
+  // page loaded.
+  it('sends only the notification choice that changed', async () => {
     await renderPage();
     await userEvent.click(screen.getByRole('checkbox', { name: 'Email notifications' }));
     await save();
 
-    await waitFor(() =>
-      expect(mockUpdateContactInfo).toHaveBeenCalledWith('u1', {
-        notification_preferences: {
-          email_notifications: false,
-          sms_notifications: true,
-          event_reminders: false,
-          training_reminders: true,
-        },
-      })
-    );
+    await waitFor(() => expect(mockUpdateNotifications).toHaveBeenCalledWith('u1', { email_notifications: false }));
+    expect(mockUpdateContactInfo).not.toHaveBeenCalled();
+  });
+
+  it('reports failed notification choices beside a refused field, and claims nothing was saved', async () => {
+    mockUpdateNotifications.mockRejectedValueOnce(new Error('Service unavailable'));
+    await renderPage();
+    await userEvent.clear(emailBox());
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Email notifications' }));
+    await save();
+
+    const problem = await screen.findByText(/Organization email was not saved/);
+    expect(problem).toHaveTextContent(/The notification preferences were not changed/);
+    expect(screen.queryByText('The rest of the member information was saved.')).not.toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'Email notifications' })).not.toBeChecked();
+  });
+
+  it('removing the photo does not save what is typed in the form', async () => {
+    mockGetUserWithRoles.mockResolvedValue({ ...member, photo_url: '/photos/u1.png' });
+    await renderPage();
+    await userEvent.type(screen.getByLabelText(/^Phone/), '703-555-0199');
+    await userEvent.click(screen.getByRole('button', { name: 'Remove photo' }));
+
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+    expect(mockUpdateUserProfile).not.toHaveBeenCalled();
   });
 
   it('cannot turn texts on for a member with no consent on record', async () => {

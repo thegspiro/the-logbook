@@ -16,6 +16,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import BackgroundTasks, HTTPException
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import event
 
 from app.models.user import MemberServicePeriod, Organization, User, UserStatus
@@ -1214,22 +1215,24 @@ class TestHireDateEdit:
     ):
         officer, member = await self._setup(db_session)
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(RequestValidationError) as exc:
             await self._edit(db_session, monkeypatch, officer, member, new_hire)
 
-        assert exc.value.status_code == 400
-        assert "2014-06-30" in exc.value.detail
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "hire_date")
+        assert "2014-06-30" in error["msg"]
         await db_session.refresh(member)
         assert member.hire_date == date(2010, 1, 1)
 
     async def test_clearing_the_hire_date_is_refused(self, db_session, monkeypatch):
         officer, member = await self._setup(db_session)
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(RequestValidationError) as exc:
             await self._edit(db_session, monkeypatch, officer, member, None)
 
-        assert exc.value.status_code == 400
-        assert "cannot be cleared" in exc.value.detail
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "hire_date")
+        assert "cannot be cleared" in error["msg"]
 
     async def test_a_hire_date_on_the_stints_last_day_is_saved(
         self, db_session, monkeypatch
@@ -1259,11 +1262,12 @@ class TestHireDateEdit:
         await db_session.flush()
         tomorrow = org_today(org) + timedelta(days=1)
 
-        with pytest.raises(HTTPException) as exc:
+        with pytest.raises(RequestValidationError) as exc:
             await self._edit(db_session, monkeypatch, officer, member, tomorrow)
 
-        assert exc.value.status_code == 400
-        assert "cannot be in the future" in exc.value.detail
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "hire_date")
+        assert "cannot be in the future" in error["msg"]
         await db_session.refresh(member)
         assert member.hire_date == date(2010, 1, 1)
 

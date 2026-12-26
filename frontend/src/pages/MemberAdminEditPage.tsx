@@ -562,6 +562,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       }
 
       // Save profile fields
+      let profileSaved = Object.keys(profileUpdate).length > 0;
       if (hasProfileChanges) {
         try {
           await userService.updateUserProfile(userId, profileUpdate);
@@ -574,7 +575,8 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
           Object.assign(refused, mapped.fieldErrors);
           const rest: Record<string, unknown> = { ...profileUpdate };
           for (const key of keys) delete rest[key.startsWith('contact-') ? 'emergency_contacts' : key];
-          if (Object.keys(rest).length > 0) await userService.updateUserProfile(userId, rest);
+          profileSaved = Object.keys(rest).length > 0;
+          if (profileSaved) await userService.updateUserProfile(userId, rest);
         }
       }
 
@@ -604,15 +606,18 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       }
       let notificationError: string | null = null;
       if (notificationsChanged) {
-        const preferences: NotificationPreferences = {
-          event_reminders: true,
-          training_reminders: true,
-          ...user.notification_preferences,
-          email_notifications: form.email_notifications,
-          sms_notifications: form.sms_notifications,
+        // Only the choices changed here: the server merges, and sending the
+        // rest as loaded would undo an opt-out the member made meanwhile.
+        const preferences: Partial<NotificationPreferences> = {
+          ...(form.email_notifications !== initialForm.email_notifications && {
+            email_notifications: form.email_notifications,
+          }),
+          ...(form.sms_notifications !== initialForm.sms_notifications && {
+            sms_notifications: form.sms_notifications,
+          }),
         };
         try {
-          await userService.updateContactInfo(userId, { notification_preferences: preferences });
+          await userService.updateNotificationPreferences(userId, preferences);
         } catch (err: unknown) {
           notificationError = getErrorMessage(err, 'Unable to change the notification preferences. Try again.');
         }
@@ -642,22 +647,24 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       setForm(shown);
       setInitialForm(newFormData);
 
+      const failures = [
+        exemptionError && `The compliance exemption was not changed: ${exemptionError}`,
+        notificationError && `The notification preferences were not changed: ${notificationError}`,
+      ].filter(Boolean);
+      const savedRest =
+        profileSaved ||
+        (complianceExemptChanged && !exemptionError) ||
+        (sendEmail && refused.email === undefined) ||
+        (notificationsChanged && !notificationError);
+
       if (Object.keys(refused).length > 0) {
-        const onlyEmail = !hasProfileChanges && !complianceExemptChanged && !notificationsChanged;
-        showRefused(refused, form.emergency_contacts.length, !onlyEmail, contactMessage);
+        showRefused(refused, form.emergency_contacts.length, savedRest, contactMessage);
+        if (failures.length > 0) setError((prev) => [prev, ...failures].filter(Boolean).join(' '));
         return;
       }
-      if (exemptionError || notificationError) {
-        setError(
-          [
-            exemptionError && `The compliance exemption was not changed: ${exemptionError}`,
-            notificationError && `The notification preferences were not changed: ${notificationError}`,
-          ]
-            .filter(Boolean)
-            .join(' ')
-        );
-        const onlyNotifications = !hasProfileChanges && !complianceExemptChanged && !sendEmail;
-        if (!onlyNotifications) setSuccessMessage('The rest of the member information was saved.');
+      if (failures.length > 0) {
+        setError(failures.join(' '));
+        if (savedRest) setSuccessMessage('The rest of the member information was saved.');
         return;
       }
 

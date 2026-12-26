@@ -114,6 +114,7 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({ member, canEdit, isSel
       )}
       {canEdit && member.photo_url && (
         <button
+          type="button"
           onClick={() => {
             void handleRemove();
           }}
