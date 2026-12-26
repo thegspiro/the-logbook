@@ -1438,7 +1438,8 @@ can be credited from that payment, so do not use it on one that still needs to
 be recorded.
 
 If Zeffy changes the payment while the window is open, it is not marked. The
-window shows the new reason, so you can check it and try again. If Zeffy changes
+window shows the new reason and any amount refunded, so you can check it and try
+again. If Zeffy changes
 the payment later, for example with a second refund, it goes back to **Needs
 review**.
 

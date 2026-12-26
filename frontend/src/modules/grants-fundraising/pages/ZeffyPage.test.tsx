@@ -656,6 +656,30 @@ describe('ZeffyPage — a held membership payment recorded by hand', () => {
     expect(toastSuccess).toHaveBeenCalledWith('Payment marked as handled');
   });
 
+  it('shows a refund that arrived while the window was open before sending it', async () => {
+    const user = userEvent.setup();
+    listPayments.mockResolvedValue({ items: [heldDues({ amount: '120.00' })], total: 1 });
+    renderWithRouter(<ZeffyPage />);
+    await user.click(await screen.findByRole('button', { name: 'Mark as handled: payment from Dana Parent' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Mark as handled' });
+    expect(within(dialog).queryByText(/refunded/)).not.toBeInTheDocument();
+
+    markHandled.mockRejectedValueOnce(new Error('This payment changed after you opened it.'));
+    listPayments.mockResolvedValue({ items: [heldDues({ amount: '120.00', refundedAmount: '20.00' })], total: 1 });
+    await user.type(within(dialog).getByRole('textbox', { name: /What was done/ }), 'Recorded on her dues.');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+
+    expect(await within(dialog).findByText('$20.00 of it has been refunded, leaving $100.00.')).toBeInTheDocument();
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+    await waitFor(() =>
+      expect(markHandled).toHaveBeenLastCalledWith('pay_m', {
+        note: 'Recorded on her dues.',
+        reviewedDetail: heldDues().stateDetail,
+        reviewedRefundedAmount: '20.00',
+      })
+    );
+  });
+
   it('is not offered without finance.manage', async () => {
     granted = new Set(['fundraising.view', 'fundraising.manage']);
     renderWithRouter(<ZeffyPage />);

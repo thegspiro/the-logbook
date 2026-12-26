@@ -9,9 +9,9 @@
  * note. Nothing here moves money, and the window says that, so nobody takes
  * this button for the correction itself.
  *
- * The reason and refund on screen are sent back with the note. If Zeffy changed the
- * payment in the meantime the backend refuses, and the page reloads the
- * payment behind this window so the new reason replaces the old one here.
+ * The reason and refund on screen are sent back with the note. If Zeffy
+ * changed the payment in the meantime the backend refuses, and the page
+ * reloads the payment behind this window so the new figures replace the old.
  */
 
 import React, { useState } from 'react';
@@ -46,6 +46,9 @@ export const ZeffyMarkHandledDialog: React.FC<ZeffyMarkHandledDialogProps> = ({
   const [noteError, setNoteError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // A held payment's reason says nothing about a refund, so it is stated here:
+  // this figure is what the treasurer is confirming they dealt with.
+  const refunded = Number(payment.refundedAmount);
   const requestClose = useDiscardGuard({ isDirty: note !== '', onClose });
 
   const save = async () => {
@@ -106,6 +109,12 @@ export const ZeffyMarkHandledDialog: React.FC<ZeffyMarkHandledDialogProps> = ({
             <span className="text-theme-text-primary font-medium">{zeffyMoney(payment.amount, payment.currency)}</span>{' '}
             through Zeffy.
           </p>
+          {refunded > 0 && (
+            <p className="text-theme-text-primary font-medium">
+              {zeffyMoney(refunded, payment.currency)} of it has been refunded, leaving{' '}
+              {zeffyMoney(Number(payment.amount) - refunded, payment.currency)}.
+            </p>
+          )}
           <p className="text-theme-text-primary font-medium">{payment.stateDetail}</p>
           {payment.awaitingDuesConfirmation ? (
             <p>
