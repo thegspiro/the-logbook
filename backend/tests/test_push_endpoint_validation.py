@@ -19,6 +19,8 @@ class TestValidatePushEndpoint:
             "https://updates.push.services.mozilla.com/wpush/v2/xyz",
             "https://web.push.apple.com/Q/abc",
             "https://updates-autopush.stage.mozaws.net/wpush/v2/xyz",
+            "https://wns2-by3p.notify.windows.com/w/?token=abc",  # Edge on Windows
+            "https://wns.notify.windows.com/w/?token=abc",
         ],
     )
     def test_legitimate_https_endpoints_pass(self, endpoint):
@@ -44,6 +46,9 @@ class TestValidatePushEndpoint:
             "https://fcm.googleapis.com.evil.example/push",  # misleading suffix
             "https://evilgoogleapis.com/push",  # misleading registrable domain
             "https://fcm.googleapis.com./push",  # ambiguous trailing dot
+            "https://wns2-by3p.notify.windows.com.evil.example/w/",  # misleading suffix
+            "https://evilnotify.windows.com/w/",  # not a WNS subdomain
+            "https://notify.windows.com/w/",  # the bare domain issues no channels
             "ftp://push.example/x",  # non-http scheme
             "not-a-url",  # no scheme/host
             "https://",  # no host
