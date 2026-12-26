@@ -115,6 +115,12 @@ describe('PublicWebsiteSettingsPage', () => {
     mockOpenPreview.mockResolvedValue(true);
   });
 
+  it('announces that it is loading', () => {
+    mockGet.mockReturnValue(new Promise(() => {}));
+    renderWithRouter(<PublicWebsiteSettingsPage />);
+    expect(screen.getByRole('status', { name: 'Loading the public website settings' })).toBeInTheDocument();
+  });
+
   it('opens the contact details themselves from the Contact page section', async () => {
     await renderPage();
     expect(screen.getByRole('link', { name: 'Organization Settings' })).toHaveAttribute(

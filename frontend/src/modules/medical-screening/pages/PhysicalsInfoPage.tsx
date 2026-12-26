@@ -90,7 +90,7 @@ export const PhysicalsInfoPage: React.FC = () => {
   let body: React.ReactNode;
   if (loading) {
     body = (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading physicals information">
+      <div className="space-y-4" role="status" aria-label="Loading physicals information">
         <Skeleton className="h-32 w-full" />
         <Skeleton className="h-24 w-full" />
       </div>

@@ -101,6 +101,12 @@ describe('PublicWebsiteNewsPage', () => {
     mockDelete.mockResolvedValue(undefined);
   });
 
+  it('announces that it is loading', () => {
+    mockList.mockReturnValue(new Promise(() => {}));
+    renderWithRouter(<PublicWebsiteNewsPage />);
+    expect(screen.getByRole('status', { name: 'Loading the news posts' })).toBeInTheDocument();
+  });
+
   it('lists each post with its state and its address', async () => {
     await renderPage();
 
