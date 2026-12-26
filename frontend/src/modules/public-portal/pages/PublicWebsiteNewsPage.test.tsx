@@ -101,12 +101,6 @@ describe('PublicWebsiteNewsPage', () => {
     mockDelete.mockResolvedValue(undefined);
   });
 
-  it('announces that it is loading', () => {
-    mockList.mockReturnValue(new Promise(() => {}));
-    renderWithRouter(<PublicWebsiteNewsPage />);
-    expect(screen.getByRole('status', { name: 'Loading the news posts' })).toBeInTheDocument();
-  });
-
   it('lists each post with its state and its address', async () => {
     await renderPage();
 
@@ -114,6 +108,12 @@ describe('PublicWebsiteNewsPage', () => {
     expect(card('Smoke alarm giveaway').getByText('Address: /news/smoke-alarm-giveaway')).toBeInTheDocument();
     expect(card('Winter driving reminders').getByText('Draft')).toBeInTheDocument();
     expect(screen.queryByText(/No post is on the website right now/)).not.toBeInTheDocument();
+  });
+
+  it('announces that it is loading', () => {
+    mockList.mockReturnValue(new Promise(() => {}));
+    renderWithRouter(<PublicWebsiteNewsPage />);
+    expect(screen.getByRole('status', { name: 'Loading the news posts' })).toBeInTheDocument();
   });
 
   it('says so when nothing is on the website because the News page is off', async () => {
