@@ -51,6 +51,11 @@ interface UseRosterPlaceOptions {
  */
 export function useRosterPlace({ userId, tz, view, page, initial, ready, keep, listRef }: UseRosterPlaceOptions): void {
   const spot = useRef<Omit<RosterPlace, 'page'> | null>(initial);
+  // The day this page of this list was opened or chosen. A roster left open
+  // past midnight is still showing yesterday's page, and scrolling it must not
+  // carry that page into the new day.
+  const choice = JSON.stringify([view, page]);
+  const chosen = useRef({ choice, day: getTodayLocalDate(tz) });
 
   // A viewer who starts scrolling before the list arrives is not pulled away.
   useEffect(() => {
@@ -79,12 +84,15 @@ export function useRosterPlace({ userId, tz, view, page, initial, ready, keep, l
   // A layout effect, so its cleanup runs before the rows leave the page. A
   // later one would measure the next page's scroll position as this list's.
   useLayoutEffect(() => {
+    if (chosen.current.choice !== choice) chosen.current = { choice, day: getTodayLocalDate(tz) };
     if (!ready) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const save = () => {
       timer = undefined;
       if (!userId || !keep || !spot.current) return;
-      writeRosterPlace(userId, getTodayLocalDate(tz), view, { page, ...spot.current });
+      const today = getTodayLocalDate(tz);
+      if (today !== chosen.current.day) return;
+      writeRosterPlace(userId, today, view, { page, ...spot.current });
     };
     const record = () => {
       spot.current = measure(listRef.current) ?? spot.current;
@@ -103,5 +111,5 @@ export function useRosterPlace({ userId, tz, view, page, initial, ready, keep, l
       window.removeEventListener('pagehide', saveNow);
       saveNow();
     };
-  }, [ready, userId, tz, view, page, keep, listRef]);
+  }, [ready, userId, tz, view, page, choice, keep, listRef]);
 }

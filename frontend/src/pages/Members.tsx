@@ -55,6 +55,7 @@ import { RosterSeatFilter } from './members/RosterSeatFilter';
 import { SEAT_PERIOD_LABELS, SeatPeriod, seatPeriodDates } from './members/rosterSeatPeriod';
 import { readRosterFilters, writeRosterFilters, type RosterFilters } from './members/rosterFilterMemory';
 import { readRosterPlace } from './members/rosterPlaceMemory';
+import { ROSTER_PATH, type RosterReturnState } from './members/rosterReturn';
 import { useRosterPlace } from './members/useRosterPlace';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../constants/config';
 import { positionLabel } from '../modules/scheduling/utils/positionLabels';
@@ -619,11 +620,19 @@ const Members: React.FC = () => {
     downloadCsv(buildCsv([headers, ...rows]), `members-${getTodayLocalDate(tz)}.csv`);
   }, [filteredMembers, selectedMembers, tz, seatHours, seatHoursFor]);
 
+  // Only a list a link opened needs its address carried to the profile: every
+  // other one is what plain `/members` reopens.
+  const linkedSearch = searchParams.has('status') ? searchParams.toString() : '';
+  const profileState = useMemo<RosterReturnState | undefined>(
+    () => (linkedSearch ? { roster: `${ROSTER_PATH}?${linkedSearch}` } : undefined),
+    [linkedSearch]
+  );
   const openMemberProfile = useCallback(
     (memberId: string) => {
-      void navigate(`/members/${memberId}`);
+      const path = `/members/${memberId}`;
+      void (profileState ? navigate(path, { state: profileState }) : navigate(path));
     },
-    [navigate]
+    [navigate, profileState]
   );
 
   /**
@@ -918,6 +927,7 @@ const Members: React.FC = () => {
                       <div className="ml-3 min-w-0">
                         <Link
                           to={`/members/${member.id}`}
+                          state={profileState}
                           className="text-theme-text-primary hover:text-theme-text-primary block truncate font-medium hover:underline max-md:py-2.5"
                         >
                           {displayNameOf(member)}
@@ -1174,6 +1184,7 @@ const Members: React.FC = () => {
                             <div className="ml-3">
                               <Link
                                 to={`/members/${member.id}`}
+                                state={profileState}
                                 className="text-theme-text-primary hover:text-theme-text-primary font-medium hover:underline"
                               >
                                 {displayNameOf(member)}

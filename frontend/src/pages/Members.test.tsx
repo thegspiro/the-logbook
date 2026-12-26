@@ -15,7 +15,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
@@ -969,6 +969,23 @@ describe('Members roster — page kept for the day', () => {
 
     // 12:05 AM.
     vi.setSystemTime(new Date('2026-12-27T05:05:00Z'));
+    await openRoster();
+
+    expect(pager().getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('does not carry the page into a new day when the list is left open past midnight', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // 11:55 PM in the department's time zone (America/New_York).
+    vi.setSystemTime(new Date('2026-12-27T04:55:00Z'));
+    const user = userEvent.setup();
+    const first = await openRoster();
+    await user.click(pager().getByRole('button', { name: '2' }));
+
+    // 12:05 AM, on the same open page.
+    vi.setSystemTime(new Date('2026-12-27T05:05:00Z'));
+    fireEvent.scroll(window);
+    first.unmount();
     await openRoster();
 
     expect(pager().getByRole('button', { name: '1' })).toHaveAttribute('aria-current', 'page');

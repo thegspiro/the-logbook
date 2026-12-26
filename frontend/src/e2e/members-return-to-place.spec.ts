@@ -38,7 +38,7 @@ const backToMembers = (page: Page) => page.getByRole('button', { name: 'Back to 
 
 const bottomPager = (page: Page) => page.getByRole('navigation', { name: 'Pagination', exact: true });
 
-async function openRoster(page: Page) {
+async function openRoster(page: Page, url = '/members') {
   await signIn(page, { memberRecord: true, permissions: ['members.view', 'members.manage'] });
   await page.route(
     (url) => url.pathname === '/api/v1/users',
@@ -67,7 +67,7 @@ async function openRoster(page: Page) {
         })
       )
   );
-  await page.goto('/members');
+  await page.goto(url);
   await expect(memberLink(page, 'Crew Member00')).toBeVisible();
   await expect(page.getByText('Privacy Notice:')).toBeVisible();
 }
@@ -107,6 +107,18 @@ test.describe('Members roster returns to where the viewer was', () => {
       await backToMembers(page).click();
 
       await page.waitForURL(/\/members$/);
+      await expectBackAtMember40(page, top);
+    });
+
+    test(`by Back to Members, from a list a dashboard link opened — ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await openRoster(page, '/members?status=active');
+      const top = await openMemberFromPageTwo(page);
+
+      await backToMembers(page).click();
+
+      await page.waitForURL(/\/members\?status=active$/);
+      await expect(page.getByLabel('Filter by status')).toHaveValue('active');
       await expectBackAtMember40(page, top);
     });
 
