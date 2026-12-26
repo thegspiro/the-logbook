@@ -13,7 +13,7 @@ from uuid import UUID
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlalchemy import func, select, text
+from sqlalchemy import event, func, select, text
 
 from app.api.v1.endpoints.history import create_person_from_member
 from app.api.v1.endpoints.member_status import (
@@ -38,7 +38,8 @@ from app.models.history import (
 )
 from app.models.member_position_term import MemberPositionTerm
 from app.models.operational_rank import OperationalRank
-from app.models.user import User, UserStatus
+from app.models.user import Organization, User, UserStatus
+from app.services.history_member_sync import HistoryMemberSync, _period_values
 from app.services.history_service import HistoryService
 from tests.test_history_module import _org, _position, _user
 
@@ -561,6 +562,120 @@ class TestOffices:
         )
         (person,) = await _records(db_session, org_id)
         assert _titles(person.service_periods[0]) == {"Treasurer": (given, None)}
+
+    async def test_an_office_kept_through_a_return_ends_at_the_last_departure(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        away, back = (date.today() - timedelta(days=n) for n in (90, 60))
+        left = date.today() - timedelta(days=3)
+        await _modules(db_session, org_id, history=False)
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _change(db_session, officer, member, "retired", separation_date=away)
+        await _change(db_session, officer, member, "active", rejoin_date=back)
+        await _modules(db_session, org_id, history=True)
+        await db_session.refresh(await db_session.get(Organization, org_id))
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, away, False), (back, left, False)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left)
+        }
+
+    async def test_an_office_copied_while_held_ends_when_they_leave(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        # The Historian's own entry has no end they know of. It stays open.
+        title = await HistoryService(db_session).create_title(
+            org_id, "Chaplain", officer.id
+        )
+        period = _period_values(person.service_periods[0])
+        period["titles"].append(
+            {"title_id": title.id, "held_from_date": date(2019, 1, 1)}
+        )
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        left = date.today() - timedelta(days=3)
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, left, False)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left),
+            "Chaplain": (date(2019, 1, 1), None),
+        }
+
+    async def test_undoing_a_drop_reopens_only_the_offices_it_ended(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        today = date.today()
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2018, 2, 3), today)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=today
+        )
+        (person,) = await _records(db_session, org_id)
+        await HistoryService(db_session).update_person(
+            person,
+            {"biography": "Drove the first aerial."},
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        await _undo(db_session, officer, member)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, None, True)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), None),
+            "Secretary": (date(2018, 2, 3), today),
+        }
+
+    @pytest.mark.parametrize("hired", [HIRED, None])
+    async def test_a_former_member_with_no_stints_on_file_brings_their_offices(
+        self, db_session, dept, hired
+    ):
+        org_id, officer, member = dept
+        member.hire_date = hired
+        member.status = UserStatus.RETIRED
+        member.status_changed_at = datetime(2022, 6, 1, 17, tzinfo=timezone.utc)
+        await _held(
+            db_session, org_id, member, "Treasurer", date(2016, 1, 1), date(2017, 1, 1)
+        )
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(hired, date(2022, 6, 1), False)]
+        (period,) = person.service_periods
+        assert period.end_circa is True
+        assert _titles(period) == {"Treasurer": (date(2016, 1, 1), date(2017, 1, 1))}
+
+    async def test_the_member_is_locked_before_their_stints(self, db_session, dept):
+        """The service editor locks in that order, and the reverse deadlocks."""
+        org_id, officer, member = dept
+        statements: list[str] = []
+
+        def record(_conn, _cursor, statement, *_):
+            if "FOR UPDATE" in statement:
+                statements.append(" ".join(statement.split()))
+
+        engine = db_session.bind.sync_engine
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            await HistoryMemberSync(db_session).start_record(
+                org_id, member.id, officer.id
+            )
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+        assert "FROM users" in statements[0]
+        assert "FROM member_service_periods" in statements[1]
 
     async def test_starting_from_the_member_list_brings_service_and_offices(
         self, db_session, dept
