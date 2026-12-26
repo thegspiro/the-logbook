@@ -10,21 +10,30 @@ campaign progress and a restricted fund's received.
 import asyncio
 import importlib.util
 import uuid
+from contextlib import asynccontextmanager
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 from sqlalchemy import delete, select, text
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.core.database import database_manager
-from app.models.grant import FundraisingCampaign, FundraisingEvent, PaymentStatus
+from app.models.grant import (
+    Donation,
+    FundraisingCampaign,
+    FundraisingEvent,
+    PaymentStatus,
+)
 from app.models.user import Organization, User
 from app.services.dashboard_widget_service import DashboardWidgetService
 from app.services.fundraising_service import FundraisingService
 from app.services.restricted_funds import fund_balances
+from app.services.zeffy_sync_service import ZeffySyncService
 
 pytestmark = pytest.mark.integration
 
@@ -189,6 +198,13 @@ class TestEveryFigureAgrees:
         )
         # Linked to no campaign, so it is no campaign's progress.
         await books.results(await books.event(None, event_date=today), "999", "0")
+        # Neither is a closed campaign's money: its goal is not in the figure.
+        closed = await books.campaign("Last drive")
+        await books.gift(closed, "300", on=today)
+        await books.results(await books.event(closed, event_date=today), "500", "0")
+        await books.service.update_campaign(
+            closed, books.org_id, {"status": "completed"}
+        )
         old = await books.event(campaign, event_date=today - timedelta(days=60))
         await books.results(old, "70", "0")
 
@@ -206,15 +222,42 @@ class TestEveryFigureAgrees:
         assert balances[fund].received == Decimal("3700.00")
 
 
+@asynccontextmanager
+async def _committed_books():
+    """Books other connections can see, and a way to open one; removed after."""
+    make = async_sessionmaker(database_manager.engine, expire_on_commit=False)
+    async with make() as db:
+        books = await _books(db)
+        await db.commit()
+    try:
+        yield make, books
+    finally:
+        async with make() as db:
+            for table in ("donations", "fundraising_events"):
+                await db.execute(
+                    text(f"DELETE FROM {table} WHERE organization_id = :o"),
+                    {"o": books.org_id},
+                )
+            await db.execute(
+                delete(FundraisingCampaign).where(
+                    FundraisingCampaign.organization_id == books.org_id
+                )
+            )
+            await db.execute(delete(User).where(User.id == books.user_id))
+            await db.execute(
+                delete(Organization).where(Organization.id == books.org_id)
+            )
+            await db.commit()
+
+
 class TestTwoAtOnce:
     async def test_a_gift_and_an_event_saved_together_both_count(self, db_session):
-        make = async_sessionmaker(database_manager.engine, expire_on_commit=False)
-        async with make() as db:
-            books = await _books(db)
-            campaign = await books.campaign()
-            event = await books.event(campaign)
-            await db.commit()
-        try:
+        async with _committed_books() as (make, books):
+            async with make() as db:
+                setup = Books(db, books.org_id, books.user_id)
+                campaign = await setup.campaign()
+                event = await setup.event(campaign)
+                await db.commit()
             async with make() as first, make() as second:
                 gifts = Books(first, books.org_id, books.user_id)
                 events = Books(second, books.org_id, books.user_id)
@@ -230,23 +273,62 @@ class TestTwoAtOnce:
                 await second.commit()
             async with make() as db:
                 assert await Books(db, books.org_id, "").raised(campaign) == 1200
-        finally:
+
+    @pytest.mark.parametrize("busy", [False, True])
+    async def test_a_ticket_sale_for_an_event_that_just_moved(self, db_session, busy):
+        """It read the event under its old campaign, and holds the event by the
+        time it learns the new one. Waiting for that campaign then would be the
+        wrong way round, so it takes it only if it is free."""
+        async with _committed_books() as (make, books):
             async with make() as db:
-                for table in ("donations", "fundraising_events"):
-                    await db.execute(
-                        text(f"DELETE FROM {table} WHERE organization_id = :o"),
-                        {"o": books.org_id},
-                    )
-                await db.execute(
-                    delete(FundraisingCampaign).where(
-                        FundraisingCampaign.organization_id == books.org_id
-                    )
-                )
-                await db.execute(delete(User).where(User.id == books.user_id))
-                await db.execute(
-                    delete(Organization).where(Organization.id == books.org_id)
-                )
+                setup = Books(db, books.org_id, books.user_id)
+                old, new = await setup.campaign("Old"), await setup.campaign("New")
+                event = await setup.event(old)
                 await db.commit()
+            async with make() as sale, make() as officer, make() as gifts:
+                await Books(sale, books.org_id, "").raised(old)
+                await Books(officer, books.org_id, "").update(event, campaign_id=new)
+                await officer.commit()
+                if busy:
+                    await FundraisingService(gifts)._lock_campaign(new, books.org_id)
+                locking = asyncio.wait_for(
+                    ZeffySyncService(sale)._locked_event(books.org_id, event), 5
+                )
+                if busy:
+                    with pytest.raises(DBAPIError):
+                        await locking
+                else:
+                    locked = await locking
+                    assert locked is not None
+                    assert locked.campaign_id == new
+                    # Held now, so nobody else can take it first.
+                    with pytest.raises(DBAPIError):
+                        await FundraisingService(gifts)._lock_campaign(
+                            new, books.org_id, wait=False
+                        )
+                await sale.rollback()
+                await gifts.rollback()
+
+    async def test_moving_a_gift_locks_campaigns_in_the_order_events_do(self, books):
+        for number in range(8):
+            first = await books.campaign(f"First {number}")
+            second = await books.campaign(f"Second {number}")
+            await books.gift(first, "10")
+            gift = await books.db.scalar(
+                select(Donation.id).where(Donation.campaign_id == first)
+            )
+            locked: list[str] = []
+            lock = books.service._lock_campaign
+
+            async def note(campaign_id, *args, lock=lock, locked=locked, **kwargs):
+                locked.append(str(campaign_id))
+                await lock(campaign_id, *args, **kwargs)
+
+            with patch.object(books.service, "_lock_campaign", note):
+                await books.service.update_donation(
+                    gift, books.org_id, {"campaign_id": second}
+                )
+            assert locked == sorted([first, second])
 
 
 def _migration() -> ModuleType:

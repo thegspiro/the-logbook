@@ -742,12 +742,12 @@ class FundraisingService:
         # reason create_donation locks them before its insert.
         new_campaign_id = data.get("campaign_id", old_campaign_id)
         new_donor_id = data.get("donor_id", old_donor_id)
-        for cid in {old_campaign_id, new_campaign_id}:
-            if cid is not None:
-                await self._lock_campaign(cid, organization_id)
-        for did in {old_donor_id, new_donor_id}:
-            if did is not None:
-                await self._lock_donor(did, organization_id)
+        # In sorted order, as every save that locks two campaigns does, or two
+        # moves between the same pair could each hold what the other wants.
+        for cid in sorted({str(c) for c in (old_campaign_id, new_campaign_id) if c}):
+            await self._lock_campaign(cid, organization_id)
+        for did in sorted({str(d) for d in (old_donor_id, new_donor_id) if d}):
+            await self._lock_donor(did, organization_id)
 
         new_pledge_id = data["pledge_id"] if "pledge_id" in data else old_pledge_id
         new_pledge_id = str(new_pledge_id) if new_pledge_id else None
@@ -828,13 +828,18 @@ class FundraisingService:
         await reload_updated_at(self.db, donation)
         return donation
 
-    async def _lock_campaign(self, campaign_id: str, organization_id: str) -> None:
+    async def _lock_campaign(
+        self, campaign_id: str, organization_id: str, *, wait: bool = True
+    ) -> None:
         """Acquire a FOR UPDATE lock on a campaign ahead of a child insert/update.
 
         Called before `create_donation`/`update_donation` flush a `Donation`
         row whose `campaign_id` FK would otherwise be the first thing to
         lock this row this transaction (see the callers for the deadlock
         this avoids).
+
+        Lock several in sorted order. ``wait=False`` raises instead of waiting
+        for another transaction, for a caller already holding a child row.
         """
         await self.db.execute(
             select(FundraisingCampaign.id)
@@ -842,7 +847,7 @@ class FundraisingService:
                 FundraisingCampaign.id == campaign_id,
                 FundraisingCampaign.organization_id == organization_id,
             )
-            .with_for_update()
+            .with_for_update(nowait=not wait)
         )
 
     async def _lock_donor(self, donor_id: str, organization_id: str) -> None:

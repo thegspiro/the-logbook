@@ -570,7 +570,15 @@ class ZeffySyncService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        return result.scalar_one_or_none()
+        event: Optional[FundraisingEvent] = result.scalar_one_or_none()
+        if event and event.campaign_id and event.campaign_id != campaign_id:
+            # Moved since the plain read above, so the event is held before its
+            # campaign. Waiting could deadlock; a failure here is retried by
+            # the next delivery or sync, as a deadlock would be.
+            await FundraisingService(self.db)._lock_campaign(
+                event.campaign_id, organization_id, wait=False
+            )
+        return event
 
     async def _apply_event(
         self,

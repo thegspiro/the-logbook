@@ -263,16 +263,21 @@ class DashboardWidgetService:
                 )
             ).all()
         )
+        # The money and the goals come from the same campaigns, or a closed
+        # campaign's money would read as progress toward an open one's goal.
+        running = (
+            FundraisingCampaign.organization_id == organization_id,
+            FundraisingCampaign.status == CampaignStatus.ACTIVE.value,
+            FundraisingCampaign.active.is_(True),
+            FundraisingCampaign.start_date < day_after,
+            (
+                FundraisingCampaign.end_date.is_(None)
+                | (FundraisingCampaign.end_date >= first_day)
+            ),
+        )
         campaign_goal = await self.db.scalar(
             select(func.coalesce(func.sum(FundraisingCampaign.goal_amount), 0)).where(
-                FundraisingCampaign.organization_id == organization_id,
-                FundraisingCampaign.status == CampaignStatus.ACTIVE.value,
-                FundraisingCampaign.active.is_(True),
-                FundraisingCampaign.start_date < day_after,
-                (
-                    FundraisingCampaign.end_date.is_(None)
-                    | (FundraisingCampaign.end_date >= first_day)
-                ),
+                *running
             )
         )
         campaign_raised = await self.db.scalar(
@@ -280,7 +285,7 @@ class DashboardWidgetService:
             .join(FundraisingCampaign, FundraisingCampaign.id == Donation.campaign_id)
             .where(
                 Donation.organization_id == organization_id,
-                FundraisingCampaign.organization_id == organization_id,
+                *running,
                 Donation.payment_status == PaymentStatus.COMPLETED.value,
                 Donation.donation_date >= start,
                 Donation.donation_date < end,
@@ -295,7 +300,7 @@ class DashboardWidgetService:
             )
             .where(
                 FundraisingEvent.organization_id == organization_id,
-                FundraisingCampaign.organization_id == organization_id,
+                *running,
                 FundraisingEvent.event_date >= start,
                 FundraisingEvent.event_date < end,
             )

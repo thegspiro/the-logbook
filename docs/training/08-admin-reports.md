@@ -1691,7 +1691,8 @@ The **Dues**, **Cash flow** and **Budget threshold** cards link to Finance only
 if you also hold **finance.view**. With **finance.manage** alone they show
 their figures but are not links. **Budget threshold** shows a dash and **No
 budget set** when there is no budget, and **Campaign progress** shows a dash and
-**No goal set** when no campaign has a goal.
+**No goal set** when no campaign has a goal. **Campaign progress** counts only
+campaigns that are active during the period, for both the money and the goals.
 
 Asset cards show counts and links only — never facility codes, accounts,
 budgets or leases.
