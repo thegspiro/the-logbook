@@ -8,7 +8,7 @@ Settings > Authentication used to ask for each provider's client ID, secret
 and server address and store them in the ``auth`` section of
 ``organizations.settings``. Google, Microsoft and Authentik sign-in only ever
 used the server's environment settings, so the stored copies did nothing, and
-the boxes were removed on 2026-12-24. The owner decided on 2026-12-25 to delete
+the boxes were removed on 2026-12-24. The owner decided on 2026-12-26 to delete
 what they had saved.
 
 Only the named keys of ``auth`` go. The chosen provider, and the email and file
