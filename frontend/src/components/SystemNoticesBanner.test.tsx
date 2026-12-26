@@ -80,6 +80,35 @@ describe('SystemNoticesBanner', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('links a notice to the help page that explains it', async () => {
+    const helpUrl = 'https://github.com/thegspiro/the-logbook/wiki/Backup-Recovery#turn-on-backup-encryption-once';
+    mockList.mockResolvedValue([
+      {
+        key: 'backups_not_encrypted',
+        severity: 'critical',
+        title: 'Backups are not encrypted',
+        detail: 'The nightly backup holds readable data.',
+        help_url: helpUrl,
+      },
+    ]);
+    signInWith(['settings.manage']);
+    renderBanner();
+
+    const link = await screen.findByRole('link', { name: /see the steps in the help guide/i });
+    expect(link).toHaveAttribute('href', helpUrl);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link).toHaveAccessibleDescription('Backups are not encrypted');
+  });
+
+  it('shows no help link on a notice that has none', async () => {
+    signInWith(['settings.manage']);
+    renderBanner();
+
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('never asks the server on behalf of a member who cannot manage settings', async () => {
     signInWith(['events.view']);
     const { container } = renderBanner();
