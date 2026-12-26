@@ -1700,8 +1700,13 @@ The **Dues** and **Budget threshold** cards link to Finance only if you also
 hold **finance.view**. With **finance.manage** alone they show their figures but
 are not links.
 
-Asset cards show counts and links only, never facility codes, accounts,
-budgets or leases.
+Under **Assets & operations**, cards show counts and links only, never facility
+codes, accounts, budgets or leases. _(2026-12-26)_ Only a count above zero gets a
+card. The rest are named on one line that starts **Clear:**. The **Inventory**
+card, a total of all items, was removed.
+
+**Overdue Action Items** _(2026-12-26)_ replaces the **Action Items** card. It
+counts only items past their due date, and opens that list.
 
 ![The dashboard's Department pulse as an administrator holding finance.manage: dues, budget and grant cards among the operational ones](./images/08-75-org-dashboard-with-finance.png)
 

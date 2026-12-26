@@ -120,7 +120,7 @@ Complete reference of all pages in the application, organized by module.
 
 > **Learning lessons (`/learning/:pathId`)** _(added 2026-08-24)_. The lesson itself, taught in the app: per step, why it matters, how to do it against the current screens, and what proves it is done. The step content lives in `frontend/src/pages/learning/learningPaths.ts` rather than being rendered from `docs/training/*.md` — the frontend image copies only `frontend/`, so the guide library is not in its build context, and precaching the whole guide library and its screenshots would be the cost of keeping help available offline. The external reference guide stays linked at the foot of each lesson for anyone who wants the full manual. Progress is stored per member in `localStorage` (`logbook.learning-progress.v2.<userId>`); the unnamespaced v1 key was shared by every member of a station browser and is discarded rather than migrated, since nothing records who entered it. Week-one coverage is Getting Started, the phone/PWA lesson, Events, Training, Scheduling and Issued Gear, module-gated where the module can be switched off. A dashboard prompt (`DashboardOrientation`) is the entry point and hides once orientation is complete or dismissed.
 
-> _(2026-05-02)_ The volunteer dashboard "Now" section has been redesigned. The dashboard "Upcoming Events" stat now counts only events in the **next 30 days** (card labeled "Next 30 days") rather than all future events. The top navigation shows an **offline / pending-sync pill** indicating queued training submissions and RSVPs that will sync when connectivity returns.
+> _(2026-05-02)_ The volunteer dashboard "Now" section has been redesigned. The dashboard "Upcoming Events" stat now counts only events in the **next 30 days** (card labeled "Next 30 days") rather than all future events. _(2026-12-26)_ That stat was removed with the other plain totals; the **Personal** tab gained **Your work as (position)**, what is waiting on the member because of the positions they hold. The top navigation shows an **offline / pending-sync pill** indicating queued training submissions and RSVPs that will sync when connectivity returns.
 
 ---
 
@@ -575,10 +575,10 @@ pages of the other, and a page whose permission the viewer lacks is not listed.
 
 ### Manual Shift Report _(2026-04-11)_
 
-| URL                           | Page                           | Permission                                   |
-| ----------------------------- | ------------------------------ | -------------------------------------------- |
-| `/training/log-shift`         | Log Shift                      | `training.manage`                            |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                          |
+| URL                           | Page                           | Permission          |
+| ----------------------------- | ------------------------------ | ------------------- |
+| `/training/log-shift`         | Log Shift                      | `training.manage`   |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` |
 
 > **`/training/manual-shift-report` was listed here and does not exist**
 > _(corrected 2026-08-16)_. No route declares it; `/training/log-shift` is the
@@ -1366,9 +1366,9 @@ switched on under Settings → Modules.
 
 ## Compliance Requirements Configuration (2026-03-13)
 
-| URL                           | Page                           | Permission                                   |
-| ----------------------------- | ------------------------------ | -------------------------------------------- |
-| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage`                          |
+| URL                           | Page                           | Permission          |
+| ----------------------------- | ------------------------------ | ------------------- |
+| `/training/compliance-config` | Compliance Requirements Config | `compliance.manage` |
 
 > **This was listed as `/compliance/config`, which is the API path, not a page**
 > _(corrected 2026-08-16)_. `GET`/`PUT /compliance/config` is what the screen

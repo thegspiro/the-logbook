@@ -5,6 +5,42 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 25 – 26, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-25--26-2026).
+Before upgrading, read
+[`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md):
+sign-in credentials saved in old Settings boxes are deleted for good.
+
+- **The dashboard shows your work.** Members whose positions carry department
+  work see **Your work as (position)** on the **Personal** tab: what is waiting
+  on them, most urgent first. **Choose areas** changes the order or hides an
+  area.
+- **Dashboard totals that asked for nothing are gone**, such as active members,
+  upcoming events, cash flow, Today's Staffing and Workload Balance.
+- **A bounced dues check can be reversed.** Open the member's **Payment
+  history**, select **Reverse payment** and give a reason. The balance is owed
+  again. The member sees it on **My Dues** but is not emailed. See
+  [Finance](Module-Finance).
+- **Retiring a dues schedule now stops its late fees and emails**, as well as
+  its billing. Dues already billed are still owed.
+- **Your own requests no longer appear in your Approvals list**, because
+  somebody else has to decide them.
+- **Zeffy payments can be marked as handled**, with a note, once a treasurer has
+  dealt with them by hand. See [Zeffy](Integration-Zeffy).
+- **Single sign-on comes first.** If your department uses Google, Microsoft or
+  Authentik, the sign-in page opens with that button. **Sign in with a
+  password** is under it. See [Authentication](Security-Authentication).
+- **Medical supplies:** a spot on a truck that a crew has counted as empty is no
+  longer listed as expiring.
+- **Release candidate:** the version is now 1.0.0-rc.2. Its
+  [release notes](https://github.com/thegspiro/the-logbook/blob/main/docs/release-notes/1.0.0-rc.2.md)
+  say what the pilot covers and what has to be true before 1.0.
+
+**Screenshots:** 38 need replacing, 6 are needed and 5 need checking; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 24 – 25, 2026
 
 The engineering audit is

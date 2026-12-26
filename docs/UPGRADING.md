@@ -174,6 +174,24 @@ Microsoft credentials are kept.
 boxes, note it down before upgrading; once upgraded, it is only in your
 database backup.
 
+### Going back after a dues reversal or a handled Zeffy payment (2026-12-26)
+
+Nothing here blocks the upgrade. Three migrations add columns and change no
+stored value: `c4e8a1d7f253` (Zeffy payments marked as handled), `d7b3f05c9e18`
+(a member's dashboard choice) and `9e3b7c51d2a8` (reversed dues payments).
+
+Going back is different. Restoring the backup you took before the upgrade is
+still the way to do it. If you run `alembic downgrade` instead:
+
+- `9e3b7c51d2a8` **stops** while QuickBooks still holds a dues payment whose
+  reversal has not been exported. Export the days those payments were reversed,
+  import that file into QuickBooks, then run the downgrade again.
+- The same step then **deletes the reversed payments**, with who reversed them
+  and why. The members' balances stay right.
+- `c4e8a1d7f253` puts handled Zeffy payments back to **Needs review** and drops
+  the notes. The audit log keeps them. A payment that was handled from
+  **Awaiting confirmation** also comes back as **Needs review**.
+
 ### Critical security alerts are emailed as they are raised (2026-12-23)
 
 Nothing blocks a restart. No migration.
