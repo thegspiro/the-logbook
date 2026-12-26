@@ -622,3 +622,66 @@ class TestTheFormOptions:
             years = await nobody.get("/finance/fiscal-years/options")
         assert budgets.status_code == 403
         assert years.status_code == 403
+
+
+async def _lock_the_year(db: AsyncSession, fy_id: str) -> None:
+    """Lock the year as its close leaves it. ``lock_fiscal_year`` counts no
+    drafts, so a draft left in the year is still there afterwards."""
+    year = await db.get(FiscalYear, fy_id)
+    assert year is not None
+    year.status = FiscalYearStatus.CLOSED
+    year.is_locked = True
+    await db.flush()
+
+
+class TestADraftLeftInALockedYear:
+    """A draft moved no money, so cancelling one changes no figure of the
+    year. Before this it could not be edited, submitted or cancelled, and sat
+    on its owner's list for good (owner decision 2026-12-26: allow the
+    cancel)."""
+
+    async def test_its_owner_cancels_a_purchase_request(self, db_session, dept):
+        async with _client(db_session, dept["alice"]) as alice:
+            pr = await _new_pr(alice, dept["fy_id"])
+            await _lock_the_year(db_session, dept["fy_id"])
+            resp = await alice.post(f"/finance/purchase-requests/{pr['id']}/cancel")
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["status"] == "cancelled"
+
+    async def test_its_owner_cancels_an_expense_report(self, db_session, dept):
+        async with _client(db_session, dept["alice"]) as alice:
+            er = await _new_er(alice, dept["fy_id"])
+            await _lock_the_year(db_session, dept["fy_id"])
+            resp = await alice.post(f"/finance/expense-reports/{er['id']}/cancel")
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["status"] == "cancelled"
+
+    async def test_its_owner_cancels_a_check_request(self, db_session, dept):
+        async with _client(db_session, dept["alice"]) as alice:
+            cr = await _new_cr(alice, dept["fy_id"])
+            await _lock_the_year(db_session, dept["fy_id"])
+            resp = await alice.post(f"/finance/check-requests/{cr['id']}/cancel")
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["status"] == "cancelled"
+
+    async def test_the_finance_office_cancels_one_too(self, db_session, dept):
+        async with _client(db_session, dept["alice"]) as alice:
+            pr = await _new_pr(alice, dept["fy_id"])
+        await _lock_the_year(db_session, dept["fy_id"])
+        async with _client(db_session, dept["treasurer"]) as treasurer:
+            resp = await treasurer.post(f"/finance/purchase-requests/{pr['id']}/cancel")
+        assert resp.status_code == 200, resp.text
+        assert resp.json()["status"] == "cancelled"
+
+    async def test_it_still_cannot_be_edited_or_submitted(self, db_session, dept):
+        async with _client(db_session, dept["alice"]) as alice:
+            pr = await _new_pr(alice, dept["fy_id"])
+            await _lock_the_year(db_session, dept["fy_id"])
+            edit = await alice.put(
+                f"/finance/purchase-requests/{pr['id']}", json={"title": "Boots"}
+            )
+            submit = await alice.post(f"/finance/purchase-requests/{pr['id']}/submit")
+        assert edit.status_code == 400, edit.text
+        assert "is locked" in edit.json()["detail"]
+        assert submit.status_code == 400, submit.text
+        assert "is locked" in submit.json()["detail"]

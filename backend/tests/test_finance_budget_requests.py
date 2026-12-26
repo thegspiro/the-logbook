@@ -1969,10 +1969,15 @@ class TestYearEndClose:
         )
         assert locked.status_code == 200, locked.text
 
+        service = FinanceService(db_session)
         with pytest.raises(ValueError, match="FY2026 is locked"):
-            await FinanceService(db_session).cancel_purchase_request(
-                draft.id, dept["org_id"]
+            await service.update_purchase_request(
+                draft.id, dept["org_id"], title="Edited after the lock"
             )
+        # A draft left in the year moved no money, so it can still be
+        # cancelled (owner decision 2026-12-26); nothing else about it changes.
+        cancelled = await service.cancel_purchase_request(draft.id, dept["org_id"])
+        assert cancelled.status == PurchaseRequestStatus.CANCELLED
         reopen = await _year_action(db_session, dept, "activate", year="active")
         assert reopen.status_code == 400
         assert "locked and cannot be reopened" in reopen.json()["detail"]

@@ -17667,6 +17667,15 @@ it.
   department's calendar, so a daylight-saving change cannot move it. The
   Overdue status on the due date is FIN2-6, decided 2026-12-16 and built
   2026-12-22.
+- ~~**A draft left in a year when it is locked can never be cleared.**~~
+  `lock_fiscal_year` does not count drafts, since they moved no money, but
+  `require_year_accepts` then refused editing, submitting and cancelling them,
+  so one stayed on its owner's list for good. ✅ **Owner decision 2026-12-26:
+  allow cancelling it. Built the same day.** A draft purchase request, expense
+  report or check request in a locked year can be cancelled by its owner or
+  the finance office; it still cannot be edited or submitted. A draft
+  reimbursement request holds no budget, so its cancel already skipped the
+  check.
 - **The screening costs report compares part of a year with all of it.**
   **Expected** covers today to the year's end, but **Budget** is the category's
   whole `amount_budgeted` (`screening_cost_forecast`), with nothing already
