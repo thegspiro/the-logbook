@@ -1269,6 +1269,11 @@ class MembershipTierService:
                 )
             except LastAdministratorError as e:
                 raise ValueError(str(e)) from e
+        # Read before the move: an officer confirming their own tier can lose the
+        # rank that grants this.
+        sets_wait = granted_on == today_in(org_tz) or user_has_permission(
+            performed_by, "elections.manage"
+        )
         was = (member.member_class, member.member_status)
         entry = self._apply_move(
             organization,
@@ -1283,9 +1288,6 @@ class MembershipTierService:
         # The flush listener stamps a changed class or status with the moment
         # of the write; the granted date replaces that stamp afterwards.
         await self.db.flush()
-        sets_wait = granted_on == today_in(org_tz) or user_has_permission(
-            performed_by, "elections.manage"
-        )
         if sets_wait:
             granted_at = local_day_start_utc(granted_on, org_tz)
             if member.member_class != was[0]:
