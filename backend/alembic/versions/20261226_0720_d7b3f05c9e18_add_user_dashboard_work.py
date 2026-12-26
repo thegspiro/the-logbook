@@ -13,7 +13,7 @@ their positions decide the order, so there is nothing to backfill.
 returns to the order their positions give them.
 
 Revision ID: d7b3f05c9e18
-Revises: c4e8a1d7f253
+Revises: a91c5e7d2b48
 Create Date: 2026-12-26 07:20:00.000000
 """
 
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision = "d7b3f05c9e18"
-down_revision = "c4e8a1d7f253"
+down_revision = "a91c5e7d2b48"
 branch_labels = None
 depends_on = None
 
