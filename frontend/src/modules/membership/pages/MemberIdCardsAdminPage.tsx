@@ -13,13 +13,15 @@
  * off, so the page says so rather than showing a wall of errors.
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { Nfc } from 'lucide-react';
+import { History, Nfc, Settings, Users } from 'lucide-react';
 import AdminPageHeader from '../../../components/admin/AdminPageHeader';
+import AdminPageTabs from '../../../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../../../components/admin/adminTabPanel';
 import { EmptyState } from '../../../components/ux/EmptyState';
 import { useConnectedIntegrations } from '../../../hooks/useConnectedIntegrations';
-import { useTablist } from '../../../hooks/useTablist';
 import { NFC_ID_CARDS_INTEGRATION } from '../constants/idCards';
 import { CardRosterTab } from '../components/idCardsAdmin/CardRosterTab';
 import { CoverageTab } from '../components/idCardsAdmin/CoverageTab';
@@ -27,17 +29,21 @@ import { TapLogTab, type TapLogScope } from '../components/idCardsAdmin/TapLogTa
 import { IdCardSettingsTab } from '../components/idCardsAdmin/IdCardSettingsTab';
 import type { NfcCard } from '../types/idCard';
 
-const TABS = ['cards', 'coverage', 'taps', 'settings'] as const;
-type Tab = (typeof TABS)[number];
+type Tab = 'cards' | 'coverage' | 'taps' | 'settings';
 
-const TAB_LABELS: Record<Tab, string> = {
-  cards: 'Cards',
-  coverage: 'Coverage',
-  taps: 'Tap log',
-  settings: 'Settings',
-};
+const TABS: AdminHubCardTab<Tab>[] = [
+  { id: 'cards', label: 'Cards', description: 'Every card issued, to find, change or turn off', icon: Nfc },
+  {
+    id: 'coverage',
+    label: 'Coverage',
+    description: 'Members with no card, and cards that former members still hold',
+    icon: Users,
+  },
+  { id: 'taps', label: 'Tap log', description: 'Every tap, and why a card was refused', icon: History },
+  { id: 'settings', label: 'Settings', description: 'How ID cards work for the department', icon: Settings },
+];
 
-const isTab = (value: string | null): value is Tab => TABS.includes(value as Tab);
+const isTab = (value: string | null): value is Tab => TABS.some((tab) => tab.id === value);
 
 const MemberIdCardsAdminPage: React.FC = () => {
   const { isConnected, loading: integrationsLoading } = useConnectedIntegrations();
@@ -45,8 +51,6 @@ const MemberIdCardsAdminPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requested = searchParams.get('tab');
   const active: Tab = isTab(requested) ? requested : 'cards';
-  const tablist = useTablist();
-  const activeTabRef = useRef<HTMLButtonElement>(null);
 
   const [tapScope, setTapScope] = useState<TapLogScope | null>(null);
   // Bumped when one tab changes cards, so the others reload rather than show
@@ -72,6 +76,7 @@ const MemberIdCardsAdminPage: React.FC = () => {
       title="ID Cards"
       description="Every NFC ID card in the department, who is missing one, and every tap."
       underHub="/members/admin"
+      className="mb-3"
     />
   );
 
@@ -95,36 +100,26 @@ const MemberIdCardsAdminPage: React.FC = () => {
     <div className="mx-auto max-w-6xl space-y-6 p-4 sm:p-6">
       {header}
 
-      <div className="tab-scroll" role="tablist" {...tablist} aria-label="ID card areas">
-        {TABS.map((tab) => (
-          <button
-            key={tab}
-            id={`id-cards-tab-${tab}`}
-            type="button"
-            role="tab"
-            ref={active === tab ? activeTabRef : undefined}
-            aria-selected={active === tab}
-            aria-controls="id-cards-panel"
-            className={`mobile-touch-target px-4 py-2 text-sm font-medium whitespace-nowrap ${
-              active === tab ? 'border-theme-accent-red text-theme-accent-red border-b-2' : 'text-theme-text-secondary'
-            }`}
-            onClick={() => selectTab(tab)}
-          >
-            {TAB_LABELS[tab]}
-          </button>
-        ))}
-      </div>
+      <AdminPageTabs<Tab>
+        tabs={TABS}
+        activeTab={active}
+        onTabChange={selectTab}
+        label="ID card areas"
+        idPrefix="id-cards"
+      />
 
-      {!integrationsLoading && (
-        <div id="id-cards-panel" role="tabpanel" aria-labelledby={`id-cards-tab-${active}`}>
-          {active === 'cards' && (
-            <CardRosterTab onShowTaps={showTapsFor} refreshToken={refreshToken} onChanged={bump} />
-          )}
-          {active === 'coverage' && <CoverageTab refreshToken={refreshToken} onChanged={bump} />}
-          {active === 'taps' && <TapLogTab scope={tapScope} onClearScope={() => setTapScope(null)} />}
-          {active === 'settings' && <IdCardSettingsTab />}
-        </div>
-      )}
+      <div {...adminTabPanelProps('id-cards', active)}>
+        {!integrationsLoading && (
+          <>
+            {active === 'cards' && (
+              <CardRosterTab onShowTaps={showTapsFor} refreshToken={refreshToken} onChanged={bump} />
+            )}
+            {active === 'coverage' && <CoverageTab refreshToken={refreshToken} onChanged={bump} />}
+            {active === 'taps' && <TapLogTab scope={tapScope} onClearScope={() => setTapScope(null)} />}
+            {active === 'settings' && <IdCardSettingsTab />}
+          </>
+        )}
+      </div>
     </div>
   );
 };

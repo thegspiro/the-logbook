@@ -7,7 +7,9 @@
  * Everything here exists so a new settings screen inherits one answer instead
  * of inventing a fifth.
  *
- * The shell is two levels. Sections run across the top as a segmented pill row;
+ * The shell is two levels. Sections run across the top: on an administration
+ * screen as the tabs every admin page has, with a line describing the open one,
+ * and on a member's own settings as a segmented pill row;
  * a section's own sub-pages take a left rail beneath it. A section with no
  * sub-pages drops the rail entirely and the panel runs full width — the rail is
  * never rendered empty, and no screen ever carries two stacked horizontal
@@ -24,6 +26,9 @@ import { Settings as SettingsIcon, ArrowLeft } from 'lucide-react';
 import SaveStatusPill, { type SaveState } from './SaveStatusPill';
 import { Breadcrumbs, type BreadcrumbItem } from '../ux/Breadcrumbs';
 import { AdminPageHeader } from '../admin/AdminPageHeader';
+import AdminHubNavCard from '../admin/AdminHubNavCard';
+import { ADMIN_PAGE_ROW_BAND, ADMIN_TAB_ROW, adminPagePill, adminTabLook } from '../admin/adminTabStyles';
+import { ScrollCueRow } from '../ux/ScrollCueRow';
 
 export interface SettingsSubPage<K extends string = string> {
   key: K;
@@ -78,15 +83,15 @@ interface SettingsLayoutProps<K extends string, S extends string> {
    */
   headerAside?: React.ReactNode;
   /**
-   * Set on a settings screen reached from the Administration menu ("Administration")
-   * and the screen draws the shared admin header instead of its own: eyebrow,
-   * title and subtitle through `AdminPageHeader`, no icon tile and no back
-   * arrow (the trail is the way back, as on every admin page), and a content
-   * column that starts at the page gutter rather than centring, so the header
-   * lines up with every other admin page's. A member's own settings leave it
-   * unset and keep the settings-screen header.
+   * Set on a settings screen reached from the Administration menu, and the
+   * screen draws the shared admin header instead of its own: trail, title and
+   * subtitle through `AdminPageHeader`, no icon tile and no back arrow (the
+   * trail is the way back, as on every admin page), and a content column that
+   * starts at the page gutter rather than centring, so the header lines up with
+   * every other admin page's. A member's own settings leave it unset and keep
+   * the settings-screen header.
    */
-  eyebrow?: string | undefined;
+  adminHeader?: boolean | undefined;
   /**
    * Admin header only: a trail written by the screen instead of the one the
    * URL generates. For a screen whose URL parent this viewer cannot open --
@@ -160,7 +165,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
   saveState,
   onRetrySave,
   headerAside,
-  eyebrow,
+  adminHeader: wantsAdminHeader = false,
   breadcrumbs,
   onBack,
   backLabel = 'Go back',
@@ -194,9 +199,12 @@ export function SettingsLayout<K extends string, S extends string = string>({
   // An idle pill draws nothing, so it is not a control to hand anyone: passed
   // on, it left an empty actions box — and its gap — under a phone's title.
   const showPill = saveState !== undefined && saveState !== 'idle';
-  // See `eyebrow`. A hub-embedded screen or a caller-drawn header keeps its
+  // A hub-embedded screen or a caller-drawn header keeps its
   // own arrangement.
-  const adminHeader = Boolean(eyebrow) && !inHub && !pageHeader;
+  const adminHeader = wantsAdminHeader && !inHub && !pageHeader;
+  // Any settings screen of the department's rather than the member's own draws
+  // its sections the way every administration page does.
+  const adminNav = wantsAdminHeader || inHub || pageHeader !== undefined;
   const controls =
     headerAside || showPill ? (
       <>
@@ -212,7 +220,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
   // (Events Settings) it survived and set the content a second gutter in.
   return (
     <div
-      className={`mx-auto ${adminHeader ? 'pb-8' : 'py-8'} ${width === 'wide' ? 'max-w-[1600px]' : pageHeader || adminHeader ? 'max-w-7xl' : 'max-w-6xl'}`}
+      className={`mx-auto ${adminHeader ? 'pb-8' : inHub ? 'pt-3 pb-8' : 'py-8'} ${width === 'wide' ? 'max-w-[1600px]' : pageHeader || adminHeader ? 'max-w-7xl' : 'max-w-6xl'}`}
     >
       {pageHeader?.(controls)}
       {/* One content column at every settings screen, replacing the max-w-4xl /
@@ -221,7 +229,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
           here and on the outer container, because max-w-6xl (1152px) would
           otherwise clamp the wide column back down without anything saying so. */}
       <div
-        className={`flex w-full flex-col gap-5 ${adminHeader ? '' : 'mx-auto'} ${width === 'wide' ? 'max-w-[1600px]' : 'max-w-[960px]'}`}
+        className={`flex w-full flex-col ${adminNav ? 'gap-3' : 'mx-auto gap-5'} ${width === 'wide' ? 'max-w-[1600px]' : 'max-w-[960px]'}`}
       >
         {/* `mb-0` because this column's own flex gap already spaces the trail
             from the header below it. The admin header draws its own. */}
@@ -230,8 +238,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
         {adminHeader ? (
           <AdminPageHeader
             title={title}
-            description={subtitle ?? current?.description}
-            eyebrow={eyebrow}
+            description={subtitle}
             breadcrumbs={breadcrumbs ?? (showBreadcrumbs ? undefined : [])}
             actions={controls}
           />
@@ -245,7 +252,9 @@ export function SettingsLayout<K extends string, S extends string = string>({
             screen, so a second icon tile, <h1> and subtitle would repeat them
             and give the page two top-level headings. The title stays for
             heading navigation only; the controls beside it stay as they are. */}
-        {pageHeader || adminHeader ? null : (
+        {pageHeader || adminHeader ? null : inHub && !controls ? (
+          <h2 className="sr-only">{title}</h2>
+        ) : (
           <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
             {inHub ? <h2 className="sr-only">{title}</h2> : null}
             {!inHub && (
@@ -278,29 +287,68 @@ export function SettingsLayout<K extends string, S extends string = string>({
             what exempts their off-screen items from the mobile overflow check,
             and tabIndex is what lets a keyboard reach the items it hides.
             Without the pair, a seventh section pill is simply unreachable. */}
-        <nav
-          ref={sectionStrip}
-          className="segmented-group hscroll flex gap-1 md:flex-wrap md:overflow-x-visible"
-          aria-label={navLabel}
-          data-mobile-scroll-region
-          tabIndex={0}
-        >
-          {sections.map(({ key, label, icon: Icon }) => {
-            const isActive = activeSection === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => onSectionChange(key)}
-                className={`settings-section-tab ${isActive ? 'settings-nav-item-active' : ''}`}
-                aria-current={isActive ? 'page' : undefined}
+        {adminNav ? (
+          <AdminHubNavCard current={current && { label: current.label, hint: current.description }}>
+            {/* Beneath a hub these are the third level, so they take the pill
+                the hub's pages use; on a screen of its own they are its first,
+                and match the tabs of every other admin page. */}
+            <div className={inHub ? ADMIN_PAGE_ROW_BAND : undefined}>
+              <ScrollCueRow
+                className={ADMIN_TAB_ROW}
+                role="navigation"
+                aria-label={navLabel}
+                revealKey={activeSection}
+                data-mobile-scroll-region
               >
-                <Icon className={`h-4 w-4 shrink-0 ${isActive ? '' : 'text-theme-text-muted'}`} />
-                {label}
-              </button>
-            );
-          })}
-        </nav>
+                {sections.map(({ key, label, description, icon: Icon }) => {
+                  const isActive = activeSection === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      data-hub-label={label}
+                      data-hub-hint={description}
+                      onClick={() => onSectionChange(key)}
+                      className={
+                        inHub
+                          ? adminPagePill(isActive)
+                          : `focus:ring-theme-focus-ring touch:min-h-11 gap-2 px-3 py-2.5 text-sm font-semibold whitespace-nowrap focus:ring-2 focus:outline-hidden focus:ring-inset ${adminTabLook(isActive)}`
+                      }
+                      aria-current={isActive ? 'page' : undefined}
+                    >
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {label}
+                    </button>
+                  );
+                })}
+              </ScrollCueRow>
+            </div>
+          </AdminHubNavCard>
+        ) : (
+          <nav
+            ref={sectionStrip}
+            className="segmented-group hscroll flex gap-1 md:flex-wrap md:overflow-x-visible"
+            aria-label={navLabel}
+            data-mobile-scroll-region
+            tabIndex={0}
+          >
+            {sections.map(({ key, label, icon: Icon }) => {
+              const isActive = activeSection === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onSectionChange(key)}
+                  className={`settings-section-tab ${isActive ? 'settings-nav-item-active' : ''}`}
+                  aria-current={isActive ? 'page' : undefined}
+                >
+                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? '' : 'text-theme-text-muted'}`} />
+                  {label}
+                </button>
+              );
+            })}
+          </nav>
+        )}
 
         <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:gap-6">
           {hasSubPages ? (

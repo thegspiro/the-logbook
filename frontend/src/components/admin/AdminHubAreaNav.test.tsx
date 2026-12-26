@@ -43,11 +43,11 @@ const RECORDS = AREAS[0] as (typeof AREAS)[number];
 const onAreaChange = vi.fn();
 const onTabChange = vi.fn();
 
-const renderNav = (activeTab = 'inbox', attentionCounts: Record<string, number> = {}) =>
+const renderNav = (activeTab = 'inbox', attentionCounts: Record<string, number> = {}, activeArea = RECORDS) =>
   render(
     <AdminHubAreaNav
       areas={AREAS}
-      activeArea={RECORDS}
+      activeArea={activeArea}
       activeTab={activeTab}
       onAreaChange={onAreaChange}
       onTabChange={onTabChange}
@@ -93,8 +93,17 @@ describe('AdminHubAreaNav', () => {
   it('names the open page and what it is for', () => {
     renderNav('rules');
 
-    expect(screen.getByText('What members owe')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Rules: What members owe');
     expect(screen.queryByText('Waiting for review')).not.toBeInTheDocument();
+  });
+
+  // One page is no choice: a row of one pill would repeat the area's name.
+  it('draws no page row for an area with one page, and still names its panel', () => {
+    renderNav('config', {}, AREAS[1]);
+
+    expect(screen.queryByRole('tablist', { name: 'Setup pages' })).not.toBeInTheDocument();
+    expect(document.getElementById('test-tab-settings-config')).toHaveTextContent('Config');
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Config: The switches');
   });
 
   it('reports an area choice and a page choice to the hub', async () => {

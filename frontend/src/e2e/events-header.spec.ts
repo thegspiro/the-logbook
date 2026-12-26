@@ -8,11 +8,11 @@ import { json, signIn } from './helpers';
  * that the viewer's grants, not the page, decide which sections the strip
  * offers.
  *
- * Owner decisions, 2026-11-26: Events Administration keeps the admin header
- * with the Events strip above it; an outreach request carries a lighter form
- * of that header (strip, admin title, Community Outreach page row) rather than
- * the hub's metrics and area cards; member check-in and the printable report
- * stay without it.
+ * Events Administration draws the shorter admin header and not the strip, whose
+ * pages stay in the side menu (owner decision, 2026-12-26). An outreach request
+ * carries a lighter form of that header: the admin title and the Community
+ * Outreach page row, without the hub's numbers and area tabs. Member check-in
+ * and the printable report stay without either.
  */
 
 const MEMBER = ['events.view'];
@@ -68,9 +68,6 @@ test.describe('Events header — events manager', () => {
     '/events/1/monitoring',
     '/events/1/analytics',
     '/events/1/qr-code',
-    '/events/admin',
-    '/events/admin?tab=requests',
-    '/events/admin/requests/req-demo-1',
   ];
 
   for (const path of ROUTES) {
@@ -78,6 +75,17 @@ test.describe('Events header — events manager', () => {
       await signInAs(page, ADMIN);
       await page.goto(path);
       await expectEventsHeader(page, ADMIN_SECTIONS);
+    });
+  }
+
+  for (const path of ['/events/admin', '/events/admin?tab=requests', '/events/admin/requests/req-demo-1']) {
+    test(`${path} draws the admin header without the Events strip`, async ({ page }) => {
+      await signInAs(page, ADMIN);
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: 'Events Administration' })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByTestId('admin-hub-hint').first()).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Events sections' })).toHaveCount(0);
     });
   }
 
@@ -99,14 +107,14 @@ test.describe('Events header — events manager', () => {
 
     const outreach = page.getByRole('navigation', { name: 'Community Outreach pages' });
     await expect(outreach.getByRole('link', { name: 'Outreach Requests' })).toHaveAttribute('aria-current', 'page');
-    // Lighter than the hub: no area cards, so the request is the next thing.
-    const areaCard = page.getByRole('tab', { name: /^Community Outreach/ });
-    await expect(areaCard).toHaveCount(0);
+    // Lighter than the hub: no area tabs, so the request is the next thing.
+    const areaTab = page.getByRole('tab', { name: /^Community Outreach/ });
+    await expect(areaTab).toHaveCount(0);
 
-    // The trail leads back to the board, where the hub's cards are drawn.
+    // The trail leads back to the board, where the hub's tabs are drawn.
     await trail.getByRole('link', { name: 'Outreach Requests' }).click();
     await expect(page).toHaveURL(/\/events\/admin\?tab=requests$/);
-    await expect(areaCard).toHaveAttribute('aria-selected', 'true');
+    await expect(areaTab).toHaveAttribute('aria-selected', 'true');
   });
 
   test('Event Templates keeps its header while the list loads, and when it fails', async ({ page }) => {

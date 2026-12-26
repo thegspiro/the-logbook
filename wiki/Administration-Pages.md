@@ -55,15 +55,15 @@ The queue lists work, and **its rows name people** — the member whose screenin
 lapsed, the officer whose report is outstanding. That is why access is the
 module's own manage permission rather than a blanket administrator gate:
 
-| Module           | Permission          | Additional                                                                                                                                                                                                            |
-| ---------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Members          | `members.manage`    | The queue's screening rows and the screening-currency metric also require `medical_screening.view`; stalled applications do not _(2026-12-23)_                                                                        |
-| Training         | `training.manage`   | Requires the `training` module                                                                                                                                                                                        |
-| Inventory        | `inventory.manage`  | Requires the `inventory` module. The **hub** additionally admits `inventory.check_manage` and the store grant, because it carries cards for those consoles — each card still resolves its own permission              |
-| Events           | `events.manage`     | —                                                                                                                                                                                                                     |
-| Scheduling       | `scheduling.manage` | _(2026-09-05)_ One grant runs the whole area — the hub, every page behind it and the nav rows                                                                                                                         |
-| Department Store | store management    | _(2026-09-03)_ Joined the shared frame at `/inventory/admin/store`                                                                                                                                                    |
-| Finance          | `finance.manage`    | _(2026-12-22)_ Requires the `finance` module. Each queue row also needs the grant of the page it opens. The header and area cards show for any finance officer grant; the metrics and queue only for `finance.manage` |
+| Module           | Permission          | Additional                                                                                                                                                                                                           |
+| ---------------- | ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Members          | `members.manage`    | The queue's screening rows and the screening-currency metric also require `medical_screening.view`; stalled applications do not _(2026-12-23)_                                                                       |
+| Training         | `training.manage`   | Requires the `training` module                                                                                                                                                                                       |
+| Inventory        | `inventory.manage`  | Requires the `inventory` module. The **hub** additionally admits `inventory.check_manage` and the store grant, because it carries cards for those consoles — each card still resolves its own permission             |
+| Events           | `events.manage`     | —                                                                                                                                                                                                                    |
+| Scheduling       | `scheduling.manage` | _(2026-09-05)_ One grant runs the whole area — the hub, every page behind it and the nav rows                                                                                                                        |
+| Department Store | store management    | _(2026-09-03)_ Joined the shared frame at `/inventory/admin/store`                                                                                                                                                   |
+| Finance          | `finance.manage`    | _(2026-12-22)_ Requires the `finance` module. Each queue row also needs the grant of the page it opens. The header and area tabs show for any finance officer grant; the metrics and queue only for `finance.manage` |
 
 An inventory officer who cannot manage members has no business reading the
 member queue, and now cannot.
@@ -135,7 +135,7 @@ Administration.
 
 Every page reached from the Administration menu, and every page beneath one,
 now draws the same header through `AdminPageHeader`: a trail that starts
-**⌂ › Administration**, the **Administration** eyebrow, the title, description
+**⌂ › Administration**, the title, description
 and actions. Before, about a dozen pages drew their own: titles in three sizes,
 some with an icon, three with a back-arrow link, five with no trail.
 
@@ -173,12 +173,45 @@ route that draws no shared header or draws its own `<h1>` or `<Breadcrumbs>`;
 exemptions are named in its `EXEMPT` map with a reason. On a phone a deep
 trail wraps to two lines — a known trade-off.
 
+### Shorter header, one style of section tabs _(2026-12-26)_
+
+Owner decision: the header takes as little height as it can, and every
+administration page draws it the same way. On Events › Settings at 1280px the
+settings used to start 782px down the page; they now start at about 310px.
+
+- **Headline numbers are one line under the title** (`AdminStatLine`; a hub's
+  own through `AdminMetricsLine`), not a row of tiles. On a phone the line keeps
+  the first two.
+- **The attention queue opens from its count**, a red button at the end of that
+  line. A count of zero draws nothing. Inventory lists its own work in its page,
+  so there the count is a plain number.
+- **Section tabs are one row, a hub's pages a second**, in one card
+  (`AdminHubNavCard`) with a line saying what the open page is for. Pointing at
+  a tab, or reaching it with the keyboard, shows that tab's description on the
+  line. From 640px up the rows wrap, so no section is hidden.
+- **Gone:** the "Administration" line above the title (the trail opens with that
+  word), the box repeating the open page's name, and the Events and Training
+  section strips above their administration pages (reversing 2026-11-26 and
+  2026-12-07).
+
+| A page with                              | Draws                                                                                 |
+| ---------------------------------------- | ------------------------------------------------------------------------------------- |
+| No sections                              | `AdminPageHeader`, with `stats` for any headline numbers                              |
+| One level of tabs                        | `AdminPageHeader`, then `AdminPageTabs`                                               |
+| Settings sections                        | `SettingsLayout` with `adminHeader`                                                   |
+| Areas with pages, as tabs of one route   | `AdminHubFrame` with `AdminHubAreaNav`                                                |
+| Areas with pages, as routes of their own | `AdminHubFrame` with `AdminHubCardTabs` and `AdminHubLinkRow` in an `AdminHubNavCard` |
+
+`src/adminHeaderIntegrity.test.ts` fails on an administration page that builds a
+tab bar of its own. A switch inside a page's content (views of one list, a
+dialog's tabs) is named in `TABS_IN_THE_BODY` with the reason.
+
 ### Officer pages inside member areas _(2026-12-14, #5237)_
 
 Owner decision: an officer-only page that sits in a member-facing area
 (Events, Training, Inventory, Finance, Evaluations) rather than under an
 administration root follows the same header rule — a trail rooted at
-**Administration**, the eyebrow and the admin title — and keeps its area's
+**Administration** and the admin title — and keeps its area's
 section strip. 28 routes, listed one by one in `OFFICER_PAGES` in
 `adminHeaderIntegrity.test.ts` (by prefix would have swept in member pages):
 

@@ -1,6 +1,6 @@
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { History, Inbox, Plus, ScanLine, Settings } from 'lucide-react';
+import { Plus, ScanLine, Settings } from 'lucide-react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockGetSummary = vi.fn();
@@ -65,36 +65,65 @@ describe('AdminHubFrame', () => {
     });
   });
 
-  it('renders the header, the four metrics and the queue', async () => {
+  it('renders the title and the numbers on one line, with the queue folded away', async () => {
     renderFrame();
 
     expect(screen.getByRole('heading', { name: 'Training Administration' })).toBeInTheDocument();
-    // Twice by design: the eyebrow, and the trail's first crumb.
-    expect(screen.getByText('Administration', { selector: 'p' })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('navigation', { name: /breadcrumb/i })).getByText('Administration')
-    ).toBeInTheDocument();
+    // Once: the trail opens with the word, so no line above the title repeats it.
+    expect(screen.getAllByText('Administration')).toHaveLength(1);
 
-    await screen.findByText('Compliance');
-    expect(screen.getByText('87%')).toBeInTheDocument();
-    expect(screen.getByText('Needs attention', { selector: 'p' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Review queue' })).toBeInTheDocument();
+    const metrics = await screen.findByRole('list', { name: 'Headline metrics' });
+    expect(within(metrics).getAllByRole('listitem')).toHaveLength(3);
+    expect(within(metrics).getByText('87%').closest('li')).toHaveTextContent(
+      'Compliance 87%, 124 of 142 members current'
+    );
+    // The numbers take the description's line.
+    expect(screen.queryByText('Approve hours, track certifications, run programs')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Review queue' })).not.toBeInTheDocument();
     expect(screen.getByText('Tab body')).toBeInTheDocument();
   });
 
-  // The queue is the only thing worth a phone visit, so it outranks the metrics
-  // there. Both live in one flex column and swap by CSS `order`, so a resize
-  // can never leave the page rendering an order neither breakpoint asked for.
-  it('puts the queue above the metrics on a phone and below them at desk width', async () => {
+  it('opens and closes the queue from its count', async () => {
+    const user = userEvent.setup();
     renderFrame();
-    await screen.findByText('Compliance');
 
-    // Both are flex items of one column, so the swap is a CSS `order` rather
-    // than a second render path that could drift from the first.
-    expect(screen.getByRole('region', { name: 'Headline metrics' })).toHaveClass('order-2', 'sm:order-1');
+    const toggle = await screen.findByRole('button', { name: '1 needs attention' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await user.click(toggle);
     const queue = screen.getByRole('region', { name: 'Needs attention' });
-    expect(queue).toHaveClass('order-1', 'sm:order-2');
     expect(within(queue).getByRole('link', { name: 'Review queue' })).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await user.click(toggle);
+    expect(screen.queryByRole('link', { name: 'Review queue' })).not.toBeInTheDocument();
+  });
+
+  // Settings promises the first two slots on a phone.
+  it('keeps the first two numbers on a phone and drops the rest', async () => {
+    renderFrame();
+
+    const items = within(await screen.findByRole('list', { name: 'Headline metrics' })).getAllByRole('listitem');
+    expect(items.map((item) => item.classList.contains('max-sm:hidden'))).toEqual([false, false, true]);
+  });
+
+  it('shows the count as a number when the page lists the work itself', async () => {
+    renderFrame({ showAttentionQueue: false });
+
+    const metrics = await screen.findByRole('list', { name: 'Headline metrics' });
+    expect(within(metrics).getByText('2').closest('li')).toHaveTextContent('Needs attention 2');
+    expect(screen.queryByRole('button', { name: /attention/ })).not.toBeInTheDocument();
+  });
+
+  it('says nothing about attention when nothing needs it', async () => {
+    mockGetSummary.mockResolvedValue({
+      ...summary,
+      metrics: summary.metrics.map((metric) => (metric.fixed ? { ...metric, value: '0' } : metric)),
+      attention: [],
+    });
+    renderFrame();
+
+    await screen.findByText('87%');
+    expect(screen.queryByText(/attention/i)).not.toBeInTheDocument();
   });
 
   // "Never two red buttons" is the header's rule. Icon actions carry no fill,
@@ -113,26 +142,6 @@ describe('AdminHubFrame', () => {
 
     await userEvent.click(primary);
     expect(onCreate).toHaveBeenCalled();
-  });
-
-  it('syncs the tab bar with the caller and keeps Settings last', async () => {
-    const onTabChange = vi.fn();
-    renderFrame({
-      tabs: [
-        { id: 'approvals', label: 'Approvals' },
-        { id: 'settings', label: 'Settings' },
-      ],
-      activeTab: 'approvals',
-      onTabChange,
-    });
-
-    const tabs = screen.getAllByRole('tab');
-    expect(tabs.map((tab) => tab.textContent)).toEqual(['Approvals', 'Settings']);
-    expect(tabs[0]).toHaveAttribute('aria-selected', 'true');
-    expect(tabs[0]).toHaveClass('border-red-500');
-
-    await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
-    expect(onTabChange).toHaveBeenCalledWith('settings');
   });
 
   // The frame summarises the work; it is not the work. A summary that cannot
@@ -158,60 +167,12 @@ describe('AdminHubFrame', () => {
     renderFrame();
 
     await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.getByText('Approve hours, track certifications, run programs')).toBeInTheDocument();
     expect(screen.getByText('Tab body')).toBeInTheDocument();
 
     mockGetSummary.mockResolvedValue(summary);
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await screen.findByText('87%');
-  });
-
-  describe('described tabs', () => {
-    const describedTabs = [
-      { id: 'past_events', label: 'Past Events', description: 'Events that have happened', icon: History },
-      { id: 'requests', label: 'Requests', description: 'Community requests', icon: Inbox },
-      { id: 'settings', label: 'Settings', description: 'Types and metrics', icon: Settings },
-    ];
-
-    const renderDescribed = (tabs = describedTabs) => {
-      window.history.replaceState({}, '', '/events/admin');
-      return renderFrame({ tabs, activeTab: 'requests', onTabChange: vi.fn() });
-    };
-
-    it('draws cards when every tab is described, and makes the body their panel', () => {
-      renderDescribed();
-
-      const requests = screen.getByRole('tab', { name: 'Requests' });
-      expect(screen.getByRole('tablist', { name: 'Training Administration sections' })).toBeInTheDocument();
-      expect(requests).toHaveAccessibleDescription('Community requests');
-      expect(screen.getByRole('tabpanel', { name: 'Requests' })).toHaveTextContent('Tab body');
-      expect(requests).toHaveAttribute('aria-controls', screen.getByRole('tabpanel').id);
-    });
-
-    it('keeps the underline bar when any tab is undescribed', () => {
-      renderDescribed([...describedTabs.slice(0, 2), { id: 'settings', label: 'Settings' }] as typeof describedTabs);
-
-      expect(screen.getByRole('tablist', { name: 'Training Administration tabs' })).toBeInTheDocument();
-      expect(screen.queryByRole('tablist', { name: 'Training Administration sections' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('tabpanel')).not.toBeInTheDocument();
-    });
-
-    it('badges a card with the queue items that link to its tab on this page', async () => {
-      mockGetSummary.mockResolvedValue({
-        ...summary,
-        attention: [
-          { ...summary.attention[0], key: 'requests', href: '/events/admin?tab=requests', count: 4 },
-          { ...summary.attention[0], key: 'elsewhere', href: '/events', count: 9 },
-        ],
-      });
-      renderDescribed();
-
-      await waitFor(() =>
-        expect(screen.getByRole('tab', { name: 'Requests' })).toHaveAccessibleDescription(
-          'Community requests. 4 need attention'
-        )
-      );
-      expect(screen.getByRole('tab', { name: 'Past Events' })).toHaveAccessibleDescription('Events that have happened');
-    });
   });
 
   it('hands the caller each summary it loads, and null when one fails', async () => {
@@ -251,54 +212,6 @@ describe('AdminHubFrame', () => {
     await waitFor(() => expect(mockGetSummary).toHaveBeenCalledTimes(2));
   });
 
-  describe('tab strip on a phone', () => {
-    // jsdom lays nothing out, so geometry is supplied: a 300px strip, with
-    // Settings either past its right edge (a deep link to the last tab) or
-    // inside it. Restored after each test so no other block inherits it.
-    const layOut = (settingsLeft: number) =>
-      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
-        const box = (left: number, width: number) => ({ left, width, right: left + width }) as DOMRect;
-        if (this.getAttribute('role') === 'tablist') return box(0, 300);
-        if (this.getAttribute('role') === 'tab' && this.textContent === 'Settings') return box(settingsLeft, 80);
-        return box(0, 0);
-      });
-
-    const tabs = [
-      { id: 'create', label: 'Create Event' },
-      { id: 'community', label: 'Community Engagement' },
-      { id: 'settings', label: 'Settings' },
-    ];
-
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
-
-    it('scrolls the strip to centre an active tab that starts out of view', () => {
-      layOut(500);
-      renderFrame({ tabs, activeTab: 'settings', onTabChange: vi.fn() });
-
-      // 500 from the strip's left edge, less half the space left around an 80px tab.
-      expect(screen.getByRole('tablist').scrollLeft).toBe(500 - (300 - 80) / 2);
-    });
-
-    it('leaves the strip alone when the active tab is already visible', () => {
-      layOut(200);
-      renderFrame({ tabs, activeTab: 'settings', onTabChange: vi.fn() });
-
-      expect(screen.getByRole('tablist').scrollLeft).toBe(0);
-    });
-
-    // The mobile overflow check treats tabs scrolled out of view as overflow
-    // unless the strip says its scroll is intentional.
-    it('declares the strip as an intentional scroll region without joining the tab order', () => {
-      renderFrame({ tabs, activeTab: 'create', onTabChange: vi.fn() });
-
-      const strip = screen.getByRole('tablist');
-      expect(strip).toHaveAttribute('data-mobile-scroll-region');
-      expect(strip).not.toHaveAttribute('tabindex');
-    });
-  });
-
   it('shows the settings icon action it was given', async () => {
     const onSettings = vi.fn();
     renderFrame({ actions: [{ key: 'settings', label: 'Events settings', icon: Settings, onClick: onSettings }] });
@@ -307,7 +220,7 @@ describe('AdminHubFrame', () => {
     expect(onSettings).toHaveBeenCalled();
   });
 
-  // The queue's height is unknown until the summary settles, so what sits under
+  // The numbers line can grow a row when the summary settles, so what sits under
   // it is laid out but invisible until then, and appears already in place.
   describe('first load', () => {
     const body = () => screen.getByTestId('admin-hub-body');
@@ -328,7 +241,7 @@ describe('AdminHubFrame', () => {
 
       expect(body()).toHaveAttribute('data-held');
       settle(summary);
-      await screen.findByRole('link', { name: 'Review queue' });
+      await screen.findByRole('button', { name: '1 needs attention' });
       expect(body()).not.toHaveAttribute('data-held');
     });
 
@@ -383,7 +296,7 @@ describe('AdminHubFrame', () => {
 
     it('keeps the page on screen through a refresh', async () => {
       const { rerender } = renderFrame({ refreshToken: 0 });
-      await screen.findByRole('link', { name: 'Review queue' });
+      await screen.findByRole('button', { name: '1 needs attention' });
 
       mockGetSummary.mockReturnValue(new Promise<AdminHubSummary>(() => {}));
       rerender(
