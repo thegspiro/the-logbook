@@ -9,6 +9,8 @@ export interface SystemNotice {
   detail: string;
   /** Something the administrator can do here to clear the notice, if any. */
   action?: 'confirm_key_custody' | null | undefined;
+  /** The help page section that explains how to clear the notice, if any. */
+  help_url?: string | null | undefined;
 }
 
 /** GET/POST /system-notices/encryption-key-custody. */

@@ -26,6 +26,9 @@ TLS_CERTIFICATES_EXPIRING = "tls_certificates_expiring"
 # Needs the database, so the endpoint adds it (see endpoints/system_notices.py).
 KEY_CUSTODY_UNCONFIRMED = "encryption_key_custody_unconfirmed"
 
+#: The published wiki, where the in-app help links also point (HelpLink.tsx).
+#: A video placed on the page shows there, so the notices need no video link.
+BACKUP_HELP_URL = "https://github.com/thegspiro/the-logbook/wiki/Backup-Recovery"
 
 #: Written by scripts/backup-sidecar.sh (and backup.sh) after every run; the
 #: backups volume is mounted read-only into this container for it.
@@ -176,6 +179,7 @@ def current_notices() -> list[SystemNotice]:
                     "docs/BACKUP.md). Backups encrypt from the next run, and "
                     "existing ones are converted."
                 ),
+                help_url=f"{BACKUP_HELP_URL}#turn-on-backup-encryption-once",
             )
         )
     if last_backup_failed():
@@ -192,6 +196,7 @@ def current_notices() -> list[SystemNotice]:
                     "and fix the cause (see docs/BACKUP.md). This clears after "
                     "the next successful run."
                 ),
+                help_url=f"{BACKUP_HELP_URL}#how-backups-run",
             )
         )
     if backup_is_overdue():
@@ -207,6 +212,7 @@ def current_notices() -> list[SystemNotice]:
                     "(docker compose ps backup) and read its log (see "
                     "docs/BACKUP.md)."
                 ),
+                help_url=f"{BACKUP_HELP_URL}#how-backups-run",
             )
         )
     expiring = expiring_tls_certificates()

@@ -121,7 +121,7 @@ export const MyPhysicalsPanel: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="mb-6" aria-busy="true" aria-label="Loading your physicals">
+      <div className="mb-6" role="status" aria-label="Loading your physicals" data-loading-indicator="">
         <Skeleton className="h-24 w-full" />
       </div>
     );
