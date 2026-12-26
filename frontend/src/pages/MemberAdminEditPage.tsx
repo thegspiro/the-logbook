@@ -564,19 +564,28 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       // Save profile fields
       let profileSaved = Object.keys(profileUpdate).length > 0;
       if (hasProfileChanges) {
-        try {
-          await userService.updateUserProfile(userId, profileUpdate);
-        } catch (err: unknown) {
-          const specs = profileFieldSpecs(form.emergency_contacts.length);
-          const mapped = mapServerFieldErrors(err, specs);
-          const keys = mapped ? Object.keys(mapped.fieldErrors) : [];
-          // A refusal the page has no field for fails the save as before.
-          if (!mapped || keys.length === 0 || mapped.unmatched.length > 0) throw err;
-          Object.assign(refused, mapped.fieldErrors);
-          const rest: Record<string, unknown> = { ...profileUpdate };
-          for (const key of keys) delete rest[key.startsWith('contact-') ? 'emergency_contacts' : key];
-          profileSaved = Object.keys(rest).length > 0;
-          if (profileSaved) await userService.updateUserProfile(userId, rest);
+        const specs = profileFieldSpecs(form.emergency_contacts.length);
+        let rest: Record<string, unknown> = { ...profileUpdate };
+        // The server checks in stages, so one answer may not name every field
+        // it will refuse. Each refusal drops at least one key, so this ends.
+        for (;;) {
+          try {
+            await userService.updateUserProfile(userId, rest);
+            break;
+          } catch (err: unknown) {
+            const mapped = mapServerFieldErrors(err, specs);
+            const sent = Object.keys(mapped?.fieldErrors ?? {})
+              .map((key) => (key.startsWith('contact-') ? 'emergency_contacts' : key))
+              .filter((key) => key in rest);
+            // A refusal the page has no field for fails the save as before.
+            if (!mapped || sent.length === 0 || mapped.unmatched.length > 0) throw err;
+            Object.assign(refused, mapped.fieldErrors);
+            rest = Object.fromEntries(Object.entries(rest).filter(([key]) => !sent.includes(key)));
+            if (Object.keys(rest).length === 0) {
+              profileSaved = false;
+              break;
+            }
+          }
         }
       }
 
