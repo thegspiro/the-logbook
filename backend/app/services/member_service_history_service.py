@@ -633,7 +633,10 @@ class MemberServiceHistoryService:
     # ------------------------------------------------------------------
 
     async def check_hire_date_change(
-        self, member: User, new_hire_date: Optional[date]
+        self,
+        member: User,
+        new_hire_date: Optional[date],
+        today: Optional[date] = None,
     ) -> None:
         """Refuse a hire-date edit that would empty the stint starting on it.
 
@@ -648,9 +651,18 @@ class MemberServiceHistoryService:
         is what is wrong, and only they know which -- the Service History
         editor is where the stint's dates are corrected.
 
-        Raises ValueError (-> 400). Does not write.
+        A future date is refused for the same reason: a recorded stint has
+        already started, and ``_validate`` refuses a future start. With no
+        recorded stint it is allowed, for a member who has yet to join.
+
+        The caller holds the member's row. Raises ValueError (-> 400). Does
+        not write.
         """
-        periods = await self.list_periods(member.organization_id, member.id)
+        # A locking read, as in replace_periods: the caller waited for the
+        # member's row, and its snapshot may predate a stint saved meanwhile.
+        periods = await self.list_periods(
+            member.organization_id, member.id, for_update=True
+        )
         for p in periods:
             if p.start_date is not None:
                 continue
@@ -658,6 +670,12 @@ class MemberServiceHistoryService:
                 raise ValueError(
                     "This member's service history has a stint that starts on "
                     "their hire date, so the hire date cannot be cleared."
+                )
+            today = today or await resolve_org_today(self.db, member.organization_id)
+            if new_hire_date > today:
+                raise ValueError(
+                    "This member's service history has a stint that starts on "
+                    "their hire date, so the hire date cannot be in the future."
                 )
             if p.end_date is not None and new_hire_date > p.end_date:
                 raise ValueError(

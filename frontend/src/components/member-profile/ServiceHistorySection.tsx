@@ -36,6 +36,8 @@ interface EditRow {
   key: string;
   id: string | null;
   start: string;
+  /** The start as loaded, on the stint that begins on the hire date; null on any other. */
+  hireDateStart: string | null;
   end: string;
   separation: SeparationStatus | '';
   counts: boolean;
@@ -50,6 +52,7 @@ function toRow(p: ServicePeriod): EditRow {
     key: p.id ?? nextKey(),
     id: p.id,
     start: p.start_date ?? '',
+    hireDateStart: p.start_is_hire_date ? p.start_date : null,
     end: p.end_date ?? '',
     separation: p.separation_status ?? '',
     counts: p.counts_toward_service,
@@ -62,7 +65,9 @@ function toInput(row: EditRow): ServicePeriodInput {
   const end = blankToNull(row.end);
   return {
     ...(row.id ? { id: row.id } : {}),
-    start_date: blankToNull(row.start),
+    // An untouched hire-date start goes as null, "whatever the hire date is now".
+    // Sending the date loaded would undo a correction another officer made since.
+    start_date: row.start === row.hireDateStart ? null : blankToNull(row.start),
     end_date: end,
     counts_toward_service: row.counts,
     separation_status: end && row.separation ? row.separation : null,
@@ -135,6 +140,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
         key: nextKey(),
         id: null,
         start: '',
+        hireDateStart: null,
         end: '',
         separation: '',
         counts: true,

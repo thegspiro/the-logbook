@@ -22,6 +22,7 @@ from fastapi import (
     UploadFile,
     status,
 )
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from loguru import logger
 from pydantic import EmailStr, TypeAdapter, ValidationError
@@ -2592,9 +2593,16 @@ async def update_user_profile(
                     user, update_data["hire_date"]
                 )
             except ValueError as e:
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=safe_error_detail(e),
+                # A 422 on the field, in the shape of any other validation
+                # failure, so the form flags the date and saves the rest.
+                raise RequestValidationError(
+                    [
+                        {
+                            "loc": ("body", "hire_date"),
+                            "msg": safe_error_detail(e),
+                            "type": "value_error",
+                        }
+                    ]
                 ) from e
 
     # A directory account's first password is mailed to `personal_email`, and
