@@ -1183,6 +1183,10 @@ class PendingApprovalResponse(UTCResponseBase):
     # may act only by giving an override reason.
     can_act: bool = False
     requires_override: bool = False
+    # The caller's own request, or a cash advance they raised. Listed only for
+    # an approvals admin whose emailed step can be re-sent; both flags above
+    # are then false, since they may not decide it.
+    is_own_request: bool = False
     # Expense reports: lines submitted after the substantiation deadline. An
     # approval must acknowledge them (acknowledgeLateSubstantiation).
     late_line_count: int = 0

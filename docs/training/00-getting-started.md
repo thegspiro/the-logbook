@@ -307,23 +307,23 @@ normal.
 **Training**, **Operations** and **Governance** are groups. Select one to open
 its list of pages.
 
-| Menu item            | What it's for                                                                                                                                              |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**        | Your home page, with your hours and what's coming up                                                                                                       |
-| **Learning Center**  | Short how-to tasks: open one, do it, tick it off                                                                                                           |
-| **Members**          | The department's member list and member profiles                                                                                                           |
-| **Events**           | Upcoming and past department events                                                                                                                        |
-| **Documents**        | Shared files, such as SOPs and policies                                                                                                                    |
-| **Training** ▾       | My Training, Submit Training, Course Library, Programs, Skills Testing                                                                                     |
-| **My Admin Hours**   | Log hours spent on department administration (if your department uses it)                                                                                  |
-| **Shift Scheduling** | The duty roster, your shifts and open shifts                                                                                                               |
-| **Operations** ▾     | My Issued Gear, My Checklists, Apparatus Inventory, and — if your position allows — Inventory, Medical Supplies, Fleet Readiness, Apparatus and Facilities |
-| **Governance** ▾     | Org Chart, Elections, Minutes, Action Items, Legal Documents                                                                                               |
-| **Notifications**    | Your inbox. The number beside it is how many you haven't read                                                                                              |
-| **Messages**         | Department messages and announcements                                                                                                                      |
-| **Suggestions**      | Send an idea, question or concern to one of your department's suggestion boxes, and follow up on ones you sent                                             |
-| **My Account**       | Your own settings: details, password, security, emergency contacts, event needs, appearance and notifications                                              |
-| **My ID Card**       | Your digital member ID card, with its QR code and barcode                                                                                                  |
+| Menu item            | What it's for                                                                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**        | Your home page, with your hours and what's coming up                                                                                                     |
+| **Learning Center**  | Short how-to tasks: open one, do it, tick it off                                                                                                         |
+| **Members**          | The department's member list and member profiles                                                                                                         |
+| **Events**           | Upcoming and past department events                                                                                                                      |
+| **Documents**        | Shared files, such as SOPs and policies                                                                                                                  |
+| **Training** ▾       | My Training, Submit Training, Course Library, Programs, Skills Testing                                                                                   |
+| **My Admin Hours**   | Log hours spent on department administration (if your department uses it)                                                                                |
+| **Shift Scheduling** | The duty roster, your shifts and open shifts                                                                                                             |
+| **Operations** ▾     | My Issued Gear, My Checklists, Apparatus Inventory, and, if your position allows, Inventory, Medical Supplies, Fleet Readiness, Apparatus and Facilities |
+| **Governance** ▾     | Org Chart, Elections, Minutes, Action Items, Legal Documents                                                                                             |
+| **Notifications**    | Your inbox. The number beside it is how many you haven't read                                                                                            |
+| **Messages**         | Department messages and announcements                                                                                                                    |
+| **Suggestions**      | Send an idea, question or concern to one of your department's suggestion boxes, and follow up on ones you sent                                           |
+| **My Account**       | Your own settings: details, password, security, emergency contacts, event needs, appearance and notifications                                            |
+| **My ID Card**       | Your digital member ID card, with its QR code and barcode                                                                                                |
 
 If your department doesn't use a part of the app, its link is not shown. For
 example, a department that doesn't hold elections has no **Elections** link.
@@ -339,7 +339,7 @@ one of them; see
 
 ![The navigation sidebar with the member-facing sections expanded](./images/00-15-sidebar-member.png)
 
-![An ordinary member's view: the Suggestions item in the sidebar just below Messages, and the Suggestions page open on its Submit tab with the Training ideas box chosen and its description showing — no Review tab](./images/20-15-suggestions-sidebar-submit.png)
+![An ordinary member's view: the Suggestions item in the sidebar just below Messages, and the Suggestions page open on its Submit tab with the Training ideas box chosen and its description showing, with no Review tab](./images/20-15-suggestions-sidebar-submit.png)
 
 ### The Administration Section
 
@@ -525,7 +525,7 @@ Each notification is a card. Select a card to open it and read the details.
   for example "3 attendance validations". Select the stack to see each one, or
   select **Mark all read**.
 
-![The notifications inbox — a shift assignment pinned and expanded to its details, View Shift button and Unpin control, the rest collapsed to a summary line](./images/00-22-notification-card-expanded.png)
+![The notifications inbox: a shift assignment pinned and expanded to its details, View Shift button and Unpin control, the rest collapsed to a summary line](./images/00-22-notification-card-expanded.png)
 
 **A notification that asks you to do something goes away once it's done.** For
 example, an officer gets a "validate attendance" notification when an event
@@ -579,7 +579,7 @@ Here you can:
 Some details on the **Account** tab, such as your membership number, rank and
 station, are greyed out. Only an officer can change those.
 
-![My Account on its Account tab — the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App](./images/00-09-account-settings.png)
+![My Account on its Account tab; the tab row leads to Password, Security, Privacy, Emergency Contacts, Event Needs, Appearance, Notifications and App](./images/00-09-account-settings.png)
 
 **Phone numbers.** Use digits, with spaces, dashes, dots or brackets if you
 like, and a `+` at the start for an international number. A number needs 7 to

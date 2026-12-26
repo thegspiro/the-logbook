@@ -2506,8 +2506,9 @@ async def _finance_approvals_for(
     to a page that, for them, is empty. The metric keeps the
     department-wide figure.
 
-    Requests the page lists for them only to deny are left out: their own, and
-    one waiting on a second approver when they were the first.
+    Requests the page lists for them but not to approve are left out: their own
+    waiting on an emailed link, and one waiting on a second approver when they
+    were the first.
 
     Covers need their own read: cover routing leaves a request with no chain
     step, and the unrouted list skips it while its cover is pending. The
@@ -2519,7 +2520,9 @@ async def _finance_approvals_for(
     if user_has_permission(ctx.user, "finance.approve"):
         rows = await _finance_own_steps(ctx)
         for row in await service.get_unrouted_approvals(
-            ctx.organization_id, limit=_FINANCE_APPROVALS_SCAN
+            ctx.organization_id,
+            viewer_id=str(ctx.user.id),
+            limit=_FINANCE_APPROVALS_SCAN,
         ):
             if await service.manual_approval_waits_on(
                 ctx.user,
@@ -2537,12 +2540,7 @@ async def _finance_approvals_for(
                 )
             )
     covers = await service.pending_cover_approvals(ctx.organization_id, ctx.user)
-    own = await _finance_own_requests(ctx, covers)
     for cover in covers:
-        # The requester may never decide their own cover, override or not, so
-        # a treasurer's own request is not a reminder they can act on.
-        if (_enum_text(cover.entity_type), str(cover.entity_id)) in own:
-            continue
         stamped.append(
             (
                 _enum_text(cover.entity_type),
@@ -2557,27 +2555,6 @@ async def _finance_approvals_for(
         if submitted is not None and (oldest is None or submitted < oldest):
             oldest = submitted
     return len(seen), oldest
-
-
-async def _finance_own_requests(ctx: MetricContext, covers) -> set[tuple[str, str]]:
-    """Which of ``covers`` belong to a request this officer made."""
-    own: set[tuple[str, str]] = set()
-    for model, kind in (
-        (PurchaseRequest, ApprovalEntityType.PURCHASE_REQUEST.value),
-        (CheckRequest, ApprovalEntityType.CHECK_REQUEST.value),
-    ):
-        ids = [str(c.entity_id) for c in covers if _enum_text(c.entity_type) == kind]
-        if not ids:
-            continue
-        rows = await ctx.db.execute(
-            select(model.id).where(
-                model.organization_id == ctx.organization_id,
-                model.id.in_(ids),
-                model.requested_by == str(ctx.user.id),
-            )
-        )
-        own.update((kind, str(row_id)) for row_id in rows.scalars())
-    return own
 
 
 def _enum_text(value: Any) -> str:
@@ -3307,6 +3284,20 @@ class AdminHubService:
             item
             for item in await _members_attention(await self._context(user))
             if item.key == "stalled_prospects"
+        ]
+
+    async def get_screening_queue(self, user: User) -> list[AdminAttentionItem]:
+        """The Members page's medical screening exceptions, on their own.
+
+        Whoever runs physicals need not administer Members. Each part keeps
+        the permission the page holds it to, and checks its module itself.
+        """
+        ctx = await self._context(user)
+        return [
+            item
+            for permission, resolve in self.get_module("members").extra_attention
+            if user_has_permission(user, permission)
+            for item in await resolve(ctx)
         ]
 
     async def get_finance_decisions(self, user: User) -> list[AdminAttentionItem]:

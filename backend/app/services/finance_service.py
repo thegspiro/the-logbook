@@ -30,6 +30,7 @@ from sqlalchemy import (
     exists,
     func,
     literal,
+    null,
     or_,
     select,
     union_all,
@@ -5079,8 +5080,16 @@ class FinanceService:
         (``finance.configure_approvals``) sees every step, the ones they are
         not named on flagged ``requires_override`` — they can act on those,
         but only by giving a reason.
+
+        A request ``user`` made, or a cash advance they raised for a member, is
+        left out: approving it would be refused (``_assert_may_approve``;
+        owner decision 2026-12-26). They withdraw it from its own page. An
+        approvals admin keeps one that waits on an emailed link, flagged
+        ``is_own_request`` and with nothing to decide, because this queue is
+        the only place that link can be sent again.
         """
         admin = is_approvals_admin(user)
+        viewer_id = str(user.id)
         # Each arm keeps only requests still awaiting approval: a request
         # cancelled before cancellation closed its chain still has PENDING
         # step records, and listing them invites an approval that is refused.
@@ -5102,6 +5111,8 @@ class FinanceService:
                 PurchaseRequest.grant_budget_item_id.is_not(None).label(
                     "charges_grant"
                 ),
+                # Only a cash advance is raised by one member for another.
+                null().label("raised_by"),
             ).where(
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
@@ -5121,6 +5132,7 @@ class FinanceService:
                     ExpenseLineItem.expense_report_id == ExpenseReport.id,
                     ExpenseLineItem.grant_budget_item_id.is_not(None),
                 ),
+                null(),
             ).where(
                 ExpenseReport.organization_id == org_id,
                 ExpenseReport.status == ExpenseReportStatus.PENDING_APPROVAL,
@@ -5142,6 +5154,7 @@ class FinanceService:
                         ExpenseLineItem.grant_budget_item_id.is_not(None),
                     ),
                 ),
+                CheckRequest.raised_by,
             ).where(
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
@@ -5159,6 +5172,7 @@ class FinanceService:
                 literal(False),
                 # Nor a grant line: a reimbursement request has none to charge.
                 literal(False),
+                null(),
             ).where(
                 ReimbursementRequest.organization_id == org_id,
                 ReimbursementRequest.status
@@ -5167,6 +5181,18 @@ class FinanceService:
         ).subquery("pending_entities")
 
         has_earlier_pending_step = self._has_earlier_pending_step()
+        own = self._raised_by_viewer(entities, viewer_id)
+        # Filtered here rather than after matching, so an admin's page, which
+        # SQL cuts, is still a full one.
+        listed: ColumnElement[bool] = ~own
+        if admin:
+            listed = or_(
+                listed,
+                and_(
+                    ApprovalChainStep.step_type == ApprovalStepType.APPROVAL,
+                    ApprovalChainStep.approver_type == ApproverType.EMAIL,
+                ),
+            )
 
         query = (
             select(
@@ -5178,6 +5204,7 @@ class FinanceService:
                 entities.c.submitted_at,
                 entities.c.charges_fund,
                 entities.c.charges_grant,
+                own.label("is_own_request"),
                 ApprovalChainStep.name.label("step_name"),
                 ApprovalChainStep.step_order,
                 ApprovalChainStep.step_type,
@@ -5214,6 +5241,7 @@ class FinanceService:
             .where(
                 ApprovalStepRecord.status == ApprovalStepStatus.PENDING,
                 ~has_earlier_pending_step,
+                listed,
             )
             .order_by(
                 entities.c.submitted_at.desc(),
@@ -5248,9 +5276,10 @@ class FinanceService:
                     await user_matches_step(self.db, user, step, org_id),
                     await describe_assignee(step, directory),
                 )
-            can_act, assignee_label = verdicts[key]
-            if not can_act and not admin:
+            matches, assignee_label = verdicts[key]
+            if not matches and not admin:
                 continue
+            is_own = bool(row.is_own_request)
             requester_name = format_display_name(
                 row.first_name, row.last_name, row.preferred_name
             )
@@ -5280,8 +5309,9 @@ class FinanceService:
                     "approver_type": approver_type.value if approver_type else None,
                     "approver_value": row.approver_value,
                     "assignee_label": assignee_label,
-                    "can_act": can_act,
-                    "requires_override": not can_act,
+                    "can_act": matches and not is_own,
+                    "requires_override": not matches and not is_own,
+                    "is_own_request": is_own,
                     "charges_fund": bool(row.charges_fund),
                     "charges_grant": bool(row.charges_grant),
                     "email_delivery": email_delivery,
@@ -5322,6 +5352,22 @@ class FinanceService:
             a["fund_shortfall"] = over.get(a["entity_id"])
             a["grant_warnings"] = grant_over.get(a["entity_id"], [])
         return approvals
+
+    @staticmethod
+    def _raised_by_viewer(entities: Any, viewer_id: str) -> ColumnElement[bool]:
+        """Whether a waiting request is one ``_assert_may_approve`` refuses
+        ``viewer_id``: they made it, or raised the cash advance for a member.
+
+        Never NULL, so its negation keeps a request whose requester's account
+        is gone (``requested_by`` is SET NULL).
+        """
+        return func.coalesce(
+            or_(
+                entities.c.requester_id == viewer_id,
+                func.coalesce(entities.c.raised_by, "") == viewer_id,
+            ),
+            False,
+        )
 
     async def _assert_may_approve(
         self,
@@ -5963,7 +6009,10 @@ class FinanceService:
         self, org_id: str, user: User
     ) -> list[GrantCoverApproval]:
         """Covers waiting on ``user``: those whose line resolves to a position
-        they hold, or every one when they may override."""
+        they hold, or every one when they may override. Never one for a request
+        they made or a cash advance they raised, which
+        ``_authorize_cover_actor`` would refuse them."""
+        user_id = str(user.id)
         query = (
             select(GrantCoverApproval)
             .join(Budget, Budget.id == GrantCoverApproval.cover_budget_id)
@@ -5972,12 +6021,26 @@ class FinanceService:
                 GrantCoverApproval.organization_id == org_id,
                 Budget.organization_id == org_id,
                 GrantCoverApproval.status == CoverApprovalStatus.PENDING,
+                ~exists().where(
+                    GrantCoverApproval.entity_type
+                    == ApprovalEntityType.PURCHASE_REQUEST,
+                    PurchaseRequest.id == GrantCoverApproval.entity_id,
+                    PurchaseRequest.requested_by == user_id,
+                ),
+                ~exists().where(
+                    GrantCoverApproval.entity_type == ApprovalEntityType.CHECK_REQUEST,
+                    CheckRequest.id == GrantCoverApproval.entity_id,
+                    or_(
+                        CheckRequest.requested_by == user_id,
+                        CheckRequest.raised_by == user_id,
+                    ),
+                ),
             )
             .order_by(GrantCoverApproval.created_at)
         )
         if not may_override(user):
             query = query.where(
-                effective_owner_column().in_(held_positions_query(org_id, str(user.id)))
+                effective_owner_column().in_(held_positions_query(org_id, user_id))
             )
         return list((await self.db.execute(query)).scalars().all())
 
@@ -6166,13 +6229,20 @@ class FinanceService:
         return approval
 
     async def get_unrouted_approvals(
-        self, org_id: str, *, skip: int = 0, limit: int = 100
+        self,
+        org_id: str,
+        *,
+        viewer_id: Optional[str] = None,
+        skip: int = 0,
+        limit: int = 100,
     ) -> list[dict]:
         """Requests waiting for a manual approval decision.
 
         Those no approval chain applies to, and those held for a second
         approver by the dual-approval threshold — a chain that has run to its
         end, or a first manual approval (``awaiting_second_approval``).
+        ``viewer_id`` leaves out the requests that person may not approve
+        because they are their own, as ``get_pending_approvals`` does.
 
         The same row shape as get_pending_approvals, minus the step fields.
         """
@@ -6191,6 +6261,7 @@ class FinanceService:
                 self._has_step_records(
                     ApprovalEntityType.PURCHASE_REQUEST, PurchaseRequest.id
                 ).label("has_steps"),
+                null().label("raised_by"),
             ).where(
                 PurchaseRequest.organization_id == org_id,
                 PurchaseRequest.status == PurchaseRequestStatus.PENDING_APPROVAL,
@@ -6212,6 +6283,7 @@ class FinanceService:
                 self._has_step_records(
                     ApprovalEntityType.EXPENSE_REPORT, ExpenseReport.id
                 ),
+                null(),
             ).where(
                 ExpenseReport.organization_id == org_id,
                 ExpenseReport.status == ExpenseReportStatus.PENDING_APPROVAL,
@@ -6230,6 +6302,7 @@ class FinanceService:
                 self._has_step_records(
                     ApprovalEntityType.CHECK_REQUEST, CheckRequest.id
                 ),
+                CheckRequest.raised_by,
             ).where(
                 CheckRequest.organization_id == org_id,
                 CheckRequest.status == CheckRequestStatus.PENDING_APPROVAL,
@@ -6253,6 +6326,7 @@ class FinanceService:
                 self._has_step_records(
                     ApprovalEntityType.REIMBURSEMENT_REQUEST, ReimbursementRequest.id
                 ),
+                null(),
             ).where(
                 ReimbursementRequest.organization_id == org_id,
                 ReimbursementRequest.status
@@ -6263,7 +6337,7 @@ class FinanceService:
             ),
         ).subquery("unrouted_entities")
 
-        result = await self.db.execute(
+        query = (
             select(
                 entities.c.entity_type,
                 entities.c.entity_id,
@@ -6293,6 +6367,9 @@ class FinanceService:
             .offset(skip)
             .limit(limit)
         )
+        if viewer_id is not None:
+            query = query.where(~self._raised_by_viewer(entities, viewer_id))
+        result = await self.db.execute(query)
 
         rows = []
         for row in result:

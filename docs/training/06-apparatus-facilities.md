@@ -485,7 +485,7 @@ on the list, below the active ones. A certification past its date reads
 ![The Operators tab: certified operators by name, with EVOC level and certification dates](./images/06-22-apparatus-operators-tab.png)
 
 To add one, select **Add Operator** and pick the **Member** from the list. The
-list offers only current members — active or probationary _(2026-11-16)_;
+list offers only current members, active or probationary _(2026-11-16)_;
 former, separated and imported historical members are left out, and saving one
 is refused with "Only current members can be added as operators". An operator
 already recorded keeps their entry, still editable, if they later leave. Add
@@ -1448,12 +1448,12 @@ records:
 
 **Brake inspection:**
 
-| Field                | Value                                                                                                                               |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Maintenance Type** | Brake Inspection                                                                                                                    |
-| **Completed Date**   | March 12, 2026                                                                                                                      |
-| **Cost**             | $0 (included in annual service)                                                                                                     |
-| **Findings**         | Front pads at 60%, rear pads at 45%. No replacement needed. All brake lines inspected — no leaks. Parking brake tested and holding. |
+| Field                | Value                                                                                                                              |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Maintenance Type** | Brake Inspection                                                                                                                   |
+| **Completed Date**   | March 12, 2026                                                                                                                     |
+| **Cost**             | $0 (included in annual service)                                                                                                    |
+| **Findings**         | Front pads at 60%, rear pads at 45%. No replacement needed. All brake lines inspected; no leaks. Parking brake tested and holding. |
 
 The **Next Due** fields stay on the record. To have next year's oil change
 count toward **Maintenance Due**, he adds a separate record for it, unticked,
@@ -1539,7 +1539,7 @@ He writes the inspector's findings in **Findings**:
 | ------------------------ | -------------- | -------------------------------------------------------------------------------------- |
 | Sprinkler system         | Pass           | All heads clear, FDC accessible, inspection tag current                                |
 | Fire extinguishers       | Pass           | All units inspected, tags current                                                      |
-| Emergency lighting       | **Deficiency** | Battery backup on bay 2 exit sign failed — unit not illuminating on battery test       |
+| Emergency lighting       | **Deficiency** | Battery backup on bay 2 exit sign failed; unit not illuminating on battery test        |
 | Smoke/CO detectors       | Pass           | All units tested and working                                                           |
 | Electrical panels        | **Deficiency** | Panel C in mechanical room has obstructed clearance (36" required, storage within 24") |
 | Kitchen hood suppression | Pass           | Ansul system inspected, nozzles clear                                                  |
@@ -1555,7 +1555,7 @@ is filed into the restricted **Facility Documents** folder.
 For each problem, Lt. Walsh selects **New Record** in **Facilities → Station 1
 → Maintenance**:
 
-**Work order 1 — Exit sign replacement:**
+**Work order 1: Exit sign replacement:**
 
 | Field                | Value                                                                                                                                                 |
 | -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1565,7 +1565,7 @@ For each problem, Lt. Walsh selects **New Record** in **Facilities → Station 1
 | **Performed By**     | Lt. Walsh                                                                                                                                             |
 | **Work Order #**     | WO-2026-014                                                                                                                                           |
 
-**Work order 2 — Clear the panel C obstruction:**
+**Work order 2: Clear the panel C obstruction:**
 
 | Field                | Value                                                                                                                                         |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1588,7 +1588,7 @@ records." He uploads the photo on **Files**.
 
 **Exit sign (April 15):** Lt. Walsh installs a new battery backup exit sign. He
 marks that work order completed and notes: "Installed Lithonia LHQM LED exit
-sign. Battery test confirmed — 90-minute runtime."
+sign. Battery test confirmed: 90-minute runtime."
 
 When the fire marshal signs off, he edits the inspection and sets **Result**
 to **Passed**.
@@ -1605,7 +1605,7 @@ check. In **Facilities → Station 1 → Building Systems**, he edits each syste
 | HVAC Unit 1 (bays)            | Good      | April 8: filter replaced. Refrigerant levels normal.                        |
 | HVAC Unit 2 (living quarters) | Good      | April 8: filter replaced. Thermostat calibrated.                            |
 | Generator (Generac 48kW)      | Good      | Weekly auto-test running. Last full-load test: Feb 2026. Next due Aug 2026. |
-| Fire Suppression (sprinkler)  | Excellent | April 5: fire marshal inspection — all clear.                               |
+| Fire Suppression (sprinkler)  | Excellent | April 5: fire marshal inspection, all clear.                                |
 | Kitchen Hood (Ansul)          | Good      | April 5: fire marshal inspection. Annual service due October 2026.          |
 
 ---

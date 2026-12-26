@@ -17,7 +17,7 @@ is switched on and managed from one page.
 
 Most members never open this page. The parts a member may meet are the
 [calendar feeds](#icalendar-ics-feed),
-[ID cards](#nfc-id-cards--tap-in-attendance) and
+[ID cards](#nfc-id-cards-tap-in-attendance) and
 [connecting Claude to their own account](#walkthrough-connecting-the-claudeai-connector).
 
 ---
@@ -28,21 +28,21 @@ Most members never open this page. The parts a member may meet are the
 2. [Integration Catalog](#integration-catalog)
 3. [Connecting an Integration](#connecting-an-integration)
 4. [Salesforce CRM](#salesforce-crm)
-5. [Documenso — Document E-Signatures](#documenso--document-e-signatures)
-6. [Cal.com — Interview Scheduling](#calcom--interview-scheduling)
-7. [PayPal — Store Payment Reconciliation](#paypal--store-payment-reconciliation)
-8. [Zeffy — Fundraising Payments](#zeffy--fundraising-payments)
-9. [Google Workspace — Member Accounts](#google-workspace--member-accounts)
-   - [Microsoft 365 — Member Accounts](#microsoft-365--member-accounts)
+5. [Documenso: Document E-Signatures](#documenso-document-e-signatures)
+6. [Cal.com: Interview Scheduling](#calcom-interview-scheduling)
+7. [PayPal: Store Payment Reconciliation](#paypal-store-payment-reconciliation)
+8. [Zeffy: Fundraising Payments](#zeffy-fundraising-payments)
+9. [Google Workspace: Member Accounts](#google-workspace-member-accounts)
+   - [Microsoft 365: Member Accounts](#microsoft-365-member-accounts)
 10. [Calendar Integrations](#calendar-integrations)
 11. [Messaging Integrations](#messaging-integrations)
 12. [Historical Data Import](#historical-data-import)
 13. [Weather Alerts](#weather-alerts)
 14. [EMS & Fire Reporting](#ems--fire-reporting)
 15. [Generic Webhooks](#generic-webhooks)
-16. [NFC ID Cards](#nfc-id-cards--tap-in-attendance)
+16. [NFC ID Cards](#nfc-id-cards-tap-in-attendance)
 17. [Training Provider Integrations](#training-provider-integrations)
-18. [Claude (MCP)](#claude-mcp--asking-questions-of-your-logbook)
+18. [Claude (MCP)](#claude-mcp-asking-questions-of-your-logbook)
 19. [Monitoring Integration Health](#monitoring-integration-health)
 20. [Troubleshooting](#troubleshooting)
 21. [Realistic Example](#realistic-example-connecting-slack-and-the-shift-feed)
@@ -76,17 +76,17 @@ settings.
 
 The page shows:
 
-- **Available Integrations** — how many entries the catalog has, leaving out
+- **Available Integrations**: how many entries the catalog has, leaving out
   those marked **Coming Soon** _(2026-12-13; before, they were counted too)_
-- **Active** — how many are connected or turned on
-- **Ready to Set Up** — how many you could connect today
+- **Active**: how many are connected or turned on
+- **Ready to Set Up**: how many you could connect today
 - A card for each integration. A connected one carries a green **Connected**
   badge (**Active** for a feature such as NFC ID Cards). A planned one carries
   **Coming Soon**. One that can carry patient information carries **PHI**.
 
 _(2026-12-01)_ **A connected card that is failing says so.** When its recent
 syncs or sends have failed, the card shows a red **Failing** or an amber
-**Recent failure** badge in place of the green **Connected** — the same words
+**Recent failure** badge in place of the green **Connected**, the same words
 as its **Details** page. Before, a card read **Connected** however often it
 failed. Open **Details** to see what went wrong.
 
@@ -106,7 +106,7 @@ search", as if none existed.
 
 | Category           | Integration        | What it does today                                                                               |
 | ------------------ | ------------------ | ------------------------------------------------------------------------------------------------ |
-| **Calendar**       | iCalendar (ICS)    | A subscribe link to the department's published events — see [below](#icalendar-ics-feed)         |
+| **Calendar**       | iCalendar (ICS)    | A subscribe link to the department's published events; see [below](#icalendar-ics-feed)          |
 | **Messaging**      | Slack              | Posts new events and shifts to a channel                                                         |
 | **Messaging**      | Discord            | The same, to a Discord channel                                                                   |
 | **Messaging**      | Microsoft Teams    | The same, to a Teams channel                                                                     |
@@ -235,7 +235,7 @@ already has.
 
 Two tick boxes finish the form:
 
-- **Skip custom fields my Salesforce org hasn't created yet** — recommended
+- **Skip custom fields my Salesforce org hasn't created yet**: recommended
   while you are still building your Salesforce setup.
 - **Sync automatically every 30 minutes** in the direction you chose. The
   manual sync buttons still work.
@@ -318,9 +318,9 @@ by email without them, but tasks and events may be duplicated.
 
 1. On the connected Salesforce card, select **Sync**. The **Salesforce Sync**
    panel opens below the catalog, in two columns:
-   - **Push to Salesforce** — **Members → Contacts**, **Training Records →
+   - **Push to Salesforce**: **Members → Contacts**, **Training Records →
      Tasks** and **Events → Salesforce Events**
-   - **Pull from Salesforce** — **Contacts → Members**. This needs the sync
+   - **Pull from Salesforce**: **Contacts → Members**. This needs the sync
      direction set to **Pull** or **Bidirectional**
 2. Select the button you want. A message reports how many records succeeded
    and how many failed. The integration's **Details** page keeps the last 50
@@ -390,7 +390,7 @@ does not use them.
 
 ---
 
-## Documenso — Document E-Signatures
+## Documenso: Document E-Signatures
 
 **Documenso** is an open-source DocuSign alternative for electronic
 signatures. Use it to collect signed waivers, membership agreements or policy
@@ -448,7 +448,7 @@ then see "Documents sent for signature" on their status page. See
 
 ---
 
-## Cal.com — Interview Scheduling
+## Cal.com: Interview Scheduling
 
 **Cal.com** is an open-source Calendly alternative. Applicants use it to book
 their own interviews, ride-alongs or station tours. It works with Cal.com Cloud
@@ -517,7 +517,7 @@ then see a **Schedule** button on their status page. See
 
 ---
 
-## PayPal — Store Payment Reconciliation
+## PayPal: Store Payment Reconciliation
 
 **PayPal** links your department's own PayPal **Business** account. Incoming
 payments are then matched to [Department Store](./18-storefront.md) orders
@@ -625,10 +625,10 @@ within 10 minutes was dropped as a duplicate.
 
 The matcher reads whatever reference the payer or the department added:
 
-- **PayPal invoices** — put the order number in the invoice reference. This is
+- **PayPal invoices**: put the order number in the invoice reference. This is
   the most reliable.
-- **Payment links or checkout** — set the custom field to the order number.
-- **Plain "send money"** — ask the member to put the order number in the note.
+- **Payment links or checkout**: set the custom field to the order number.
+- **Plain "send money"**: ask the member to put the order number in the note.
   This depends on them typing it, so expect some in the review queue.
 
 ### Working the Review Queue
@@ -639,13 +639,13 @@ The matcher reads whatever reference the payer or the department added:
 Open the store console's **Payments** tab. It lists everything unresolved. For
 each entry:
 
-- **Apply to order** — settles the order. For an unmatched payment, type the
+- **Apply to order**: settles the order. For an unmatched payment, type the
   order number first, such as `ORD-2026-0042` _(2026-12-21)_. The order's
   history, the member's receipt email and the window totals all update as if
   it had been marked paid by hand. A payment in a currency other than the
   store's is refused _(2026-12-21)_: record the converted amount on the order
   yourself, then dismiss the payment.
-- **Dismiss** — for money that is not a store order, such as a donation, dues
+- **Dismiss**: for money that is not a store order, such as a donation, dues
   or a refund. An applied payment cannot be dismissed.
 
 ![PayPal connect dialog with environment and credential fields, the Webhook ID and its address, and the optional PayPal.Me link and account email for the store's PayPal button](./images/16-06-paypal-connect.png)
@@ -654,12 +654,12 @@ For the whole store walkthrough, see [Department Store](./18-storefront.md).
 
 ---
 
-## Zeffy — Fundraising Payments
+## Zeffy: Fundraising Payments
 
 **Zeffy** is a zero-fee fundraising platform for nonprofits: donation forms,
 event ticketing and membership sales. Connecting it lets The Logbook read what
 the department's Zeffy account received and record each payment where the
-department keeps its own books — a donation on a fundraising campaign, revenue
+department keeps its own books: a donation on a fundraising campaign, revenue
 and attendance on a fundraising event, or a payment on a member's dues.
 
 **The connection only reads.** Nothing is ever changed in Zeffy, no card details
@@ -671,8 +671,8 @@ reach The Logbook, and Zeffy keeps issuing the tax receipts.
 
 This section covers connecting. Deciding where each Zeffy campaign's payments
 go, and reading what happened to each payment, is done by fundraising officers
-under **Grants & Fundraising → Zeffy** — see
-[Zeffy in the Grants & Fundraising guide](./12-grants-fundraising.md#zeffy--online-donations-tickets-and-memberships).
+under **Grants & Fundraising → Zeffy**; see
+[Zeffy in the Grants & Fundraising guide](./12-grants-fundraising.md#zeffy-online-donations-tickets-and-memberships).
 
 ### Configuration
 
@@ -732,7 +732,7 @@ only through the webhook.
 
 ---
 
-## Google Workspace — Member Accounts
+## Google Workspace: Member Accounts
 
 **Google Workspace** gives each applicant the department converts to a member a Google account at their department email address. Only an organization administrator (`admin.access`) can connect, change or disconnect it.
 
@@ -768,15 +768,15 @@ What the folder field and **Test** tell you _(2026-12-13)_:
 
 ### What Happens at Conversion
 
-The account is created **after** the conversion is saved, so a Google failure never undoes it. The temporary Google password goes to the member's **personal** email — in the welcome email when one is sent, otherwise on its own — and Google asks for a new one at first sign-in. The conversion result says what happened, and the member's profile shows the account with a **Retry** for anything unfinished. If the address already belongs to a Google account, The Logbook links to it and changes nothing.
+The account is created **after** the conversion is saved, so a Google failure never undoes it. The temporary Google password goes to the member's **personal** email (in the welcome email when one is sent, otherwise on its own), and Google asks for a new one at first sign-in. The conversion result says what happened, and the member's profile shows the account with a **Retry** for anything unfinished. If the address already belongs to a Google account, The Logbook links to it and changes nothing.
 
 ### Members Added Another Way
 
-**Add Member** has a **Create a Google Workspace account** box (unticked by default). Ticked, the member's department address is generated from their name and becomes their sign-in email, the email you typed is kept as their personal address, and the temporary passwords go there. Every member added without it — including each row of a roster import — is linked automatically when their email is already a Google account's primary address. An import never creates accounts.
+**Add Member** has a **Create a Google Workspace account** box (unticked by default). Ticked, the member's department address is generated from their name and becomes their sign-in email, the email you typed is kept as their personal address, and the temporary passwords go there. Every member added without it (including each row of a roster import) is linked automatically when their email is already a Google account's primary address. An import never creates accounts.
 
 ### When a Member Leaves
 
-Dropping a member (voluntary or involuntary) or deleting them **suspends** their Google account; undoing the drop, a rejoin or reactivating an archived member lifts it again. On-leave and inactive members keep their account, and so do retired members unless the retirement setting below is on. The Logbook only lifts a suspension it applied itself — an account someone had already suspended in Google stays suspended. If Google cannot be reached, the departure still goes through and the member's profile offers a **Retry**.
+Dropping a member (voluntary or involuntary) or deleting them **suspends** their Google account; undoing the drop, a rejoin or reactivating an archived member lifts it again. On-leave and inactive members keep their account, and so do retired members unless the retirement setting below is on. The Logbook only lifts a suspension it applied itself; an account someone had already suspended in Google stays suspended. If Google cannot be reached, the departure still goes through and the member's profile offers a **Retry**.
 
 **Retirement and name changes.** Retiring a member does not suspend their account
 unless the integration's **Suspend the account when a member retires** setting is
@@ -793,7 +793,7 @@ day, listed under **N need attention** as "Left, but still in a group".
 
 ### Accounts Needing Attention
 
-When an account is waiting on something The Logbook could not finish — a departed member's suspension, an account never created, a password that never arrived — the Google Workspace card shows **N need attention**. It lists each member with the reason and a link to their profile. Anything waiting over a day is also emailed each morning to administrators (`admin.access`).
+When an account is waiting on something The Logbook could not finish (a departed member's suspension, an account never created, a password that never arrived), the Google Workspace card shows **N need attention**. It lists each member with the reason and a link to their profile. Anything waiting over a day is also emailed each morning to administrators (`admin.access`).
 
 ![Microsoft 365 accounts needing attention: three members, one who left but whose account is not suspended (Over a day), one whose account was not created, and one suspended over 90 days and still in the directory, each with their department address and since when](./images/16-21-directory-attention-list.png)
 
@@ -803,7 +803,7 @@ Only accounts The Logbook created or linked are suspended. To cover members who 
 
 See [Google Workspace Integration](../../wiki/Integration-Google-Workspace.md) for setup steps and account states.
 
-### Microsoft 365 — Member Accounts
+### Microsoft 365: Member Accounts
 
 **Microsoft 365** does the same for departments on Microsoft: an account at the department email address for each new member, licensed and added to your groups, with sign-in blocked when they leave. A department connects **either** Google Workspace **or** Microsoft 365, not both. Only an organization administrator (`admin.access`) can connect, change or disconnect it.
 
@@ -831,7 +831,7 @@ Enter the secret's **Expires** date as **Client secret expires on**. From 30 day
 
 _(2026-11-26)_ Two faults in this integration were fixed. A directory connected through this screen failed **Test** and every account creation with a message that it was "missing its tenant ID, client ID or client secret"; it now works without reconnecting. And **Settings** could not be saved at all, because the **Client secret expires on** date came back hidden as dots; the date now shows as you entered it.
 
-Conversion, the member's profile, **N need attention** and **Link existing members** work as for Google Workspace. Two differences: an account whose license could not be assigned is kept and its profile offers **Retry**; and an account synced from on-premises Active Directory is never blocked from here — the profile says to disable it in Active Directory.
+Conversion, the member's profile, **N need attention** and **Link existing members** work as for Google Workspace. Two differences: an account whose license could not be assigned is kept and its profile offers **Retry**; and an account synced from on-premises Active Directory is never blocked from here, and the profile says to disable it in Active Directory.
 
 See [Microsoft 365 Integration](../../wiki/Integration-Microsoft-365.md) for setup steps and account states.
 
@@ -849,8 +849,8 @@ Google, and no contacts or emails are exchanged.
 
 **Before you start (server operator).** The card reads **Coming Soon** until
 the server's `CALENDAR_SYNC_ENABLED` setting is turned on; it is off by
-default. The sign-in uses the server's Google OAuth client — the same
-`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as "Sign in with Google" — and
+default. The sign-in uses the server's Google OAuth client (the same
+`GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` as "Sign in with Google"), and
 that client needs the **Google Calendar API** enabled and the callback address
 `https://<your site>/api/v1/integrations/google-calendar/oauth/callback` added
 as an authorized redirect URI (or set `GOOGLE_CALENDAR_REDIRECT_URI` to the
@@ -890,7 +890,7 @@ descriptions too.
 
 **When something goes wrong.** The card shows the last error and how many runs
 in a row have failed. **Reconnect required** means Google no longer accepts
-the sign-in — the password changed, access was removed in the Google account,
+the sign-in: the password changed, access was removed in the Google account,
 or the grant expired. Select **Reconnect with Google**; publishing continues
 into the same calendar if it still exists.
 
@@ -928,7 +928,7 @@ or emails are exchanged.
 
 **Before you start (server operator).** The card reads **Coming Soon** until
 the server's `CALENDAR_SYNC_ENABLED` setting is turned on; it is off by
-default. The sign-in uses the server's Microsoft (Azure AD) app — the same
+default. The sign-in uses the server's Microsoft (Azure AD) app, the same
 `AZURE_AD_CLIENT_ID` and `AZURE_AD_CLIENT_SECRET` as "Sign in with
 Microsoft", though that sign-in does not have to be turned on. The app needs
 the delegated Microsoft Graph permission **Calendars.ReadWrite** and the
@@ -1036,7 +1036,7 @@ one, including an officer, can see another member's link.
 > signing in. Treat it like a password. **Reset link** is there for when it
 > gets out.
 
-![The Subscribe to my shifts card expanded — the member's private feed URL, its copy button and the reset control](./images/16-07-calendar-subscribe.png)
+![The Subscribe to my shifts card expanded: the member's private feed URL, its copy button and the reset control](./images/16-07-calendar-subscribe.png)
 
 ---
 
@@ -1132,8 +1132,8 @@ the system the department used before The Logbook: shifts on a unit, on-call
    as `2445` roll to the next day. The **Imported by** column says which step
    below takes each kind of row.
 4. **3. Shifts and on-call time.** **Send to shift review** turns shift and
-   on-call rows into review batches in the shift history import — whole
-   months, packed to about 5,000 rows a batch — where you match members,
+   on-call rows into review batches in the shift history import, whole
+   months, packed to about 5,000 rows a batch, where you match members,
    units and crews and commit. The line "_N_ rows imported so far" counts
    only shift and on-call rows committed from those batches _(2026-12-20;
    before, it also counted the training records, drill sessions,
@@ -1171,7 +1171,7 @@ synced record matches. Rows a synced record already covers are left out.
 when enough members logged it (three by default, 1 to 50). Each held drill
 becomes one past, finalized training session linked to the session attendance
 requirements you choose, with each member's imported record attached, so
-[session attendance](./02-training.md#session-attendance--attend-a-share-of-the-linked-drills-2026-11-04) grades
+[session attendance](./02-training.md#session-attendance-attend-a-share-of-the-linked-drills-2026-11-04) grades
 correctly. A date fewer members logged stays an ordinary record. The step runs
 after the training commit and is safe to run again. Its confirmation is a plain
 confirmation, not a red delete warning, because it only creates sessions.
@@ -1304,8 +1304,8 @@ The rules, and why:
   that one: training cannot be undone while the company drills stand (the
   drill sessions hold the training records), and shift hours cannot be undone
   while the staffing roster stands (the roster fills the shifts the hours
-  made). The button is greyed out with _"Undo the … step first: it builds on
-  the …"_ — for training, "Undo the company drills step first: it builds on
+  made). The button is greyed out with _"Undo the … step first: it builds on the
+  …"_. For training, it reads "Undo the company drills step first: it builds on
   the training." Shift hours also waits while any of its batches is still in
   review: commit or discard those first.
 
@@ -1319,7 +1319,7 @@ The rules, and why:
 
   ![The Training step after its undo: the notice that 1 record was kept because it was changed after the import, naming it, and the step ready to import again](./images/16-35-import-undo-kept-notice.png)
 
-- **A record already deleted by hand** is simply forgotten, so committing the
+- **A record already deleted by hand** is forgotten, so committing the
   step again writes it afresh.
 - **A former member the undo removes goes back to "create"**, with the name
   you typed for them _(2026-11-24)_, so committing again makes them under that
@@ -1517,13 +1517,13 @@ Pass this part to whoever writes the system that receives the messages.
 **What your system receives.** An HTTP `POST` with a JSON body and these
 headers:
 
-| Header                | Value                                     |
-| --------------------- | ----------------------------------------- |
-| `Content-Type`        | `application/json`                        |
-| `X-Webhook-Event`     | The event name, such as `shift.created`   |
-| `X-Webhook-Delivery`  | An id for this delivery _(2026-12-06)_    |
-| `User-Agent`          | `TheLogbook-Webhook/1.0`                  |
-| `X-Webhook-Signature` | Only when a **Secret** is set — see below |
+| Header                | Value                                    |
+| --------------------- | ---------------------------------------- |
+| `Content-Type`        | `application/json`                       |
+| `X-Webhook-Event`     | The event name, such as `shift.created`  |
+| `X-Webhook-Delivery`  | An id for this delivery _(2026-12-06)_   |
+| `User-Agent`          | `TheLogbook-Webhook/1.0`                 |
+| `X-Webhook-Signature` | Only when a **Secret** is set; see below |
 
 **A retry carries the same `X-Webhook-Delivery`.** A message that timed out
 may still have reached you, so The Logbook sends it again with the same id.
@@ -1574,7 +1574,7 @@ def is_genuine(raw_body: bytes, header: str, secret: str) -> bool:
 
 ---
 
-## NFC ID Cards — Tap-In Attendance
+## NFC ID Cards: Tap-In Attendance
 
 This turns a member's ID card into the way they record attendance. An officer
 links a card to a member. The member then taps it at a check-in station to be
@@ -1639,8 +1639,8 @@ check-in station permission above.
 Each tap shows the member's name and what was recorded, then clears for the
 next person.
 
-- **In, then out** — the default. One card covers arrival and departure.
-- **Checks in** / **Checks out** — use one of these when a second station
+- **In, then out**: the default. One card covers arrival and departure.
+- **Checks in** / **Checks out**: use one of these when a second station
   covers the other door.
 
 A card tapped again within a minute counts as a double tap. The station shows
@@ -1681,12 +1681,12 @@ Integrations page. See
 
 Available providers:
 
-- **Vector Solutions** — category list, credit hours, automatic sync
-- **Target Solutions** — course and policy completions from its Training
+- **Vector Solutions**: category list, credit hours, automatic sync
+- **Target Solutions**: course and policy completions from its Training
   Records report (see below)
-- **Lexipol** — policy training
-- **I Am Responding** — training logged through I Am Responding
-- **Custom API** — pulls from a compatible REST endpoint; it does not accept
+- **Lexipol**: policy training
+- **I Am Responding**: training logged through I Am Responding
+- **Custom API**: pulls from a compatible REST endpoint; it does not accept
   incoming pushes
 
 **Only Target Solutions credits completions automatically.** A Target Solutions
@@ -1730,7 +1730,7 @@ its dates. Members are matched in this order:
 
 A person who cannot be matched yet is listed on the **Users** tab under
 **Mappings**. They are matched automatically on a later sync once their email
-or membership number is on file — unless an officer has set or cleared that
+or membership number is on file, unless an officer has set or cleared that
 mapping by hand.
 
 **Mapping a member by hand.** Open the provider's **Mappings**, go to the
@@ -1745,8 +1745,8 @@ gives no hours.
 **Policy acknowledgments.** The report's **Assignment Type** tells two things
 apart:
 
-- **TS Course** — a Target Solutions course.
-- **Admin** — a document your department wrote that members must read and
+- **TS Course**: a Target Solutions course.
+- **Admin**: a document your department wrote that members must read and
   acknowledge. Often this is yearly, because a law requires it, such as a
   whistleblower policy or a code of conduct.
 
@@ -1892,7 +1892,7 @@ upload and a sync for the same provider take turns rather than running at the
 same time.
 
 **A voided completion stays voided.** If an officer voids a training record
-that came from Target Solutions — a course a member cheated on, say — the
+that came from Target Solutions (a course a member cheated on, say), the
 record keeps its Transcript ID. Every later sync or upload of it then links to
 the voided record and credits nothing. See _Fixing a Mistaken Approval or
 Record_ in the Training guide.
@@ -1917,7 +1917,7 @@ own page repeats them.
 
 ---
 
-## Claude (MCP) — asking questions of your Logbook
+## Claude (MCP): asking questions of your Logbook
 
 <!-- video: 03-admin-13-claude.mp4 -->
 <!-- /video -->
@@ -1947,7 +1947,7 @@ unrestricted folders, and elections.
 | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Finance                  | Finance totals                                                                                                                                                                                                       |
 | Medical screening status | Medical screening **status** only                                                                                                                                                                                    |
-| Full duty schedule       | The full duty schedule. Without it, Claude sees only shifts open to all members — what any eligible member can already see                                                                                           |
+| Full duty schedule       | The full duty schedule. Without it, Claude sees only shifts open to all members, what any eligible member can already see                                                                                            |
 | Medical supply inventory | Medical stock: counts, items below their reorder point, and lots expiring or already expired. Claude still cannot ask for a reorder of a medical item. A member's own connection also needs medical inventory access |
 
 **Three write tools** draft an event, add a meeting action item, or raise a
@@ -2028,7 +2028,7 @@ It stays **off** until three things are true:
 The steps below are in the order they have to happen. Steps 1–3 are done once
 per department; steps 4–6 are done by each member who wants to connect.
 
-#### Before you start — the server (operator)
+#### Before you start: the server (operator)
 
 Set both variables on the backend and restart it:
 
@@ -2045,9 +2045,9 @@ MCP_OAUTH_ISSUER_URL=https://logbook.yourdept.org   # public origin, no path
   as a claude.ai connector, whatever the settings.
 
 The MCP endpoint a client is given is the same address with `/api/mcp` on the
-end — for example `https://logbook.yourdept.org/api/mcp`.
+end, for example `https://logbook.yourdept.org/api/mcp`.
 
-#### Step 1 — Turn on member sign-in for the department (administrator)
+#### Step 1: Turn on member sign-in for the department (administrator)
 
 **Integrations → Claude (MCP) → Connect**, choose the access mode and data
 switches as usual, and tick **Let members connect with their own account**.
@@ -2067,7 +2067,7 @@ refused.
 
 ![The Claude (MCP) settings form opened from the connected card: the stored access mode and switches with Let members connect with their own account ticked, a note that saving keeps the service key and members' connections, and a Save settings button](./images/16-15-mcp-settings.png)
 
-#### Step 2 — Register claude.ai as a client (IT administrator)
+#### Step 2: Register claude.ai as a client (IT administrator)
 
 On the connected Claude (MCP) card, select **Service key**. The **Member
 sign-in (OAuth)** panel opens below the service key panel. It shows the
@@ -2083,19 +2083,19 @@ The **Register a client** form is prefilled for claude.ai: name `claude.ai`,
 
 ![The Member sign-in (OAuth) panel: the authorization server address, no clients registered yet, and the Register a client form prefilled with the name claude.ai, Issue a client secret ticked and claude.ai's redirect URI](./images/16-11-mcp-oauth-register-client.png)
 
-#### Step 3 — Copy the client ID and secret
+#### Step 3: Copy the client ID and secret
 
 The panel shows the **client ID** and the **client secret**, each with a copy
-button. **The secret is shown once and cannot be recovered** — copy both now,
+button. **The secret is shown once and cannot be recovered**; copy both now,
 and select **I have copied it** when done. Hand them to whoever will add the
 connector, by a channel you would trust with a password.
 
-![The client ID and client secret shown once after registering, each with a copy button — demo values standing in for real ones](./images/16-12-mcp-oauth-client-secret.png)
+![The client ID and client secret shown once after registering, each with a copy button; demo values standing in for real ones](./images/16-12-mcp-oauth-client-secret.png)
 
 Lost the secret? **Revoke** the client in the same panel and register a new
 one. Revoking a client disconnects every member who connected through it.
 
-#### Step 4 — Add the connector in claude.ai (each member)
+#### Step 4: Add the connector in claude.ai (each member)
 
 In claude.ai, open **Settings → Connectors** and add a **custom connector**:
 
@@ -2114,7 +2114,7 @@ Remove that connector and add it again with both values filled in.
 claude.ai's own screens are not pictured here: they belong to Anthropic and
 change independently of The Logbook.
 
-#### Step 5 — Sign in and approve (each member)
+#### Step 5: Sign in and approve (each member)
 
 Select **Connect** on the new connector. The browser goes to The Logbook:
 
@@ -2131,7 +2131,7 @@ Select **Connect** on the new connector. The browser goes to The Logbook:
 
 ![The Connect Claude to your account screen as an ordinary member sees it: claude.ai is asking to use The Logbook as you, the read scope always included with the number of tools it reaches, the write scope reaching nothing because the department is read-only, and Don't allow and Allow buttons](./images/16-13-claude-consent.png)
 
-#### Step 6 — Review or end a connection
+#### Step 6: Review or end a connection
 
 Members review and disconnect their own connections on the **Claude
 connections** page (`/claude/connections`), linked from the consent screen. It
@@ -2147,7 +2147,7 @@ them.
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | _Couldn't register with The Logbook's sign-in service … add an OAuth Client ID in the connector settings_                                                           | claude.ai                    | The connector has no client ID, so claude.ai tried to register itself; The Logbook allows only administrator-registered clients | Remove the connector and add it again with the client ID and secret in **Advanced settings** (step 4) |
 | Yellow _Member sign-in is off on this server_                                                                                                                       | Member sign-in (OAuth) panel | `MCP_OAUTH_ENABLED` is not set, or `MCP_OAUTH_ISSUER_URL` is missing or not an `https://` origin                                | Operator: set both and restart; check the backend startup log for the warning                         |
-| Blue _Turn on Let members connect with their own account_                                                                                                           | Member sign-in (OAuth) panel | The department switch is off                                                                                                    | Step 1 — **Settings** on the connected card                                                           |
+| Blue _Turn on Let members connect with their own account_                                                                                                           | Member sign-in (OAuth) panel | The department switch is off                                                                                                    | Step 1: **Settings** on the connected card                                                            |
 | _Unknown client_                                                                                                                                                    | Logbook error page           | The client ID in claude.ai does not match a registered, unrevoked client                                                        | Re-copy the ID, or register a new client                                                              |
 | _The redirect URI is not registered for this client_                                                                                                                | Logbook error page           | The client was registered with a different redirect URI                                                                         | Register a client with exactly `https://claude.ai/api/mcp/auth_callback`                              |
 | The connection is refused before any Logbook sign-in page appears (`access_denied`, _Connecting Claude with a member account is not enabled for this organization_) | claude.ai                    | The department switch is off                                                                                                    | Step 1                                                                                                |
@@ -2173,7 +2173,7 @@ _(2026-12-14; it replaces the **All integrations** link)_. It shows:
 - **Status**: **Healthy**, **Recent failure**, **Failing** (three or more
   failures in a row) or **Not run yet**
 - **Last error**, and when it happened
-- the last 50 runs — syncs, connection checks and chat notifications — with
+- the last 50 runs (syncs, connection checks and chat notifications) with
   what started each one
 
 _(2026-12-06)_ Every kind of run now has a name in that list, such as
@@ -2249,7 +2249,7 @@ shifts** on **My Shifts**. So Steve sends round an instruction, not a link:
 
 > Open Scheduling → My Shifts, select **Subscribe to my shifts**, copy the
 > link, and add it in your calendar app (Google, Apple or Outlook). It is yours
-> alone — don't forward it. If you ever do, select **Reset link** and the old
+> alone; don't forward it. If you ever do, select **Reset link** and the old
 > one stops working.
 
 It is pictured under [iCalendar (ICS) Feed](#icalendar-ics-feed).
