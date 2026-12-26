@@ -3260,7 +3260,7 @@ body::before {
 
 /* Skip to main content link for accessibility */
 .skip-to-main {
-  @apply bg-theme-surface-modal text-theme-text-primary fixed -top-96 left-1/2 z-[100] flex -translate-x-1/2 items-center rounded-b-lg border border-t-0 border-white/40 px-5 py-3 font-semibold shadow-xl focus:top-0;
+  @apply bg-theme-surface-modal text-theme-text-primary fixed -top-96 left-1/2 z-[100] flex -translate-x-1/2 items-center rounded-b-lg border border-t-0 border-white/40 px-5 py-3 font-semibold shadow-xl focus:top-[env(safe-area-inset-top)];
   min-height: 44px;
 }
 

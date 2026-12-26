@@ -119,6 +119,14 @@ test.describe('Clock and battery', () => {
   }
 });
 
+test('the skip link shows below the clock when a keyboard reaches it', async ({ page }) => {
+  await openRoute(page, '/dashboard', IPHONE);
+  await expect(page.getByRole('main')).toBeVisible();
+  const link = page.getByRole('link', { name: 'Skip to main content' });
+  await link.focus();
+  expect((await boxOf(link)).y).toBeGreaterThanOrEqual(IPHONE.insets.top);
+});
+
 test.describe('Foot of the page', () => {
   test('clears the bottom bar and the home indicator beneath it', async ({ page }) => {
     await openRoute(page, '/dashboard', IPHONE);
