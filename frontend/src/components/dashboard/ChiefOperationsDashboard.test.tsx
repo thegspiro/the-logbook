@@ -103,6 +103,29 @@ describe('ChiefOperationsDashboard', () => {
     expect(within(section).getByText('1 other check clear')).toBeInTheDocument();
   });
 
+  it('leaves out what is listed above it, without calling the section clear', () => {
+    renderWithRouter(
+      <ChiefOperationsDashboard
+        listed={new Set(['unassigned_shift_officers', 'admin_hours'])}
+        data={board([
+          {
+            ...quietExceptions,
+            items: [
+              item('unassigned_shift_officers', 'Shifts without an officer', 2),
+              item('equipment_checks', 'Failed equipment checks', 0),
+            ],
+          },
+          { key: 'pending_approvals', title: 'Pending approvals', items: [item('admin_hours', 'Admin hours', 3)] },
+        ])}
+      />
+    );
+
+    const section = screen.getByRole('region', { name: 'Critical exceptions' });
+    expect(within(section).queryByText('Shifts without an officer')).not.toBeInTheDocument();
+    expect(within(section).getByText('1 other check clear')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Pending approvals' })).not.toBeInTheDocument();
+  });
+
   it('opens the row it was given', async () => {
     renderWithRouter(
       <ChiefOperationsDashboard

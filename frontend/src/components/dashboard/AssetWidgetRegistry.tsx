@@ -15,12 +15,16 @@ export interface AssetWidgetData {
 const moduleIcon = { inventory: Package, apparatus: Truck, facilities: Building2 };
 
 /** Registered renderer shared by every organization asset widget. */
-export const AssetWidgetRegistry: React.FC<{ widgets: AssetWidgetData[] }> = ({ widgets }) => {
+export const AssetWidgetRegistry: React.FC<{
+  widgets: AssetWidgetData[];
+  /** Keys "Your work" lists above this, which are not said twice. */
+  listed?: ReadonlySet<string>;
+}> = ({ widgets, listed }) => {
   const navigate = useNavigate();
-  if (!widgets.length) return null;
   // A zero asks for nothing, so it gets a name in one line and not a tile.
-  const waiting = widgets.filter((widget) => widget.count > 0);
+  const waiting = widgets.filter((widget) => widget.count > 0 && !listed?.has(widget.id));
   const clear = widgets.filter((widget) => widget.count === 0);
+  if (!waiting.length && !clear.length) return null;
 
   return (
     <section aria-labelledby="asset-widgets-heading">
@@ -37,7 +41,6 @@ export const AssetWidgetRegistry: React.FC<{ widgets: AssetWidgetData[] }> = ({ 
                 type="button"
                 onClick={() => void navigate(widget.href)}
                 className="card hover:border-theme-accent-blue min-h-32 p-4 text-left transition-colors"
-                aria-label={`${widget.title}: ${widget.count}. Open filtered results`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <span className="bg-theme-surface-secondary rounded-lg p-2">

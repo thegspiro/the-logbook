@@ -20,9 +20,9 @@ const OrganizationSetupWidget: React.FC<Props> = ({ completed, total, onOpen }) 
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-3">
-            <h4 id="organization-setup-heading" className="text-theme-text-primary font-semibold">
+            <h3 id="organization-setup-heading" className="text-theme-text-primary font-semibold">
               {definition.title}
-            </h4>
+            </h3>
             <span className="text-theme-text-secondary text-sm font-semibold tabular-nums">
               {completed} of {total}
             </span>

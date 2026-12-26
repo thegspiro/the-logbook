@@ -384,17 +384,19 @@ department, and only administrators see it.
 
 The dashboard is the first page you see after signing in. It has two tabs:
 
-- **Personal**: your own hours, training, shifts, and anything waiting on you,
-  including the work that comes with your positions. Everyone has this tab.
-- **My Department**: what needs attention across the department, and progress
-  against its targets. Only officers and administrators have this tab.
+- **Personal**: your own hours, training, shifts, and anything waiting on you as
+  a member. Everyone has this tab.
+- **My Department**: the work that comes with your positions, what needs
+  attention across the department, and progress against its targets. You have
+  this tab if any of your positions carries department work.
 
-The two tabs never mix. Nothing on **Personal** is someone else's, and nothing
-on **My Department** is shown as yours. The one exception is **Department
-pulse** _(2026-11-04)_, the department's dues, budget, grant and outreach
-cards: it sits on **My Department**, but a member whose positions reach them
-without giving them a **My Department** tab (a treasurer, say) sees it on
-**Personal** instead, so nobody loses it.
+_(2026-12-26)_ The two tabs never mix. Nothing on **Personal** is someone
+else's, and work that comes with a position is on **My Department**, even when
+you are the only one who does it. A treasurer, for example, now has a **My
+Department** tab with the dues and budget work on it. A number beside the tab's
+name says how many items are waiting there, so you can see it from
+**Personal**. The number is red when something is urgent and amber when nothing
+is.
 
 ![The dashboard's personal tab: the member's own attention items, shifts and hours, under a tab strip whose other tab is the leadership view](./images/00-24-dashboard-my-department.png)
 
@@ -418,15 +420,16 @@ your department uses.
   positions cannot hold a shift seat (for example an administrative member) no
   longer sees **Take a Shift** or a Standby row, unless hours were credited to
   them anyway.
-- **Your work as (your position).** _(2026-12-26)_ What is waiting on you because
-  of the positions you hold: shifts without an officer for a Captain, requests
+- **Your work as (your position).** _(2026-12-26)_ At the top of **My
+  Department**. What is waiting on you because of the positions you hold: shifts without an officer for a Captain, requests
   to approve for a Treasurer, apparatus out of service for an Apparatus Officer.
   Each part of the department has its own color. A red edge and the word
   **Urgent** mark what cannot wait; an amber edge marks the rest. Four rows show
   at first, and **Also waiting** opens the others. Someone with two positions
   sees both. Anything your department has switched off is left out, so a
   Treasurer whose department keeps its books elsewhere sees no dues or budget.
-  Members whose positions carry no department work do not see the section.
+  Members whose positions carry no department work do not see the section. An
+  item listed here is not repeated in the cards below it.
   Select **Choose areas** to change the order or hide an area. Only you see that
   choice, and **Use the order for my positions** undoes it.
 - **Upcoming events** and **upcoming shifts.** What's next for you.

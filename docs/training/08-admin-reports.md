@@ -1669,11 +1669,10 @@ depend on administrator permissions.
 The dashboard's **My Department** view has a **Department pulse** section,
 "Summaries for the areas you can access", followed by the period it covers.
 Its period picker is the **Reporting period**. _(2026-11-04)_ The period is
-named once, under the section title, rather than on every card. A member whose
-positions reach the pulse but who has no **My Department** tab (for example a
-treasurer holding only **finance.manage**) sees the section on the
-**Personal** view instead; it used to sit there for everyone, above their own
-shifts and training.
+named once, under the section title, rather than on every card. _(2026-12-26)_
+A member whose positions reach the pulse (for example a treasurer holding only
+**finance.manage**) has a **My Department** tab, and the section is there. It is
+no longer shown on **Personal**.
 
 **Each part of Department pulse checks its own permission**, so what you see
 depends on your positions. A section you cannot see is not broken; your
@@ -1693,8 +1692,8 @@ target. **Dues** shows how many are overdue, and **Grant deadlines** and
 something. **Budget threshold** appears when there is a budget and **Campaign
 progress** when a campaign has a goal. The Cash flow, Application stages and
 Community engagement cards were removed; those figures are on the Finance, Grants
-and Outreach Impact pages. A member who sees the pulse on **Personal** does not
-get a card that **Your work** already lists there.
+and Outreach Impact pages. The pulse leaves out a card that **Your work**
+already lists above it.
 **Campaign progress** counts only campaigns that are active during the period,
 for both the money and the goals.
 

@@ -154,6 +154,12 @@ export const signInForRoute = async (
 
 export const ALL_ROUTES: RouteCheck[] = [
   { path: '/dashboard', maxSmallTargets: 0, maxTinyText: 0 },
+  {
+    path: '/dashboard?tab=department',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    expectText: 'Your work as Assistant Membership Coordinator and Apparatus Officer',
+  },
   // Granted the manage permission its header buttons are gated on, so the
   // header check in mobile-presentation.spec.ts has buttons to measure here:
   // without it this route's header renders none, and a lopsided row or a
