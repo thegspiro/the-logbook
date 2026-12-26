@@ -364,7 +364,7 @@ export const PastShiftsHistory: React.FC<PastShiftsHistoryProps> = ({
       <div className="card overflow-clip">
         {months.map((group) => (
           <section key={group.key} id={sectionId(group.key)} aria-labelledby={`${sectionId(group.key)}-heading`}>
-            <div className="surface-secondary-opaque border-theme-surface-border sticky top-0 z-10 flex items-baseline justify-between gap-3 border-y px-4 py-2 sm:px-5">
+            <div className="surface-secondary-opaque border-theme-surface-border mobile-header-inset sticky z-10 flex items-baseline justify-between gap-3 border-y px-4 py-2 sm:px-5 md:top-[env(safe-area-inset-top)]">
               <h3
                 id={`${sectionId(group.key)}-heading`}
                 className="text-theme-text-primary text-sm font-semibold tracking-wide uppercase"

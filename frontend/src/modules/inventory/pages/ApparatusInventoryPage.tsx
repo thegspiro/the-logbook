@@ -643,7 +643,7 @@ const ApparatusInventoryPage: React.FC<ApparatusInventoryPageProps> = ({ apparat
               <section key={compartment.compartmentId} className="card p-0">
                 {/* Pinned below the fixed mobile header (top-0 from 768px) on
                     an opaque layer, so the items do not show through it. */}
-                <div className="bg-theme-bg mobile-header-inset sticky z-10 rounded-t-xl md:top-0">
+                <div className="bg-theme-bg mobile-header-inset sticky z-10 rounded-t-xl md:top-[env(safe-area-inset-top)]">
                   <h2 className="border-theme-surface-border bg-theme-surface-secondary text-theme-text-primary rounded-t-xl border-b px-3 py-2 text-sm font-semibold">
                     {compartment.compartmentName}
                   </h2>

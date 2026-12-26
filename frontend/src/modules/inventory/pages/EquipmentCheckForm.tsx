@@ -3755,7 +3755,7 @@ const EquipmentCheckForm: React.FC<EquipmentCheckFormProps> = ({
           exists only under 768px; at top-0 the header covered its first line. */}
       <div
         ref={titleBarRef}
-        className="bg-theme-bg mobile-header-inset sticky z-20 -mx-3 space-y-2 px-3 pt-2 pb-2 md:top-0"
+        className="bg-theme-bg mobile-header-inset sticky z-20 -mx-3 space-y-2 px-3 pt-2 pb-2 md:top-[env(safe-area-inset-top)]"
       >
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2">

@@ -57,7 +57,7 @@ const FILTERS: { key: Filter; label: string; tone: string }[] = [
 const shortDate = (date: string) => formatCalendarDate(date, { month: 'short', day: 'numeric', year: 'numeric' });
 
 const GROUP_HEADING_CLASS =
-  'bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 py-1.5 text-sm font-semibold md:top-0';
+  'bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 py-1.5 text-sm font-semibold md:top-[env(safe-area-inset-top)]';
 
 function emptyLotForm(): InventoryLotCreate {
   return { lot_number: '', expiration_date: '', quantity: 1, received_date: '', notes: '' };
