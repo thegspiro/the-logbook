@@ -82,6 +82,13 @@ describe('MyPhysicalsPanel', () => {
     vi.useRealTimers();
   });
 
+  it('announces that it is loading', () => {
+    getMyScreenings.mockReturnValue(new Promise(() => {}));
+    render(<MyPhysicalsPanel />);
+    // The marker is what makes RouteAnnouncer wait for the page to load.
+    expect(screen.getByRole('status', { name: 'Loading your physicals' })).toHaveAttribute('data-loading-indicator');
+  });
+
   describe('the list', () => {
     it.each([
       [{ is_compliant: false }, 'Not up to date'],
