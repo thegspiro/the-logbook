@@ -30,7 +30,7 @@ set -euo pipefail
 ENV_FILE="$(dirname "$0")/../.env"
 
 # Print the last value assigned to key $1 in $ENV_FILE, stripping an optional
-# `export ` prefix, a trailing CR, one level of surrounding quotes, and a
+# `export ` prefix, spaces around the value, a trailing CR, one level of surrounding quotes, and a
 # ` # comment` after the value, as docker compose does. The file is only ever
 # read, never executed.
 env_file_get() {
@@ -38,6 +38,7 @@ env_file_get() {
     line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?${key}=" "$ENV_FILE" 2>/dev/null | tail -n1)"
     [[ -n "$line" ]] || return 0
     line="${line#*=}"
+    line="${line#"${line%%[![:space:]]*}"}"
     line="${line%$'\r'}"
     if [[ "$line" =~ ^(\"[^\"]*\"|\'[^\']*\')[[:space:]]+#.*$ ]]; then
         line="${BASH_REMATCH[1]}"

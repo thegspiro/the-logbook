@@ -4,6 +4,7 @@ Drives the real scripts/backup_retention.sh. `date` is stubbed so the month the
 script counts back from is fixed; ages are set on the files themselves.
 """
 
+import hashlib
 import os
 import subprocess
 import time
@@ -39,7 +40,12 @@ def _add(
     stamp = time.time() - age_days * 86400
     for part in parts:
         path = backups / (name + part)
-        path.write_text("x")
+        # Every archive's content is "x", so this is a checksum that matches.
+        path.write_text(
+            f"{hashlib.sha256(b'x').hexdigest()}  {name}"
+            if part.endswith(".sha256")
+            else "x"
+        )
         os.utime(path, (stamp, stamp))
     return name
 
@@ -170,6 +176,57 @@ def test_a_mistyped_setting_removes_nothing(backups, days, months):
     assert result.returncode != 0
     assert "must be whole numbers" in result.stderr
     assert _names(backups) == kept
+
+
+def test_a_damaged_archive_is_not_the_monthly_one(backups):
+    damaged = _add(backups, "20260801")
+    archive = backups / f"{damaged}.tar.gz.enc"
+    archive.write_text("truncated")
+    os.utime(archive, (1, 1))
+    intact = _add(backups, "20260802")
+    _add(backups, "20260803")
+
+    result = _prune(backups)
+
+    assert result.returncode == 0, result.stderr
+    assert _names(backups) == {intact}
+    assert "does not match its checksum" in result.stderr
+
+
+def test_a_month_with_no_intact_archive_loses_nothing(backups):
+    names = {_add(backups, "20260801"), _add(backups, "20260802")}
+    for name in names:
+        archive = backups / f"{name}.tar.gz.enc"
+        archive.write_text("truncated")
+        os.utime(archive, (1, 1))
+
+    result = _prune(backups)
+
+    assert _names(backups) == names
+    assert "no intact backup could be confirmed for 202608" in result.stderr
+
+
+def test_a_space_after_the_equals_sign_in_env_is_ignored(tmp_path):
+    """Docker Compose ignores it, so the host script must read the same value."""
+    env_file = tmp_path / ".env"
+    env_file.write_text("BACKUP_RETENTION_MONTHS= 0\nAPP_NAME=' x '\n")
+    script = (REPO / "scripts" / "backup.sh").read_text(encoding="utf-8")
+    body = script[script.index("env_file_get() {") : script.index("if [[ -f")]
+
+    result = subprocess.run(
+        [
+            "bash",
+            "-c",
+            f'ENV_FILE="{env_file}"\n{body}\n'
+            'printf "[%s][%s]" "$(env_file_get BACKUP_RETENTION_MONTHS)" '
+            '"$(env_file_get APP_NAME)"',
+        ],
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.stdout == "[0][ x ]"
 
 
 def test_two_runs_pruning_at_once_keep_the_same_archives(backups):

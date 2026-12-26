@@ -69,6 +69,10 @@ Plan for it:
   rule that deletes old files, set it to at least 13 months to keep the monthly
   backups there too.
 
+Before a month's other backups are deleted, its first one is checked against its
+checksum. A damaged one is passed over for the next, and if none can be confirmed
+all of that month's backups stay and the log says so.
+
 If either setting is not a whole number, nothing is pruned and the log says so.
 
 ## Encrypted backups
