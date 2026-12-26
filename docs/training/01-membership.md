@@ -2436,14 +2436,14 @@ You change a member's account status from their profile page.
 ### Changing a Member's Status
 
 1. Open the member's profile.
-2. Select the **status chip** next to the member's name (it reads, for
-   example, "Status: Active · Change"), or the pencil next to **Status** in the
+2. Select **Change status** at the top of the page (the badge beside the
+   member's name shows the current status), or the pencil next to **Status** in the
    Membership panel. Both open the **Change Member Status** dialog. It is a
    true dialog: **Esc** closes it (not while it is saving), and keyboard focus
    stays inside it.
 3. Choose the new status under **New Status**: Active, Inactive, Suspended,
    Probationary, On Leave, Retired, Dropped (voluntary) or Dropped
-   (involuntary). The profile's status chip, its badge and the Membership panel
+   (involuntary). The badge beside the member's name and the Membership panel
    use the same names as the roster _(2026-12-13; before, the same status could
    read "Dropped Voluntary", "dropped voluntary" or "leave" on one profile)_.
 4. Optionally enter a **Reason**.
