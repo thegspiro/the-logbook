@@ -239,8 +239,16 @@ bk_write_status() {
 # and only then are the plaintext and its checksum removed. Without a drill key
 # nothing can be proven, so nothing is deleted. A marker file stops the pass
 # from running again once every archive converted.
+#
+# Two runs can overlap (the nightly one and one started by hand or by
+# backup-keygen.sh), and both would convert the same archive to the same name:
+# the slower one would find the plaintext gone, call its comparison failed and
+# delete the only copy left. So one pass at a time holds a lock, and no pass
+# deletes an encrypted archive whose plaintext is no longer there. The lock is a
+# directory because the backup container's image has no flock.
 bk_encrypt_existing() {
     local dir="$1" marker="$1/.encrypted_existing_done" f enc check failed=0 converted=0
+    local lock="$1/.encrypting_existing.lock"
     [[ "${BACKUP_ENCRYPT_EXISTING:-true}" == "true" ]] || return 0
     [[ -f "$marker" ]] && return 0
     bk_encryption_configured || return 0
@@ -249,8 +257,20 @@ bk_encrypt_existing() {
         return 0
     fi
 
+    # A pass that was killed leaves its lock behind. The holder touches it for
+    # every archive, so one untouched for a day has no holder.
+    if [[ -n "$(find "$lock" -maxdepth 0 -mmin +1440 2>/dev/null)" ]]; then
+        rmdir "$lock" 2>/dev/null || true
+    fi
+    if ! mkdir "$lock" 2>/dev/null; then
+        echo "[crypto] existing archives left as they are: another backup run is converting them ($lock)" >&2
+        return 0
+    fi
+
     shopt -s nullglob
     for f in "$dir"/logbook_backup_*.tar.gz; do
+        [[ -f "$f" ]] || continue
+        touch "$lock"
         enc="$f.enc"
         if ! bk_encrypt_file "$f" "$enc"; then
             failed=1
@@ -264,12 +284,14 @@ bk_encrypt_existing() {
             converted=$((converted + 1))
             echo "[crypto] encrypted existing archive $(basename "$f")"
         else
-            rm -f "$check" "$enc" "$enc.key"
+            rm -f "$check"
+            [[ -f "$f" ]] && rm -f "$enc" "$enc.key"
             echo "[crypto] ERROR: $(basename "$f") did not survive a round trip; plaintext kept" >&2
             failed=1
         fi
     done
     shopt -u nullglob
+    rmdir "$lock" 2>/dev/null || true
     if [[ "$failed" -eq 0 ]]; then
         : > "$marker"
         [[ "$converted" -gt 0 ]] && echo "[crypto] converted $converted existing archive(s)"

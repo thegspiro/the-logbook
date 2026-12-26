@@ -735,6 +735,63 @@ class TestBackupShEncryption:
 
 
 @pytest.mark.unit
+class TestOverlappingConversions:
+    """The nightly run and a one-off run share the backups directory."""
+
+    def _archive(self, work: Path) -> Path:
+        (work / "backups").mkdir()
+        plain = work / "backups" / "logbook_backup_20260101_020000.tar.gz"
+        plain.write_text(SECRET)
+        return plain
+
+    def test_a_pass_already_running_is_left_alone(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        lock = work / "backups" / ".encrypting_existing.lock"
+        lock.mkdir()
+
+        result = _lib(work, f'bk_encrypt_existing "{work}/backups"')
+
+        assert result.returncode == 0, result.stderr
+        assert "another backup run is converting them" in result.stderr
+        assert plain.read_text() == SECRET
+        assert not Path(f"{plain}.enc").exists()
+        # Not marked done, so the next run looks again; not this pass's lock.
+        assert not (work / "backups" / ".encrypted_existing_done").exists()
+        assert lock.exists()
+
+    def test_a_lock_left_by_a_killed_run_is_taken_over(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        lock = work / "backups" / ".encrypting_existing.lock"
+        lock.mkdir()
+        os.utime(lock, (0, 0))
+
+        result = _lib(work, f'bk_encrypt_existing "{work}/backups"')
+
+        assert result.returncode == 0, result.stderr
+        assert not plain.exists()
+        assert Path(f"{plain}.enc").exists()
+        assert not lock.exists()
+
+    def test_the_encrypted_copy_survives_when_the_plaintext_has_gone(self, work, pair):
+        """What the slower of two passes met: the other had just finished."""
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+
+        _lib(
+            work,
+            'eval "real_$(declare -f bk_decrypt_file)"\n'
+            f'bk_decrypt_file() {{ real_bk_decrypt_file "$@"; rm -f "{plain}"; }}\n'
+            f'bk_encrypt_existing "{work}/backups"',
+        )
+        opened = _lib(work, f'bk_decrypt_file "{plain}.enc" "{work}/back"')
+
+        assert opened.returncode == 0, opened.stderr
+        assert (work / "back").read_text() == SECRET
+
+
+@pytest.mark.unit
 class TestKeygen:
     def _keygen(self, keys: Path, *args: str, stdin: str = "SAVED\n"):
         return _run(
