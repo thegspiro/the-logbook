@@ -62,6 +62,22 @@ def test_the_backends_own_policy_is_replaced_not_doubled():
     assert "upgrade-insecure-requests" not in re.sub(r"#.*", "", block)
 
 
+def test_its_policy_lets_the_pages_load_their_own_files_and_nothing_else():
+    policy = re.search(
+        r'add_header Content-Security-Policy "([^"]*)"', _public_server()
+    )
+    assert policy is not None
+    assert dict(part.split(" ", 1) for part in policy.group(1).split("; ")) == {
+        "default-src": "'none'",
+        "style-src": "'self'",
+        "img-src": "'self'",
+        "font-src": "'self'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'",
+    }
+
+
 def test_static_files_never_answer_for_the_api():
     # The static rule is a regex, which nginx prefers over a plain prefix: the
     # History widget's logo (/api/public/v1/branding/icon/192.png) was looked

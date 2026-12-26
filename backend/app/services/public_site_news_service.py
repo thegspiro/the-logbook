@@ -187,6 +187,13 @@ class PublicSiteNewsService:
         )
         return list(result.scalars().all()), int(total or 0)
 
+    async def is_published(self, organization_id: str, post_id: str) -> bool:
+        """Whether this post is on the website now."""
+        found = await self.db.scalar(
+            _published(organization_id).where(PublicSitePost.id == str(post_id))
+        )
+        return found is not None
+
     async def published_by_slug(
         self, organization_id: str, slug: str
     ) -> Optional[PublicSitePost]:

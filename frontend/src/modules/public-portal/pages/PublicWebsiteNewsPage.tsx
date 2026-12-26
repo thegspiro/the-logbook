@@ -23,12 +23,15 @@ import { useFieldErrors, type FieldSpecs } from '../../../hooks/useFieldErrors';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { formatDate, formatDateTime, formatForDateTimeInput, localToUTC } from '../../../utils/dateFormatting';
 import { getErrorMessage } from '../../../utils/errorHandling';
+import { PhotoControl } from '../components/PhotoControl';
 import { PreviewButton } from '../components/PreviewButton';
 import {
   createPublicSitePost,
   deletePublicSitePost,
+  deletePublicSitePostPhoto,
   getPublicSiteSettings,
   listPublicSitePosts,
+  savePublicSitePostPhoto,
   updatePublicSitePost,
 } from '../services/publicSiteApi';
 import { postPreviewUrl } from '../services/publicSitePreview';
@@ -337,6 +340,19 @@ const PublicWebsiteNewsPage: React.FC = () => {
                   </p>
                   <p className="text-theme-text-muted mt-1 text-sm break-all">Address: /news/{post.slug}</p>
                 </div>
+                <PhotoControl
+                  id={`public-site-post-photo-${post.id}`}
+                  place={post.title}
+                  photo={post.photo}
+                  disabled={busy}
+                  save={(values) => savePublicSitePostPhoto(post.id, values)}
+                  remove={() => deletePublicSitePostPhoto(post.id)}
+                  onChange={(photo) =>
+                    setPosts(
+                      (prev) => prev && prev.map((other) => (other.id === post.id ? { ...other, photo } : other))
+                    )
+                  }
+                />
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className="btn-secondary" disabled={busy} onClick={() => open(post)}>
                     Edit<span className="sr-only">: {post.title}</span>
@@ -417,7 +433,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
             hint={
               editing && editing !== 'new'
                 ? `The post stays at /news/${editing.slug} whatever its title becomes.`
-                : 'The post’s address is made from this title when it is first saved, and does not change after.'
+                : 'The post’s address is made from this title when it is first saved, and does not change after. A photo can be added once it is saved.'
             }
             error={errors.title}
             maxLength={MAX_LENGTH.title}

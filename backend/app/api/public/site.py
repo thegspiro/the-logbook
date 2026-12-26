@@ -60,7 +60,13 @@ from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.models.event import EventType
 from app.models.history import HistoryArticle, HistoryDocument, HistoryMedia
 from app.models.minute import MinutesPublicCopy
-from app.models.public_site import PublicSitePost, PublicSiteSettings
+from app.models.public_site import (
+    PublicSitePhoto,
+    PublicSitePhotoSlot,
+    PublicSitePost,
+    PublicSiteSettings,
+    PublicSiteTheme,
+)
 from app.models.user import Organization, User
 from app.services import branding_service
 from app.services import history_public_links as history_links
@@ -90,6 +96,7 @@ from app.services.public_site_fundraising import (
     website_goals,
 )
 from app.services.public_site_news_service import PublicSiteNewsService
+from app.services.public_site_photo_service import PublicSitePhotoService
 from app.services.public_site_service import (
     FORMS_MODULE,
     PUBLIC_SITE_MODULE,
@@ -101,6 +108,7 @@ from app.services.public_site_service import (
     public_contact,
     theme_of,
 )
+from app.services.public_site_station import color_rule, gauge_drawing
 from app.utils.org_timezone import resolve_org_today, scheduling_timezone
 from app.utils.rich_text import FORMAT_HTML, normalize_format, sanitize_html
 
@@ -132,6 +140,7 @@ _PREVIEW_MOUNT = "/public-site/"
 _PREVIEW_HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'self'; img-src 'self' data:; "
+        "font-src 'self'; "
         "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
     ),
     "X-Robots-Tag": "noindex, nofollow",
@@ -155,6 +164,28 @@ _STYLESHEET_PATH = "/assets/site.css"
 # ending in .css from its own files, ahead of its API proxy, so the usual
 # address is a 404 there and the previewed page would arrive unstyled.
 _PREVIEW_STYLESHEET_PATH = "/assets/site-stylesheet"
+
+# The fire station look's own stylesheet and fonts. Their addresses carry no
+# extension for the same reason as the preview's stylesheet above, so one
+# address serves the website and a preview alike.
+_STATION_THEME = PublicSiteTheme.STATION.value
+_STATION_LOOK_PATH = "/assets/station-look"
+_FONTS = {
+    name: (_TEMPLATE_DIR / "fonts" / f"{name}.woff2").read_bytes()
+    for name in ("sofia-sans", "sofia-sans-extra-condensed")
+}
+
+
+def _station_rules() -> str:
+    """station.css, with each font's address made to change with its content."""
+    rules = (_TEMPLATE_DIR / "station.css").read_text(encoding="utf-8")
+    for name, content in _FONTS.items():
+        digest = hashlib.sha256(content).hexdigest()[:12]
+        rules = rules.replace(f"@@{name}@@", digest)
+    return rules
+
+
+_STATION_RULES = _station_rules()
 
 _NO_STORE = {"Cache-Control": "no-store"}
 # The stylesheet and the logo are addressed by a digest of their content, so a
@@ -242,6 +273,27 @@ _MINUTES_PER_PAGE = 20
 
 _EXCERPT_LENGTH = 220
 
+#: The switch that puts each place for a photo on the website. The main photo
+#: is on the home page, which has none.
+_PHOTO_SWITCHES: dict[str, Optional[str]] = {
+    PublicSitePhotoSlot.MAIN.value: None,
+    PublicSitePhotoSlot.JOIN.value: "show_join",
+    PublicSitePhotoSlot.VISIT.value: "show_events",
+    PublicSitePhotoSlot.SUPPORT.value: "show_support",
+    PublicSitePhotoSlot.ABOUT.value: "show_about",
+}
+
+
+@dataclass(frozen=True)
+class _PhotoView:
+    src: str
+    small_src: str
+    alt: str
+    focus: str
+    width: int
+    height: int
+    small_width: int
+
 
 @dataclass(frozen=True)
 class _PostView:
@@ -249,8 +301,11 @@ class _PostView:
     path: str
     published: str
     published_iso: str
+    #: "Dec 18", or the month and year once that would be ambiguous.
+    published_brief: str
     excerpt: str
     body: list[str]
+    photo: Optional[_PhotoView] = None
 
 
 @dataclass(frozen=True)
@@ -259,20 +314,23 @@ class _EventView:
     kind: Optional[str]
     when: str
     starts_iso: str
+    month: str
+    day: int
     location: Optional[str]
     location_details: Optional[str]
     description: list[str]
 
 
 async def _rate_limit_site(request: Request) -> None:
-    """Rate limit the public website: 240 requests a minute per address.
+    """Rate limit the public website: 900 requests a minute per address.
 
-    A page is three requests (the page, its stylesheet, the logo), and a
-    station's own visitors share one address.
+    A page can be a dozen requests or more (the page, its stylesheets and
+    fonts, the logo and the department's photos), and everyone in a station
+    or a school shares one address.
     """
     client_ip = get_client_ip(request)
     is_limited, _ = await public_rate_limit(
-        key=f"pub_site:{client_ip}", max_requests=240, window_seconds=60
+        key=f"pub_site:{client_ip}", max_requests=900, window_seconds=60
     )
     if is_limited:
         raise HTTPException(
@@ -381,12 +439,15 @@ async def _events(db: AsyncSession, site: _Site) -> list[_EventView]:
     views = []
     for event in events:
         kind = getattr(event.event_type, "value", event.event_type)
+        starts = _aware(event.start_datetime).astimezone(zone)
         views.append(
             _EventView(
                 title=event.title,
                 kind=_EVENT_KIND_LABELS.get(str(kind)),
                 when=_when(event.start_datetime, event.end_datetime, zone),
-                starts_iso=_aware(event.start_datetime).astimezone(zone).isoformat(),
+                starts_iso=starts.isoformat(),
+                month=starts.strftime("%b"),
+                day=starts.day,
                 location=(event.location or "").strip() or None,
                 location_details=(event.location_details or "").strip() or None,
                 description=paragraphs(event.description),
@@ -403,26 +464,82 @@ def _excerpt(text: str) -> str:
     return opening[:_EXCERPT_LENGTH].rsplit(" ", 1)[0].rstrip(",;:.") + "…"
 
 
-def _post_view(post: PublicSitePost, zone: tzinfo) -> _PostView:
+def _photo_view(photo: PublicSitePhoto, base: str) -> _PhotoView:
+    address = f"{base}/assets/photo/{photo.id}"
+    version = photo.digest[:12]
+    return _PhotoView(
+        src=f"{address}/large?v={version}",
+        small_src=f"{address}/small?v={version}",
+        alt=photo.alt_text,
+        focus=photo.focus,
+        width=photo.width,
+        height=photo.height,
+        small_width=photo.small_width,
+    )
+
+
+#: How long a post's day and month alone say when it was. Short of a year, so
+#: last December's post never reads as this December's.
+_BRIEF_DATE_DAYS = 300
+
+
+def _brief_date(published: datetime) -> str:
+    age = datetime.now(timezone.utc) - published
+    if age.days > _BRIEF_DATE_DAYS:
+        return published.strftime("%b %Y")
+    return f"{published.strftime('%b')} {published.day}"
+
+
+def _post_view(
+    post: PublicSitePost, zone: tzinfo, photo: Optional[_PhotoView] = None
+) -> _PostView:
     published = _aware(post.published_at or post.created_at).astimezone(zone)
     return _PostView(
         title=post.title,
         path=f"/news/{post.slug}",
         published=_day(published),
         published_iso=published.date().isoformat(),
+        published_brief=_brief_date(published),
         excerpt=_excerpt(post.body),
         body=paragraphs(post.body),
+        photo=photo,
     )
 
 
 async def _posts(
-    db: AsyncSession, site: _Site, skip: int = 0, limit: int = _POSTS_PER_PAGE
+    db: AsyncSession,
+    site: _Site,
+    base: str,
+    skip: int = 0,
+    limit: int = _POSTS_PER_PAGE,
 ) -> tuple[list[_PostView], int]:
     zone = scheduling_timezone(site.org)
     posts, total = await PublicSiteNewsService(db).published(
         str(site.org.id), skip=skip, limit=limit
     )
-    return [_post_view(post, zone) for post in posts], total
+    photos = await PublicSitePhotoService(db).post_photos(
+        str(site.org.id), [post.id for post in posts]
+    )
+    return [
+        _post_view(
+            post,
+            zone,
+            _photo_view(photos[str(post.id)], base) if str(post.id) in photos else None,
+        )
+        for post in posts
+    ], total
+
+
+async def _one_post(
+    db: AsyncSession, site: _Site, post: PublicSitePost, base: str
+) -> _PostView:
+    photos = await PublicSitePhotoService(db).post_photos(str(site.org.id), [post.id])
+    photo = photos.get(str(post.id))
+    return _post_view(
+        post,
+        scheduling_timezone(site.org),
+        _photo_view(photo, base) if photo is not None else None,
+    )
 
 
 def _feed_on(site: _Site) -> bool:
@@ -472,6 +589,11 @@ async def _form_url(
     return await PublicSiteService(db).form_url(str(site.org.id), form_id)
 
 
+def _site_base(request: Request, site: _Site) -> str:
+    """The prefix of every link on the page this request is for."""
+    return site.preview.base if site.preview else _base_path(request)
+
+
 def _base_path(request: Request) -> str:
     """The prefix this request's links need: none on the public website port,
     the router's own when the backend is reached directly."""
@@ -488,6 +610,27 @@ async def _logo_version(db: AsyncSession) -> Optional[str]:
     return rendered[0] if rendered else None
 
 
+def _station_look(site: _Site) -> tuple[bytes, str]:
+    """The fire station look's stylesheet in this department's colors, and
+    the version its address carries."""
+    content = (color_rule(site.row) + _STATION_RULES).encode("utf-8")
+    return content, hashlib.sha256(content).hexdigest()[:12]
+
+
+def _station_context(site: _Site, base: str) -> Optional[dict[str, Any]]:
+    """What the fire station look adds to every page; ``None`` in any other."""
+    if theme_of(site.row) != _STATION_THEME:
+        return None
+    return {
+        "stylesheet_href": f"{base}{_STATION_LOOK_PATH}?v={_station_look(site)[1]}",
+        "lettering": site.row.apparatus_lettering,
+        "founded_year": site.org.founded_year,
+        "contact": (
+            public_contact(site.org, site.row) if site.row.show_contact else None
+        ),
+    }
+
+
 async def _context(
     request: Request,
     db: AsyncSession,
@@ -499,7 +642,8 @@ async def _context(
     ``None`` for the Not Found page, which has no address of its own. ``path``
     is the address of a page beneath one of those, such as a single post."""
     row = site.row
-    base = site.preview.base if site.preview else _base_path(request)
+    base = _site_base(request, site)
+    photos = await PublicSitePhotoService(db).slot_photos(str(site.org.id))
     logo_version = await _logo_version(db)
     pages = _pages_on(site)
     nav = [
@@ -521,6 +665,8 @@ async def _context(
         "tagline": row.tagline,
         "emergency_notice": row.emergency_notice,
         "theme": theme_of(row),
+        "station": _station_context(site, base),
+        "photos": {slot: _photo_view(photo, base) for slot, photo in photos.items()},
         "nav": nav,
         "home_href": f"{base}/",
         "stylesheet_href": (
@@ -592,6 +738,39 @@ def _page(path: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     )
 
 
+async def _station_home(db: AsyncSession, site: _Site) -> dict[str, Any]:
+    """The words and figures on the fire station look's smaller bays."""
+    row = site.row
+    goals = (
+        await website_goals(db, str(site.org.id), site.modules)
+        if row.show_support and row.show_fundraising
+        else []
+    )
+    goal = goals[0] if goals else None
+    line = None
+    if goal and goal["raised"] and goal["goal"]:
+        line = f"{goal['name']}: {goal['raised']} raised of {goal['goal']}."
+    elif goal and goal["goal"]:
+        line = f"{goal['name']}: our goal is {goal['goal']}."
+    elif goal and goal["raised"]:
+        line = f"{goal['name']}: {goal['raised']} raised so far."
+    elif goal:
+        line = f"We are raising money for {goal['name']}."
+    percent = goal["percent"] if goal else None
+    return {
+        "join_opening": _excerpt(row.join_text) if row.join_text else None,
+        # The form is offered on the Events page, and only while that is on.
+        "program_request_url": (
+            await _form_url(db, site, row.program_request_form_id)
+            if row.show_events
+            else None
+        ),
+        "goal_line": line,
+        "goal_percent": percent,
+        "gauge": gauge_drawing(percent) if percent is not None else None,
+    }
+
+
 @_page("/")
 async def home(request: Request, db: AsyncSession = Depends(get_db)) -> Response:
     """The website's home page."""
@@ -600,14 +779,16 @@ async def home(request: Request, db: AsyncSession = Depends(get_db)) -> Response
         return _bare_not_found()
     context = await _context(request, db, site, "home")
     events = await _events(db, site) if site.row.show_events else []
+    station = await _station_home(db, site) if context["station"] else {}
     return _html(
-        "home.html",
+        "home_station.html" if context["station"] else "home.html",
         {
             **context,
+            **station,
             "welcome": paragraphs(site.row.welcome_text),
             "events": events[:_HOME_EVENTS],
             "posts": (
-                (await _posts(db, site, limit=_HOME_POSTS))[0]
+                (await _posts(db, site, context["base"], limit=_HOME_POSTS))[0]
                 if site.row.show_news
                 else []
             ),
@@ -689,7 +870,9 @@ async def news(
         return await _not_found(request, db, site)
     if not site.row.show_news:
         return await _not_found(request, db, site)
-    posts, total = await _posts(db, site, skip=(page - 1) * _POSTS_PER_PAGE)
+    posts, total = await _posts(
+        db, site, _site_base(request, site), skip=(page - 1) * _POSTS_PER_PAGE
+    )
     if page > 1 and not posts:
         return await _not_found(request, db, site)
     # Only the first page is the News page's own address; a later page is
@@ -771,7 +954,7 @@ async def news_post(
     post = await PublicSiteNewsService(db).published_by_slug(str(site.org.id), slug)
     if post is None:
         return await _not_found(request, db, site)
-    view = _post_view(post, scheduling_timezone(site.org))
+    view = await _one_post(db, site, post, _site_base(request, site))
     context = await _context(request, db, site, "news", path=view.path)
     return _html("news_post.html", {**context, "post": view})
 
@@ -1500,6 +1683,117 @@ async def stylesheet() -> Response:
 
 
 @pages.api_route(
+    _STATION_LOOK_PATH,
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def station_look(
+    v: str = Query("", max_length=64), db: AsyncSession = Depends(get_db)
+) -> Response:
+    """The fire station look's stylesheet, in the department's own colors.
+
+    ``v`` must be the current one's digest, as for the logo: once a color is
+    changed the old address stops answering.
+    """
+    site = await _site(db)
+    if site is None or theme_of(site.row) != _STATION_THEME:
+        return _bare_not_found()
+    content, version = _station_look(site)
+    if v != version:
+        return _bare_not_found()
+    return Response(
+        content, media_type="text/css; charset=utf-8", headers=_VERSIONED_ASSET
+    )
+
+
+@pages.api_route(
+    "/assets/sofia-sans",
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+@pages.api_route(
+    "/assets/sofia-sans-extra-condensed",
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def font(request: Request) -> Response:
+    """The fire station look's two fonts. Like the stylesheet, they hold no
+    department's data and are served whether or not the website is on."""
+    return Response(
+        _FONTS[request.url.path.rsplit("/", 1)[-1]],
+        media_type="font/woff2",
+        headers=_VERSIONED_ASSET,
+    )
+
+
+async def _photo_shown(db: AsyncSession, site: _Site, photo: PublicSitePhoto) -> bool:
+    """Whether the website shows this photo now: the page its place is on, or
+    the post it belongs to, is one a visitor could open."""
+    if photo.post_id is not None:
+        # A member may preview a post that is not on the website yet, with
+        # its photo.
+        if site.preview is not None:
+            return True
+        return bool(site.row.show_news) and await PublicSiteNewsService(
+            db
+        ).is_published(str(site.org.id), str(photo.post_id))
+    if photo.slot not in _PHOTO_SWITCHES:
+        return False
+    switch = _PHOTO_SWITCHES[photo.slot]
+    return switch is None or bool(getattr(site.row, switch))
+
+
+@pages.api_route(
+    "/assets/photo/{photo_id}/{size}",
+    methods=["GET", "HEAD"],
+    response_class=Response,
+    include_in_schema=False,
+    dependencies=[Depends(_rate_limit_site)],
+)
+async def photo_image(
+    photo_id: str,
+    size: str,
+    v: str = Query("", max_length=64),
+    db: AsyncSession = Depends(get_db),
+) -> Response:
+    """One of the department's photos, at the address the pages give it.
+
+    ``v`` must be the current picture's digest, as for the logo, and the photo
+    must be on a page the website is showing.
+    """
+    site = await _site(db)
+    if site is None or size not in ("large", "small"):
+        return _bare_not_found()
+    small = size == "small"
+    photo = await PublicSitePhotoService(db).get(
+        str(site.org.id), photo_id, small=small
+    )
+    if (
+        photo is None
+        or v != photo.digest[:12]
+        or not await _photo_shown(db, site, photo)
+    ):
+        return _bare_not_found()
+    return Response(
+        photo.small_data if small else photo.data,
+        media_type="image/webp",
+        # A preview may be of a post nobody outside has seen, so its photo is
+        # kept only by the browser that asked.
+        headers=(
+            {"Cache-Control": "private, max-age=3600"}
+            if site.preview
+            else _VERSIONED_ASSET
+        ),
+    )
+
+
+@pages.api_route(
     "/assets/logo",
     methods=["GET", "HEAD"],
     response_class=Response,
@@ -1559,7 +1853,7 @@ async def sitemap(db: AsyncSession = Depends(get_db)) -> Response:
         return _bare_not_found()
     paths = [page.path for page in _pages_on(site)]
     if site.row.show_news:
-        posts, _ = await _posts(db, site, limit=_SITEMAP_POSTS)
+        posts, _ = await _posts(db, site, "", limit=_SITEMAP_POSTS)
         paths.extend(post.path for post in posts)
     if site.row.show_support and site.row.show_fundraising:
         paths.extend(await website_goal_paths(db, str(site.org.id), site.modules))
@@ -1648,7 +1942,7 @@ async def post_preview(
         return await _not_found(request, db, site)
     context = await _context(request, db, site, None)
     state = "scheduled" if post.scheduled else post.status
-    view = _post_view(post, scheduling_timezone(site.org))
+    view = await _one_post(db, site, post, context["base"])
     return _html(
         "news_post.html",
         {

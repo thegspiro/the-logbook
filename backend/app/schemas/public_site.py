@@ -20,11 +20,13 @@ from pydantic import (
 from app.models.public_site import (
     DONATION_URL_MAX_LENGTH,
     EMERGENCY_NOTICE_MAX_LENGTH,
+    LETTERING_MAX_LENGTH,
     POST_TITLE_MAX_LENGTH,
     PUBLIC_URL_MAX_LENGTH,
     TAGLINE_MAX_LENGTH,
 )
 from app.schemas.base import UTCDateTime, UTCResponseBase
+from app.services.public_site_station import COLOR
 
 WELCOME_TEXT_MAX_LENGTH = 2_000
 ABOUT_TEXT_MAX_LENGTH = 20_000
@@ -126,13 +128,54 @@ def normalize_public_url(value: Optional[str]) -> Optional[str]:
     return f"{parts.scheme}://{host}{f':{port}' if port else ''}"
 
 
-ThemeName = Literal["classic", "modern", "heritage"]
+def normalize_color(value: Optional[str]) -> Optional[str]:
+    """A color as ``#rrggbb`` in lower case, or ``None`` when blank.
+
+    Held to exactly that form because it is written into a stylesheet.
+    """
+    if value is None or not value.strip():
+        return None
+    color = value.strip().lower()
+    if not COLOR.fullmatch(color):
+        raise ValueError("Enter a color as # and six digits, for example #b3151d")
+    return color
+
+
+ThemeName = Literal["classic", "modern", "heritage", "station"]
 
 
 class PublicSiteThemeOption(BaseModel):
     value: str
     label: str
     description: str
+
+
+class PublicSiteApparatusPreset(BaseModel):
+    """A set of colors to start from. The first one offered is what a
+    department that has chosen no colors is shown."""
+
+    value: str
+    label: str
+    door_color: str
+    apparatus_color: str
+    apparatus_cab_color: str
+    apparatus_stripe_color: str
+
+
+class PublicSitePhotoView(BaseModel):
+    id: str
+    alt_text: str
+    focus: str
+    width: int
+    height: int
+    #: Changes when the picture does; the address of the picture carries it.
+    version: str
+
+
+class PublicSitePhotoList(BaseModel):
+    """The photo in each place on the website that has one, by place."""
+
+    photos: dict[str, PublicSitePhotoView]
 
 
 class PublicSiteContactOnRecord(BaseModel):
@@ -179,7 +222,13 @@ class PublicSiteSettingsView(BaseModel):
     join_form_id: Optional[str] = None
     program_request_form_id: Optional[str] = None
     public_url: Optional[str] = None
+    door_color: Optional[str] = None
+    apparatus_color: Optional[str] = None
+    apparatus_cab_color: Optional[str] = None
+    apparatus_stripe_color: Optional[str] = None
+    apparatus_lettering: Optional[str] = None
     themes: list[PublicSiteThemeOption]
+    apparatus_presets: list[PublicSiteApparatusPreset]
     form_options: list[PublicSiteFormOption]
     #: False while the website cannot link to a form at all: the Forms module
     #: is off, or the members' address is not one the public can reach.
@@ -204,7 +253,34 @@ class PublicSiteSettingsView(BaseModel):
     servable: bool
 
 
-class PublicSiteSettingsUpdate(BaseModel):
+class PublicSiteApparatus(BaseModel):
+    """The colors and lettering the fire station look draws an engine in."""
+
+    door_color: Optional[str] = None
+    apparatus_color: Optional[str] = None
+    apparatus_cab_color: Optional[str] = None
+    apparatus_stripe_color: Optional[str] = None
+    apparatus_lettering: Optional[str] = Field(None, max_length=LETTERING_MAX_LENGTH)
+
+    @field_validator(
+        "door_color",
+        "apparatus_color",
+        "apparatus_cab_color",
+        "apparatus_stripe_color",
+    )
+    @classmethod
+    def _is_a_color(cls, value: Optional[str]) -> Optional[str]:
+        return normalize_color(value)
+
+    @field_validator("apparatus_lettering")
+    @classmethod
+    def _lettering_can_be_painted(cls, value: Optional[str]) -> Optional[str]:
+        if value is not None and not value.isprintable():
+            raise ValueError("The lettering can hold only letters, numbers and signs")
+        return value
+
+
+class PublicSiteSettingsUpdate(PublicSiteApparatus):
     """Only the fields sent change. A text field sent as null is cleared."""
 
     enabled: Optional[bool] = None
@@ -305,6 +381,7 @@ class PublicSitePostView(UTCResponseBase):
     published_at: Optional[datetime] = None
     # Published for a time still to come, so not on the website yet.
     scheduled: bool = False
+    photo: Optional[PublicSitePhotoView] = None
     created_at: datetime
     updated_at: datetime
 

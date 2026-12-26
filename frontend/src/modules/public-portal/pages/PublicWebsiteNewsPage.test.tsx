@@ -9,12 +9,16 @@ const mockCreate = vi.fn();
 const mockUpdate = vi.fn();
 const mockDelete = vi.fn();
 const mockSettings = vi.fn();
+const mockSavePhoto = vi.fn();
 
 vi.mock('../services/publicSiteApi', () => ({
   listPublicSitePosts: (...args: unknown[]) => mockList(...args) as unknown,
   createPublicSitePost: (...args: unknown[]) => mockCreate(...args) as unknown,
   updatePublicSitePost: (...args: unknown[]) => mockUpdate(...args) as unknown,
   deletePublicSitePost: (...args: unknown[]) => mockDelete(...args) as unknown,
+  savePublicSitePostPhoto: (...args: unknown[]) => mockSavePhoto(...args) as unknown,
+  deletePublicSitePostPhoto: vi.fn(),
+  photoImageUrl: (photo: { id: string }) => `/photo/${photo.id}`,
   getPublicSiteSettings: (...args: unknown[]) => mockSettings(...args) as unknown,
 }));
 
@@ -39,6 +43,7 @@ const published: PublicSitePost = {
   status: 'published',
   published_at: '2026-11-20T15:00:00Z',
   scheduled: false,
+  photo: null,
   created_at: '2026-11-19T12:00:00Z',
   updated_at: '2026-11-20T15:00:00Z',
 };
@@ -51,6 +56,7 @@ const draft: PublicSitePost = {
   status: 'draft',
   published_at: null,
   scheduled: false,
+  photo: null,
   created_at: '2026-09-28T12:00:00Z',
   updated_at: '2026-09-28T12:00:00Z',
 };
@@ -63,6 +69,7 @@ const waiting: PublicSitePost = {
   status: 'published',
   published_at: '2099-12-20T15:00:00Z',
   scheduled: true,
+  photo: null,
   created_at: '2026-12-01T12:00:00Z',
   updated_at: '2026-12-01T12:00:00Z',
 };
@@ -99,6 +106,35 @@ describe('PublicWebsiteNewsPage', () => {
     mockOpenPreview.mockReset();
     mockOpenPreview.mockResolvedValue(true);
     mockDelete.mockResolvedValue(undefined);
+  });
+
+  it('adds a photo to one post and shows it there', async () => {
+    const user = userEvent.setup();
+    mockSavePhoto.mockReset();
+    mockSavePhoto.mockResolvedValue({
+      id: 'photo-1',
+      alt_text: 'Santa on the engine',
+      focus: 'center',
+      width: 1600,
+      height: 900,
+      version: 'abc',
+    });
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => undefined }));
+    await renderPage();
+
+    await user.click(card('Winter driving reminders').getByRole('button', { name: /^Add photo/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const file = new File(['x'], 'santa.jpg', { type: 'image/jpeg' });
+    await user.upload(dialog.getByLabelText(/^Photo/), file);
+    await user.type(dialog.getByLabelText(/^Describe the photo/), 'Santa on the engine');
+    await user.click(dialog.getByRole('button', { name: 'Save photo' }));
+
+    expect(mockSavePhoto).toHaveBeenCalledWith('post-1', { file, alt_text: 'Santa on the engine', focus: 'center' });
+    expect(await card('Winter driving reminders').findByRole('img', { name: 'Santa on the engine' })).toHaveAttribute(
+      'src',
+      '/photo/photo-1'
+    );
+    expect(card('Smoke alarm giveaway').queryByRole('img')).not.toBeInTheDocument();
   });
 
   it('lists each post with its state and its address', async () => {

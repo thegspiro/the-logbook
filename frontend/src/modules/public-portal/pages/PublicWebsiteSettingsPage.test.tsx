@@ -11,6 +11,11 @@ const mockUpdate = vi.fn();
 vi.mock('../services/publicSiteApi', () => ({
   getPublicSiteSettings: (...args: unknown[]) => mockGet(...args) as unknown,
   updatePublicSiteSettings: (...args: unknown[]) => mockUpdate(...args) as unknown,
+  listPublicSitePhotos: () => Promise.resolve({}),
+  savePublicSitePhoto: vi.fn(),
+  deletePublicSitePhoto: vi.fn(),
+  photoImageUrl: () => '/photo',
+  apparatusPreviewUrl: (values: Record<string, string>) => `/preview?${new URLSearchParams(values).toString()}`,
 }));
 
 const mockOpenPreview = vi.fn();
@@ -54,6 +59,29 @@ const saved: PublicSiteSettings = {
   join_form_id: 'form-join',
   program_request_form_id: null,
   public_url: null,
+  door_color: null,
+  apparatus_color: null,
+  apparatus_cab_color: null,
+  apparatus_stripe_color: null,
+  apparatus_lettering: null,
+  apparatus_presets: [
+    {
+      value: 'red-white',
+      label: 'Red and white',
+      door_color: '#b3151d',
+      apparatus_color: '#b3151d',
+      apparatus_cab_color: '#f1f4f4',
+      apparatus_stripe_color: '#f1f4f4',
+    },
+    {
+      value: 'lime',
+      label: 'Lime-yellow',
+      door_color: '#1f3f77',
+      apparatus_color: '#cbdd2a',
+      apparatus_cab_color: '#cbdd2a',
+      apparatus_stripe_color: '#ffffff',
+    },
+  ],
   form_options: [
     { id: 'form-join', name: 'Join us' },
     { id: 'form-visit', name: 'Request a visit' },
@@ -63,6 +91,7 @@ const saved: PublicSiteSettings = {
     { value: 'classic', label: 'Classic', description: 'White pages under a deep red header.' },
     { value: 'modern', label: 'Modern', description: 'Cool greys under a navy header.' },
     { value: 'heritage', label: 'Heritage', description: 'Cream pages and serif headings.' },
+    { value: 'station', label: 'Fire station', description: 'The front of your station.' },
   ],
   contact_on_record: { phone: '(540) 555-0142', email: null, address_lines: ['214 Station Road', 'Cedar Hollow, VA'] },
   servable: true,
@@ -96,6 +125,11 @@ const everyFieldOf = (settings: PublicSiteSettings) => ({
   welcome_text: settings.welcome_text,
   about_text: settings.about_text,
   emergency_notice: settings.emergency_notice,
+  door_color: settings.door_color,
+  apparatus_color: settings.apparatus_color,
+  apparatus_cab_color: settings.apparatus_cab_color,
+  apparatus_stripe_color: settings.apparatus_stripe_color,
+  apparatus_lettering: settings.apparatus_lettering,
 });
 
 const renderPage = async () => {
@@ -143,6 +177,68 @@ describe('PublicWebsiteSettingsPage', () => {
 
       expect(screen.getByText(/as they were last saved, not the changes on this screen/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Preview website, opens in a new tab' })).toBeEnabled();
+    });
+  });
+
+  describe('the apparatus colors', () => {
+    const inStation = () => {
+      mockGet.mockResolvedValue({ ...structuredClone(saved), theme: 'station' });
+    };
+
+    it('are asked only for the look that draws an engine', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+      expect(screen.queryByRole('group', { name: 'Your apparatus colors' })).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('radio', { name: /Fire station/ }));
+
+      expect(screen.getByRole('group', { name: 'Your apparatus colors' })).toBeInTheDocument();
+    });
+
+    it('saves a set and the name on the cab', async () => {
+      const user = userEvent.setup();
+      inStation();
+      await renderPage();
+      expect(screen.getByRole('button', { name: 'Red and white' })).toHaveAttribute('aria-pressed', 'true');
+
+      await user.click(screen.getByRole('button', { name: 'Lime-yellow' }));
+      await user.type(screen.getByLabelText(/^Name on the cab/), 'OAKVILLE');
+      expect(screen.getByLabelText('Engine body')).toHaveValue('#cbdd2a');
+      await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      await waitFor(() =>
+        expect(mockUpdate).toHaveBeenCalledWith({
+          ...everyFieldOf(saved),
+          theme: 'station',
+          door_color: '#1f3f77',
+          apparatus_color: '#cbdd2a',
+          apparatus_cab_color: '#cbdd2a',
+          apparatus_stripe_color: '#ffffff',
+          apparatus_lettering: 'OAKVILLE',
+        })
+      );
+    });
+
+    it('sends null for a name that was taken off', async () => {
+      const user = userEvent.setup();
+      mockGet.mockResolvedValue({ ...structuredClone(saved), theme: 'station', apparatus_lettering: 'OLD' });
+      await renderPage();
+
+      await user.clear(screen.getByLabelText(/^Name on the cab/));
+      await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      await waitFor(() => expect(mockUpdate).toHaveBeenCalledWith({ ...everyFieldOf(saved), theme: 'station' }));
+    });
+
+    it('redraws the picture once a color has settled', async () => {
+      const user = userEvent.setup();
+      inStation();
+      await renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'Lime-yellow' }));
+
+      const picture = screen.getByRole('img', { name: /Your engine under a bay door/ });
+      await waitFor(() => expect(picture.getAttribute('src')).toContain('apparatus_color=%23cbdd2a'));
     });
   });
 

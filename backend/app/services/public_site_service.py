@@ -16,6 +16,7 @@ from app.core.config import settings as app_settings
 from app.models.forms import Form, FormStatus
 from app.models.public_site import PublicSiteSettings, PublicSiteTheme
 from app.models.user import Organization
+from app.services.public_site_station import COLOR_FIELDS
 from app.utils.minutes_settings import minutes_publishing_settings_in
 from app.utils.model_updates import apply_updates
 
@@ -64,6 +65,8 @@ TEXT_FIELDS = (
     "public_url",
     "support_text",
     *DONATION_LINKS,
+    *COLOR_FIELDS,
+    "apparatus_lettering",
 )
 
 #: The columns that point at a public form the website links to.
@@ -84,6 +87,14 @@ THEMES: tuple[dict[str, str], ...] = (
         "value": PublicSiteTheme.HERITAGE.value,
         "label": "Heritage",
         "description": "Cream pages, serif headings and a dark green header.",
+    },
+    {
+        "value": PublicSiteTheme.STATION.value,
+        "label": "Fire station",
+        "description": (
+            "The front of a station: a bay door opens on your photo, or on an "
+            "engine drawn in your colors."
+        ),
     },
 )
 

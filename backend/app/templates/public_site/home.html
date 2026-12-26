@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_photo.html" import picture %}
 {% block content %}
 <section class="hero">
   <div class="wrap">
@@ -9,6 +10,11 @@
   </div>
 </section>
 <div class="wrap page">
+  {% if photos.main %}
+  <div class="photo-frame photo-wide">
+    {{ picture(photos.main, "(max-width: 64rem) 100vw, 62rem", eager=true) }}
+  </div>
+  {% endif %}
   {% if welcome %}
   <section class="prose" aria-label="Welcome">
     {% for paragraph in welcome %}
