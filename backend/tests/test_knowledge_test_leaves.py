@@ -186,7 +186,8 @@ def _migration():
     return module
 
 
-def test_the_migration_gives_existing_tests_the_limit_and_attempts_none():
+@pytest.mark.parametrize("interrupted", [False, True])
+def test_the_migration_gives_existing_tests_the_limit_and_attempts_none(interrupted):
     """Rows already there: run on tables cut down to what the step touches."""
     migration = _migration()
     server = create_engine(settings.SYNC_DATABASE_URL, isolation_level="AUTOCOMMIT")
@@ -201,8 +202,17 @@ def test_the_migration_gives_existing_tests_the_limit_and_attempts_none():
                     text(f"CREATE TABLE {table.__tablename__} (id VARCHAR(36))")
                 )
                 conn.execute(text(f"INSERT INTO {table.__tablename__} VALUES ('a')"))
+            if interrupted:
+                # An earlier run stopped right after its first statement.
+                conn.execute(
+                    text(
+                        "ALTER TABLE knowledge_tests"
+                        " ADD COLUMN leave_limit INTEGER DEFAULT 3"
+                    )
+                )
             with Operations.context(MigrationContext.configure(conn)):
                 migration.upgrade()
+                conn.execute(text("INSERT INTO knowledge_tests (id) VALUES ('c')"))
                 conn.execute(
                     text(
                         "INSERT INTO knowledge_tests (id, leave_limit) VALUES ('b', 5)"
@@ -228,6 +238,6 @@ def test_the_migration_gives_existing_tests_the_limit_and_attempts_none():
         with server.connect() as conn:
             conn.execute(text(f"DROP DATABASE {name}"))
         server.dispose()
-    assert [tuple(r) for r in tests] == [("a", 3), ("b", 5)]
+    assert [tuple(r) for r in tests] == [("a", 3), ("b", 5), ("c", None)]
     assert [tuple(r) for r in attempts] == [(None, None, 0)]
     assert len(columns) == 1

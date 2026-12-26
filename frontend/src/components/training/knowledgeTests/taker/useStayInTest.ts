@@ -4,6 +4,7 @@ import { useConfirm } from '@/contexts/ConfirmContext';
 import { knowledgeTestService } from '@/services/knowledgeTestService';
 import type { KnowledgeAnswers, KnowledgeAttempt } from '@/types/knowledgeTest';
 import { getActionFailureMessage } from '@/utils/errorHandling';
+import { readSessionDraft, removeSessionDraft, sessionDraftKey, writeSessionDraft } from '@/utils/sessionDrafts';
 import { enterFullScreen, exitFullScreen } from './fullScreen';
 
 /** How long another window may take the focus before it counts: a notification
@@ -19,30 +20,19 @@ const testsPath = '/training/knowledge-tests';
 interface Leave {
   id: string;
   at: number;
+  /** Set only when read back after a reload: answers the page still held when
+   *  the member left, and may not have delivered. */
+  answers?: KnowledgeAnswers | undefined;
 }
 
-const storageKey = (attemptId: string) => `knowledge-test-leave:${attemptId}`;
-
-function readStored(attemptId: string): Leave | null {
-  try {
-    const value: unknown = JSON.parse(sessionStorage.getItem(storageKey(attemptId)) ?? 'null');
-    if (value && typeof value === 'object' && 'id' in value && 'at' in value) {
-      const { id, at } = value;
-      if (typeof id === 'string' && typeof at === 'number') return { id, at };
-    }
-  } catch {
-    // Storage off or unreadable: the server still knows of a reported leave.
-  }
-  return null;
-}
-
-function store(attemptId: string, leave: Leave | null): void {
-  try {
-    if (leave) sessionStorage.setItem(storageKey(attemptId), JSON.stringify(leave));
-    else sessionStorage.removeItem(storageKey(attemptId));
-  } catch {
-    // As above.
-  }
+/** The tab's stored leave, checked, since storage can hold anything. */
+function readLeave(key: string): Leave | null {
+  const value: unknown = readSessionDraft(key)?.value;
+  if (!value || typeof value !== 'object' || !('id' in value) || !('at' in value)) return null;
+  const { id, at } = value;
+  if (typeof id !== 'string' || typeof at !== 'number') return null;
+  const answers = 'answers' in value && value.answers && typeof value.answers === 'object' ? value.answers : null;
+  return { id, at, ...(answers && { answers: answers as KnowledgeAnswers }) };
 }
 
 /** A UUID on http too, where a department's own server may have no
@@ -88,6 +78,8 @@ export function useStayInTest({
   const { confirm } = useConfirm();
   const active = attempt?.status === 'in_progress';
   const attemptId = attempt?.id ?? '';
+  // A draft key, so signing out clears it with the member's other drafts.
+  const key = sessionDraftKey(attempt?.user_id ?? '', 'knowledge-test-leave', attemptId);
   // 'left' counts; 'screen' only asks for full screen back.
   const [hold, setHold] = useState<'left' | 'screen' | null>(null);
   const [counted, setCounted] = useState(false);
@@ -103,20 +95,23 @@ export function useStayInTest({
   /** Leaving, `ago` ms before now. Resolves with the attempt as the server then
    *  has it, or null when the report did not get through. */
   const recordLeave = useCallback(
-    async (ago = 0): Promise<KnowledgeAttempt | null> => {
+    async (ago = 0, keepAnswers = true): Promise<KnowledgeAttempt | null> => {
       if (leave.current || latest.current.attempt?.status !== 'in_progress') return null;
       const mine = { id: newId(), at: Date.now() - ago };
       leave.current = mine;
-      store(attemptId, mine);
+      const answers = latest.current.unsaved();
+      writeSessionDraft(key, keepAnswers ? { ...mine, answers } : mine);
       setHold('left');
       setCounted(false);
       setError('');
       try {
         const next = await knowledgeTestService.reportLeave(
           attemptId,
-          { leave_id: mine.id, seconds_ago: secondsSince(mine.at), answers: latest.current.unsaved() },
+          { leave_id: mine.id, seconds_ago: secondsSince(mine.at), answers },
           { keepalive: true }
         );
+        // Delivered: the tab need not keep the answers any longer.
+        if (leave.current === mine) writeSessionDraft(key, mine);
         adopt(next);
         setCounted(true);
         return next;
@@ -125,7 +120,7 @@ export function useStayInTest({
         return null;
       }
     },
-    [adopt, attemptId]
+    [adopt, attemptId, key]
   );
 
   const reportAgain = useCallback(async () => {
@@ -134,23 +129,29 @@ export function useStayInTest({
     const next = await knowledgeTestService.reportLeave(attemptId, {
       leave_id: mine.id,
       seconds_ago: secondsSince(mine.at),
+      // This report may be the first to arrive, and the one that submits.
+      answers: latest.current.unsaved() ?? mine.answers,
     });
+    if (leave.current === mine) {
+      leave.current = { id: mine.id, at: mine.at };
+      writeSessionDraft(key, leave.current);
+    }
     adopt(next);
     setCounted(true);
     return next;
-  }, [adopt, attemptId]);
+  }, [adopt, attemptId, key]);
 
   // Opened again after leaving: pick up the leave this tab or the server has.
   useEffect(() => {
     if (!active || leave.current) return;
-    const stored = readStored(attemptId);
+    const stored = readLeave(key);
     const open = latest.current.attempt?.open_leave_id;
     const found = stored ?? (open ? { id: open, at: Date.now() } : null);
     if (!found) return;
     leave.current = found;
     setHold('left');
     reportAgain().catch(() => undefined);
-  }, [active, attemptId, reportAgain]);
+  }, [active, key, reportAgain]);
 
   const pickingFile = () => pickerSince.current !== null && Date.now() - pickerSince.current < FILE_PICKER_MS;
 
@@ -268,14 +269,16 @@ export function useStayInTest({
     }
     if (!attemptId) return;
     leave.current = null;
-    store(attemptId, null);
+    removeSessionDraft(key);
     setHold(null);
+    // Also when it had ended before it opened: "Continue" on a paper whose time
+    // ran out asked for full screen and shows a result.
+    exitFullScreen();
     if (!wasActive.current) return;
     wasActive.current = false;
-    exitFullScreen();
     const state = window.history.state as Record<string, unknown> | null;
     if (state?.[HISTORY_GUARD]) window.history.back();
-  }, [active, attemptId]);
+  }, [active, attemptId, key]);
 
   // Taken to another page of the app some other way, such as being signed out.
   // Deferred, because development mounts every effect twice.
@@ -285,7 +288,8 @@ export function useStayInTest({
     return () => {
       unmounting.current = setTimeout(() => {
         exitFullScreen();
-        void recordLeave();
+        // Signing out has already cleared the tab's drafts: write no answers.
+        void recordLeave(0, false);
       }, 0);
     };
   }, [recordLeave]);
@@ -302,12 +306,21 @@ export function useStayInTest({
     setReturning(true);
     setError('');
     try {
-      const mine = leave.current;
       const next = await reportAgain();
-      if (mine && next?.status === 'in_progress') {
-        adopt(await knowledgeTestService.reportReturn(attemptId, mine.id));
+      if (next?.status === 'in_progress') {
+        // Not always this tab's own leave: with the test open in two tabs, the
+        // server may have closed this one's and hold one from the other. While
+        // any is open it counts no new ones, so that is the one to end.
+        if (next.open_leave_id) {
+          const back = await knowledgeTestService.reportReturn(attemptId, next.open_leave_id);
+          adopt(back);
+          if (back.status === 'in_progress' && back.open_leave_id) {
+            setError('This test was left again in another tab. Close the other tab, then return to the test.');
+            return;
+          }
+        }
         leave.current = null;
-        store(attemptId, null);
+        removeSessionDraft(key);
         setHold(null);
       }
       await fullScreen;

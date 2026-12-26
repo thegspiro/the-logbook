@@ -80,6 +80,17 @@ describe('MyKnowledgeTestsPage', () => {
     mockNavigate.mockReset();
   });
 
+  it('continues the open paper without asking the server for a new one', async () => {
+    // Its time may have run out, and starting would then open a retake.
+    list.mockResolvedValue([test({ my_latest_attempt: { ...submitted, status: 'in_progress', submitted_at: null } })]);
+    const user = userEvent.setup();
+    renderWithRouter(<MyKnowledgeTestsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/training/knowledge-tests/attempts/a1');
+    expect(startAttempt).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('starts a test and opens the attempt', async () => {
     list.mockResolvedValue([test()]);
     startAttempt.mockResolvedValue({ id: 'a1' });

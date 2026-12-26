@@ -41,10 +41,35 @@ def _missing(table: str, column: str) -> bool:
     }
 
 
+def _has_default(table: str, column: str) -> bool:
+    inspector = sa.inspect(op.get_bind())
+    if table not in inspector.get_table_names():
+        return False
+    # MariaDB reports a nullable column without a default as the text NULL.
+    return any(
+        c["name"] == column and c["default"] not in (None, "NULL")
+        for c in inspector.get_columns(table)
+    )
+
+
 def upgrade() -> None:
     if _missing(TESTS, "leave_limit"):
-        op.add_column(TESTS, sa.Column("leave_limit", sa.Integer(), nullable=True))
-        op.execute(sa.text(f"UPDATE {TESTS} SET leave_limit = 3"))
+        # The default fills the existing rows in the same statement. MySQL
+        # commits DDL at once, so a separate UPDATE would be skipped for good
+        # by a run that stopped between the two.
+        op.add_column(
+            TESTS,
+            sa.Column("leave_limit", sa.Integer(), nullable=True, server_default="3"),
+        )
+    if _has_default(TESTS, "leave_limit"):
+        # Not kept: NULL means "never submit", and must be storable on insert.
+        op.alter_column(
+            TESTS,
+            "leave_limit",
+            existing_type=sa.Integer(),
+            existing_nullable=True,
+            server_default=None,
+        )
     if _missing(ATTEMPTS, "leave_limit"):
         op.add_column(ATTEMPTS, sa.Column("leave_limit", sa.Integer(), nullable=True))
     if _missing(ATTEMPTS, "leaves"):

@@ -20,6 +20,7 @@ import { leaveWarning, useStayInTest } from './useStayInTest';
 const attempt = (over: Partial<KnowledgeAttempt> = {}) =>
   ({
     id: 'a1',
+    user_id: 'u1',
     status: 'in_progress',
     leave_count: 0,
     leave_limit: 3,
@@ -74,7 +75,10 @@ describe('useStayInTest', () => {
     window.history.replaceState(null, '', '/');
     reportLeave.mockReset();
     reportReturn.mockReset();
-    reportLeave.mockResolvedValue(attempt({ leave_count: 1, open_leave_id: 'x' }));
+    // As the server does: the leave just reported is the open one.
+    reportLeave.mockImplementation((_id: string, data: KnowledgeAttemptLeave) =>
+      Promise.resolve(attempt({ leave_count: 1, open_leave_id: data.leave_id }))
+    );
     reportReturn.mockResolvedValue(attempt({ leave_count: 1 }));
   });
   afterEach(() => {
@@ -111,9 +115,48 @@ describe('useStayInTest', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Check your connection');
     expect(reportReturn).not.toHaveBeenCalled();
 
-    reportLeave.mockResolvedValue(attempt({ leave_count: 1, open_leave_id: 'x' }));
+    reportLeave.mockResolvedValue(attempt({ leave_count: 1, open_leave_id: sent(0).leave_id }));
     fireEvent.click(screen.getByRole('button', { name: 'Return to the test' }));
     await waitFor(() => expect(reportReturn).toHaveBeenCalledWith('a1', sent(0).leave_id));
+  });
+
+  it('sends the answers again after a reload, when the first report was lost', async () => {
+    unsaved = { q1: 'edited just before leaving' };
+    reportLeave.mockReturnValue(new Promise(() => undefined));
+    const { unmount } = renderTest(attempt({ leave_count: 2 }));
+    await show('hidden');
+    unmount();
+
+    // The reloaded page has no unsaved answers of its own.
+    unsaved = undefined;
+    reportLeave.mockReset();
+    reportLeave.mockResolvedValue(attempt({ status: 'submitted', leave_count: 3, ended_by_leaving: true }));
+    renderTest(attempt({ leave_count: 2 }));
+    expect(await screen.findByText('submitted')).toBeInTheDocument();
+    expect(sent(0).answers).toEqual({ q1: 'edited just before leaving' });
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('keeps no answers in the tab once a report got through', async () => {
+    unsaved = { q1: 'secret' };
+    renderTest();
+    await show('hidden');
+    expect(JSON.stringify({ ...sessionStorage })).toContain(sent(0).leave_id);
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('secret');
+  });
+
+  it('ends the leave the server holds, when another tab made it', async () => {
+    renderTest();
+    await show('hidden');
+    reportLeave.mockResolvedValue(attempt({ leave_count: 2, open_leave_id: 'other-tab' }));
+    reportReturn.mockResolvedValueOnce(attempt({ leave_count: 3, open_leave_id: 'newer', leave_limit: 9 }));
+    await show('visible');
+    fireEvent.click(screen.getByRole('button', { name: 'Return to the test' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('left again in another tab');
+    expect(reportReturn).toHaveBeenCalledWith('a1', 'other-tab');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Return to the test' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 
   it('lets go once a leave has ended the test', async () => {
