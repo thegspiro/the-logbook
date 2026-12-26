@@ -87,12 +87,12 @@ describe('opening the app without signal', () => {
     );
     await flush();
     expect(screen.getByRole('heading', { name: 'No signal' })).toBeInTheDocument();
-    expect(document.querySelectorAll('#main-content')).toHaveLength(1);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
 
     mockGetCurrentUser.mockResolvedValue(member);
     await flush(SESSION_CHECK_RETRY_MS);
     expect(screen.getByText('Events page')).toBeInTheDocument();
-    expect(document.querySelectorAll('#main-content')).toHaveLength(1);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
   });
 
   it('opens the page that was asked for once a timed check gets through', async () => {
