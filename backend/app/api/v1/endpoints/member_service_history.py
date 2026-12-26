@@ -32,6 +32,7 @@ from app.schemas.member_service import (
 )
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
+    history_revision,
     summarize,
 )
 from app.utils.org_timezone import resolve_scheduling_timezone, today_in
@@ -76,6 +77,7 @@ async def _history_response(
             )
             for p in summary.periods
         ],
+        revision=history_revision(periods),
         credited_days=summary.credited_days,
         credited_years=summary.credited_years,
         prior_days=summary.prior_days,
@@ -145,7 +147,8 @@ async def replace_service_periods(
     from the hire date.
 
     A member's first stint starts on their hire date, so saving a list whose
-    earliest start is different changes the hire date to match.
+    earliest start is different changes the hire date to match. ``revision`` is
+    the one the history was read with; a history changed since is refused.
 
     **Requires permission: members.manage**
     """
@@ -176,7 +179,9 @@ async def replace_service_periods(
     ]
 
     async with handle_service_errors("Failed to save service history"):
-        await svc.replace_periods(member, items, str(current_user.id))
+        await svc.replace_periods(
+            member, items, str(current_user.id), revision=payload.revision
+        )
         await db.commit()
 
     response = await _history_response(svc, member)
