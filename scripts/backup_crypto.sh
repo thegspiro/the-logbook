@@ -308,13 +308,23 @@ bk_encrypt_existing() {
             echo "[crypto] encrypted existing archive $name"
         else
             echo "[crypto] ERROR: could not store $name.enc; plaintext kept" >&2
-            mv "$work/$name" "$f" && rm -rf "$work"
+            if mv "$work/$name" "$f"; then
+                rm -f "$marker"
+                rm -rf "$work"
+            fi
             failed=1
         fi
     done
     shopt -u nullglob
     if [[ "$failed" -eq 0 ]]; then
+        # Marked first and checked after: another run may still hold an archive
+        # and fail to store it. It puts the plaintext back before it clears the
+        # marker, so whichever of the two comes last sees the other.
         : > "$marker"
+        if compgen -G "$dir/.converting.*" >/dev/null \
+            || compgen -G "$dir/logbook_backup_*.tar.gz" >/dev/null; then
+            rm -f "$marker"
+        fi
         [[ "$converted" -gt 0 ]] && echo "[crypto] converted $converted existing archive(s)"
     fi
     return "$failed"

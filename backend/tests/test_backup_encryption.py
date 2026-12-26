@@ -803,6 +803,39 @@ class TestOverlappingConversions:
         assert result.returncode == 0, result.stderr
         self._intact(work, plain)
 
+    def test_a_failed_store_is_retried_though_another_run_finished(self, work, pair):
+        """The other run finds nothing to convert while this one holds it."""
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        marker = plain.parent / ".encrypted_existing_done"
+        other = f"""bash -c 'source "{CRYPTO}"; bk_encrypt_existing "{plain.parent}"'"""
+
+        failed = _lib(
+            work,
+            f'mv() {{ [[ "$2" == "{plain}.enc.key" ]] && {{ {other}; return 1; }}; '
+            'command mv "$@"; }\n'
+            f'bk_encrypt_existing "{plain.parent}"',
+        )
+
+        assert failed.returncode == 1
+        assert plain.read_text() == SECRET
+        assert not marker.exists()
+        retry = _lib(work, f'bk_encrypt_existing "{plain.parent}"')
+        assert retry.returncode == 0, retry.stderr
+        self._intact(work, plain)
+        assert marker.exists()
+
+    def test_a_run_does_not_mark_done_while_another_holds_an_archive(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        busy = plain.parent / ".converting.abcdef"
+        busy.mkdir()
+        plain.rename(busy / plain.name)
+
+        _lib(work, f'bk_encrypt_existing "{plain.parent}"')
+
+        assert not (plain.parent / ".encrypted_existing_done").exists()
+
     def test_recovery_follows_a_symlinked_backups_directory(self, work, pair):
         _install_keys(work, pair, cert=True, drill=True)
         plain = self._archive(work)
