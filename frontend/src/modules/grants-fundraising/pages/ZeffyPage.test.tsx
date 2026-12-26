@@ -628,6 +628,43 @@ describe('ZeffyPage — confirming a held membership payment (ADV2-11)', () => {
   });
 });
 
+describe('ZeffyPage — a held membership payment recorded by hand', () => {
+  beforeEach(() => {
+    resetMocks();
+    granted = new Set(['fundraising.view', 'finance.manage']);
+    listPayments.mockResolvedValue({ items: [heldDues()], total: 1 });
+  });
+
+  it('offers Mark as handled beside Confirm member, and says what it does', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ZeffyPage />);
+    expect(await screen.findByRole('button', { name: 'Confirm member dues for Dana Parent' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mark as handled: payment from Dana Parent' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Mark as handled' });
+    expect(within(dialog).getByText(/no member can be credited from this payment/)).toBeInTheDocument();
+    await user.type(within(dialog).getByRole('textbox', { name: /What was done/ }), 'Recorded on her dues.');
+    await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
+
+    await waitFor(() =>
+      expect(markHandled).toHaveBeenCalledWith('pay_m', {
+        note: 'Recorded on her dues.',
+        reviewedDetail: heldDues().stateDetail,
+        reviewedRefundedAmount: '0.00',
+      })
+    );
+    expect(toastSuccess).toHaveBeenCalledWith('Payment marked as handled');
+  });
+
+  it('is not offered without finance.manage', async () => {
+    granted = new Set(['fundraising.view', 'fundraising.manage']);
+    renderWithRouter(<ZeffyPage />);
+    await screen.findByText('Dana Parent');
+
+    expect(screen.queryByRole('button', { name: /^Mark as handled:/ })).not.toBeInTheDocument();
+  });
+});
+
 describe('ZeffyPage — a payment that needs review', () => {
   const REASON =
     'Changed in Zeffy after $120.00 was credited to dues; it now stands at $0.00. Adjust the dues by hand.';
@@ -677,7 +714,11 @@ describe('ZeffyPage — a payment that needs review', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
 
     await waitFor(() =>
-      expect(markHandled).toHaveBeenCalledWith('pay_r', { note: 'Set the dues back.', reviewedDetail: REASON })
+      expect(markHandled).toHaveBeenCalledWith('pay_r', {
+        note: 'Set the dues back.',
+        reviewedDetail: REASON,
+        reviewedRefundedAmount: '0.00',
+      })
     );
     expect(toastSuccess).toHaveBeenCalledWith('Payment marked as handled');
     await waitFor(() => expect(listPayments).toHaveBeenCalledTimes(2));
@@ -722,7 +763,11 @@ describe('ZeffyPage — a payment that needs review', () => {
     expect(await within(dialog).findByText(changed)).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Mark as handled' }));
     await waitFor(() =>
-      expect(markHandled).toHaveBeenLastCalledWith('pay_r', { note: 'Set back.', reviewedDetail: changed })
+      expect(markHandled).toHaveBeenLastCalledWith('pay_r', {
+        note: 'Set back.',
+        reviewedDetail: changed,
+        reviewedRefundedAmount: '0.00',
+      })
     );
   });
 

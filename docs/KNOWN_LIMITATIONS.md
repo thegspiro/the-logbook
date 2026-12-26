@@ -3506,7 +3506,9 @@ as the record of what the integration leaves to the treasurer:
 - ~~**Membership payments are matched to members by email only.**~~
   Superseded 2026-11-21 (ADV2-11): no membership payment is credited on the
   payer's email. Each waits as **Awaiting confirmation** until a treasurer
-  chooses the member, and the email only pre-selects one.
+  chooses the member, and the email only pre-selects one. Since 2026-12-26
+  (owner decision) one the treasurer recorded by hand instead can be marked as
+  handled, so it does not wait there for good.
 
 ## Members — Members See the Built-In Tier Names (2026-10-31)
 
