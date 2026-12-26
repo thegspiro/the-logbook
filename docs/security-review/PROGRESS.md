@@ -63,6 +63,28 @@ on nothing but a maintainer's direct merge — already reported to the
 owner at the ~07:06 tend above, so this check-in does not repeat that
 notification.
 
+**Watchdog tend (2026-12-26, ~11:43 UTC):** ~1 hour after the tend above,
+head is still `a76b9ef3` (this commit's own parent) — unchanged. `gh api
+repos/thegspiro/the-logbook/pulls/5814` reports `mergeable: true`,
+`mergeable_state: clean`, `state: open`; `commits/<head>/check-runs` shows
+every job `success` or correctly `skipped` (`CI Success: success`);
+`ccr/review_threads` returns `[]`; the only issue comments are the
+earlier Codex review summary and the maintainer's own explanation of the
+superseded-commit CI failure — nothing new; `auto_merge: null` (not
+re-armed, per the two tends above). The dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was again unreachable via
+`ListAgents` (this check-in ran from a fresh session fired by the
+"Security Session Running" 30-minute routine). The other two
+`claude/security-review-*` branches ahead of `main`
+(`claude/security-review-apparatus-nfc-p29`, `claude/security-review-
+apparatus-p29`) remain their already-explained dead ends — PRs #5551 and
+#5719, both confirmed `state: closed`, `merged: false` — so neither is
+this rotation's to act on. No new feature started; no CI failure or merge
+conflict to fix. PR #5814 is now ~5.5 hours old, still fully green, and
+still blocked on nothing but a maintainer's direct merge — already
+reported to the owner at the ~07:06 tend above, so this check-in does not
+repeat that notification.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 18, Training extended,
 pass 21, PR #5804, merged docs-only, nothing recordable beyond the merge
