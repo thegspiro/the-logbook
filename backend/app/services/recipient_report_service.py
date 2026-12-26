@@ -763,6 +763,9 @@ class RecipientReportService:
                 Event.organization_id == organization_id,
                 Event.id.in_(event_ids),
                 Event.is_restricted.is_(False),
+                # A draft is seen only by event managers. A notice can
+                # outlive one: an event may be taken back to a draft.
+                Event.is_draft.isnot(True),
             )
         )
         return {str(event_id) for event_id in result.scalars()}
