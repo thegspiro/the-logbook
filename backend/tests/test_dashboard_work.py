@@ -25,6 +25,8 @@ from app.api.v1.endpoints.dashboard import (
 )
 from app.core.permissions import DEFAULT_POSITIONS
 from app.models.grant import GrantOpportunity
+from app.models.inventory import MEDICAL_ITEM_TYPES
+from app.models.membership_pipeline import ProspectiveMember, ProspectStatus
 from app.models.training import Shift, ShiftStatus
 from app.models.user import Organization, Position, User, UserStatus
 from app.schemas.dashboard_work import (
@@ -90,6 +92,19 @@ class TestOrder:
             "training-a",
             "shift-b",
         ]
+
+
+@pytest.mark.unit
+def test_grants_needs_the_permission_its_page_asks_for():
+    held = SimpleNamespace(rank=None, positions=[])
+    allowed = {"fundraising.manage"}
+    with patch(
+        "app.services.dashboard_work_service.user_has_permission",
+        lambda _user, permission: permission in allowed,
+    ):
+        assert available_areas(held, {"grants"}) == set()
+        allowed.add("fundraising.view")
+        assert available_areas(held, {"grants"}) == {"grants"}
 
 
 @pytest.mark.unit
@@ -360,6 +375,79 @@ class TestReadOnlyCounts:
             work = await get_dashboard_work(db_session, user)
         lots = next(i for i in work.items if i.key == "medical-expiring-lots")
         assert (lots.count, lots.href) == (2, "/medical-supplies")
+
+    async def test_medical_lots_survive_inventory_being_switched_off(self, db_session):
+        user = await _member(
+            db_session,
+            "quartermaster",
+            "ems_supply_officer",
+            modules={"inventory": False, "medical_supplies": True},
+        )
+        with patch(
+            f"{DASHBOARD}.InventoryService.get_expiring_lots",
+            AsyncMock(return_value=[("lot", "Gauze")]),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        assert [i.key for i in work.items] == ["medical-expiring-lots"]
+
+    async def test_a_quartermasters_lots_open_the_list_that_holds_every_item(
+        self, db_session
+    ):
+        # The stock room list, which needs only Inventory. Medical Supplies
+        # leaves out other items and may be switched off (INV2-15).
+        user = await _member(db_session, "quartermaster", modules={"inventory": True})
+        lots = AsyncMock(return_value=[("lot", "SCBA cylinder")])
+        with (
+            patch(f"{DASHBOARD}.InventoryService.get_expiring_lots", lots),
+            patch(f"{DASHBOARD}.InventoryService.get_recalled_shelf_lots", lots),
+        ):
+            work = await get_dashboard_work(db_session, user)
+        assert {i.key: i.href for i in work.items} == {
+            "inventory-expiring-lots": "/inventory/admin/checklists/supply",
+            "inventory-recalled-lots": "/inventory/admin/checklists/supply",
+        }
+
+    async def test_recalled_medical_stock_is_urgent_for_its_officer(self, db_session):
+        user = await _member(
+            db_session,
+            "ems_supply_officer",
+            modules={"inventory": True, "medical_supplies": True},
+        )
+        with patch(
+            f"{DASHBOARD}.InventoryService.get_recalled_shelf_lots",
+            AsyncMock(return_value=[("lot", "Gauze")]),
+        ) as recalled:
+            work = await get_dashboard_work(db_session, user)
+        lot = next(i for i in work.items if i.key == "medical-recalled-lots")
+        assert (lot.title, lot.severity, lot.href) == (
+            "1 recalled medical lot in the stock room",
+            "critical",
+            "/medical-supplies",
+        )
+        assert recalled.await_args.kwargs["item_types"] == MEDICAL_ITEM_TYPES
+
+    @pytest.mark.parametrize("members_on", [True, False])
+    async def test_a_pipeline_manager_gets_applications_without_member_access(
+        self, db_session, members_on
+    ):
+        user = await _member(
+            db_session,
+            "assistant_membership_coordinator",
+            modules={"prospective_members": True, "members": members_on},
+        )
+        db_session.add(
+            ProspectiveMember(
+                organization_id=user.organization_id,
+                first_name="Pat",
+                last_name="Doe",
+                email="pat@example.com",
+                status=ProspectStatus.ACTIVE,
+                created_at=datetime.now(timezone.utc) - timedelta(days=60),
+            )
+        )
+        await db_session.flush()
+        work = await get_dashboard_work(db_session, user)
+        assert [i.count for i in work.items if "stalled_prospects" in i.key] == [1]
 
 
 @pytest.mark.integration

@@ -399,7 +399,7 @@ async def get_asset_widgets(
                     # dashboard, so the tile read as inert. The expiring-supply
                     # page is the real destination and already defaults to a
                     # 30-day horizon, matching this count's window.
-                    href="/medical-supplies",
+                    href="/inventory/admin/checklists/supply",
                     empty_state="No stocked lots are expired or expire in the next 30 days.",
                     severity="warning",
                 ),
@@ -408,7 +408,7 @@ async def get_asset_widgets(
                     module="inventory",
                     title="Recalled lots",
                     count=len(recalled),
-                    href="/medical-supplies",
+                    href="/inventory/admin/checklists/supply",
                     empty_state="No recalled lots are in the stock room.",
                     severity="danger",
                 ),
@@ -1342,11 +1342,31 @@ async def get_dashboard_work(
                 count=entry.count,
             )
             for entry in queue
-            # The pipeline page has a permission of its own, which managing
-            # members does not include.
+            # Read below instead: the pipeline has a module and a permission of
+            # its own, and managing members neither includes nor is needed for it.
             if entry.key != "stalled_prospects"
-            or rule_met(current_user, enabled, PIPELINE_RULE)
         )
+
+    if "members" in shown and rule_met(current_user, enabled, PIPELINE_RULE):
+        try:
+            pipeline = await AdminHubService(db).get_pipeline_queue(current_user)
+        except Exception as exc:
+            logger.warning("dashboard work: pipeline queue failed: {}", exc)
+            unavailable.add("members")
+        else:
+            items.extend(
+                WorkItem(
+                    key=f"members:{entry.key}",
+                    area="members",
+                    title=entry.title,
+                    detail=entry.detail,
+                    action_label=entry.action_label,
+                    href=entry.href,
+                    severity="warning",
+                    count=entry.count,
+                )
+                for entry in pipeline
+            )
 
     if any(area in shown for area, *_ in OPERATIONS_WORK.values()):
         try:
@@ -1404,16 +1424,23 @@ async def get_dashboard_work(
                 and copy[0] in shown
             )
 
-    # An inventory manager's expiring lots above already include the medical
-    # ones; this is for the officer who keeps medical stock and nothing else.
+    # An inventory manager's lots above already include the medical ones; this is
+    # for the officer who keeps medical stock without the rest of Inventory.
     if (
         "gear" in shown
         and rule_met(current_user, enabled, MEDICAL_LOTS_RULE)
-        and not user_has_permission(current_user, "inventory.manage")
+        and not (
+            "inventory" in enabled
+            and user_has_permission(current_user, "inventory.manage")
+        )
     ):
         try:
-            lots = await InventoryService(db).get_expiring_lots(
+            inventory = InventoryService(db)
+            lots = await inventory.get_expiring_lots(
                 org_id, 30, item_types=MEDICAL_ITEM_TYPES, include_recalled=False
+            )
+            recalled = await inventory.get_recalled_shelf_lots(
+                org_id, item_types=MEDICAL_ITEM_TYPES
             )
         except Exception as exc:
             logger.warning("dashboard work: medical lots failed: {}", exc)
@@ -1432,6 +1459,21 @@ async def get_dashboard_work(
                         len(lots),
                         "/medical-supplies",
                         False,
+                    )
+                )
+            if recalled:
+                items.append(
+                    _work_item(
+                        "medical-recalled-lots",
+                        (
+                            "gear",
+                            "recalled medical lot in the stock room",
+                            "recalled medical lots in the stock room",
+                            "Pull lots",
+                        ),
+                        len(recalled),
+                        "/medical-supplies",
+                        True,
                     )
                 )
 

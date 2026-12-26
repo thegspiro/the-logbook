@@ -1684,11 +1684,14 @@ const Dashboard: React.FC = () => {
   // had correctly avoided. The ref keeps the identity stable and the body
   // current.
   const showTrainingCompliance = trainingOn && (loadingAdmin || adminSummary?.training_completion_pct != null);
-  // The operations summary lists these for the officers who run the meetings.
-  const overdueItemsListed = operations?.sections.some((section) =>
-    section.items.some((item) => item.key === 'overdue_action_items' || item.key === 'minutes_action_items')
-  );
-  const showOverdueActionItems = (adminSummary?.overdue_action_items ?? 0) > 0 && !overdueItemsListed;
+  // The operations summary lists these for the officers who run the meetings,
+  // but only from the sources each may manage. The total stays unless those
+  // rows already account for all of it.
+  const overdueItemsListed = (operations?.sections ?? [])
+    .flatMap((section) => section.items)
+    .filter((item) => item.key === 'overdue_action_items' || item.key === 'minutes_action_items')
+    .reduce((total, item) => total + item.count, 0);
+  const showOverdueActionItems = (adminSummary?.overdue_action_items ?? 0) > overdueItemsListed;
 
   const refreshImpl = useRef<() => Promise<void>>(async () => {});
   refreshImpl.current = async () => {
@@ -1744,11 +1747,6 @@ const Dashboard: React.FC = () => {
       ...(activeTab === 'department' && canViewAssets ? [loadAssetWidgets()] : []),
     ]);
   };
-
-  const coveredAreas = useMemo(
-    () => new Set((work?.areas ?? []).filter((area) => area.visible).map((area) => area.id)),
-    [work]
-  );
 
   const refreshDashboard = useCallback(() => refreshImpl.current(), []);
 
@@ -2259,7 +2257,7 @@ const Dashboard: React.FC = () => {
                   left out of it. */}
               {!canViewOrganization && (
                 <div className="order-4 empty:hidden">
-                  <DashboardOrganizationWidgets coveredAreas={coveredAreas} />
+                  <DashboardOrganizationWidgets work={work} />
                 </div>
               )}
               {/* PWA Install Banner. Two variants: browsers that fire

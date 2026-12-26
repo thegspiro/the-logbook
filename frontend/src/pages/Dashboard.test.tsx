@@ -3174,7 +3174,12 @@ describe('Dashboard', () => {
       }
     });
 
-    it('does not repeat overdue items the operations summary already lists', async () => {
+    // Operations lists each source to the officer who manages it, so a meetings
+    // manager still needs the total when an overdue item came from the minutes.
+    it.each([
+      [2, false],
+      [0, true],
+    ])('with %i overdue items listed by operations, shows the total: %s', async (listed, shown) => {
       mockCheckPermission.mockImplementation((permission: string) =>
         ['settings.manage', 'meetings.manage'].includes(permission)
       );
@@ -3191,7 +3196,7 @@ describe('Dashboard', () => {
                 key: 'overdue_action_items',
                 label: 'Overdue action items',
                 severity: 'critical',
-                count: 2,
+                count: listed,
                 href: '/action-items?source=meeting&status=overdue',
               },
             ],
@@ -3202,9 +3207,10 @@ describe('Dashboard', () => {
 
       renderWithRouter(<Dashboard />);
 
-      expect(await screen.findByText('Overdue action items')).toBeInTheDocument();
       expect(await screen.findByText('80%')).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: /^Overdue Action Items:/ })).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.queryAllByRole('button', { name: 'Overdue Action Items: 2' })).toHaveLength(shown ? 1 : 0)
+      );
     });
 
     it.each(['overview', 'organization'])('keeps legacy %s bookmarks working', async (legacyTab) => {

@@ -3218,6 +3218,18 @@ class AdminHubService:
         ]
         return queues, rendered
 
+    async def get_pipeline_queue(self, user: User) -> list[AdminAttentionItem]:
+        """The Members page's applications exception, on its own.
+
+        A pipeline manager need not administer Members, whose queue carries it.
+        The caller checks the pipeline's own permission.
+        """
+        return [
+            item
+            for item in await _members_attention(await self._context(user))
+            if item.key == "stalled_prospects"
+        ]
+
     async def _render_metric(
         self, spec: ModuleSpec, key: str, ctx: MetricContext
     ) -> AdminMetric:

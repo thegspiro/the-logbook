@@ -1,7 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { DashboardPulseResponse, MainDashboardWidgets, PulseCardId } from '../../services/communicationsServices';
+import type {
+  DashboardPulseResponse,
+  DashboardWork,
+  MainDashboardWidgets,
+  PulseCardId,
+  WorkAreaId,
+} from '../../services/communicationsServices';
 
 const getWidgets = vi.fn();
 const getPulseLayout = vi.fn();
@@ -139,11 +145,73 @@ describe('DashboardOrganizationWidgets', () => {
     expect(cardTitles()).toEqual(['Campaign progress']);
   });
 
-  it('leaves out what "Your work" lists on the same screen, and keeps its targets', async () => {
-    renderWithRouter(<DashboardOrganizationWidgets coveredAreas={new Set(['grants', 'events'])} />);
+  describe('beside "Your work"', () => {
+    const work = (items: Array<[string, WorkAreaId, number]>): DashboardWork => ({
+      titles: ['Fundraising Chair'],
+      areas: [
+        { id: 'grants', visible: true },
+        { id: 'events', visible: true },
+      ],
+      personal: false,
+      items: items.map(([key, area, count]) => ({
+        key,
+        area,
+        title: key,
+        detail: '',
+        action_label: 'Open',
+        href: '/',
+        severity: 'warning',
+        count,
+      })),
+      figures: [],
+      unavailable: [],
+    });
 
-    await screen.findByText('Campaign progress');
-    expect(cardTitles()).toEqual(['Campaign progress']);
+    it('leaves out what the work lists, and keeps its targets', async () => {
+      getWidgets.mockResolvedValue(
+        widgets({
+          fundraising: {
+            grant_deadlines_30_days: 1,
+            application_stages: {},
+            campaign_raised: 250,
+            campaign_goal: 1000,
+          },
+        })
+      );
+      renderWithRouter(
+        <DashboardOrganizationWidgets
+          work={work([
+            ['grant-deadlines', 'grants', 1],
+            ['events:pending_event_requests', 'events', 2],
+          ])}
+        />
+      );
+
+      await screen.findByText('Campaign progress');
+      expect(cardTitles()).toEqual(['Campaign progress']);
+    });
+
+    // The work lists requests nobody has answered; the card also counts the
+    // ones in progress or postponed.
+    it.each([[[]], [[['events:pending_event_requests', 'events', 1]]]] as Array<[Array<[string, WorkAreaId, number]>]>)(
+      'keeps the requests card when the work covers only %j of them',
+      async (listed) => {
+        renderWithRouter(<DashboardOrganizationWidgets work={work(listed)} />);
+
+        expect(await screen.findByText('Public requests')).toBeInTheDocument();
+      }
+    );
+
+    it('keeps Customize once the member has hidden every card', async () => {
+      const cards = [{ id: 'campaign_progress' as const, visible: false, title: null }];
+      getPulseLayout.mockResolvedValue(
+        pulse({ layout: { period: null, cards }, personal_layout: { period: null, cards }, personal: true })
+      );
+      renderWithRouter(<DashboardOrganizationWidgets work={work([])} />);
+
+      expect(await screen.findByRole('button', { name: 'Customize' })).toBeInTheDocument();
+      expect(screen.getByRole('combobox', { name: 'Reporting period' })).toBeInTheDocument();
+    });
   });
 
   it('says so, with a way to try again, when the summaries cannot be loaded', async () => {

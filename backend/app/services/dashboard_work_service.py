@@ -51,7 +51,7 @@ PIPELINE_RULE: AreaRule = (
 )
 GRANTS_RULE: AreaRule = (
     "grants",
-    (("fundraising.manage",), ("fundraising.view", "fundraising.manage")),
+    (("fundraising.manage",), ("fundraising.view",)),
 )
 
 AREA_RULES: dict[WorkAreaId, tuple[AreaRule, ...]] = {

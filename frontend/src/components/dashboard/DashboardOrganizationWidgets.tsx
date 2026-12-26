@@ -4,6 +4,7 @@ import toast from 'react-hot-toast';
 import { dashboardService } from '../../services/api';
 import type {
   DashboardPulseResponse,
+  DashboardWork,
   MainDashboardWidgets,
   PulseCardId,
   PulseCardPreference,
@@ -81,7 +82,7 @@ function availableCards(
     if (f.overdue_dues > 0) {
       cards.dues = {
         value: `${f.overdue_dues} overdue`,
-        detail: `${formatCurrencyWhole(f.dues_due)} still due · ${formatCurrencyWhole(f.dues_paid)} paid`,
+        detail: `${formatCurrencyWhole(f.dues_due)} expected · ${formatCurrencyWhole(f.dues_paid)} paid`,
         to: canViewFinance ? `/finance?period=${period}#dues` : undefined,
       };
     }
@@ -127,16 +128,19 @@ const PULSE_AREA: Record<PulseCardId, WorkAreaId> = {
   campaign_progress: 'grants',
   public_requests: 'events',
 };
-// "Your work" lists these itself, so the pulse beside it would say them twice.
-const LISTED_AS_WORK: ReadonlySet<PulseCardId> = new Set(['dues', 'grant_deadlines', 'public_requests']);
-const NO_AREAS: ReadonlySet<WorkAreaId> = new Set();
+// The row in "Your work" that says the same thing as a card.
+const SAME_WORK: Partial<Record<PulseCardId, string>> = {
+  dues: 'finance:finance_dues_overdue',
+  grant_deadlines: 'grant-deadlines',
+  public_requests: 'events:pending_event_requests',
+};
 
 interface DashboardOrganizationWidgetsProps {
-  /** Areas shown in "Your work" on the same screen. */
-  coveredAreas?: ReadonlySet<WorkAreaId> | undefined;
+  /** "Your work" on the same screen, whose rows are not said twice. */
+  work?: DashboardWork | null | undefined;
 }
 
-export default function DashboardOrganizationWidgets({ coveredAreas = NO_AREAS }: DashboardOrganizationWidgetsProps) {
+export default function DashboardOrganizationWidgets({ work }: DashboardOrganizationWidgetsProps) {
   const { confirm } = useConfirm();
   const canViewFinance = useAuthStore((state) => state.checkPermission('finance.view'));
   // The same pair the server accepts on /dashboard/pulse-layout/default.
@@ -210,7 +214,13 @@ export default function DashboardOrganizationWidgets({ coveredAreas = NO_AREAS }
   if (!data || (!data.finance && !data.fundraising && !data.community)) return null;
 
   const available = availableCards(data, period, canViewFinance);
-  const shows = (id: PulseCardId) => !(coveredAreas.has(PULSE_AREA[id]) && LISTED_AS_WORK.has(id));
+  const shows = (id: PulseCardId) => {
+    const listed = work?.items.find((item) => item.key === SAME_WORK[id]);
+    if (!listed) return true;
+    // The work lists only requests nobody has answered; the card also counts
+    // those in progress or postponed, so it stays while there are any.
+    return id === 'public_requests' && (data.community?.pending_public_requests ?? 0) > listed.count;
+  };
   // What the member may arrange: by the sections they were sent, not by which
   // cards have something to say today.
   const availableIds = new Set(
@@ -225,8 +235,12 @@ export default function DashboardOrganizationWidgets({ coveredAreas = NO_AREAS }
     (Object.keys(BUILT_IN_TITLES) as PulseCardId[]).map((id) => ({ id, visible: true, title: null }));
   const visibleCards = layoutCards.filter((card) => card.visible && availableIds.has(card.id) && available[card.id]);
   const everyCardHidden = layoutCards.every((card) => !card.visible || !availableIds.has(card.id));
-  // Beside "Your work" an empty pulse adds nothing, so it makes no room for itself.
-  if (coveredAreas.size > 0 && visibleCards.length === 0 && !customizing && !failed) return null;
+  // Beside "Your work" an empty pulse adds nothing, so it makes no room for
+  // itself. Once somebody has saved a layout it stays: hidden cards or a chosen
+  // period may be why it is empty, and Customize is the only way back.
+  const arranged = Boolean(pulse?.personal || pulse?.organization_default);
+  const besideWork = work?.areas.some((area) => area.visible) ?? false;
+  if (besideWork && visibleCards.length === 0 && !arranged && !customizing && !failed) return null;
 
   const apply = (response: DashboardPulseResponse) => {
     setPulse(response);
