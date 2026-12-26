@@ -4635,7 +4635,7 @@ upgrade:**
 - The two other options are **15-day rule: proportional** and **15-day rule:
   half**. Neither is the old rule exactly, so a department that wants close to
   the old behaviour picks the half rule. See
-  [Training](training/02-training.md#months-on-leave--the-department-rule-2026-11-02).
+  [Training](training/02-training.md#months-on-leave-the-department-rule-2026-11-02).
 
 The downgrade drops the column and returns every department to the old 15-day
 rule.

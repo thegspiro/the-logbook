@@ -19880,7 +19880,7 @@ lines; the short runs 54 seconds with the end card.]**
 ## SHORT 8JO: Checking Your Own Dues
 
 **Length:** 45 seconds
-**Extracted From:** Standalone (the handbook's "My Dues — for every member",
+**Extracted From:** Standalone (the handbook's "My Dues: for every member",
 Finance)
 **Audience:** Every member
 **Added:** 2026-12-22

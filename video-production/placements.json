@@ -224,7 +224,7 @@
     },
     {
       "file": "docs/training/16-integrations.md",
-      "heading": "## Claude (MCP) — asking questions of your Logbook"
+      "heading": "## Claude (MCP): asking questions of your Logbook"
     }
   ],
   "03-admin-14-brute-force": [
@@ -393,7 +393,7 @@
   "04-chief-10-expiring": [
     {
       "file": "docs/training/03-scheduling.md",
-      "heading": "#### Expiring on Apparatus — the supply officer's worklist"
+      "heading": "#### Expiring on Apparatus: the supply officer's worklist"
     },
     {
       "file": "wiki/Module-Scheduling.md",
@@ -1209,7 +1209,7 @@
   "13g-unpaid-rule": [
     {
       "file": "docs/training/18-storefront.md",
-      "heading": "### Unpaid orders — your department's rule"
+      "heading": "### Unpaid orders: your department's rule"
     },
     {
       "file": "docs/STOREFRONT_MODULE.md",
@@ -1369,7 +1369,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Who Sees a Result — Disclosure Settings"
+      "heading": "## Who Sees a Result: Disclosure Settings"
     }
   ],
   "15-skills-06-release": [
@@ -1385,7 +1385,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
+      "heading": "## Withdrawing a Result: Void, Cancel, Delete"
     }
   ],
   "15-skills-08-practice": [
@@ -1445,7 +1445,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "## Withdrawing a Result — Void, Cancel, Delete"
+      "heading": "## Withdrawing a Result: Void, Cancel, Delete"
     }
   ],
   "15c-deliver-in-person": [
@@ -1455,7 +1455,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "### When they see it — Release"
+      "heading": "### When they see it: Release"
     }
   ],
   "15d-scores-only": [
@@ -1465,7 +1465,7 @@
     },
     {
       "file": "docs/training/09-skills-testing.md",
-      "heading": "### What the member sees — Results disclosure"
+      "heading": "### What the member sees: Results disclosure"
     }
   ],
   "15e-autosave": [
@@ -1975,7 +1975,7 @@
     },
     {
       "file": "docs/training/07-documents-forms.md",
-      "heading": "#### Which emails are required — Member Emails & Texts"
+      "heading": "#### Which emails are required: Member Emails & Texts"
     }
   ],
   "8az-compliance-box": [
@@ -2355,7 +2355,7 @@
     },
     {
       "file": "docs/training/02-training.md",
-      "heading": "### Freshness Window — \"taken within the last N days\""
+      "heading": "### Freshness Window: \"taken within the last N days\""
     }
   ],
   "8z-course-ids": [
@@ -3247,7 +3247,7 @@
   "8ff-course-links": [
     {
       "file": "docs/training/02-training.md",
-      "heading": "### Course Links — Records That Name No Course _(2026-11-16)_"
+      "heading": "### Course Links: Records That Name No Course _(2026-11-16)_"
     },
     {
       "file": "wiki/Module-Training.md",
@@ -3277,7 +3277,7 @@
   "8fi-months-on-leave": [
     {
       "file": "docs/training/02-training.md",
-      "heading": "### Months on leave — the department rule _(2026-11-02)_"
+      "heading": "### Months on leave: the department rule _(2026-11-02)_"
     },
     {
       "file": "wiki/Module-Training.md",
@@ -3391,7 +3391,7 @@
   "8ft-attend-a-share-of-drills": [
     {
       "file": "docs/training/02-training.md",
-      "heading": "### Session Attendance — Attend a Share of the Linked Drills _(2026-11-04)_"
+      "heading": "### Session Attendance: Attend a Share of the Linked Drills _(2026-11-04)_"
     },
     {
       "file": "wiki/Module-Training.md",
@@ -3637,7 +3637,7 @@
   "8gu-i-was-there": [
     {
       "file": "docs/training/04-events-meetings.md",
-      "heading": "### \"I was there\" — asking to be marked present"
+      "heading": "### \"I was there\": asking to be marked present"
     },
     {
       "file": "wiki/Module-Events.md",
@@ -4353,7 +4353,7 @@
   "8jo-my-dues": [
     {
       "file": "docs/training/11-finance.md",
-      "heading": "### My Dues — for every member"
+      "heading": "### My Dues: for every member"
     },
     {
       "file": "wiki/Module-Finance.md",
@@ -4899,7 +4899,7 @@
   "19-events-12-i-was-there": [
     {
       "file": "docs/training/04-events-meetings.md",
-      "heading": "### \"I was there\" — asking to be marked present"
+      "heading": "### \"I was there\": asking to be marked present"
     },
     {
       "file": "wiki/Module-Events.md",
@@ -5551,7 +5551,7 @@
   "26-communications-05-optout": [
     {
       "file": "docs/training/07-documents-forms.md",
-      "heading": "#### Which emails are required — Member Emails & Texts"
+      "heading": "#### Which emails are required: Member Emails & Texts"
     }
   ],
   "26-communications-06-rules": [

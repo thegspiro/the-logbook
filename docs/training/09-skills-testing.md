@@ -15,7 +15,7 @@ requirement in a training program.
 > this guide are hidden and no new test can be started; a test already under
 > way can still be finished. Nothing is deleted, and members keep their past
 > results on My Training. See
-> [02 — Training](./02-training.md#a-department-runs-one-practical-skills-system).
+> [02: Training](./02-training.md#a-department-runs-one-practical-skills-system).
 
 ---
 
@@ -33,8 +33,8 @@ requirement in a training program.
 10. [Skills Testing Summary Dashboard](#skills-testing-summary-dashboard)
 11. [Realistic Example: NREMT Trauma Assessment](#realistic-example-nremt-trauma-assessment)
 12. [Practice Mode](#practice-mode)
-13. [Who Sees a Result — Disclosure Settings](#who-sees-a-result--disclosure-settings)
-14. [Withdrawing a Result — Void, Cancel, Delete](#withdrawing-a-result--void-cancel-delete)
+13. [Who Sees a Result: Disclosure Settings](#who-sees-a-result-disclosure-settings)
+14. [Withdrawing a Result: Void, Cancel, Delete](#withdrawing-a-result-void-cancel-delete)
 15. [Printing: the blank sheet and the completed scorecard](#printing-the-blank-sheet-and-the-completed-scorecard)
 16. [Attempt Limits](#attempt-limits)
 17. [Permissions](#permissions)
@@ -81,10 +81,10 @@ section.
 
 A template is a blank skill sheet, kept for reuse. Each one has:
 
-- **Settings** — name, category, description, passing mark, time limit
-- **Sections** — groups of related steps, in order (for example "Scene
+- **Settings**: name, category, description, passing mark, time limit
+- **Sections**: groups of related steps, in order (for example "Scene
   Size-Up", "Primary Survey")
-- **Steps (criteria)** inside each section — each with a type, and marked
+- **Steps (criteria)** inside each section, each with a type, and marked
   **Critical** if it must pass
 
 ![Skill sheet templates list with category and publication status](./images/09-01-skill-templates.png)
@@ -156,7 +156,7 @@ months before it lapses. It reads **Skills test expires** with the date, and
 - Only a passing, validated, official test counts. Practice runs never count.
 - The newest pass for that skill is the one used. Passing again moves the date.
 - A result the department does not show the member (see
-  [Who Sees a Result](#who-sees-a-result--disclosure-settings)) is not listed.
+  [Who Sees a Result](#who-sees-a-result-disclosure-settings)) is not listed.
 - Changing the number of months also applies to tests already passed.
 
 ![Valid for (months) field on the skill sheet template form, with its help text](./images/09-03-template-valid-for.png)
@@ -254,7 +254,7 @@ it again.
 <!-- /video -->
 
 The builder marks every problem on the control it belongs to, and lists them
-all in **Fix these and save again** at the top, each named by where it is —
+all in **Fix these and save again** at the top, each named by where it is,
 for example _"Section 1, Criterion 2: Give the criterion a label."_ A
 collapsed section that holds a problem opens by itself. Before, one banner at
 the top listed the problems and nothing on the sheet was marked.
@@ -264,7 +264,7 @@ the top listed the problems and nothing on the sheet was marked.
   name, category, passing percentage, **Valid for (months)** and the time
   limit are saved one by one: a refused one keeps its stored value and the
   page says, for example, _"Template saved, except template name. Fix it and
-  save again."_ The sheet — the sections and steps — is saved as a whole, so
+  save again."_ The sheet (the sections and steps) is saved as a whole, so
   while any section or step is flagged, the stored sheet is kept and only the
   settings are saved. What you typed stays on the screen.
 - **The sheet's own rules still hold the sheet back.** A checklist step with
@@ -369,34 +369,34 @@ See [Officer Validation](#officer-validation).
 
 Writing templates is still for officers only.
 
-![Skills Testing as an ordinary member sees it — available tests and their own results](./images/09-09-member-skills-testing.png)
+![Skills Testing as an ordinary member sees it: available tests and their own results](./images/09-09-member-skills-testing.png)
 
 ### Setting Up a Test Session
 
 Start from either place:
 
-- **Training > Skills Testing > Available Tests** — tap a test. The **Start
+- **Training > Skills Testing > Available Tests**: tap a test. The **Start
   Skill Test** page opens with that sheet already chosen.
-- **Training Administration > Evaluations > Skills Test Records** — select **Start
+- **Training Administration > Evaluations > Skills Test Records**: select **Start
   Test** (officers).
 
 Then, on **Start Skill Test**:
 
-1. **Select Template** — choose a published sheet. Search by name or
+1. **Select Template**: choose a published sheet. Search by name or
    category.
-2. **Test Mode** — choose **Official Evaluation** or **Practice Run**. Officers
+2. **Test Mode**: choose **Official Evaluation** or **Practice Run**. Officers
    start on Official; other members start on Practice. A member running an
    official test is told it will not count until a training officer validates
    it.
-3. **Select Candidates** — **type at least two characters of a name** and pick
+3. **Select Candidates**: **type at least two characters of a name** and pick
    from the results. See [Finding a candidate](#finding-a-candidate). You can
    add several candidates. One test is created for each, you start with the
    first, and the rest wait in the records list. **You cannot pick yourself
-   for an official test** — see [Separation of Duties](#separation-of-duties).
+   for an official test**; see [Separation of Duties](#separation-of-duties).
 
    Only current members can be tested _(2026-12-22)_. A test for a member who
    has left, is on leave or is suspended is refused, practice included.
-4. **Counts Toward Requirement (optional)** — officers only, official tests
+4. **Counts Toward Requirement (optional)**: officers only, official tests
    only. If the template is linked to a requirement, it is used by default.
    You can point this test at a **different requirement** instead, for
    example when the same skill counts in another phase or program.
@@ -418,10 +418,10 @@ department.
 | Only the first 15 matches show                          | The list says **Showing the first 15 matches — type more of the name**. Type more rather than scrolling |
 | You can type first name, surname, or both               | Matching uses the full name, so "john s" finds John Smith. A surname on its own works too               |
 | Only active members appear                              | Inactive and deleted accounts are left out                                                              |
-| A member's **practice** test starts with their own name | Drilling alone takes one tap — your name is filled in for you                                           |
+| A member's **practice** test starts with their own name | Drilling alone takes one tap: your name is filled in for you                                           |
 | Some members cannot use the search                      | It needs the **View training records** or **Manage training records** permission                        |
 
-The search shows **only a name** — no phone number, email or address. That is
+The search shows **only a name**, no phone number, email or address. That is
 why it does not need access to the member directory.
 
 ![Candidate name search on the Start Skill Test page with matching members listed](./images/09-07-candidate-search.png)
@@ -468,7 +468,7 @@ allowed.
 | **in progress** | The candidate is being evaluated                                                                                       |
 | **completed**   | Finished and scored                                                                                                    |
 | **cancelled**   | Closed out before it finished, with **Cancel**. Any partial marks are kept                                             |
-| **voided**      | A completed official result an officer withdrew. See [Withdrawing a Result](#withdrawing-a-result--void-cancel-delete) |
+| **voided**      | A completed official result an officer withdrew. See [Withdrawing a Result](#withdrawing-a-result-void-cancel-delete) |
 
 ### Your scoring saves itself
 
@@ -525,8 +525,8 @@ don't have to do anything.
   Logbook is closed** when the signal comes back. Safari on an iPhone or iPad
   sends it only once you open The Logbook with a connection. See
   [What Happens When You Lose Connection](./10-mobile-pwa.md#what-happens-when-you-lose-connection).
-- **If The Logbook refuses it** — the test was voided or completed elsewhere,
-  or someone else changed it — you get a message naming the test and the
+- **If The Logbook refuses it**: the test was voided or completed elsewhere,
+  or someone else changed it, you get a message naming the test and the
   candidate. A red banner on the test gives the reason. The scoring stays on
   the device until **you** choose **Discard from this device**. It is never
   thrown away on its own.
@@ -582,7 +582,7 @@ resumed _(2026-12-22)_.
 ### A cancelled test is read-only
 
 A cancelled test cannot be scored or finished. Opening it shows its marks
-read-only and says plainly that **nothing was decided** — no pass and no fail.
+read-only and says plainly that **nothing was decided**: no pass and no fail.
 It counts toward nothing on the candidate's record and uses none of their
 attempts.
 
@@ -621,7 +621,7 @@ Each type of step is marked differently, and each mark can be **undone**:
 | **Pass / Fail**   | Tap Pass or Fail                                                         | Tap the same one again    |
 | **Numeric Score** | Tap the number (10 points or fewer), or drag the slider (more than 10)   | Tap the same number again |
 | **Checklist**     | Tick the items the candidate did, or tap **Candidate did none of these** | **Clear this step**       |
-| **Statement**     | Marks itself — nothing to do                                             | n/a                       |
+| **Statement**     | Marks itself; nothing to do                                             | n/a                       |
 | **Timed Task**    | Start and stop the stopwatch                                             | Run it again              |
 
 > **Why clearing matters.** On a critical step, a mis-tapped **0** and a
@@ -639,11 +639,11 @@ scorecard weeks later.
 
 As you score, the screen shows:
 
-- **Section score** — points earned out of the points available in each
+- **Section score**: points earned out of the points available in each
   section
-- **Overall score** — points earned out of the points available across the
+- **Overall score**: points earned out of the points available across the
   whole sheet
-- **Percentage** — updated as you go. It is based on points, not on how many
+- **Percentage**: updated as you go. It is based on points, not on how many
   steps passed
 
 > **A blank step reads "—/N" in plain type, not a red "0/N".** A red zero would
@@ -655,11 +655,11 @@ As you score, the screen shows:
 
 | Step type         | Counts toward the percentage?                              |
 | ----------------- | ---------------------------------------------------------- |
-| **Numeric Score** | Yes — earns 0 up to its **Max Points**                     |
+| **Numeric Score** | Yes: earns 0 up to its **Max Points**                     |
 | **Pass / Fail**   | **Only if the step, or the template, says so** (see below) |
 | **Checklist**     | Only if its **If this step is failed** setting says so     |
 | **Timed Task**    | Only if its **If this step is failed** setting says so     |
-| **Statement**     | No — read aloud, marks itself, never scored                |
+| **Statement**     | No: read aloud, marks itself, never scored                |
 
 So a sheet can show, say, **86%** while some Pass / Fail questions on it were
 failed. Those steps still appear on the scorecard, and a **critical** one still
@@ -697,7 +697,7 @@ A step set to **Deducts points — taken off if failed** costs a fixed number of
 points when the examiner records a fail. It ends the test only if it is also
 **Critical**.
 
-![A validated skill result's score breakdown: 47 of 50 points earned, a 10-point deduction on one failed step, netting 74% against the department's 70% pass mark — PASS, with no critical failure](./images/19-30-skill-point-deduction.png)
+![A validated skill result's score breakdown: 47 of 50 points earned, a 10-point deduction on one failed step, netting 74% against the department's 70% pass mark for a PASS, with no critical failure](./images/19-30-skill-point-deduction.png)
 
 The candidate above lost ten points on one failed step and still passed at
 74%, because that step is not critical. The first line of **How this score was
@@ -762,7 +762,7 @@ A critical step is labelled **(Critical)**. Where the template requires all of
 them, the section header says so: "Steps marked (Critical) must pass. Leaving
 one unscored counts the same as a fail."
 
-![A section of the scoring screen — the count of steps scored, a step scored 10/10, and the next one still blank at —/20](./images/09-17-scoring-criteria-mix.png)
+![A section of the scoring screen: the count of steps scored, a step scored 10/10, and the next one still blank at —/20](./images/09-17-scoring-criteria-mix.png)
 
 A blank step reads **"—/20"**, not "0/20". The dash means nobody has judged
 it; a zero is a judgement. The section count includes only steps that can be
@@ -783,10 +783,10 @@ When the candidate has finished:
    > recorded as **Not observed**, with a reason; it neither earns nor costs the
    > candidate anything. A critical step cannot be marked Not observed. Where
    > the template requires all critical steps and a blank one is critical, the
-   > dialog says an unscored critical step scores the same as a fail — which
+   > dialog says an unscored critical step scores the same as a fail, which
    > is what happens.
 
-   ![The warning raised on finishing — how many steps have no result, and the choice between going back to score and reviewing them](./images/09-18-finish-with-unscored-steps.png)
+   ![The warning raised on finishing: how many steps have no result, and the choice between going back to score and reviewing them](./images/09-18-finish-with-unscored-steps.png)
 
    > **The clock keeps running while the dialog is open.** If you go back to
    > score the last step, the candidate is still being evaluated. Stopping the
@@ -801,11 +801,11 @@ When the candidate has finished:
    submitted, the marks and notes cannot be changed. (A practice run has
    **View Results** instead.)
 4. The Logbook works out:
-   - **The score** — points earned out of points available, as a percentage
-   - **The critical check** — whether every critical step passed (if
+   - **The score**: points earned out of points available, as a percentage
+   - **The critical check**: whether every critical step passed (if
      required)
-   - **The time** — the clock reading
-   - **Pass or fail** — from the passing mark and the critical steps
+   - **The time**: the clock reading
+   - **Pass or fail**: from the passing mark and the critical steps
 
 ### Result Determination
 
@@ -832,12 +832,12 @@ passing mark should count. Whether a sheet like this should be refused is an
 open decision _(2026-11-30)_.
 
 The result screen leads with the outcome and the percentage. It then shows the
-candidate, the examiner, the time and the arithmetic — for example **"24 of 50
+candidate, the examiner, the time and the arithmetic, for example **"24 of 50
 points earned = 48%. Passing mark is 70% — not met."** A passing scorecard is
 shown in [What the percentage is made of](#what-the-percentage-is-made-of);
 this is the other outcome:
 
-![A failed scorecard — the result, the percentage against the passing mark, and the critical step that failed on its own](./images/09-19-failed-test-result.png)
+![A failed scorecard: the result, the percentage against the passing mark, and the critical step that failed on its own](./images/09-19-failed-test-result.png)
 
 **When a critical step decided it, the screen says so separately:** "A critical
 step was not met, which fails the test whatever the score." A **Critical step
@@ -845,7 +845,7 @@ not met** box names the step and its section. It appears whether or not the
 percentage also fell short, so you never have to work out which rule applied.
 
 Below that, every section is listed with its points, and each step with its
-mark and any note — for example "Hood not deployed before entry."
+mark and any note, for example "Hood not deployed before entry."
 
 ### Effect on Training Pipeline Progress
 
@@ -909,11 +909,11 @@ To work through tests other members ran:
    **Needs Validation** card on **Skills Test Templates**.
 2. Set the status filter to **Needs Validation**. A **Needs validation** badge
    also marks these rows in the full list.
-3. Open a result and read the scorecard — every step, the notes and the time.
+3. Open a result and read the scorecard: every step, the notes and the time.
    A banner at the top says the result does not count yet.
 4. Under **Officer actions** at the bottom of the scorecard, choose:
-   - **Accept result** — validates it.
-   - **Send back to examiner** — for a result that needs correcting rather
+   - **Accept result**: validates it.
+   - **Send back to examiner**: for a result that needs correcting rather
      than rejecting. You must give a reason of at least 10 characters. The
      test reopens for the examiner with every mark intact, so they can fix it
      and submit again. Nothing is recorded against the candidate, and they are
@@ -922,18 +922,18 @@ To work through tests other members ran:
      accepted, release it again under "Only after an officer releases the
      result". Before, the corrected result became visible the moment it was
      accepted.
-   - **Void result** — rejects it. See below.
+   - **Void result**: rejects it. See below.
 
 From the list you can also validate a row with its validate icon, or tick
 several rows and select **Accept** to validate them together.
 
-Each action says what it will do to _this_ test before you take it — whether
+Each action says what it will do to _this_ test before you take it: whether
 the candidate is told, and whether they will see your notes or only the
 scores. That sentence follows the disclosure settings in force for the test
 (the test's own, then the template's, then the department default). Read it
 even on a skill you test often: a template can differ from the department, and
 one test can differ from its template. See
-[Who Sees a Result](#who-sees-a-result--disclosure-settings).
+[Who Sees a Result](#who-sees-a-result-disclosure-settings).
 
 **Accepting is when the result becomes real:** the requirement is completed if
 it passed, one attempt is used, the department figures move, and the candidate
@@ -953,7 +953,7 @@ The **Void result** dialog and the help under the button say the same: the
 candidate is told the test was voided, but not why. The member can read the
 reason only on a result that had been accepted.
 
-![Officer review queue — completed results awaiting validation, each row with its accept, notify and void controls and a bulk Accept above them](./images/09-11-validation-queue.png)
+![Officer review queue: completed results awaiting validation, each row with its accept, notify and void controls and a bulk Accept above them](./images/09-11-validation-queue.png)
 
 ### Edge cases
 
@@ -961,13 +961,13 @@ reason only on a result that had been accepted.
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **You are the candidate on a test you are asked to validate** | Refused. Otherwise a peer could "examine" you and you could sign off your own pass                                                                 |
 | **You validate a result twice**                               | Nothing happens the second time. The result is unchanged                                                                                           |
-| **You try to validate a practice run**                        | Refused — practice is never recorded, so there is nothing to validate                                                                              |
+| **You try to validate a practice run**                        | Refused: practice is never recorded, so there is nothing to validate                                                                              |
 | **You try to validate a voided result**                       | Refused                                                                                                                                            |
-| **You try to validate a test still in progress**              | Refused — only a completed test has a result to validate                                                                                           |
+| **You try to validate a test still in progress**              | Refused: only a completed test has a result to validate                                                                                           |
 | **You try to send back a result already accepted**            | Refused. Void it instead, which gives back the requirement and the attempt                                                                         |
 | **The officer who validated a result later leaves**           | The result stays validated                                                                                                                         |
-| **A member examines themselves on an official test**          | Refused — see [Separation of Duties](#separation-of-duties)                                                                                        |
-| **The candidate reaches their attempt limit**                 | An attempt is used at **validation**, not at completion. A submission never validated never costs a chance — see [Attempt Limits](#attempt-limits) |
+| **A member examines themselves on an official test**          | Refused; see [Separation of Duties](#separation-of-duties)                                                                                        |
+| **The candidate reaches their attempt limit**                 | An attempt is used at **validation**, not at completion. A submission never validated never costs a chance; see [Attempt Limits](#attempt-limits) |
 
 ---
 
@@ -995,23 +995,23 @@ completed test to see:
 
 **Skills Test Records** can be filtered by:
 
-- **Status** — Draft, In Progress, Completed, Cancelled, Voided, or **Needs
+- **Status**: Draft, In Progress, Completed, Cancelled, Voided, or **Needs
   Validation** (the review queue)
-- **Search** — a template, candidate or examiner name
-- **Date range** — when the test was completed, or when it was opened if it is
+- **Search**: a template, candidate or examiner name
+- **Date range**: when the test was completed, or when it was opened if it is
   not finished, counted in your department's time zone _(2026-11-30)_, so a
   test finished late in the evening falls on the day the list shows. The tab
   opens on the **last twelve months**. Clear the range to
   see every test. The **Needs Validation** card opens the queue with no date
   range, so every result awaiting sign-off is listed however old it is.
 
-Records come a page at a time — 25 by default, with a **Per page** choice and
+Records come a page at a time, 25 by default, with a **Per page** choice and
 page buttons under the list. Search covers every page, not just the one on
 screen. **My Results** on the member's Skills Testing page, and the skills list
 on **My Training**, page the same way.
 
-**Export** downloads what the tab is showing — the same status, search and
-date range — as a spreadsheet file (CSV) with one row per scored step. It needs
+**Export** downloads what the tab is showing (the same status, search and
+date range) as a spreadsheet file (CSV) with one row per scored step. It needs
 a date range of **a year or less**. With no range, or a longer one, the button
 is greyed out and the line under the date picker says why. For a longer
 period, export one year at a time. Export is for officers only.
@@ -1057,12 +1057,12 @@ official and practice results, and each one opens a read-only page.
 finished or voided result _(2026-11-30)_, so the release and disclosure
 settings apply there too. A test still being run opens where it was left.
 
-What appears there follows the department's disclosure settings — see
-[Who Sees a Result](#who-sees-a-result--disclosure-settings). A result the
-department does not share is simply not listed.
+What appears there follows the department's disclosure settings; see
+[Who Sees a Result](#who-sees-a-result-disclosure-settings). A result the
+department does not share is not listed.
 
 Each row shows the template name, the examiner and the date, with the outcome
-on the right — **Passed** or **Failed**. Practice runs carry a **Practice**
+on the right: **Passed** or **Failed**. Practice runs carry a **Practice**
 badge, and voided results a **Voided** badge (reading **Withdrawn**). A
 submission voided before an officer validated it is not shown as voided; it
 stays **Awaiting validation**. A test
@@ -1070,7 +1070,7 @@ waiting on an officer carries **Awaiting validation** and reads **Under
 review** instead of an outcome. A member may know a test happened before they
 are told how it went.
 
-![The member's own skill test results on My Training — official attempts badged PASS or FAIL with their dates, and a practice attempt badged Practice](./images/09-21-my-skill-test-results.png)
+![The member's own skill test results on My Training: official attempts badged PASS or FAIL with their dates, and a practice attempt badged Practice](./images/09-21-my-skill-test-results.png)
 
 > **What if a failed test reads 100%?** That is correct. The percentage
 > measures **scored** steps only. A plain Pass / Fail step carries no points
@@ -1177,8 +1177,8 @@ box is ticked.
 | 1   | Verbalizes general impression of the patient                              | No       |
 | 2   | Determines responsiveness/level of consciousness (AVPU)                   | No       |
 | 3   | Determines chief complaint/apparent life threats                          | No       |
-| 4   | Assesses airway and breathing — assessment and corrective interventions   | Yes      |
-| 5   | Assesses circulation — bleeding, pulse, skin (color/temperature/moisture) | Yes      |
+| 4   | Assesses airway and breathing: assessment and corrective interventions   | Yes      |
+| 5   | Assesses circulation: bleeding, pulse, skin (color/temperature/moisture) | Yes      |
 | 6   | Identifies patient priority and makes transport decision                  | No       |
 
 **Section 3: History Taking**
@@ -1257,8 +1257,8 @@ As FF Thompson works, Lt. Santos marks each step Pass or Fail ([x] = Pass,
 - [x] Determines responsiveness/level of consciousness (AVPU)
 - [x] Determines chief complaint/apparent life threats
 - [x] Assesses airway and breathing _(Critical)_
-- [x] Assesses circulation — bleeding, pulse, skin _(Critical)_
-- [ ] Identifies patient priority and makes transport decision _(Fail —
+- [x] Assesses circulation: bleeding, pulse, skin _(Critical)_
+- [ ] Identifies patient priority and makes transport decision _(Fail:
       forgot to verbalize transport priority)_
 
 **History Taking (2/2):**
@@ -1275,13 +1275,13 @@ As FF Thompson works, Lt. Santos marks each step Pass or Fail ([x] = Pass,
 - [x] Inspects and palpates lower extremities
 - [x] Inspects and palpates upper extremities
 - [x] Inspects and palpates posterior
-- [ ] Manages secondary injuries and wounds appropriately _(Fail — did not
+- [ ] Manages secondary injuries and wounds appropriately _(Fail: did not
       splint the injured leg)_
 
 **Reassessment (1/2):**
 
 - [x] Demonstrates ongoing reassessment of vital signs
-- [ ] Verbalizes continued treatment and monitoring _(Fail — did not
+- [ ] Verbalizes continued treatment and monitoring _(Fail: did not
       verbalize ongoing care plan)_
 
 ---
@@ -1303,9 +1303,9 @@ Test**. The Logbook works out:
 
 **Failed steps:**
 
-1. Primary Survey #6 — did not verbalize the transport priority decision
-2. Secondary Assessment #8 — did not splint the injured leg
-3. Reassessment #2 — did not verbalize the ongoing care plan
+1. Primary Survey #6: did not verbalize the transport priority decision
+2. Secondary Assessment #8: did not splint the injured leg
+3. Reassessment #2: did not verbalize the ongoing care plan
 
 **Section breakdown:**
 
@@ -1326,7 +1326,7 @@ validated in the same step.
 
 ### Example of a FAIL Scenario
 
-Suppose FF Thompson had also failed to assess the airway — a **critical** step
+Suppose FF Thompson had also failed to assess the airway, a **critical** step
 in the Primary Survey:
 
 | Measure                   | Value                                  |
@@ -1361,12 +1361,12 @@ compliance.
 3. A practice run does **not** count toward any requirement or certification.
    It never uses an attempt and never needs validation.
 4. When the practice run is finished, you can:
-   - **Email Results to Candidate** — officers only. Sends the results for
+   - **Email Results to Candidate**: officers only. Sends the results for
      self-study, following the disclosure rules
-   - **Retake** — start a new run with the same sheet and candidate. The
+   - **Retake**: start a new run with the same sheet and candidate. The
      button is greyed out while the new run is being created, so a double tap
      starts one run, not two _(2026-12-01)_
-   - **Discard** — delete the practice run
+   - **Discard**: delete the practice run
 
 > **Tip.** Practice mode suits study sessions, skills labs, and letting
 > candidates check themselves before an official evaluation.
@@ -1392,11 +1392,11 @@ the candidate's own drill notes, not the department's evaluation record.
 <!-- video: 8co-who-sees-a-sheet-vertical.mp4 -->
 <!-- /video -->
 
-- **All Members** — every member, in the templates list and when a test is
+- **All Members**: every member, in the templates list and when a test is
   run on them.
-- **Officers Only** — training officers only. A member is never shown it,
+- **Officers Only**: training officers only. A member is never shown it,
   even when they are the candidate.
-- **Assigned Members Only** — training officers, and any member who is the
+- **Assigned Members Only**: training officers, and any member who is the
   candidate on a skills test run from this sheet, whatever that test's
   status. The member can then open the sheet and start a practice run on it.
   Other members do not see it. Below officer, a test on this sheet can only be
@@ -1413,7 +1413,7 @@ from every member.
 
 ---
 
-## Who Sees a Result — Disclosure Settings
+## Who Sees a Result: Disclosure Settings
 
 <!-- video: 15-skills-05-visibility.mp4 -->
 <!-- /video -->
@@ -1427,7 +1427,7 @@ So disclosure is three separate questions. The first two have a department
 default, which a template can override, and a single test can override again.
 The third is set on the template or the test.
 
-### What the member sees — Results disclosure
+### What the member sees: Results disclosure
 
 <!-- video: 15d-scores-only-vertical.mp4 -->
 <!-- /video -->
@@ -1435,10 +1435,10 @@ The third is set on the template or the test.
 | Setting                                                  | The candidate sees                                   |
 | -------------------------------------------------------- | ---------------------------------------------------- |
 | **Full results — scores and examiner notes** _(default)_ | Every mark, every point, every written note          |
-| **Scores only — pass/fail and points, no written notes** | Every mark and point — **all written notes removed** |
+| **Scores only — pass/fail and points, no written notes** | Every mark and point, **all written notes removed** |
 | **Nothing — results are never shown to the member**      | The result does not appear for them at all           |
 
-### When they see it — Release
+### When they see it: Release
 
 <!-- video: 15c-deliver-in-person-vertical.mp4 -->
 <!-- /video -->
@@ -1453,9 +1453,9 @@ you would rather deliver in person. Shift reports use the same idea.
 
 ### Who else can see it
 
-- **Named viewers** — add a preceptor or field training officer (FTO) to one
+- **Named viewers**: add a preceptor or field training officer (FTO) to one
   test.
-- **Positions** — on a template, tick positions (for example Training Officer
+- **Positions**: on a template, tick positions (for example Training Officer
   or Company Officer) whose holders may read results from that sheet.
 
 > **A viewer never sees more than the candidate does.** If the candidate sees
@@ -1475,7 +1475,7 @@ template-wide grant would also open _other_ candidates' results.
 | --------------------------------------- | ----------------------------------------------------------------------------- |
 | Trying to add the **candidate**         | They are not in the picker. They already see the result as the settings allow |
 | Trying to add the **examiner**          | Also not in the picker. They always see what they recorded                    |
-| Adding someone to a **withheld** result | They see exactly what the candidate sees — for **Nothing**, nothing at all    |
+| Adding someone to a **withheld** result | They see exactly what the candidate sees; for **Nothing**, nothing at all    |
 | Removing a viewer                       | Takes effect at once. The result disappears from their list                   |
 
 ![Named viewers on a single test, with the note that a viewer never sees more than the candidate](./images/09-13-test-viewers-panel.png)
@@ -1486,11 +1486,11 @@ Open **Training → My Training** and, as an officer, the **Member Visibility
 Settings** tab. This is the same editor that controls what members see of the
 rest of their training. The **Skills-Test Results** group has two dropdowns:
 
-![The Skills-Test Results settings — what a member sees of a result, and when they see it](./images/09-20-result-disclosure-settings.png)
+![The Skills-Test Results settings: what a member sees of a result, and when they see it](./images/09-20-result-disclosure-settings.png)
 
-- **What the member sees** — the three choices above. The help text explains
+- **What the member sees**: the three choices above. The help text explains
   that examiner notes are often working notes for the training file.
-- **When they see it** — the two release choices. The help text explains that
+- **When they see it**: the two release choices. The help text explains that
   a release lets an officer review the scorecard, or deliver a failure in
   person, first. Practice runs are never held back.
 
@@ -1549,7 +1549,7 @@ the void icon.
 On the result itself, **Release to candidate** appears under **Officer
 actions** only where it is a real step: the result is held for release, and the
 member is allowed to see it. Until the result is accepted, the button is
-greyed out — there is no decided outcome to release yet.
+greyed out; there is no decided outcome to release yet.
 
 ![The Officer actions card on an accepted result held for release, with the green Release to candidate button and the line saying what the candidate will see once it is released](./images/09-26-release-to-candidate.png)
 
@@ -1563,14 +1563,14 @@ button an officer pressed:
 | ----------------------------------------------------------- | ------------------------------------------------------------ |
 | An officer completes a test (validated in the same step)    | Yes, under "As soon as the examiner submits"                 |
 | An officer accepts a member-run result                      | Yes, under "As soon as the examiner submits"                 |
-| A result is accepted under "Only after an officer releases" | No — it counts, but they cannot read it yet                  |
+| A result is accepted under "Only after an officer releases" | No; it counts, but they cannot read it yet                  |
 | That result is later released                               | Yes                                                          |
 | A result they could already read is released _(2026-12-08)_ | No. They were told when it was accepted; before, Release sent the notice a second time |
 | A result is accepted where the member sees **Nothing**      | No. Announcing a result they may not read would give it away |
 | A member ran the test and nobody has validated it yet       | No. There is no decided outcome to tell them about           |
 | An official result they could see is **voided**             | Yes, with the reason                                         |
 | A result they could never see is voided                     | No                                                           |
-| Any practice run                                            | No — practice is the member's own drill note                 |
+| Any practice run                                            | No: practice is the member's own drill note                 |
 
 Under **Scores only**, the notification says examiner notes are not included,
 so nobody goes looking for notes that were held back on purpose.
@@ -1593,7 +1593,7 @@ so nobody goes looking for notes that were held back on purpose.
 
 ---
 
-## Withdrawing a Result — Void, Cancel, Delete
+## Withdrawing a Result: Void, Cancel, Delete
 
 <!-- video: 15-skills-07-withdraw.mp4 -->
 <!-- /video -->
@@ -1672,7 +1672,7 @@ validation that needs correcting. See
 
 ## Printing: the blank sheet and the completed scorecard
 
-There are two print views — the two halves of the same sheet. Both open in a
+There are two print views: the two halves of the same sheet. Both open in a
 **new tab** and bring up the browser's print dialog, so you stay on the page
 you were working on.
 
@@ -1716,9 +1716,9 @@ Both views are open to **any signed-in member**, on purpose.
 | What happens                                            | Result                                                                                                                                           |
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Result still awaiting officer validation                | **Print** is not offered, and the print page refuses anyway. There is no outcome to print yet                                                    |
-| Candidate under **Scores only** prints their own result | They get the marks and the arithmetic, without the examiner's notes — the same as on screen                                                      |
+| Candidate under **Scores only** prints their own result | They get the marks and the arithmetic, without the examiner's notes, the same as on screen                                                      |
 | Practice run                                            | Prints like any finished test. The page marks it **Practice attempt — not an official record**, so it cannot be filed as one                     |
-| Template archived after a sheet was printed             | The paper sheet is still fine to copy from, but check its steps against the current template first — an archived template may have been replaced |
+| Template archived after a sheet was printed             | The paper sheet is still fine to copy from, but check its steps against the current template first; an archived template may have been replaced |
 | Pop-up blocker                                          | A blocker can silently stop the new tab. If **Print** seems to do nothing, allow pop-ups for the site                                            |
 | Printing with "Background graphics" on                  | Safe to leave on. The Logbook forces a white page when printing                                                                                  |
 
@@ -1737,9 +1737,9 @@ requirement a test is linked to has a limit, Skills Testing enforces it.
 
 You are stopped in **two** places:
 
-1. **When you create the test** — so you are told _before_ running an
+1. **When you create the test**: so you are told _before_ running an
    evaluation that could not count.
-2. **When the result is accepted** — because several tests can be started
+2. **When the result is accepted**: because several tests can be started
    before any is submitted, so the first check alone is not enough.
 
 An attempt is used when a training officer **validates** the result, not when
@@ -1752,9 +1752,9 @@ What counts as an attempt:
 
 |                                                         | Uses an attempt?                          |
 | ------------------------------------------------------- | ----------------------------------------- |
-| A completed, **validated** official test — pass or fail | **Yes**                                   |
-| A completed official test **awaiting validation**       | No — it is a submission, not yet a record |
-| A **voided** result                                     | No — the department withdrew it           |
+| A completed, **validated** official test, pass or fail | **Yes**                                   |
+| A completed official test **awaiting validation**       | No; it is a submission, not yet a record |
+| A **voided** result                                     | No; the department withdrew it           |
 | A **practice** run                                      | No                                        |
 | A test started but never completed                      | No                                        |
 
@@ -1778,7 +1778,7 @@ records** permission.
 | Look up a candidate by name                               | Members with **View training records** or **Manage training records**                                |
 | **Validate**, send back, **void** or **release** a result | Officers                                                                                             |
 | Delete a **practice** run                                 | The candidate, the examiner, or an officer                                                           |
-| Delete an **official** result                             | Nobody — use **Void**                                                                                |
+| Delete an **official** result                             | Nobody. Use **Void**                                                                                |
 | **Cancel** an unscored test                               | Officers, from Skills Test Records. The examiner can also cancel it until an officer has validated it |
 | Add or remove a **named viewer**                          | Officers                                                                                             |
 | Set the department disclosure defaults                    | Officers                                                                                             |
@@ -1802,7 +1802,7 @@ Skills tests connect to the rest of training through **program requirements**:
   official test from a linked template, and the result is validated, the
   requirement is completed on their active program enrollment.
 - **Training Programs.** Link templates to the requirements in a program's
-  phases — for example "Recruit Academy Phase 3 requires passing Trauma
+  phases, for example "Recruit Academy Phase 3 requires passing Trauma
   Assessment and Cardiac Arrest Management."
 - **Expiry.** A template with **Valid for (months)** puts the skill on the
   member's **Upcoming Expirations & Due Dates** list on My Training.
@@ -1873,22 +1873,22 @@ The competency view shows the new scores
 | A list shows a red notice with **Try again**                    | The list could not be loaded, often a dropped connection; it is not empty. Select **Try again**. Nothing is shown from the last load, so the screen never presents an old list as the current one                                                                                                                 |
 | "This template could not be loaded"                             | Opening a template to edit it failed, often a dropped connection. Select **Try again**. The form is not shown until the template loads, so a save cannot overwrite it with a blank sheet                                                                                                                          |
 | Test shows FAIL but the score is above the passing mark         | Check whether **Require all critical criteria to pass** is ticked. If a critical step was not passed, the result is FAIL whatever the score                                                                                                                                                                        |
-| Candidate doesn't appear in the search                          | Type at least **two characters** of their name — nothing shows before that, and there is no way to browse everyone. Only the first 15 matches appear, so type more of the name. The candidate must also be an **active** member; check their account status                                                        |
+| Candidate doesn't appear in the search                          | Type at least **two characters** of their name; nothing shows before that, and there is no way to browse everyone. Only the first 15 matches appear, so type more of the name. The candidate must also be an **active** member; check their account status                                                        |
 | The candidate search does not work for me                       | Looking up a candidate needs the **View training records** or **Manage training records** permission. Ask an administrator to add it to your position                                                                                                                                                              |
 | A member ran a test but nothing shows on the candidate's record | Expected. An official test run by a member who is not a training officer is a **submission** until an officer validates it. Open **Training Administration > Evaluations > Skills Test Records**, set the status filter to **Needs Validation**, and accept, send back or void it                                           |
 | "You cannot validate your own skills test"                      | Separation of duties. You cannot sign off your own evaluation, even when someone else examined you. Another officer has to validate it                                                                                                                                                                             |
 | Validation is refused                                           | Practice runs are never recorded, so there is nothing to sign off. Voided results and tests still in progress are refused too: only a completed, official, unvoided test has a result to validate                                                                                                                  |
-| Template is archived — can I still see old tests?               | Yes. Each test keeps a copy of the sheet it was taken against. Archived templates just can't be used for new tests                                                                                                                                                                                                 |
+| Template is archived. Can I still see old tests?               | Yes. Each test keeps a copy of the sheet it was taken against. Archived templates just can't be used for new tests                                                                                                                                                                                                 |
 | The score looks wrong                                           | When the sheet has steps that carry points, the score is points earned ÷ points available × 100. Check each step's **Max Points**, its **If this step is failed** setting, and whether **Count Pass/Fail steps toward the overall percentage** is ticked. The breakdown panel on the scorecard shows the working   |
 | Pass Rate or Avg Score shows —                                  | No official test has been validated yet. These figures count validated, completed tests only, so a queue of results awaiting sign-off leaves them at — until an officer validates one                                                                                                                              |
 | Practice results showing in compliance                          | Practice runs never count toward compliance, requirements or statistics. They do not appear in **Skills Test Records**, so a test listed there is official. A practice run is deleted by the candidate (from their result page) or the examiner (**Discard**)                                                      |
 | Cannot delete a test record                                     | **Official results cannot be deleted.** Use **Void**, which keeps the record with your reason and gives back any requirement the pass completed. Delete is only for practice runs                                                                                                                                  |
 | "Maximum attempts (N) reached for this requirement"             | The linked requirement limits attempts and the candidate has used them. Validated official tests count, pass or fail; voided results and practice runs do not. If an attempt should not count, void it. A requirement already completed, verified or waived has no limit, so recertification testing is unaffected |
 | "Someone else changed this test" / autosave has stopped         | Someone else saved the same test after you opened it. Select **Reload current results**, then re-enter anything you scored since. Autosave stops rather than retrying a save that cannot succeed                                                                                                                   |
-| A member says their result is missing                           | Check the department setting (**My Training > Member Visibility Settings > Skills-Test Results**) and the template's override. If the member sees **Nothing**, or the result waits for a release that has not happened, they see no entry at all — this is by design. Release it from **Skills Test Records**      |
+| A member says their result is missing                           | Check the department setting (**My Training > Member Visibility Settings > Skills-Test Results**) and the template's override. If the member sees **Nothing**, or the result waits for a release that has not happened, they see no entry at all; this is by design. Release it from **Skills Test Records**      |
 | The **Passing Points** field disappeared from a step            | It only shows on **critical** Numeric Score steps. Tick **Critical** to bring it back; the earlier value is still there                                                                                                                                                                                            |
 | A statement step will not save                                  | Choose the **Statement** type and fill in its text. A statement with no text cannot be saved ("Statement text is required")                                                                                                                                                                                        |
-| Can I score a test with no signal?                              | Yes, for a test opened on the device while it had signal — see [Scoring with no signal](#scoring-with-no-signal). The scoring is sent, and the test is scored, when the device reconnects                                                                                                                          |
+| Can I score a test with no signal?                              | Yes, for a test opened on the device while it had signal; see [Scoring with no signal](#scoring-with-no-signal). The scoring is sent, and the test is scored, when the device reconnects                                                                                                                          |
 
 ---
 

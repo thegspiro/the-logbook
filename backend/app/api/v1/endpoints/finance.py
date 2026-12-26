@@ -3926,7 +3926,9 @@ async def get_unrouted_approvals(
     List requests waiting for approval that no approval chain applies to
 
     These have no approval steps, so they can only be decided through the
-    manual approve and deny endpoints below.
+    manual approve and deny endpoints below. The caller's own requests, and
+    cash advances they raised for a member, are left out: they may not approve
+    them.
 
     **Authentication required**
     **Requires permission: finance.approve**
@@ -3934,6 +3936,7 @@ async def get_unrouted_approvals(
     service = FinanceService(db)
     return await service.get_unrouted_approvals(
         str(current_user.organization_id),
+        viewer_id=str(current_user.id),
         skip=pagination.skip,
         limit=pagination.limit,
     )
@@ -4082,7 +4085,7 @@ async def get_pending_cover_approvals(
     A cover approval asks the owner of a department budget line to let it
     cover what a grant line cannot pay for a request. The list holds those
     whose line resolves to a position the caller holds, and every pending one
-    for an approvals administrator. Each says what it asks to fund: the
+    for an approvals administrator, except those for the caller's own requests. Each says what it asks to fund: the
     request's title, number, requester and amount, never the grant/cover
     split.
 
