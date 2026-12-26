@@ -136,6 +136,18 @@ def test_downgrade_waits_for_a_reversal_quickbooks_has_not_had(engine):
     assert not NEW_COLUMNS & _columns(engine)
 
 
+def test_an_interrupted_downgrade_can_be_run_again(engine):
+    """MySQL commits each dropped column on its own, so a downgrade can stop
+    with the export stamp gone and ``reversed_at`` still there."""
+    _run(engine, "upgrade")
+    with engine.begin() as connection:
+        connection.execute(
+            sa.text("ALTER TABLE dues_payments DROP COLUMN qb_reversal_exported_at")
+        )
+    _run(engine, "downgrade")
+    assert not NEW_COLUMNS & _columns(engine)
+
+
 @pytest.mark.parametrize("step", ["upgrade", "downgrade"])
 def test_a_missing_table_is_skipped(step):
     database = sa.create_engine("sqlite://", poolclass=sa.pool.StaticPool)

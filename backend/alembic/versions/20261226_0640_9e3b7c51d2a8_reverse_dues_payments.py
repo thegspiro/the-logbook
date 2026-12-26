@@ -117,7 +117,10 @@ def _refuse_unsent_reversals() -> None:
 def downgrade() -> None:
     if TABLE not in _tables():
         return
-    if "reversed_at" in _columns():
+    # Without the export stamp this is a downgrade that stopped part way: the
+    # check and the delete below come before any column is dropped, so both have
+    # already been done.
+    if {"reversed_at", "qb_reversal_exported_at"} <= _columns():
         _refuse_unsent_reversals()
         op.execute(sa.text(f"DELETE FROM {TABLE} WHERE reversed_at IS NOT NULL"))
     keys = _foreign_keys()
