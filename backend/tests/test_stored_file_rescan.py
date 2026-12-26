@@ -15,6 +15,7 @@ from sqlalchemy import select, text
 
 from app.core.config import settings
 from app.models.document import Document
+from app.models.public_site import PublicSitePhoto
 from app.models.stored_file_scan import ScanVerdict, StoredFileScan
 from app.models.storefront import StoreProduct, StoreProductImage
 from app.models.training import ShiftEquipmentCheck, ShiftEquipmentCheckItem
@@ -315,6 +316,36 @@ class TestInfected:
             )
         )
         assert remaining.first() is None
+
+    async def test_an_infected_website_photo_is_removed(
+        self, db_session, upload_root, scanner
+    ):
+        org_id = await _org(db_session)
+        for slot, data in (("main", b"EICAR in a photo"), ("join", b"clean")):
+            db_session.add(
+                PublicSitePhoto(
+                    organization_id=org_id,
+                    slot=slot,
+                    alt_text="Our station",
+                    width=1,
+                    height=1,
+                    small_width=1,
+                    digest="0" * 64,
+                    data=data,
+                    small_data=data,
+                )
+            )
+        await db_session.flush()
+
+        result = await _run(db_session, org_id)
+
+        assert result["infected"] == 1
+        remaining = await db_session.execute(
+            select(PublicSitePhoto.slot).where(
+                PublicSitePhoto.organization_id == org_id
+            )
+        )
+        assert remaining.scalars().all() == ["join"]
 
     async def test_only_the_infected_equipment_check_photo_is_removed(
         self, db_session, upload_root, scanner

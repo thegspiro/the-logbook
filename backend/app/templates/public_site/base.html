@@ -24,6 +24,9 @@
   <link rel="alternate" type="application/rss+xml" title="{{ name }} news" href="{{ feed_href }}">
   {% endif %}
   <link rel="stylesheet" href="{{ stylesheet_href }}">
+  {% if station %}
+  <link rel="stylesheet" href="{{ station.stylesheet_href }}">
+  {% endif %}
 </head>
 <body class="theme-{{ theme }}">
   <a class="skip-link" href="#main">Skip to main content</a>
@@ -45,6 +48,9 @@
     {% endif %}
   </p>
   {% endif %}
+  {% if station %}
+  {% include "_station_header.html" %}
+  {% else %}
   {% if emergency_notice %}
   <p class="emergency" role="note">{{ emergency_notice }}</p>
   {% endif %}
@@ -67,9 +73,13 @@
       {% endif %}
     </div>
   </header>
+  {% endif %}
   <main id="main" tabindex="-1">
     {% block content %}{% endblock %}
   </main>
+  {% if station %}
+  {% include "_station_footer.html" %}
+  {% else %}
   <footer class="site-footer">
     <div class="wrap site-footer-inner">
       <p>{{ name }}</p>
@@ -78,5 +88,6 @@
       {% endif %}
     </div>
   </footer>
+  {% endif %}
 </body>
 </html>

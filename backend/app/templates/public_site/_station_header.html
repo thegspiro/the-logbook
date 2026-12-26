@@ -1,0 +1,53 @@
+{% from "_station_drawings.html" import lamp %}
+{% set menu = nav | rejectattr("key", "equalto", "home") | list %}
+{# A short notice shares the bar with the menu; a longer one has its own line. #}
+{% set notice_in_bar = emergency_notice and emergency_notice | length <= 40 %}
+{% macro links() %}
+<ul>
+  {% for item in menu %}
+  <li><a href="{{ item.href }}"{% if item.key == page %} aria-current="page"{% endif %}>{{ item.label }}</a></li>
+  {% endfor %}
+</ul>
+{% endmacro %}
+{% if emergency_notice and not notice_in_bar %}
+<p class="emergency" role="note">{{ emergency_notice }}</p>
+{% endif %}
+<header>
+  {% if notice_in_bar or menu %}
+  <div class="bar">
+    <div class="wrap bar-inner">
+      {% if notice_in_bar %}
+      <p class="bar-notice" role="note">{{ emergency_notice }}</p>
+      {% endif %}
+      {% if menu %}
+      <nav class="bar-nav" aria-label="Main">
+        {{ links() }}
+      </nav>
+      <details class="menu">
+        <summary>Menu</summary>
+        <nav aria-label="Main">
+          {{ links() }}
+        </nav>
+      </details>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+  <div class="wall">
+    <div class="wrap sign-row">
+      {% if logo_href %}
+      <img class="sign-logo" src="{{ logo_href }}" alt="" width="96" height="96">
+      {% else %}
+      {{ lamp() }}
+      {% endif %}
+      {% if page == "home" %}
+      <h1 class="sign big-type{{ " sign-long" if name | length > 34 }}">{{ name }}</h1>
+      {% else %}
+      <a class="sign big-type{{ " sign-long" if name | length > 34 }}" href="{{ home_href }}">{{ name }}</a>
+      {% endif %}
+      {% if not logo_href %}
+      {{ lamp() }}
+      {% endif %}
+    </div>
+  </div>
+</header>
