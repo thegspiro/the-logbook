@@ -25,14 +25,24 @@ interface Leave {
   answers?: KnowledgeAnswers | undefined;
 }
 
+/** The same text for the same answers, whatever order their keys are in. */
+const fingerprint = (answers: KnowledgeAnswers): string =>
+  JSON.stringify(answers, (_key, value: unknown) =>
+    value && typeof value === 'object' && !Array.isArray(value)
+      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
+      : value
+  );
+
 /** The tab's stored leave, checked, since storage can hold anything. */
-function readLeave(key: string): Leave | null {
+function readLeave(key: string, saved: KnowledgeAnswers): Leave | null {
   const value: unknown = readSessionDraft(key)?.value;
   if (!value || typeof value !== 'object' || !('id' in value) || !('at' in value)) return null;
   const { id, at } = value;
   if (typeof id !== 'string' || typeof at !== 'number') return null;
   const answers = 'answers' in value && value.answers && typeof value.answers === 'object' ? value.answers : null;
-  return { id, at, ...(answers && { answers: answers as KnowledgeAnswers }) };
+  // Answers saved since, from another tab or device, are newer than these.
+  const current = 'saved' in value && value.saved === fingerprint(saved);
+  return { id, at, ...(answers && current && { answers: answers as KnowledgeAnswers }) };
 }
 
 /** A UUID on http too, where a department's own server may have no
@@ -100,7 +110,10 @@ export function useStayInTest({
       const mine = { id: newId(), at: Date.now() - ago };
       leave.current = mine;
       const answers = latest.current.unsaved();
-      writeSessionDraft(key, keepAnswers ? { ...mine, answers } : mine);
+      writeSessionDraft(
+        key,
+        keepAnswers ? { ...mine, answers, saved: fingerprint(latest.current.attempt.answers) } : mine
+      );
       setHold('left');
       setCounted(false);
       setError('');
@@ -144,7 +157,7 @@ export function useStayInTest({
   // Opened again after leaving: pick up the leave this tab or the server has.
   useEffect(() => {
     if (!active || leave.current) return;
-    const stored = readLeave(key);
+    const stored = readLeave(key, latest.current.attempt?.answers ?? {});
     const open = latest.current.attempt?.open_leave_id;
     const found = stored ?? (open ? { id: open, at: Date.now() } : null);
     if (!found) return;

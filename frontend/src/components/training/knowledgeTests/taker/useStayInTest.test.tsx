@@ -25,6 +25,7 @@ const attempt = (over: Partial<KnowledgeAttempt> = {}) =>
     leave_count: 0,
     leave_limit: 3,
     open_leave_id: null,
+    answers: {},
     expires_at: null,
     ...over,
   }) as KnowledgeAttempt;
@@ -135,6 +136,19 @@ describe('useStayInTest', () => {
     expect(await screen.findByText('submitted')).toBeInTheDocument();
     expect(sent(0).answers).toEqual({ q1: 'edited just before leaving' });
     expect(sessionStorage.length).toBe(0);
+  });
+
+  it('does not send them over newer answers saved elsewhere', async () => {
+    unsaved = { q1: 'older', q2: { b: '1', a: '2' } };
+    reportLeave.mockReturnValue(new Promise(() => undefined));
+    const { unmount } = renderTest();
+    await show('hidden');
+    unmount();
+    unsaved = undefined;
+    reportLeave.mockClear();
+    renderTest(attempt({ answers: { q1: 'newer, from another device' } }));
+    await waitFor(() => expect(reportLeave).toHaveBeenCalled());
+    expect(sent(0).answers).toBeUndefined();
   });
 
   it('keeps no answers in the tab once a report got through', async () => {
