@@ -30,6 +30,16 @@ table on a freshly-fetched `origin/main` (and via `gh api
 .../pulls?state=open&per_page=100` returning zero `claude/security-review-*`
 heads) before this pass started.
 
+**[PR #5837](https://github.com/thegspiro/the-logbook/pull/5837)** —
+`claude/security-review-compliance-p21`, open, not a draft, findings-only
+(no application code change beyond a test-fixture fix —
+`backend/tests/test_reports_service.py`,
+`docs/security-review/CMP-20-compliance.md` and
+`docs/security-review/PROGRESS.md` only). Feature 20 (Compliance, pass 21):
+0 fixed, 0 new findings, 1 test-fixture `RuntimeWarning` fixed. Row 20 is
+already ✅ in the table below (set by this PR's own commit). Subscribed to
+PR activity.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
