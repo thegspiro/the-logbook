@@ -244,6 +244,11 @@ function standingKey(text: string): string {
     .replace(/\s+member$/, '');
 }
 
+/** Whether a position is named after a standing as the screen words it. */
+export function repeatsStanding(roleName: string, standing: string): boolean {
+  return !!standing && standingKey(roleName) === standingKey(standing);
+}
+
 /**
  * A position named after the member's own membership status — a department's
  * "Life Member" or "Probationary Member" office held by a life or probationary
@@ -251,8 +256,7 @@ function standingKey(text: string): string {
  * chip out (owner decision 2026-11-10); Manage Positions still lists it.
  */
 export function repeatsMembershipStatus(roleName: string, memberStatus: string | null | undefined): boolean {
-  const standing = memberStatusLabel(memberStatus);
-  return !!standing && standingKey(roleName) === standingKey(standing);
+  return repeatsStanding(roleName, memberStatusLabel(memberStatus));
 }
 
 /**

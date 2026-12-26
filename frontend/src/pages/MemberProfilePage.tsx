@@ -47,7 +47,7 @@ import {
   memberStandingLabel,
   membershipSummary,
   repeatsMemberClass,
-  repeatsMembershipStatus,
+  repeatsStanding,
   membershipTypeLabel,
 } from '../utils/membership';
 import type { UserWithRoles } from '../types/role';
@@ -894,13 +894,6 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
     (inventoryModuleEnabled && canViewTargetInventory && !inventoryFailed) ||
     Boolean(adminHoursSummary && adminHoursSummary.totalEntries > 0);
 
-  // A position named after the member's own class or status ("Administrative
-  // Member") says what the line above it says; the roster leaves it out too.
-  const heldPositions = groupPositionsByKind(
-    (user?.roles || []).filter(
-      (role) => !repeatsMembershipStatus(role.name, user?.member_status) && !repeatsMemberClass(role.name, user ?? {})
-    )
-  );
   // An administrative member holds no rank; their class says so already.
   const isAdministrative = user ? isAdministrativeMember(user.member_class, user.membership_type) : false;
   const rankLabel = user && !isAdministrative ? formatRank(user.rank) : '';
@@ -910,6 +903,15 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const standingLabel = user?.member_status
     ? memberStandingLabel(user.member_status, tierNames)
     : membershipTypeLabel(user?.membership_type);
+  // A position named after the member's own class or status ("Administrative
+  // Member") says what the line above it says; the roster leaves it out too.
+  // Compared with the wording on this page, so a tier the department renamed
+  // hides only a position of its new name.
+  const heldPositions = groupPositionsByKind(
+    (user?.roles || []).filter(
+      (role) => !repeatsStanding(role.name, standingLabel) && !repeatsMemberClass(role.name, user ?? {})
+    )
+  );
   const headerSubtitle = rankLabel ? [rankLabel, standingLabel].filter(Boolean).join(' · ') : memberTypeLabel;
   // A member who goes by another name is headed by it, so the name on their
   // ID and certificates is stated beneath it — an officer matching this page

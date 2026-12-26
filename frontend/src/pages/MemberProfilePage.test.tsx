@@ -1969,4 +1969,19 @@ describe('MemberProfilePage member type', () => {
     expect(screen.getByText('Member type')).toBeInTheDocument();
     expect(screen.queryByText('Rank')).not.toBeInTheDocument();
   });
+
+  it('hides only the position named after a tier as the department renamed it', async () => {
+    getTierNames.mockResolvedValue([{ id: 'life', name: 'Lifetime Service' }]);
+    const position = (id: string, name: string) => ({ id, name, slug: id, is_system: false, mirrors_rank: false });
+    getUserWithRoles.mockResolvedValue({
+      ...targetUser,
+      member_class: 'administrative',
+      member_status: 'life',
+      roles: [position('r1', 'Lifetime Service'), position('r2', 'Life Member')],
+    });
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByText('Life Member')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByText('Lifetime Service')).not.toBeInTheDocument());
+  });
 });
