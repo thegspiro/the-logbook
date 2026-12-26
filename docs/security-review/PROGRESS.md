@@ -40,6 +40,22 @@ heads) before this pass started.
 already ✅ in the table below (set by this PR's own commit). Subscribed to
 PR activity.
 
+**Watchdog tend (2026-12-26, ~19:38 UTC):** a `check_run.completed` event
+reported `CI Success: failure` on `4d3d8b9`, this PR's first commit — not a
+real failure. That commit was superseded by `e4a5a4a` (pushed ~1 minute
+later, recording this PR's number in this row), which cancelled the
+in-flight run; every other job on `4d3d8b9` shows `cancelled`, not
+`failure`. Explained in a PR comment rather than re-litigated here. The
+current head's (`e4a5a4a`) own CI run finished fully green
+(`CI Success: success`, 22 `success` + 3 correctly `skipped`),
+`mergeable_state: clean`, zero unresolved review threads (the Codex code
+and security reviews both completed with no findings; Devin's review found
+no issues). Attempted to arm auto-merge (`gh api .../pulls/5837/ccr/
+auto_merge -X PUT -f merge_method=squash`); denied by this session's own
+auto-mode permission classifier ("Undermining Oversight"), not by GitHub.
+Per the skill's own instruction, not retrying. **PR #5837 is fully green
+and needs a maintainer's direct merge.**
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
