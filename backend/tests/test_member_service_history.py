@@ -790,19 +790,6 @@ class TestReplacePeriods:
                 member, [{"id": theirs.id, "start_date": date(2013, 1, 1)}], None
             )
 
-
-def _caller(org, user_id=None, username="officer"):
-    # An administrator, with positions and a rank as the loaded current user
-    # has them: status changes check the caller holds every permission the
-    # member does.
-    return SimpleNamespace(
-        id=user_id or str(uuid.uuid4()),
-        organization_id=org.id,
-        username=username,
-        rank=None,
-        positions=[SimpleNamespace(permissions=["*"])],
-    )
-
     async def test_a_list_loaded_before_earlier_service_was_added_is_refused(
         self, db_session
     ):
@@ -827,6 +814,19 @@ def _caller(org, user_id=None, username="officer"):
         for stale in ({"id": only.id, "notes": "x"}, {"notes": "x"}):
             with pytest.raises(ValueError, match="changed after you opened it"):
                 await svc.replace_periods(member, [stale], None, today=TODAY)
+
+
+def _caller(org, user_id=None, username="officer"):
+    # An administrator, with positions and a rank as the loaded current user
+    # has them: status changes check the caller holds every permission the
+    # member does.
+    return SimpleNamespace(
+        id=user_id or str(uuid.uuid4()),
+        organization_id=org.id,
+        username=username,
+        rank=None,
+        positions=[SimpleNamespace(permissions=["*"])],
+    )
 
 
 @pytest.mark.integration
