@@ -158,6 +158,16 @@ test.describe('an open knowledge test', () => {
     expect(leaves).toHaveLength(1);
   });
 
+  test('keeps its heading below the clock of an installed app', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'safe-area insets can only be emulated in Chromium');
+    // The app header normally clears it, and it is hidden here.
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, right: 0, bottom: 34, left: 0 } });
+    await expect
+      .poll(async () => (await page.getByRole('heading', { level: 1 }).boundingBox())?.y ?? 0)
+      .toBeGreaterThanOrEqual(59);
+  });
+
   test('counts ending full screen', async ({ page, isMobile, browserName }) => {
     test.skip(isMobile || browserName !== 'chromium', 'phones do not run the test in full screen');
     await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);

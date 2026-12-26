@@ -262,12 +262,14 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
               alone the footer sat mid-screen until the content arrived and
               pushed it away: a layout shift on every route, about 0.05-0.1
               on a phone and all of /events' 0.12. */}
-          <main className="min-h-dvh flex-1" id="main-content" tabIndex={-1}>
+          <main className={`min-h-dvh flex-1 ${focused ? 'safe-top' : ''}`} id="main-content" tabIndex={-1}>
             {notices}
             <PageTransition>{content}</PageTransition>
           </main>
-          {/* Reserve room so the fixed bottom bar never covers the footer. */}
-          {!focused && <div className="pb-[var(--bottom-nav-height,0px)] md:ml-0">{footer}</div>}
+          {/* Reserve room so neither the fixed bottom bar nor the home indicator covers the footer. */}
+          {!focused && (
+            <div className="pb-[calc(var(--bottom-nav-height,0px)+env(safe-area-inset-bottom))] md:ml-0">{footer}</div>
+          )}
         </div>
         {!focused && <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />}
         <ConfirmDialog
@@ -300,12 +302,12 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ children }) => {
         <TopNavigation departmentName={departmentName} logoPreview={logoPreview} onLogout={handleLogoutClick} />
       )}
       {/* A screen tall for the same reason as the left-nav layout's. */}
-      <main className="min-h-dvh flex-1" id="main-content" tabIndex={-1}>
+      <main className={`min-h-dvh flex-1 ${focused ? 'safe-top' : ''}`} id="main-content" tabIndex={-1}>
         {notices}
         <PageTransition>{content}</PageTransition>
       </main>
-      {/* Reserve room so the fixed bottom bar never covers the footer. */}
-      {!focused && <div className="pb-[var(--bottom-nav-height,0px)]">{footer}</div>}
+      {/* Reserve room so neither the fixed bottom bar nor the home indicator covers the footer. */}
+      {!focused && <div className="pb-[calc(var(--bottom-nav-height,0px)+env(safe-area-inset-bottom))]">{footer}</div>}
       {!focused && <BottomNavigation hidden={keyboardInset > 0 || overlayOpen} />}
       <ConfirmDialog
         isOpen={showLogoutModal}

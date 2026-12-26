@@ -673,7 +673,7 @@ const FailuresTab: React.FC<TabProps> = ({ startDate, endDate, tz, dateControl }
               const label = group.day ? dayHeading(group.day, tz) : 'Undated';
               return (
                 <section key={group.day || 'undated'} aria-label={label} className="space-y-2">
-                  <h3 className="bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 py-1.5 text-sm font-semibold md:top-0">
+                  <h3 className="bg-theme-bg text-theme-text-primary mobile-header-inset sticky z-10 py-1.5 text-sm font-semibold md:top-[env(safe-area-inset-top)]">
                     {label}
                   </h3>
                   <ul className="border-theme-surface-border bg-theme-surface divide-theme-surface-border divide-y overflow-hidden rounded-lg border">
