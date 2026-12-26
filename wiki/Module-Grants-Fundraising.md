@@ -550,7 +550,10 @@ The full column list for each table is in the generated
   break quietly once the campaign reads as not found.
 - **Money edits are audit-logged** _(2026-12-22, GF2-29)_: hand edits to
   donations, pledges, budget lines and expenditures, as Zeffy's own writes
-  already were. A row names a changed donor only as a changed field. _(2026-12-05, GF2-31)_ A campaign's public-website
+  already were. A row names a changed donor only as a changed field.
+  _(2026-12-26)_ A fundraising event's revenue, expenses and campaign are
+  recorded the same way, since they count toward the campaign.
+  _(2026-12-05, GF2-31)_ A campaign's public-website
   choices are: `campaign_public_website_changed` names the user and each
   changed choice's old and new value. _(2026-12-10, GF2-45)_ The **Donors**
   choice (`public_donor_display`) is in that record too; before, it was the

@@ -1213,6 +1213,7 @@ class FundraisingService:
         event_id: str,
         organization_id: str,
         data: Dict[str, Any],
+        by: Optional[User] = None,
     ) -> Optional[FundraisingEvent]:
         result = await self.db.execute(
             select(FundraisingEvent).where(
@@ -1239,11 +1240,13 @@ class FundraisingService:
                 "This event was changed while you were saving it. Reload it "
                 "and try again."
             )
+        before = snapshot(event)
         apply_updates(event, data, skip={"organization_id", "id"})
         await self.db.flush()
         for campaign_id in campaign_ids:
             await self._update_campaign_total(campaign_id, organization_id)
         await self.db.flush()
+        await audit_money_edit(self.db, event, "updated", by, before)
         await reload_updated_at(self.db, event)
         return event
 

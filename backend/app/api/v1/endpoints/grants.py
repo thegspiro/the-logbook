@@ -1970,6 +1970,7 @@ async def update_fundraising_event(
             event_id=str(event_id),
             organization_id=str(current_user.organization_id),
             data=data.model_dump(exclude_unset=True),
+            by=current_user,
         )
         if not event:
             raise HTTPException(
