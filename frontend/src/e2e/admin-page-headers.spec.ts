@@ -196,6 +196,22 @@ const EMPTY_BY_PATH: Record<string, unknown> = {
 
 Object.assign(EMPTY_BY_PATH, {
   [`/api/v1/users/${RECORD_ID}/with-roles`]: { ...TEST_USER, id: RECORD_ID, status: 'active', roles: [] },
+  [`/api/v1/users/${RECORD_ID}/service-history`]: {
+    user_id: RECORD_ID,
+    hire_date: null,
+    periods: [],
+    credited_days: 0,
+    credited_years: 0,
+    prior_days: 0,
+    effective_service_start: null,
+    is_recorded: false,
+  },
+  [`/api/v1/users/${RECORD_ID}/supervisor`]: { member_id: RECORD_ID, current: null, history: [] },
+  [`/api/v1/elections/members/${RECORD_ID}/voting-eligibility`]: {
+    user_id: RECORD_ID,
+    voting_wait_waived: false,
+    outcomes: [],
+  },
   '/api/v1/integrations/historical-imports': { imports: [] },
 });
 

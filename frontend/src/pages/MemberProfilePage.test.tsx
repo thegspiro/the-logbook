@@ -789,6 +789,37 @@ describe('MemberProfilePage membership and privacy', () => {
     await waitFor(() => expect(getUserWithRoles.mock.calls.length).toBeGreaterThan(fetchesBefore));
   });
 
+  it('does not follow a reactivation with the status change dialog', async () => {
+    grantedPermissions = ['members.manage'];
+    reactivateMember.mockReset();
+    reactivateMember.mockResolvedValue({ user_id: TARGET_ID, new_status: UserStatus.ACTIVE });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.ARCHIVED });
+    renderWithRouter(<MemberProfilePage />);
+
+    await userEvent.click((await screen.findAllByTitle('Reactivate member'))[0] ?? document.body);
+    await screen.findByRole('group', { name: /Earlier service/ });
+    getUserWithRoles.mockResolvedValue({ ...redactedColleague, status: UserStatus.ACTIVE });
+    await userEvent.click(screen.getByRole('button', { name: 'Reactivate' }));
+
+    expect(await screen.findByRole('button', { name: 'Change status, currently Active' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('links a members-manager, and nobody else, to the admin edit page', async () => {
+    grantedPermissions = ['members.manage'];
+    const { unmount } = renderWithRouter(<MemberProfilePage />);
+    expect(await screen.findByRole('link', { name: 'Edit Member' })).toHaveAttribute(
+      'href',
+      `/members/admin/edit/${TARGET_ID}`
+    );
+    unmount();
+
+    grantedPermissions = [];
+    renderWithRouter(<MemberProfilePage />);
+    await screen.findByRole('heading', { name: 'Membership' });
+    expect(screen.queryByRole('link', { name: 'Edit Member' })).not.toBeInTheDocument();
+  });
+
   describe('anonymizing a departed member', () => {
     beforeEach(() => {
       grantedPermissions = ['members.manage'];

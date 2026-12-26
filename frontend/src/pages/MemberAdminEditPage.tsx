@@ -7,10 +7,16 @@
  * Sections:
  * - Personal Information (name, DOB, personal email)
  * - Department Information (membership number, rank, station, hire date, membership type)
- * - Contact Information (email readonly, phone, mobile)
+ * - Contact Information (organization email, phone, mobile, notifications)
  * - Address
  * - Emergency Contacts (dynamic list)
  * - Actions (view history, save, cancel)
+ *
+ * Around that form are the parts of the record that save on their own, the same
+ * components the member's profile uses: photo, account status, service history,
+ * supervisor, qualifications, voting eligibility, ID cards and the directory
+ * account. A change in one of those re-reads the member without touching what
+ * is typed and unsaved in the form (see `rebaseForm`).
  */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -18,7 +24,7 @@ import { useParams, useNavigate, Link } from 'react-router';
 import { userService, locationsService } from '../services/api';
 import type { Location } from '../services/api';
 import type { UserWithRoles } from '../types/role';
-import type { UserProfileUpdate, EmergencyContact } from '../types/user';
+import type { UserProfileUpdate, EmergencyContact, NotificationPreferences } from '../types/user';
 import { useRanks } from '../hooks/useRanks';
 import { RankOptions } from '../components/RankOptions';
 import { withStoredOption } from '../utils/storedOption';
@@ -29,7 +35,23 @@ import { getErrorMessage } from '../utils/errorHandling';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { MemberClassificationFields } from '../components/members/MemberClassificationFields';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
-import { MemberClass, MemberStatus, userStatusLabel } from '../constants/enums';
+import { MemberClass, MemberStatus, UserStatus, userStatusLabel } from '../constants/enums';
+import { MemberPhoto } from '../components/member-profile/MemberPhoto';
+import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
+import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
+import { QualificationsSection } from '../components/member-profile/QualificationsSection';
+import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
+import { SupervisorSection } from '../components/member-profile/SupervisorSection';
+import { VotingEligibilitySection } from '../components/member-profile/VotingEligibilitySection';
+import { GoogleAccountPanel } from '../modules/membership/components/GoogleAccountPanel';
+import { MemberIdCardsPanel } from '../modules/membership/components/MemberIdCardsPanel';
+import { DIRECTORY_INTEGRATIONS } from '../modules/membership/constants/googleAccount';
+import { NFC_ID_CARDS_INTEGRATION } from '../modules/membership/constants/idCards';
+import { useMemberGoogleAccount } from '../modules/membership/hooks/useMemberGoogleAccount';
+import { useConnectedIntegrations } from '../hooks/useConnectedIntegrations';
+import { useTimezone } from '../hooks/useTimezone';
+import { useAuthStore } from '../stores/authStore';
+import { statusDialogFor, type MemberStatusDialog } from '../utils/memberStatusDialog';
 import { FormField } from '../components/ux/FormField';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../utils/serverFieldErrors';
@@ -62,6 +84,8 @@ interface FormData {
   email: string;
   phone: string;
   mobile: string;
+  email_notifications: boolean;
+  sms_notifications: boolean;
   address_street: string;
   address_city: string;
   address_state: string;
@@ -96,6 +120,9 @@ function buildInitialForm(
     email: user.email || '',
     phone: user.phone || '',
     mobile: user.mobile || '',
+    // On unless switched off, which is how the server reads an unset choice.
+    email_notifications: user.notification_preferences?.email_notifications ?? true,
+    sms_notifications: user.notification_preferences?.sms_notifications ?? true,
     address_street: user.address_street || '',
     address_city: user.address_city || '',
     address_state: user.address_state || '',
@@ -103,6 +130,17 @@ function buildInitialForm(
     address_country: user.address_country || '',
     emergency_contacts: user.emergency_contacts ? user.emergency_contacts.map((ec) => ({ ...ec })) : [],
   };
+}
+
+/**
+ * The form after the member was re-read behind it: a box the officer has not
+ * touched takes the new value, and one they have typed in keeps what they typed.
+ */
+function rebaseForm(form: FormData, before: FormData, after: FormData): FormData {
+  const edited = (Object.keys(form) as (keyof FormData)[]).filter(
+    (key) => JSON.stringify(form[key]) !== JSON.stringify(before[key])
+  );
+  return { ...after, ...Object.fromEntries(edited.map((key) => [key, form[key]])) };
 }
 
 type TextField =
@@ -117,6 +155,7 @@ type TextField =
   | 'station'
   | 'platoon'
   | 'hire_date'
+  | 'email'
   | 'phone'
   | 'mobile'
   | 'address_street'
@@ -139,6 +178,9 @@ const PROFILE_FIELDS: Record<TextField, ServerFieldSpec & { id: string }> = {
   station: { label: 'Station', maxLength: 100, id: 'member-station' },
   platoon: { label: 'Platoon', maxLength: 20, id: 'member-platoon' },
   hire_date: { label: 'Hire date', id: 'member-hire-date' },
+  // Saved through PATCH /users/{id}/contact-info, not with the rest: changing
+  // where password resets go asks the officer to confirm who they are.
+  email: { label: 'Organization email', id: 'member-email' },
   phone: { label: 'Phone', maxLength: 20, id: 'member-phone' },
   mobile: { label: 'Mobile', maxLength: 20, id: 'member-mobile' },
   address_street: { label: 'Street address', maxLength: 255, id: 'member-address-street' },
@@ -184,6 +226,9 @@ export const MemberAdminEditPage: React.FC = () => {
 const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) => {
   const navigate = useNavigate();
   const { rankOptions, formatRank } = useRanks();
+  const tz = useTimezone();
+  const { user: currentUser, checkPermission } = useAuthStore();
+  const isSelf = currentUser?.id === userId;
 
   const [user, setUser] = useState<
     (UserWithRoles & { personal_email?: string; membership_type?: string; compliance_exempt?: boolean }) | null
@@ -194,6 +239,10 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [statusDialog, setStatusDialog] = useState<MemberStatusDialog | null>(null);
+  // null = not loaded / unreadable, so the page claims nothing either way.
+  const [smsConsentGranted, setSmsConsentGranted] = useState<boolean | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   // Keyed by profile field name, or by `contact-<index>-<field>` for a contact.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
@@ -227,6 +276,51 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
     void fetchUser();
   }, [fetchUser]);
 
+  /** Re-read the member after one of the parts that save on their own. */
+  const refreshMember = async () => {
+    if (!userId) return;
+    try {
+      const refreshed = (await userService.getUserWithRoles(userId)) as UserWithRoles & {
+        personal_email?: string;
+        membership_type?: string;
+        compliance_exempt?: boolean;
+      };
+      const after = buildInitialForm(refreshed);
+      setUser(refreshed);
+      setForm((prev) => (prev && initialForm ? rebaseForm(prev, initialForm, after) : after));
+      setInitialForm(after);
+    } catch (err: unknown) {
+      setError(getErrorMessage(err, 'Saved, but the page could not be refreshed. Reload it to see the change.'));
+    }
+  };
+
+  useEffect(() => {
+    if (!userId) return;
+    let cancelled = false;
+    userService
+      .getUserConsents(userId)
+      .then((items) => {
+        if (!cancelled) {
+          setSmsConsentGranted(items.some((c) => c.consent_type === 'sms_notifications' && c.granted === true));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSmsConsentGranted(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
+
+  // Both panels belong to an integration the department may not have connected.
+  const { isConnected, loading: integrationsLoading } = useConnectedIntegrations();
+  const showIdCards =
+    checkPermission('members.manage_id_cards') && !integrationsLoading && isConnected(NFC_ID_CARDS_INTEGRATION);
+  const directoryAccount = useMemberGoogleAccount(
+    userId,
+    !integrationsLoading && DIRECTORY_INTEGRATIONS.some((type) => isConnected(type))
+  );
+
   useEffect(() => {
     locationsService
       .getLocations({ is_active: true, exclude_rooms: true })
@@ -245,6 +339,14 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   const rankBeforeAdministrative = useRef('');
   const isAdministrative = form?.member_class === MemberClass.ADMINISTRATIVE;
   const { tiers } = useMembershipTierOptions();
+
+  const handleFlagChange = (
+    field: 'compliance_exempt' | 'email_notifications' | 'sms_notifications',
+    checked: boolean
+  ) => {
+    setSuccessMessage(null);
+    setForm((prev) => (prev ? { ...prev, [field]: checked } : prev));
+  };
 
   const handleFieldChange = (field: keyof Omit<FormData, 'emergency_contacts'>, value: string) => {
     if (!form) return;
@@ -442,7 +544,15 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       // Check if compliance_exempt changed
       const complianceExemptChanged = form.compliance_exempt !== initialForm.compliance_exempt;
 
-      if (!hasProfileChanges && !complianceExemptChanged) {
+      const email = form.email.trim();
+      const emailChanged = email !== initialForm.email;
+      if (emailChanged && !email) refused.email = 'Enter an organization email.';
+      const sendEmail = emailChanged && Boolean(email);
+      const notificationsChanged =
+        form.email_notifications !== initialForm.email_notifications ||
+        form.sms_notifications !== initialForm.sms_notifications;
+
+      if (!hasProfileChanges && !complianceExemptChanged && !sendEmail && !notificationsChanged) {
         if (Object.keys(refused).length > 0) {
           showRefused(refused, form.emergency_contacts.length, false, contactMessage);
         } else {
@@ -452,19 +562,30 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       }
 
       // Save profile fields
+      let profileSaved = Object.keys(profileUpdate).length > 0;
       if (hasProfileChanges) {
-        try {
-          await userService.updateUserProfile(userId, profileUpdate);
-        } catch (err: unknown) {
-          const specs = profileFieldSpecs(form.emergency_contacts.length);
-          const mapped = mapServerFieldErrors(err, specs);
-          const keys = mapped ? Object.keys(mapped.fieldErrors) : [];
-          // A refusal the page has no field for fails the save as before.
-          if (!mapped || keys.length === 0 || mapped.unmatched.length > 0) throw err;
-          Object.assign(refused, mapped.fieldErrors);
-          const rest: Record<string, unknown> = { ...profileUpdate };
-          for (const key of keys) delete rest[key.startsWith('contact-') ? 'emergency_contacts' : key];
-          if (Object.keys(rest).length > 0) await userService.updateUserProfile(userId, rest);
+        const specs = profileFieldSpecs(form.emergency_contacts.length);
+        let rest: Record<string, unknown> = { ...profileUpdate };
+        // The server checks in stages, so one answer may not name every field
+        // it will refuse. Each refusal drops at least one key, so this ends.
+        for (;;) {
+          try {
+            await userService.updateUserProfile(userId, rest);
+            break;
+          } catch (err: unknown) {
+            const mapped = mapServerFieldErrors(err, specs);
+            const sent = Object.keys(mapped?.fieldErrors ?? {})
+              .map((key) => (key.startsWith('contact-') ? 'emergency_contacts' : key))
+              .filter((key) => key in rest);
+            // A refusal the page has no field for fails the save as before.
+            if (!mapped || sent.length === 0 || mapped.unmatched.length > 0) throw err;
+            Object.assign(refused, mapped.fieldErrors);
+            rest = Object.fromEntries(Object.entries(rest).filter(([key]) => !sent.includes(key)));
+            if (Object.keys(rest).length === 0) {
+              profileSaved = false;
+              break;
+            }
+          }
         }
       }
 
@@ -478,6 +599,36 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
           // profile is already stored, and "not saved" would be untrue of it.
           if (!hasProfileChanges) throw err;
           exemptionError = getErrorMessage(err, 'Unable to change the compliance exemption. Try again.');
+        }
+      }
+
+      // The email goes alone, so a refused one (already in use, or a cancelled
+      // confirmation) cannot take the notification choices down with it.
+      if (sendEmail) {
+        try {
+          await userService.updateContactInfo(userId, { email });
+        } catch (err: unknown) {
+          refused.email = isStepUpRequired(err)
+            ? "The confirmation was cancelled. Save again to confirm it's you."
+            : getErrorMessage(err, 'Unable to change this email. Try again.');
+        }
+      }
+      let notificationError: string | null = null;
+      if (notificationsChanged) {
+        // Only the choices changed here: the server merges, and sending the
+        // rest as loaded would undo an opt-out the member made meanwhile.
+        const preferences: Partial<NotificationPreferences> = {
+          ...(form.email_notifications !== initialForm.email_notifications && {
+            email_notifications: form.email_notifications,
+          }),
+          ...(form.sms_notifications !== initialForm.sms_notifications && {
+            sms_notifications: form.sms_notifications,
+          }),
+        };
+        try {
+          await userService.updateNotificationPreferences(userId, preferences);
+        } catch (err: unknown) {
+          notificationError = getErrorMessage(err, 'Unable to change the notification preferences. Try again.');
         }
       }
 
@@ -498,16 +649,31 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
         shown.emergency_contacts = form.emergency_contacts;
       }
       if (exemptionError) shown.compliance_exempt = form.compliance_exempt;
+      if (notificationError) {
+        shown.email_notifications = form.email_notifications;
+        shown.sms_notifications = form.sms_notifications;
+      }
       setForm(shown);
       setInitialForm(newFormData);
 
+      const failures = [
+        exemptionError && `The compliance exemption was not changed: ${exemptionError}`,
+        notificationError && `The notification preferences were not changed: ${notificationError}`,
+      ].filter(Boolean);
+      const savedRest =
+        profileSaved ||
+        (complianceExemptChanged && !exemptionError) ||
+        (sendEmail && refused.email === undefined) ||
+        (notificationsChanged && !notificationError);
+
       if (Object.keys(refused).length > 0) {
-        showRefused(refused, form.emergency_contacts.length, true, contactMessage);
+        showRefused(refused, form.emergency_contacts.length, savedRest, contactMessage);
+        if (failures.length > 0) setError((prev) => [prev, ...failures].filter(Boolean).join(' '));
         return;
       }
-      if (exemptionError) {
-        setError(`The compliance exemption was not changed: ${exemptionError}`);
-        setSuccessMessage('The rest of the member information was saved.');
+      if (failures.length > 0) {
+        setError(failures.join(' '));
+        if (savedRest) setSuccessMessage('The rest of the member information was saved.');
         return;
       }
 
@@ -636,7 +802,10 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
     } = {}
   ) => {
     const value = form[key];
-    const blankRequired = opts.required && !value.trim() ? `Enter a ${label.toLowerCase()}.` : undefined;
+    const blankRequired =
+      opts.required && !value.trim()
+        ? `Enter ${/^[aeiou]/i.test(label) ? 'an' : 'a'} ${label.toLowerCase()}.`
+        : undefined;
     return (
       <FormField
         label={label}
@@ -673,7 +842,15 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
           breadcrumbs={EDIT_MEMBER_TRAIL}
           description={
             <>
-              @{user.username} &middot; Status: {userStatusLabel(user.status)}
+              @{user.username} &middot; Status: {userStatusLabel(user.status)}{' '}
+              <button
+                type="button"
+                onClick={() => setStatusDialog(statusDialogFor(user.status))}
+                className="touch-target-phone text-blue-800 underline hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
+                aria-label={`${user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status'}, currently ${userStatusLabel(user.status)}`}
+              >
+                {user.status === UserStatus.ARCHIVED ? 'Reactivate' : 'Change'}
+              </button>
             </>
           }
           className="mb-6"
@@ -712,6 +889,26 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
           {/* Personal Information */}
           <div className="card p-6">
             <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Personal Information</h2>
+            <div className="mb-4 flex items-center gap-4">
+              <MemberPhoto
+                member={user}
+                canEdit
+                isSelf={isSelf}
+                onChange={(photoUrl) => setUser((prev) => (prev ? { ...prev, photo_url: photoUrl } : prev))}
+                onError={setPhotoError}
+              />
+              <div className="text-sm">
+                {photoError ? (
+                  <p className="text-red-700 dark:text-red-400" role="alert">
+                    {photoError}
+                  </p>
+                ) : (
+                  <p className="text-theme-text-muted">
+                    JPEG, PNG or WebP, up to 5MB. A new photo is saved as soon as you choose it.
+                  </p>
+                )}
+              </div>
+            </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               {textField('first_name', 'First Name', { required: true })}
               {textField('middle_name', 'Middle Name')}
@@ -825,11 +1022,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
                 <input
                   type="checkbox"
                   checked={form.compliance_exempt}
-                  onChange={(e) => {
-                    if (!form) return;
-                    setSuccessMessage(null);
-                    setForm((prev) => (prev ? { ...prev, compliance_exempt: e.target.checked } : prev));
-                  }}
+                  onChange={(e) => handleFlagChange('compliance_exempt', e.target.checked)}
                   className="form-checkbox border-theme-surface-border mt-0.5"
                   disabled={saving}
                 />
@@ -849,26 +1042,54 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
           <div className="card p-6">
             <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Contact Information</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <FormField
-                label="Email (Organization)"
-                id="member-email"
-                hint="Change this from Contact Information on the member's profile."
-                labelClassName={LABEL_CLASS}
-              >
-                {(field) => (
-                  <input
-                    {...field}
-                    type="email"
-                    value={form.email}
-                    readOnly
-                    className="form-input text-theme-text-muted bg-theme-surface-secondary cursor-not-allowed px-3 text-sm"
-                    title="Change this email from Contact Information on the member's profile."
-                  />
-                )}
-              </FormField>
+              {textField('email', 'Organization Email', {
+                type: 'email',
+                required: true,
+                hint: "Password resets go to this address. Changing it asks you to confirm it's you.",
+              })}
               {textField('phone', 'Phone', { type: 'tel' })}
               {textField('mobile', 'Mobile', { type: 'tel' })}
             </div>
+            <fieldset className="border-theme-surface-border mt-4 border-t pt-4" disabled={saving}>
+              <legend className="sr-only">Notification preferences</legend>
+              <p className="text-theme-text-muted mb-3 text-xs font-medium uppercase" aria-hidden="true">
+                Notification Preferences
+              </p>
+              <div className="space-y-2">
+                <label className="flex cursor-pointer items-center">
+                  <input
+                    type="checkbox"
+                    checked={form.email_notifications}
+                    onChange={(e) => handleFlagChange('email_notifications', e.target.checked)}
+                    className="form-checkbox border-theme-surface-border"
+                  />
+                  <span className="text-theme-text-secondary ml-2 text-sm">Email notifications</span>
+                </label>
+                {/* Off without the member's own consent on record, because the
+                    send path checks that consent and nothing set here can
+                    switch texts on for a member who never gave it. */}
+                <label
+                  className={`flex items-center ${smsConsentGranted === true ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                >
+                  <input
+                    type="checkbox"
+                    checked={form.sms_notifications && smsConsentGranted === true}
+                    disabled={smsConsentGranted !== true}
+                    onChange={(e) => handleFlagChange('sms_notifications', e.target.checked)}
+                    className="form-checkbox border-theme-surface-border disabled:opacity-50"
+                  />
+                  <span className="text-theme-text-secondary ml-2 text-sm">
+                    Urgent text messages (in addition to email)
+                  </span>
+                </label>
+                {smsConsentGranted === false && (
+                  <p className="text-theme-text-muted text-sm">
+                    No text-message consent on record. Texts stay off until the member turns them on in Settings →
+                    Notifications. Staff cannot give consent for them.
+                  </p>
+                )}
+              </div>
+            </fieldset>
           </div>
 
           {/* Address */}
@@ -999,6 +1220,57 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             </div>
           </div>
         </form>
+
+        {/* Each of these saves on its own, so they sit outside the form and
+            its Save button. */}
+        <div className="mt-6 space-y-6">
+          <div className="card p-6">
+            <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Account Status</h2>
+            <MemberStatusControls
+              member={user}
+              isSelf={isSelf}
+              tz={tz}
+              onOpenDialog={setStatusDialog}
+              onUndone={refreshMember}
+            />
+          </div>
+          <ServiceHistorySection
+            userId={user.id}
+            canEdit
+            tz={tz}
+            refreshKey={`${user.status}:${user.hire_date ?? ''}`}
+            onSaved={() => void refreshMember()}
+          />
+          <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
+          <QualificationsSection
+            userId={user.id}
+            memberName={memberDisplayName}
+            tz={tz}
+            canManageMembers
+            canManageTraining={checkPermission('training.manage')}
+          />
+          {checkPermission('elections.manage') && (
+            <VotingEligibilitySection userId={user.id} memberName={memberDisplayName} />
+          )}
+          {showIdCards && <MemberIdCardsPanel userId={user.id} memberName={memberDisplayName} />}
+          {directoryAccount.account && (
+            <GoogleAccountPanel
+              userId={user.id}
+              account={directoryAccount.account}
+              onChange={directoryAccount.setAccount}
+              onReload={directoryAccount.reload}
+            />
+          )}
+        </div>
+
+        <MemberStatusDialogs
+          member={user}
+          open={statusDialog}
+          onClose={() => setStatusDialog(null)}
+          tz={tz}
+          onChanged={refreshMember}
+          onAnonymized={() => navigate('/members')}
+        />
       </div>
     </div>
   );
