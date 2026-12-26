@@ -609,7 +609,7 @@ async def _readable_request(
             ENTITY,
             other.id,
             org_id,
-            submitted=other.status != ReimbursementRequestStatus.DRAFT,
+            submitted=other.submitted_at is not None,
         ):
             request = other
     if request is None:

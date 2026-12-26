@@ -1169,10 +1169,30 @@ class TestApproval:
         assert draft["id"] not in {o["id"] for o in others}
         assert others[0]["requestTypeName"] == "Textbooks"
 
+    # ============================================
+    # Attached files
+    # ============================================
 
-# ============================================
-# Attached files
-# ============================================
+    async def test_a_cancelled_draft_is_not_found_by_an_approver(
+        self, db_session, dept
+    ):
+        """Only a submitted request has approvers. The read asked whether it
+        was still a draft, so a draft cancelled before submitting was open to
+        every finance.approve holder; it now asks whether it was submitted."""
+        approver_pos = await _position(
+            db_session, dept["org_id"], "Trustee", ["finance.approve"]
+        )
+        trustee = await _user(db_session, dept["org_id"], "trustee", [approver_pos])
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        async with _client(db_session, dept["alice"]) as client:
+            cancelled = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert cancelled.status_code == 200, cancelled.text
+
+        assert (await _get(db_session, trustee, filed["id"])).status_code == 404
+        assert (await _get(db_session, dept["alice"], filed["id"])).status_code == 200
 
 
 async def _attach(db, dept, request_id, label):
