@@ -115,6 +115,15 @@ describe('PublicWebsiteSettingsPage', () => {
     mockOpenPreview.mockResolvedValue(true);
   });
 
+  it('announces that it is loading', () => {
+    mockGet.mockReturnValue(new Promise(() => {}));
+    renderWithRouter(<PublicWebsiteSettingsPage />);
+    // The marker is what makes RouteAnnouncer wait for the page to load.
+    expect(screen.getByRole('status', { name: 'Loading the public website settings' })).toHaveAttribute(
+      'data-loading-indicator'
+    );
+  });
+
   it('opens the contact details themselves from the Contact page section', async () => {
     await renderPage();
     expect(screen.getByRole('link', { name: 'Organization Settings' })).toHaveAttribute(
