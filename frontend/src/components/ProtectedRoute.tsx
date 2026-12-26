@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Navigate, useLocation, Link } from 'react-router';
 import { useAuthStore } from '../stores/authStore';
 import { useEnabledModules } from '../hooks/useEnabledModules';
+import { NoSignalScreen } from './NoSignalScreen';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -101,7 +102,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   moduleLabel,
 }) => {
   const location = useLocation();
-  const { isAuthenticated, isLoading, user, loadUser, checkPermission, hasRole } = useAuthStore();
+  const { isAuthenticated, isLoading, user, loadUser, checkPermission, hasRole, sessionCheckBlocked } = useAuthStore();
 
   // Check if there's an active session that hasn't been validated yet.
   // Without this, the first render sees isLoading=false + isAuthenticated=false
@@ -112,11 +113,17 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const hasStoredToken = !!localStorage.getItem('has_session');
 
   useEffect(() => {
-    // Try to load user from token on mount
-    if (!user && !isLoading && hasStoredToken) {
+    // Try to load user from token on mount. NoSignalScreen times the retries
+    // after a check that got no answer; asking again here would loop.
+    if (!user && !isLoading && hasStoredToken && !sessionCheckBlocked) {
       void loadUser();
     }
-  }, [user, isLoading, loadUser, hasStoredToken]);
+  }, [user, isLoading, loadUser, hasStoredToken, sessionCheckBlocked]);
+
+  // Before the loading state, so a retry does not swap this for a spinner.
+  if (sessionCheckBlocked && !user && hasStoredToken) {
+    return <NoSignalScreen reason={sessionCheckBlocked} />;
+  }
 
   // Show loading state while checking authentication
   if (isLoading) {

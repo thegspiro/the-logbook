@@ -294,11 +294,30 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   writeDeviceMember(userId);
 };
 
+export type SessionCheckBlock = 'no-signal' | 'server';
+
+/**
+ * Why a failed sign-in check says nothing about the session, or null when the
+ * server refused it. Any other 4xx is an answer and will not change on retry.
+ */
+function sessionCheckBlockFor(status: number | undefined): SessionCheckBlock | null {
+  if (status === undefined) return 'no-signal';
+  return status >= 500 || status === 408 || status === 429 ? 'server' : null;
+}
+
 interface AuthState {
   user: CurrentUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+
+  /**
+   * Set when the startup sign-in check got no usable answer, so the session is
+   * neither confirmed nor refused: `no-signal` when nothing answered, `server`
+   * when the server answered with a fault. `ProtectedRoute` shows
+   * `NoSignalScreen` while it holds. Left set while a retry is running.
+   */
+  sessionCheckBlocked: SessionCheckBlock | null;
 
   // Brute-force tracking (client-side defense-in-depth), per account typed
   loginLockouts: Record<string, LoginLockout>;
@@ -403,6 +422,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   isLoading: false,
   error: null,
+  sessionCheckBlocked: null,
   loginLockouts: initialLockouts,
   mfaRequired: false,
   mfaToken: null,
@@ -480,7 +500,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // account boundary, so the previous holder's offline work goes now.
         await claimDeviceForMember(normalizedUser.id);
         allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true });
+        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null });
       } else {
         await get().loadUser();
       }
@@ -561,7 +581,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         };
         await claimDeviceForMember(normalizedUser.id);
         allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true });
+        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null });
       } else {
         await get().loadUser();
       }
@@ -683,6 +703,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: null,
       isAuthenticated: false,
       error: null,
+      sessionCheckBlocked: null,
     });
     if (resetFailure) throw resetFailure.error;
     return purge.unsyncedDiscarded > 0 ? purge : null;
@@ -704,7 +725,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     if (!hasSession && !legacyToken) {
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      set({ user: null, isAuthenticated: false, isLoading: false, sessionCheckBlocked: null });
       return;
     }
 
@@ -728,6 +749,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: normalizedUser,
         isAuthenticated: true,
         isLoading: false,
+        sessionCheckBlocked: null,
       });
     } catch (err: unknown) {
       // 401/403 are expected when the session has expired or user is not
@@ -739,7 +761,19 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const appError = toAppError(err);
       const isConfirmedAuthFailure = appError.status === 401 || appError.status === 403;
 
-      // Clear session state regardless of error type
+      // No answer about the session, so it is kept and checked again later
+      // (owner decision 2026-12-26). Two cases still end it: a sign-in, whose
+      // own screen reports the failure, and a refresh that failed on the way
+      // here, after which handleExpiredSession has already cleared the flag.
+      const blocked = sessionCheckBlockFor(appError.status);
+      if (blocked && !signInPending && localStorage.getItem('has_session')) {
+        console.error('Sign-in check got no answer:', appError.message);
+        // A member already on screen stays there: loadUser also runs after a
+        // profile save, and a dropped connection must not take their page.
+        set({ isLoading: false, sessionCheckBlocked: get().user ? null : blocked });
+        return;
+      }
+
       localStorage.removeItem('has_session');
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
@@ -750,6 +784,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        sessionCheckBlocked: null,
       });
 
       if (!isConfirmedAuthFailure) {
