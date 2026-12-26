@@ -10,7 +10,7 @@ The downgrade drops the four columns: a year-only term then reads as running
 from the first to the last day of its years.
 
 Revision ID: c4a7d10e8b52
-Revises: 3d8f5b27c914
+Revises: b6e1a94d7c30
 Create Date: 2026-12-26 23:00:00.000000
 
 """
@@ -22,7 +22,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c4a7d10e8b52"
-down_revision: Union[str, None] = "3d8f5b27c914"
+down_revision: Union[str, None] = "b6e1a94d7c30"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

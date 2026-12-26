@@ -25,6 +25,7 @@ const tier = (overrides: Partial<MembershipTier> = {}): MembershipTier => ({
 
 const onSetRejoinServiceCredit = vi.fn();
 const onUpdateBenefits = vi.fn();
+const onUpdateTier = vi.fn();
 
 const renderSection = (tiers: MembershipTier[]) =>
   renderWithRouter(
@@ -38,7 +39,7 @@ const renderSection = (tiers: MembershipTier[]) =>
       memberCount={() => 0}
       onSetAutoAdvance={vi.fn()}
       onSetRejoinServiceCredit={onSetRejoinServiceCredit}
-      onUpdateTier={vi.fn()}
+      onUpdateTier={onUpdateTier}
       onUpdateBenefits={onUpdateBenefits}
       onAddTier={vi.fn()}
       onRemoveTier={vi.fn()}
@@ -124,6 +125,20 @@ describe('selective training exemptions', () => {
     await openRights(user);
 
     expect(screen.queryByText(/still counted as met for this tier/i)).not.toBeInTheDocument();
+  });
+});
+
+describe('how a tier is reached', () => {
+  it('lets the department have an officer confirm each member', async () => {
+    onUpdateTier.mockReset();
+    const user = userEvent.setup();
+    renderSection([tier()]);
+    await openRights(user);
+
+    const box = screen.getByRole('checkbox', { name: /^an officer confirms each member/i });
+    expect(box).not.toBeChecked();
+    await user.click(box);
+    expect(onUpdateTier).toHaveBeenCalledWith('active', { requires_confirmation: true });
   });
 });
 
