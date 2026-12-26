@@ -55,6 +55,7 @@ describe('opening the app without signal', () => {
       isLoading: false,
       sessionCheckBlocked: null,
       sessionCheckRetryAt: 0,
+      unattendedSince: null,
     });
   });
 
@@ -70,6 +71,28 @@ describe('opening the app without signal', () => {
     expect(screen.getByRole('status')).toHaveTextContent('You are still signed in');
     expect(screen.queryByText('Sign-in page')).not.toBeInTheDocument();
     expect(mockGetCurrentUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('replaces the app layout, so the skip link has exactly one target', async () => {
+    render(
+      <MemoryRouter>
+        <ProtectedRoute>
+          <main id="main-content">
+            <ProtectedRoute>
+              <div>Events page</div>
+            </ProtectedRoute>
+          </main>
+        </ProtectedRoute>
+      </MemoryRouter>
+    );
+    await flush();
+    expect(screen.getByRole('heading', { name: 'No signal' })).toBeInTheDocument();
+    expect(document.querySelectorAll('#main-content')).toHaveLength(1);
+
+    mockGetCurrentUser.mockResolvedValue(member);
+    await flush(SESSION_CHECK_RETRY_MS);
+    expect(screen.getByText('Events page')).toBeInTheDocument();
+    expect(document.querySelectorAll('#main-content')).toHaveLength(1);
   });
 
   it('opens the page that was asked for once a timed check gets through', async () => {
