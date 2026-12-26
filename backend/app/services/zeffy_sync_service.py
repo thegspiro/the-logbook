@@ -175,10 +175,11 @@ def dues_review_detail(
         else ""
     )
     if donation > 0:
+        dues_kept = "record the dues kept, " if net > 0 else ""
         return (
             f"Changed in Zeffy after ${credited:.2f} was credited, ${donation:.2f} "
             f"as a donation; it now stands at ${net:.2f}.{before} Reverse the "
-            "payment in Finance > Dues, correct the donation to match, then "
+            f"payment in Finance > Dues, {dues_kept}correct the donation, then "
             "mark this as handled."
         )
     kept = " and record what was kept" if net > 0 else ""

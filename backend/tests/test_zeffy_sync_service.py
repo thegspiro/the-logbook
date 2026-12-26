@@ -1056,8 +1056,13 @@ class TestMarkHandled:
         assert row.state_detail == (
             "Changed in Zeffy after $150.00 was credited, $30.00 as a donation; "
             "it now stands at $140.00. Reverse the payment in Finance > Dues, "
-            "correct the donation to match, then mark this as handled."
+            "record the dues kept, correct the donation, then mark this as handled."
         )
+
+    @pytest.mark.parametrize("donation", [Decimal("0"), Decimal("9999999999.99")])
+    def test_nothing_kept_means_no_dues_to_record_again(self, donation):
+        detail = dues_review_detail(Decimal("150"), Decimal("0"), donation, None)
+        assert "kept" not in detail
 
     @pytest.mark.parametrize("donation", [Decimal("0"), Decimal("9999999999.99")])
     def test_the_reason_fits_its_column_at_the_largest_amounts(self, donation):
