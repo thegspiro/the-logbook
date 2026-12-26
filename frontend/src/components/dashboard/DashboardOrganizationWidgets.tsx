@@ -214,26 +214,35 @@ export default function DashboardOrganizationWidgets({ work }: DashboardOrganiza
   if (!data || (!data.finance && !data.fundraising && !data.community)) return null;
 
   const available = availableCards(data, period, canViewFinance);
+  const duesExpected = Number(data.finance?.dues_due ?? 0);
+  if (available.dues && duesExpected > 0 && work?.items.some((item) => item.key === SAME_WORK.dues)) {
+    // The work row says who is overdue. How much of the period's dues is in is
+    // only here, so the card keeps that and drops the count.
+    available.dues.value = `${Math.round((Number(data.finance?.dues_paid) / duesExpected) * 100)}% paid`;
+    available.dues.detail = `${formatCurrencyWhole(data.finance?.dues_paid ?? 0)} of ${formatCurrencyWhole(duesExpected)} expected`;
+  }
   const shows = (id: PulseCardId) => {
     const listed = work?.items.find((item) => item.key === SAME_WORK[id]);
-    if (!listed) return true;
+    if (!listed || (id === 'dues' && duesExpected > 0)) return true;
     // The work lists only requests nobody has answered; the card also counts
     // those in progress or postponed, so it stays while there are any.
     return id === 'public_requests' && (data.community?.pending_public_requests ?? 0) > listed.count;
   };
   // What the member may arrange: by the sections they were sent, not by which
-  // cards have something to say today.
+  // cards have something to say today or are in the work above.
   const availableIds = new Set(
     (Object.keys(BUILT_IN_TITLES) as PulseCardId[]).filter((id) => {
       const area = PULSE_AREA[id];
       const sent = area === 'finance' ? data.finance : area === 'grants' ? data.fundraising : data.community;
-      return Boolean(sent) && shows(id);
+      return Boolean(sent);
     })
   );
   const layoutCards: PulseCardPreference[] =
     pulse?.layout.cards ??
     (Object.keys(BUILT_IN_TITLES) as PulseCardId[]).map((id) => ({ id, visible: true, title: null }));
-  const visibleCards = layoutCards.filter((card) => card.visible && availableIds.has(card.id) && available[card.id]);
+  const visibleCards = layoutCards.filter(
+    (card) => card.visible && availableIds.has(card.id) && available[card.id] && shows(card.id)
+  );
   const everyCardHidden = layoutCards.every((card) => !card.visible || !availableIds.has(card.id));
   // Beside "Your work" an empty pulse adds nothing, so it makes no room for
   // itself. Once somebody has saved a layout it stays: hidden cards or a chosen

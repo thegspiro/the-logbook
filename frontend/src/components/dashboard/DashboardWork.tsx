@@ -12,6 +12,10 @@ import { WORK_AREAS } from './workAreas';
 const ROWS_SHOWN = 4;
 /** More positions than this make a heading nobody reads. */
 const TITLES_SHOWN = 3;
+/** Figures that stand in for a card which opened a page, and that page. */
+const FIGURE_LINKS: Record<string, string> = {
+  compliance_rate: '/training/admin?page=dashboard&tab=overview',
+};
 
 interface DashboardWorkProps {
   work: Work;
@@ -230,7 +234,18 @@ export default function DashboardWork({ work, onReload, busy }: DashboardWorkPro
         <dl className="border-theme-surface-border grid grid-cols-2 border-t sm:flex">
           {work.figures.map((figure) => (
             <div key={figure.key} className="min-w-0 px-4 py-3 sm:flex-1 sm:px-5">
-              <dt className="text-theme-text-secondary text-sm">{figure.label}</dt>
+              <dt className="text-theme-text-secondary text-sm">
+                {FIGURE_LINKS[figure.key] ? (
+                  <Link
+                    to={FIGURE_LINKS[figure.key] ?? ''}
+                    className="touch:min-h-11 inline-flex items-center underline"
+                  >
+                    {figure.label}
+                  </Link>
+                ) : (
+                  figure.label
+                )}
+              </dt>
               <dd className="text-theme-text-primary text-xl font-bold tabular-nums">
                 {figure.value}
                 {figure.context && (

@@ -3069,6 +3069,11 @@ describe('Dashboard', () => {
 
       expect(await screen.findByRole('region', { name: 'Your work as Captain' })).toHaveTextContent('80%');
       expect(screen.queryByText('Training Compliance')).not.toBeInTheDocument();
+      // The card it replaces opened this page.
+      expect(screen.getByRole('link', { name: 'Compliance' })).toHaveAttribute(
+        'href',
+        '/training/admin?page=dashboard&tab=overview'
+      );
     });
 
     it('takes no room for a member whose positions carry none', async () => {

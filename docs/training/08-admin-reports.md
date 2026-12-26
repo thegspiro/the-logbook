@@ -1693,7 +1693,8 @@ something. **Budget threshold** appears when there is a budget and **Campaign
 progress** when a campaign has a goal. The Cash flow, Application stages and
 Community engagement cards were removed; those figures are on the Finance, Grants
 and Outreach Impact pages. The pulse leaves out a card that **Your work**
-already lists above it.
+already lists above it. **Dues** stays, and shows how much of the period's dues
+is paid instead of the overdue count.
 **Campaign progress** counts only campaigns that are active during the period,
 for both the money and the goals.
 
