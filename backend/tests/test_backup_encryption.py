@@ -870,6 +870,80 @@ class TestKeygen:
         assert not (keys / "backup-recipient.pem").exists()
 
 
+# Two backup services are running: "other" belongs to another install and holds
+# another key; "ours" reads the keys directory the script writes to.
+DOCKER_STUB = """#!/bin/bash
+echo "$*" >> "$HOME/docker.log"
+case "$*" in
+    "ps "*) printf 'other\\nours\\n' ;;
+    "exec other cat "*) echo not-this-key ;;
+    "exec ours cat "*) cat "$HOME/$MOUNTED/backup-drill.key" ;;
+    "exec -e RUN_ONCE=1 ours "*) exit "$BACKUP_RC" ;;
+    *) exit 99 ;;
+esac
+"""
+
+
+@pytest.mark.unit
+class TestKeygenRunsABackup:
+    RUN = "exec -e RUN_ONCE=1 ours bash /scripts/backup-sidecar.sh"
+
+    def _keygen(self, tmp_path, *args, mounted="keys", backup_rc=0, stdin="SAVED\n"):
+        stub = tmp_path / "bin" / "docker"
+        stub.parent.mkdir()
+        stub.write_text(DOCKER_STUB)
+        stub.chmod(0o755)
+        result = _run(
+            ["bash", str(KEYGEN), "--keys-dir", str(tmp_path / "keys"), *args],
+            env={
+                "PATH": f"{stub.parent}:{os.environ['PATH']}",
+                "HOME": str(tmp_path),
+                "MOUNTED": mounted,
+                "BACKUP_RC": str(backup_rc),
+            },
+            stdin=stdin,
+            timeout=120,
+        )
+        log = tmp_path / "docker.log"
+        calls = log.read_text().splitlines() if log.exists() else []
+        return result, [c for c in calls if "RUN_ONCE" in c]
+
+    def test_runs_one_in_the_service_that_reads_the_new_key(self, tmp_path):
+        result, runs = self._keygen(tmp_path)
+
+        assert result.returncode == 0, result.stderr
+        assert runs == [self.RUN]
+        assert "Encrypted backup finished" in result.stdout
+
+    def test_a_failed_backup_keeps_the_keys_and_says_so(self, tmp_path):
+        result, runs = self._keygen(tmp_path, backup_rc=1)
+
+        assert result.returncode == 0
+        assert runs == [self.RUN]
+        assert "this backup failed" in result.stderr
+        assert "Encrypted backup finished" not in result.stdout
+        assert (tmp_path / "keys" / "backup-drill.key").exists()
+
+    def test_a_service_that_cannot_read_the_keys_is_not_used(self, tmp_path):
+        result, runs = self._keygen(tmp_path, mounted="elsewhere")
+
+        assert result.returncode == 0, result.stderr
+        assert runs == []
+        assert "--force-recreate backup" in result.stdout
+
+    def test_no_backup_skips_it(self, tmp_path):
+        result, runs = self._keygen(tmp_path, "--no-backup")
+
+        assert result.returncode == 0, result.stderr
+        assert runs == []
+
+    def test_unconfirmed_keys_run_nothing(self, tmp_path):
+        result, runs = self._keygen(tmp_path, stdin="no\n")
+
+        assert result.returncode != 0
+        assert runs == []
+
+
 MYSQL_STUB = """#!/bin/bash
 args="$*"
 case "$args" in

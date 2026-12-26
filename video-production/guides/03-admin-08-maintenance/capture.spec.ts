@@ -414,7 +414,7 @@ const BACKUPS_NOTICE = {
   severity: 'critical',
   title: 'Backups are not encrypted',
   detail:
-    "The nightly backup holds every member's records and uploaded files as readable data, on the server's disk and anywhere it is copied. Ask whoever runs the server to run scripts/backup-keygen.sh and store the private key it prints somewhere other than the server (see docs/BACKUP.md). Backups encrypt from the next run, and existing ones are converted.",
+    "The nightly backup holds every member's records and uploaded files as readable data, on the server's disk and anywhere it is copied. Ask whoever runs the server to run scripts/backup-keygen.sh and store the private key it prints somewhere other than the server (see docs/BACKUP.md). The script then runs an encrypted backup, which clears this notice and converts the existing ones.",
   action: null,
 };
 

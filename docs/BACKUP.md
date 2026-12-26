@@ -72,12 +72,33 @@ compromise, and the only way back if the drill key is lost. **If both are
 lost, every encrypted backup is unrecoverable.** The script asks you to type
 `SAVED` before it keeps anything.
 
-To encrypt right away and clear the notice, run a backup now instead of waiting
-for the nightly one, then reload the page:
+Once the keys are in place the script runs an encrypted backup, which can take
+several minutes. Reload the page when it finishes and the notice is gone
+(`--no-backup` skips this and waits for the nightly run). If the script says it
+could not run one, or you set the keys up before the script did this, run it
+yourself:
 
 ```bash
 docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh
 ```
+
+The notice describes the last backup, so it stays up until one runs with the
+key. If it is still there after that, check that the backup service can see the
+keys:
+
+```bash
+docker compose exec backup ls -l /keys
+```
+
+It should list `backup-drill.key` and `backup-recipient.pem`. If it does not:
+
+- **`backup-keys/` in the install directory is empty too:** the script was not
+  confirmed with `SAVED`, so it kept nothing. Run it again.
+- **The files are in `backup-keys/`:** the service started without that folder.
+  Run `docker compose up -d --force-recreate backup` and check again.
+- **On Unraid,** the service reads only
+  `/mnt/user/appdata/the-logbook/backup-keys`. A script run from another copy of
+  the project writes its keys there instead.
 
 Options: `--import-certificate FILE` to use a certificate whose private key
 you made elsewhere (recommended if you have an offline machine);
