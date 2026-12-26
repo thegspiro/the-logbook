@@ -923,6 +923,45 @@ describe('authStore', () => {
 
   // ---- checkPermission ----
 
+  describe('what a refresh does to the page already open', () => {
+    const answer = (id: string) => ({ id, username: 'user', permissions: [], roles: [], positions: [] });
+
+    const refresh = async (shown: string | null, deviceMember: string, answered: string) => {
+      const reset = vi.fn();
+      const unregister = registerSessionReset(reset);
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', deviceMember);
+      useAuthStore.setState({ user: shown ? (answer(shown) as never) : null });
+      useSchedulingStore.setState({ settingsLoaded: true });
+      useNotificationCountStore.getState().setUnreadCount(3);
+      mockGetCurrentUser.mockResolvedValue(answer(answered));
+      try {
+        await useAuthStore.getState().loadUser();
+      } finally {
+        unregister();
+      }
+      return reset;
+    };
+
+    it('keeps its data when the same member is still signed in', async () => {
+      const reset = await refresh('u1', 'u1', 'u1');
+      expect(reset).not.toHaveBeenCalled();
+      expect(useSchedulingStore.getState().settingsLoaded).toBe(true);
+      expect(useNotificationCountStore.getState().unreadCount).toBe(3);
+    });
+
+    it.each([
+      ['another member is signed in', 'u1', 'u1', 'u2'],
+      ['another tab has already recorded the new member', 'u1', 'u2', 'u2'],
+      ['nobody was loaded in this tab', null, 'u1', 'u1'],
+    ])('clears it when %s', async (_name, shown, deviceMember, answered) => {
+      const reset = await refresh(shown, deviceMember, answered);
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(useSchedulingStore.getState().settingsLoaded).toBe(false);
+      expect(useNotificationCountStore.getState().unreadCount).toBe(0);
+    });
+  });
+
   describe('checkPermission', () => {
     it('returns false when user is null', () => {
       expect(getState().checkPermission('events.view')).toBe(false);

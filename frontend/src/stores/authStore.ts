@@ -271,6 +271,11 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   } else if (fresh) {
     void resyncDevicePushSubscription();
   }
+  // A refresh of the member this tab already shows is not a boundary, and their
+  // page stays mounted through it: clearing the stores would empty that page (an
+  // evaluation in progress, say) with nothing to load it again. `previous` alone
+  // cannot tell, as another tab may have rewritten it.
+  const sameMemberRefresh = !fresh && previous === userId && useAuthStore.getState().user?.id === userId;
   // SEC: every sign-in runs through here — password, MFA, registration and
   // the OAuth callback — which is the only place that covers the boundary
   // logout misses. A session that expires and is replaced by another member
@@ -279,12 +284,14 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // department's call types, signup window, roster and templates. Costs a
   // refetch when the member is unchanged, which is what a page load does
   // anyway.
-  useSchedulingStore.getState().resetSettings();
-  runSessionResets();
-  // The unread badge too: logout clears it, and this boundary is the one
-  // logout misses, where the new member's first poll failing would leave the
-  // previous member's count on screen.
-  useNotificationCountStore.getState().clear();
+  if (!sameMemberRefresh) {
+    useSchedulingStore.getState().resetSettings();
+    runSessionResets();
+    // The unread badge too: logout clears it, and this boundary is the one
+    // logout misses, where the new member's first poll failing would leave the
+    // previous member's count on screen.
+    useNotificationCountStore.getState().clear();
+  }
   // Only at a sign-in or a change of member: loadUser also runs this to
   // refresh the member already signed in (after a profile save, say), and
   // that must not take the notice the save just raised.
