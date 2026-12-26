@@ -85,7 +85,7 @@ describe('the schedule form', () => {
     render(<DuesScheduleDialog schedule={schedule()} onClose={vi.fn()} onSaved={vi.fn()} />);
     expect(
       screen.getByLabelText(
-        'Active — an inactive schedule is listed last and cannot generate dues; dues already generated from it still count.'
+        'Active — an inactive schedule is listed last, generates no dues, adds no late fees and sends no reminders. Dues already generated from it are still owed.'
       )
     ).toBeChecked();
   });
@@ -196,7 +196,7 @@ describe('the edit form says what an edit and retiring reach', () => {
       'A new amount or due date applies to dues generated from now on. A new grace period or late fee also applies to unpaid dues not yet charged one.'
     );
     expect(dialog).toHaveTextContent(
-      'Active — an inactive schedule is listed last and cannot generate dues; dues already generated from it still count.'
+      'Active — an inactive schedule is listed last, generates no dues, adds no late fees and sends no reminders. Dues already generated from it are still owed.'
     );
     expect(dialog).not.toHaveTextContent('hidden from the schedule list');
   });

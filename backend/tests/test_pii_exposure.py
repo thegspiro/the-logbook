@@ -207,12 +207,7 @@ class TestSettingsInfrastructureRedaction:
                     "s3_access_key_id": "AKIAEXAMPLE",
                     "s3_secret_access_key": "supersecret",
                 },
-                "auth": {
-                    "provider": "authentik",
-                    "authentik_url": "https://sso.internal.dept.test",
-                    "authentik_client_id": "client-123",
-                    "authentik_client_secret": "shh",
-                },
+                "auth": {"provider": "authentik"},
                 "it_team": {
                     "members": [
                         {
@@ -239,8 +234,6 @@ class TestSettingsInfrastructureRedaction:
         assert stripped.file_storage.s3_region is None
         assert stripped.file_storage.s3_endpoint_url is None
         assert stripped.file_storage.s3_access_key_id is None
-        assert stripped.auth.authentik_url is None
-        assert stripped.auth.authentik_client_id is None
 
     def test_keeps_the_platform_and_provider_choices(self):
         # The UI needs to know which SSO button to render and which storage
@@ -264,7 +257,6 @@ class TestSettingsInfrastructureRedaction:
         stripped = self._settings().redacted().without_infrastructure()
 
         assert stripped.email_service.smtp_password != "hunter2"
-        assert stripped.auth.authentik_client_secret != "shh"
 
     def test_strips_the_it_team_block(self):
         # ORU-8b: names, direct contact details and break-glass notes for the

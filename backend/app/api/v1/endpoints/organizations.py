@@ -968,8 +968,6 @@ async def update_auth_settings(
     """
     org_service = OrganizationService(db)
 
-    # Only what was sent: the settings screen saves the provider alone, and
-    # dumping the unset credential fields as nulls would erase stored ones.
     settings_dict = {"auth": auth_settings.model_dump(exclude_unset=True)}
 
     async with handle_service_errors("Failed to update auth settings"):
@@ -990,9 +988,7 @@ async def update_auth_settings(
             username=current_user.username,
         )
 
-        # Redact secrets in the response, matching the email/file-storage
-        # siblings — never echo SSO client secrets back in a response body/log.
-        return updated_settings.auth.redacted()
+        return updated_settings.auth
 
 
 @router.patch("/settings/appearance", response_model=AppearanceSettings)

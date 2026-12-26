@@ -48,6 +48,7 @@ from app.services.dues_terms import (
 )
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
 from app.services.finance_service import FinanceService
+from app.services.my_dues import list_my_dues
 from tests.test_finance_approver_enforcement import _client, _make_member, _make_org
 
 NOW = datetime(2026, 11, 6, 12, 0, tzinfo=timezone.utc)
@@ -528,6 +529,55 @@ class TestLateFees:
         )
         assert await apply_late_fees(db_session, NOW) == 0
 
+    async def test_a_retired_schedule_charges_no_fee(self, db_session, dept):
+        schedule = await self._fee_schedule(db_session, dept, is_active=False)
+        dues = await _owed(
+            db_session, dept, schedule, dept.regular, due_date=NOW - timedelta(days=20)
+        )
+        assert await apply_late_fees(db_session, NOW) == 0
+        await db_session.refresh(dues)
+        assert dues.amount_due == Decimal("100.00")
+
+    async def test_bringing_a_schedule_back_does_not_charge_for_the_time_it_was_retired(
+        self, db_session, dept
+    ):
+        now = datetime.now(timezone.utc)
+        schedule = await self._fee_schedule(
+            db_session,
+            dept,
+            is_active=False,
+            terms_effective_at=now - timedelta(days=365),
+        )
+        await _owed(
+            db_session, dept, schedule, dept.regular, due_date=now - timedelta(days=20)
+        )
+        still_in_grace = await _owed(
+            db_session, dept, schedule, dept.life, due_date=now - timedelta(days=5)
+        )
+        await dept.service.update_dues_schedule(
+            schedule.id, dept.org_id, is_active=True
+        )
+
+        assert await apply_late_fees(db_session, now + timedelta(days=1)) == 0
+        assert await apply_late_fees(db_session, now + timedelta(days=30)) == 1
+        await db_session.refresh(still_in_grace)
+        assert still_in_grace.late_fee_applied == Decimal("15.00")
+
+    async def test_saving_an_active_schedule_excuses_no_fee_already_due(
+        self, db_session, dept
+    ):
+        now = datetime.now(timezone.utc)
+        schedule = await self._fee_schedule(
+            db_session, dept, terms_effective_at=now - timedelta(days=365)
+        )
+        await _owed(
+            db_session, dept, schedule, dept.regular, due_date=now - timedelta(days=20)
+        )
+        await dept.service.update_dues_schedule(
+            schedule.id, dept.org_id, is_active=True
+        )
+        assert await apply_late_fees(db_session, now) == 1
+
 
 @pytest.mark.integration
 class TestReminders:
@@ -614,9 +664,64 @@ class TestReminders:
         [send] = mailer.sends
         assert "late fee of $15.00" in send["text"]
 
+    @pytest.mark.parametrize("days", [3, -2])
+    async def test_a_retired_schedule_sends_no_reminder(
+        self, db_session, dept, mailer, days
+    ):
+        schedule = await _legacy_schedule(db_session, dept, is_active=False)
+        await _owed(
+            db_session,
+            dept,
+            schedule,
+            dept.regular,
+            due_date=NOW + timedelta(days=days),
+        )
+        org = await self._org(db_session, dept)
+        assert await send_dues_reminders(db_session, org, NOW) == 0
+        assert mailer.sends == []
+
+        schedule.is_active = True
+        await db_session.flush()
+        assert await send_dues_reminders(db_session, org, NOW) == 1
+
 
 @pytest.mark.integration
 class TestWhatMembersAndTheTreasurerSee:
+    @pytest.mark.parametrize(
+        ("terms", "due_in_days"),
+        [
+            # Retired: the daily check no longer adds the fee.
+            ({"is_active": False}, 3),
+            # The grace period ended before the terms took effect, so the
+            # daily check never adds this one either.
+            ({"terms_effective_at": NOW}, -60),
+        ],
+    )
+    async def test_my_dues_promises_no_late_fee_that_will_not_be_added(
+        self, db_session, dept, terms, due_in_days
+    ):
+        schedule = await _legacy_schedule(
+            db_session,
+            dept,
+            **{
+                "late_fee_amount": Decimal("15.00"),
+                "grace_period_days": 10,
+                "terms_effective_at": NOW - timedelta(days=365),
+                **terms,
+            },
+        )
+        await _owed(
+            db_session,
+            dept,
+            schedule,
+            dept.regular,
+            due_date=NOW + timedelta(days=due_in_days),
+        )
+        [row] = await list_my_dues(db_session, dept.org_id, str(dept.regular.id))
+        assert row["balance"] == Decimal("100.00")
+        assert row["late_fee_amount"] is None
+        assert row["late_fee_after"] is None
+
     async def test_the_payment_history_names_who_recorded_each_payment(
         self, db_session, dept
     ):
