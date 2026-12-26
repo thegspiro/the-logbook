@@ -281,6 +281,29 @@ describe('EventsSettingsTab', () => {
       expect(window.location.search).toBe('?tab=settings');
     });
 
+    // The page links out to the requests and the report, so Back must return to
+    // it and not to Visibility.
+    it('names itself in the address when chosen from the pages', async () => {
+      const user = userEvent.setup();
+      renderWithRouter(<EventsSettingsTab />);
+      await screen.findByRole('heading', { name: 'Event Settings' });
+      await user.click(screen.getByRole('button', { name: 'Attendance' }));
+      const pages = screen.getByRole('navigation', { name: 'Attendance pages' });
+      await user.click(within(pages).getByRole('button', { name: /^Meeting waivers/ }));
+
+      expect(`${window.location.pathname}${window.location.search}`).toBe(LINK);
+    });
+
+    it('opens for an officer who may not read the member list', async () => {
+      getUsers.mockRejectedValue(new Error('403'));
+      window.history.pushState({}, '', LINK);
+      renderWithRouter(<EventsSettingsTab />);
+
+      await waitFor(() => expect(getUsers).toHaveBeenCalled());
+      expect(await screen.findByText(POLICY_FORM)).toBeInTheDocument();
+      expect(screen.queryByText('Failed to load event settings.')).not.toBeInTheDocument();
+    });
+
     it.each([
       ['an officer without meetings.manage', () => access.permissions.delete('meetings.manage')],
       ['a department with Meeting Minutes off', () => (access.minutesOn = false)],

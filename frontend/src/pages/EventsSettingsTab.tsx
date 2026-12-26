@@ -790,6 +790,62 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     }
   };
 
+  // ─── Layout ───────────────────────────────────────────────────────────────
+
+  // A link's `section` and `page` stop describing the screen once the visitor
+  // moves, so a refresh or a copied link must not reopen them. Meeting waivers
+  // names itself in the address instead: it links out to the waiver requests
+  // and the report, and Back has to return here.
+  const syncAddress = (toMeetingWaivers: boolean) => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('section');
+    next.delete('page');
+    if (toMeetingWaivers) {
+      next.set('section', 'attendance');
+      next.set('page', 'meeting_waivers');
+    }
+    if (next.toString() !== searchParams.toString()) setSearchParams(next, { replace: true });
+  };
+
+  let activeSubPage: SubPageKey | null = null;
+  if (activeSection === 'public_requests') activeSubPage = requestsPage;
+  else if (activeSection === 'attendance' && canSetMeetingWaivers) activeSubPage = attendancePage;
+
+  const renderLayout = (content: React.ReactNode) => (
+    <SettingsLayout<SectionKey, SubPageKey>
+      sections={sections}
+      activeSection={activeSection}
+      onSectionChange={(key) => {
+        setActiveSection(key);
+        setRequestsPage('overview');
+        setAttendancePage('general');
+        syncAddress(false);
+      }}
+      activeSubPage={activeSubPage}
+      onSubPageChange={(key) => {
+        if (key === 'general' || key === 'meeting_waivers') setAttendancePage(key);
+        else setRequestsPage(key);
+        syncAddress(key === 'meeting_waivers');
+      }}
+      inHub
+      navLabel="Event settings sections"
+      title="Event Settings"
+      subtitle="How the events module behaves for this department"
+      // Meeting waivers saves with its own button, so the autosave status would
+      // report on something else.
+      saveState={onMeetingWaivers ? undefined : saveState}
+      onRetrySave={retry}
+    >
+      {content}
+    </SettingsLayout>
+  );
+
+  // Ahead of the loading and error states below: the page loads its own policy,
+  // and reads neither the event settings nor the member list. An officer who
+  // may not read the member list gets a 403 for it, which must not cost them
+  // the waiver settings.
+  if (onMeetingWaivers) return renderLayout(<MeetingWaiversPage />);
+
   // ─── Loading / Error States ───────────────────────────────────────────────
 
   if (loading) {
@@ -936,7 +992,6 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
           />
         );
       case 'attendance':
-        if (onMeetingWaivers) return <MeetingWaiversPage />;
         return (
           <AttendanceSection
             settings={settings}
@@ -969,50 +1024,9 @@ const EventsSettingsTab: React.FC<EventsSettingsTabProps> = ({ onMetricsSaved })
     }
   };
 
-  // A link's `section` and `page` stop describing the screen once the visitor
-  // moves, so a refresh or a copied link must not reopen them.
-  const dropLinkParams = () => {
-    if (!searchParams.has('section') && !searchParams.has('page')) return;
-    const next = new URLSearchParams(searchParams);
-    next.delete('section');
-    next.delete('page');
-    setSearchParams(next, { replace: true });
-  };
-
-  let activeSubPage: SubPageKey | null = null;
-  if (activeSection === 'public_requests') activeSubPage = requestsPage;
-  else if (activeSection === 'attendance' && canSetMeetingWaivers) activeSubPage = attendancePage;
-
   // ─── Render ───────────────────────────────────────────────────────────────
 
-  return (
-    <SettingsLayout<SectionKey, SubPageKey>
-      sections={sections}
-      activeSection={activeSection}
-      onSectionChange={(key) => {
-        setActiveSection(key);
-        setRequestsPage('overview');
-        setAttendancePage('general');
-        dropLinkParams();
-      }}
-      activeSubPage={activeSubPage}
-      onSubPageChange={(key) => {
-        if (key === 'general' || key === 'meeting_waivers') setAttendancePage(key);
-        else setRequestsPage(key);
-        dropLinkParams();
-      }}
-      inHub
-      navLabel="Event settings sections"
-      title="Event Settings"
-      subtitle="How the events module behaves for this department"
-      // Meeting waivers saves with its own button, so the autosave status would
-      // report on something else.
-      saveState={onMeetingWaivers ? undefined : saveState}
-      onRetrySave={retry}
-    >
-      {renderContent()}
-    </SettingsLayout>
-  );
+  return renderLayout(renderContent());
 };
 
 export default EventsSettingsTab;
