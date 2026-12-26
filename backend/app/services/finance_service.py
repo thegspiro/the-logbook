@@ -10,7 +10,14 @@ import copy
 import html
 import io
 import secrets
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
+from collections.abc import (
+    AsyncIterator,
+    Awaitable,
+    Callable,
+    Collection,
+    Iterable,
+    Sequence,
+)
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
@@ -29,6 +36,7 @@ from sqlalchemy import (
     delete,
     exists,
     func,
+    insert,
     literal,
     null,
     or_,
@@ -76,6 +84,8 @@ from app.models.finance import (
     ExpenseReport,
     ExpenseReportStatus,
     ExpenseType,
+    ExportEntry,
+    ExportEntryType,
     ExportLog,
     ExportMapping,
     FiscalYear,
@@ -12416,6 +12426,7 @@ class FinanceService:
                     dues_reversals=sent_dues_reversals,
                     returns=sent_returns,
                     reimbursements=sent_reimbursements,
+                    replaces_imported=confirm_reimport,
                 )
                 log.status = "successful"
                 log.record_count = delivered
@@ -12713,8 +12724,34 @@ class FinanceService:
         returns: Optional[list[str]] = None,
         reimbursements: Optional[list[tuple[CheckRequest, list[list]]]] = None,
         check_parts: Optional[dict[str, list[list[str]]]] = None,
+        replaces_imported: bool = False,
     ) -> None:
-        """Mark what a completed export carried, and the accounts it used."""
+        """Mark what a completed export carried, and the accounts it used.
+
+        ``replaces_imported``: the Treasurer said the entries of the files
+        already imported were deleted in QuickBooks, so those files no longer
+        stand for what this one carries.
+        """
+        await self._record_export_entries(
+            org_id,
+            log_id,
+            {
+                ExportEntryType.PURCHASE_REQUEST: purchases,
+                # A report a check paid is in the file as that check's entry.
+                ExportEntryType.EXPENSE_REPORT: reports,
+                ExportEntryType.CHECK_REQUEST: [
+                    *(check_id for ids in checks.values() for check_id in ids),
+                    *(cr.id for cr, _entry in reimbursements or []),
+                ],
+                ExportEntryType.CHECK_VOID: voids,
+                ExportEntryType.DUES_PAYMENT: [
+                    payment_id for ids in (dues or {}).values() for payment_id in ids
+                ],
+                ExportEntryType.DUES_REVERSAL: dues_reversals or [],
+                ExportEntryType.ADVANCE_RETURN: returns or [],
+            },
+            replaces_imported,
+        )
         stamp = {"qb_exported_at": stamped_at, "qb_export_log_id": log_id}
         if purchases:
             await self.db.execute(
@@ -12813,6 +12850,47 @@ class FinanceService:
                 )
                 .values(**stamp)
             )
+
+    async def _record_export_entries(
+        self,
+        org_id: str,
+        log_id: str,
+        entries: dict[ExportEntryType, Collection[str]],
+        replaces_imported: bool,
+    ) -> None:
+        rows = []
+        for entry_type, ids in entries.items():
+            if not ids:
+                continue
+            if replaces_imported:
+                await self.db.execute(
+                    delete(ExportEntry)
+                    .where(
+                        ExportEntry.organization_id == org_id,
+                        ExportEntry.entry_type == entry_type,
+                        ExportEntry.entry_id.in_(ids),
+                        ExportEntry.export_log_id.in_(self._imported_logs(org_id)),
+                    )
+                    .execution_options(synchronize_session=False)
+                )
+            rows += [
+                {
+                    "organization_id": org_id,
+                    "export_log_id": log_id,
+                    "entry_type": entry_type,
+                    "entry_id": entry_id,
+                }
+                for entry_id in ids
+            ]
+        if rows:
+            await self.db.execute(insert(ExportEntry), rows)
+
+    @staticmethod
+    def _imported_logs(org_id: str) -> Select[str]:
+        """The exports the Treasurer confirmed were imported."""
+        return select(ExportLog.id).where(
+            ExportLog.organization_id == org_id, ExportLog.imported_at.is_not(None)
+        )
 
     async def list_export_logs(
         self, org_id: str, pagination: PaginationParams
@@ -12926,43 +13004,34 @@ class FinanceService:
     ) -> int:
         """How many of a resend's payments a confirmed-imported file carried.
 
-        An expense report counts once, as it is stamped whole. A voided
-        check's reversal counts by the export that carried the reversal.
+        Any file they went out in, not only the newest. An expense report
+        counts once, as it is sent whole. A reversal counts apart from the
+        payment it reverses.
         """
-        imported_logs = select(ExportLog.id).where(
-            ExportLog.organization_id == org_id, ExportLog.imported_at.is_not(None)
-        )
-        counts = [
-            select(func.count())
-            .select_from(PurchaseRequest)
-            .where(*pr_filters, PurchaseRequest.qb_export_log_id.in_(imported_logs)),
-            select(func.count())
-            .select_from(CheckRequest)
-            .where(*cr_filters, CheckRequest.qb_export_log_id.in_(imported_logs)),
-            select(func.count())
-            .select_from(ExpenseReport)
-            .where(*er_filters, ExpenseReport.qb_export_log_id.in_(imported_logs)),
-            select(func.count())
-            .select_from(CheckRequest)
-            .where(
-                *void_filters, CheckRequest.qb_void_export_log_id.in_(imported_logs)
-            ),
-            select(func.count())
-            .select_from(AdvanceReturn)
-            .where(*return_filters, AdvanceReturn.qb_export_log_id.in_(imported_logs)),
-            select(func.count())
-            .select_from(DuesPayment)
-            .where(
-                *dues_reversal_filters,
-                DuesPayment.qb_reversal_export_log_id.in_(imported_logs),
-            ),
+        sent: list[tuple[ExportEntryType, Any, list]] = [
+            (ExportEntryType.PURCHASE_REQUEST, PurchaseRequest, pr_filters),
+            (ExportEntryType.CHECK_REQUEST, CheckRequest, cr_filters),
+            (ExportEntryType.EXPENSE_REPORT, ExpenseReport, er_filters),
+            (ExportEntryType.CHECK_VOID, CheckRequest, void_filters),
+            (ExportEntryType.ADVANCE_RETURN, AdvanceReturn, return_filters),
+            (ExportEntryType.DUES_REVERSAL, DuesPayment, dues_reversal_filters),
         ]
         if dues_filters is not None:
-            counts.append(
-                select(func.count())
-                .select_from(DuesPayment)
-                .where(*dues_filters, DuesPayment.qb_export_log_id.in_(imported_logs))
+            sent.append((ExportEntryType.DUES_PAYMENT, DuesPayment, dues_filters))
+        counts = [
+            select(func.count())
+            .select_from(model)
+            .where(
+                *filters,
+                exists().where(
+                    ExportEntry.organization_id == org_id,
+                    ExportEntry.entry_type == entry_type,
+                    ExportEntry.entry_id == model.id,
+                    ExportEntry.export_log_id.in_(self._imported_logs(org_id)),
+                ),
             )
+            for entry_type, model, filters in sent
+        ]
         total = 0
         for statement in counts:
             total += int(await self.db.scalar(statement) or 0)
