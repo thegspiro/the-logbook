@@ -195,10 +195,13 @@ class MemberPastPositionService:
         )
         ended_at = self._instant(last_day(ended, ended_precision), term.ended_at, tz)
         # A recorded time of day is kept on a side the form did not change, so
-        # correcting one side to the same day could otherwise put it after.
+        # moving the other side onto that day can put them out of order. The
+        # recorded one stands and the typed one, which has no time, meets it.
         if ended_at < started_at:
-            started_at = self._midday(first_day(started, started_precision), tz)
-            ended_at = self._midday(last_day(ended, ended_precision), tz)
+            if started_at == term.started_at:
+                ended_at = started_at
+            else:
+                started_at = ended_at
 
         await self._refuse_a_repeat(
             term, member, position_id, name, started_at, ended_at
