@@ -51,6 +51,7 @@ from app.utils.membership import (
     MemberStatus,
     configured_tiers,
     derive_membership_type,
+    effective_member_class,
     member_standing,
     ranks_as_from_tiers,
     status_for_tier,
@@ -646,6 +647,10 @@ class MemberServiceHistoryService:
         """Move a member who counts as Life back to the start of membership.
 
         A department tier set to count as Life is Life here too.
+
+        Raises ValueError when the member's class was never recorded and their
+        tier does not imply one: a standard standing over an unset class reads
+        as operational, which would give them the crew's open seats.
         """
         settings = await self.db.scalar(
             select(Organization.settings).where(
@@ -655,6 +660,12 @@ class MemberServiceHistoryService:
         ranks_as = ranks_as_from_tiers(configured_tiers(settings))
         if status_for_tier(member_standing(member), ranks_as) != MemberStatus.LIFE:
             return
+        if effective_member_class(member.member_class, member.membership_type) is None:
+            raise ValueError(
+                "Restarting this member's service removes their Life status, and "
+                "their member class has not been set. Set the class on Edit "
+                "Member first, or continue their prior service."
+            )
         # The standing has to agree with the account status the caller is about
         # to write: the flush moves a probationary account whose standing is
         # not probationary to active, undoing the officer's choice.

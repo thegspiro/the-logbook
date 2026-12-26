@@ -604,6 +604,38 @@ class TestLifecycleHooks:
         # The flush must not turn a probationary return into an active one.
         assert member.status == returning_as
 
+    async def test_restarting_does_not_guess_an_unset_class(self, db_session):
+        org = await _org(
+            db_session,
+            {
+                "membership_tiers": {
+                    "tiers": [{"id": "golden", "name": "Golden", "ranks_as": "life"}]
+                }
+            },
+        )
+        member = await _user(
+            db_session,
+            org,
+            hire_date=date(1995, 9, 24),
+            status=UserStatus.RETIRED,
+            status_changed_at=datetime(2020, 9, 24, tzinfo=timezone.utc),
+        )
+        await db_session.execute(
+            User.__table__.update()
+            .where(User.id == member.id)
+            .values(member_class=None, member_status="golden", membership_type="golden")
+        )
+        await db_session.refresh(member)
+
+        with pytest.raises(ValueError, match="member class has not been set"):
+            await MemberServiceHistoryService(db_session).record_rejoin(
+                member,
+                date(2024, 9, 24),
+                RejoinServiceCredit.RESTART,
+                None,
+                today=TODAY,
+            )
+
     async def test_rejoin_uses_the_department_default(self, db_session):
         org = await _org(
             db_session, {"membership_tiers": {"rejoin_service_credit": "restart"}}
