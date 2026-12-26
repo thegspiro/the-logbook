@@ -16,6 +16,20 @@ feature. The rotation cannot outrun its own review queue.
 
 ## Open PR
 
+**[PR #5814](https://github.com/thegspiro/the-logbook/pull/5814)** —
+`claude/security-review-skills-testing-p21`, open, not a draft,
+findings-only (no application code change — `docs/security-review/
+PROGRESS.md` and `docs/security-review/SKT-19-skills-testing.md` only).
+Feature 19 (Skills testing, pass 21): 0 fixed, 0 new findings, 2 standing
+findings closed (CS7-11, SKT17-1 — both re-verified fixed by direct code
+read, see the findings file's Pass 21 section). Row 19 is already ✅ in the
+table below (set by this PR's own commit). Subscribed to PR activity.
+
+<details>
+<summary>Superseded — prior Open PR note (Feature 18, Training extended,
+pass 21, PR #5804, merged docs-only, nothing recordable beyond the merge
+below), preserved for history</summary>
+
 **None.** PR #5804 (Feature 18, Training extended, pass 21) merged into
 `main` at 2026-12-26T05:51:41Z (confirmed via `gh api
 repos/thegspiro/the-logbook/pulls/5804` showing `merged: true`), after
@@ -29,6 +43,8 @@ file's own rule there is nothing to record beyond clearing this row. Row 19
 table on a freshly-fetched `origin/main` (and via `gh api
 .../pulls?state=open` returning zero `claude/security-review-*` heads)
 before this pass started.
+
+</details>
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 18, Training extended,
