@@ -127,7 +127,10 @@ describe('PhysicalsInfoPage', () => {
         <PhysicalsInfoPage />
       </MemoryRouter>
     );
-    expect(screen.getByRole('status', { name: 'Loading physicals information' })).toBeInTheDocument();
+    // The marker is what makes RouteAnnouncer wait for the page to load.
+    expect(screen.getByRole('status', { name: 'Loading physicals information' })).toHaveAttribute(
+      'data-loading-indicator'
+    );
   });
 
   it('keeps the member\u2019s own physicals when the information page fails to load', async () => {

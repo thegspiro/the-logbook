@@ -292,7 +292,7 @@ const PublicWebsiteNewsPage: React.FC = () => {
     return (
       <div className="max-w-4xl">
         {header}
-        <div className="card space-y-3 p-4" role="status" aria-label="Loading the news posts">
+        <div className="card space-y-3 p-4" role="status" aria-label="Loading the news posts" data-loading-indicator="">
           <SkeletonText className="w-48" />
           <SkeletonText className="w-full" />
         </div>

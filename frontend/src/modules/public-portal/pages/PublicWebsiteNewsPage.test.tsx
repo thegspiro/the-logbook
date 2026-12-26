@@ -113,7 +113,8 @@ describe('PublicWebsiteNewsPage', () => {
   it('announces that it is loading', () => {
     mockList.mockReturnValue(new Promise(() => {}));
     renderWithRouter(<PublicWebsiteNewsPage />);
-    expect(screen.getByRole('status', { name: 'Loading the news posts' })).toBeInTheDocument();
+    // The marker is what makes RouteAnnouncer wait for the page to load.
+    expect(screen.getByRole('status', { name: 'Loading the news posts' })).toHaveAttribute('data-loading-indicator');
   });
 
   it('says so when nothing is on the website because the News page is off', async () => {

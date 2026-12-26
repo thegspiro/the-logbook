@@ -286,7 +286,12 @@ const PublicWebsiteSettingsPage: React.FC = () => {
     return (
       <div className="max-w-4xl">
         {header}
-        <div className="card space-y-3 p-4" role="status" aria-label="Loading the public website settings">
+        <div
+          className="card space-y-3 p-4"
+          role="status"
+          aria-label="Loading the public website settings"
+          data-loading-indicator=""
+        >
           <SkeletonText className="w-48" />
           <SkeletonText className="w-full" />
           <SkeletonText className="w-2/3" />
