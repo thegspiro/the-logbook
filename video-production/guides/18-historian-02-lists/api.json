@@ -37,13 +37,13 @@
     "jabernathy GET /api/v1/meetings/waiver-requests/attention": [
       { "after": 0, "status": 200, "type": "application/json", "body": 8 }
     ],
-    "jabernathy GET /api/v1/history/people?limit=8": [
+    "jabernathy GET /api/v1/history/people?published=true&limit=8": [
       { "after": 0, "status": 200, "type": "application/json", "body": 11 }
     ],
     "jabernathy GET /api/v1/history/people?level=draft&limit=8": [
       { "after": 0, "status": 200, "type": "application/json", "body": 11 }
     ],
-    "jabernathy GET /api/v1/history/articles?limit=10": [
+    "jabernathy GET /api/v1/history/articles?published=true&limit=5": [
       { "after": 0, "status": 200, "type": "application/json", "body": 11 }
     ],
     "jabernathy GET /api/v1/training/module-config/config": [

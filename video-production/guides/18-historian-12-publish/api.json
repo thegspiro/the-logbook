@@ -165,6 +165,9 @@
     "cferris GET /api/v1/history/titles?include_retired=false": [
       { "after": 1, "status": 200, "type": "application/json", "body": 12 }
     ],
+    "cferris GET /api/v1/history/titles?include_retired=true": [
+      { "after": 1, "status": 200, "type": "application/json", "body": 12 }
+    ],
     "cferris GET /api/v1/history/people?limit=50&offset=0": [
       { "after": 1, "status": 200, "type": "application/json", "body": 28 }
     ],
@@ -250,10 +253,10 @@
     "gbanks GET /api/v1/history/clearance/queue": [
       { "after": 2, "status": 200, "type": "application/json", "body": 40 }
     ],
-    "gbanks GET /api/v1/history/people?limit=8": [
+    "gbanks GET /api/v1/history/people?published=true&limit=8": [
       { "after": 2, "status": 200, "type": "application/json", "body": 41 }
     ],
-    "gbanks GET /api/v1/history/articles?limit=10": [
+    "gbanks GET /api/v1/history/articles?published=true&limit=5": [
       { "after": 2, "status": 200, "type": "application/json", "body": 42 }
     ],
     "gbanks GET /api/v1/training/module-config/config": [
@@ -311,10 +314,10 @@
     "ovega GET /api/v1/history/clearance/queue": [
       { "after": 3, "status": 200, "type": "application/json", "body": 50 }
     ],
-    "ovega GET /api/v1/history/people?limit=8": [
+    "ovega GET /api/v1/history/people?published=true&limit=8": [
       { "after": 3, "status": 200, "type": "application/json", "body": 41 }
     ],
-    "ovega GET /api/v1/history/articles?limit=10": [
+    "ovega GET /api/v1/history/articles?published=true&limit=5": [
       { "after": 3, "status": 200, "type": "application/json", "body": 42 }
     ],
     "ovega GET /api/v1/prospective-members/my-applicants": [

@@ -16,6 +16,9 @@ member may turn them off (or the department may make them required) on the
 usual email-preferences screens. Finance › My Dues shows the same figures, so
 turning the email off costs the member nothing they cannot look up.
 
+Neither is sent for dues billed under a retired (inactive) schedule, which
+still count as owed but are no longer chased (owner decision 2026-12-26).
+
 The overdue window is what keeps the first run after an upgrade from emailing
 every member about dues that went unpaid years ago and that the Treasurer has
 long since dealt with by hand: only dues that became overdue recently are
@@ -52,9 +55,8 @@ from app.models.finance import DuesSchedule, MemberDues
 from app.models.user import Organization, User
 from app.services.dues_terms import (
     OWING_STATUSES,
-    last_day_before_late_fee,
     overdue_cutoff,
-    terms_apply,
+    upcoming_late_fee,
 )
 from app.services.email_policy import (
     EmailKind,
@@ -114,15 +116,12 @@ def _late_fee_line(
     """What the member will be charged if they do not pay, and from when."""
     if dues.late_fee_applied:
         return f"A late fee of {_money(dues.late_fee_applied)} has been added."
-    if not terms_apply(schedule) or not schedule.late_fee_amount:
+    upcoming = upcoming_late_fee(dues, schedule, scheduling_timezone(org))
+    if upcoming is None:
         return None
-    if Decimal(schedule.late_fee_amount) <= 0:
-        return None
-    last_day = last_day_before_late_fee(
-        dues.due_date, schedule.grace_period_days, scheduling_timezone(org)
-    )
+    fee, last_day = upcoming
     return (
-        f"A late fee of {_money(schedule.late_fee_amount)} is added if the "
+        f"A late fee of {_money(fee)} is added if the "
         f"balance is still unpaid after "
         f"{format_in_org_timezone(last_day, org, _DATE)}."
     )
@@ -196,6 +195,7 @@ async def send_dues_reminders(
         .where(
             MemberDues.organization_id == org_id,
             DuesSchedule.organization_id == org_id,
+            DuesSchedule.is_active.is_(True),
             User.organization_id == org_id,
             User.is_active,
             MemberDues.status.in_(OWING_STATUSES),
