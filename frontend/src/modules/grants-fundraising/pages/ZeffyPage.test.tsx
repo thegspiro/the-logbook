@@ -795,6 +795,16 @@ describe('ZeffyPage — a payment that needs review', () => {
     );
   });
 
+  // A deleted payment or a lost dispute keeps its refund figure while its
+  // reason says it now stands at $0.00.
+  it('states a refund without working out a balance the reason may contradict', async () => {
+    listPayments.mockResolvedValue({ items: [forReview({ amount: '120.00', refundedAmount: '20.00' })], total: 1 });
+    const dialog = await openDialog(userEvent.setup());
+
+    expect(within(dialog).getByText('$20.00 of it has been refunded.')).toBeInTheDocument();
+    expect(within(dialog).queryByText(/leaving/)).not.toBeInTheDocument();
+  });
+
   it('shows who handled a payment, when and why', async () => {
     listPayments.mockResolvedValue({
       items: [

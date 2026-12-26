@@ -47,7 +47,9 @@ export const ZeffyMarkHandledDialog: React.FC<ZeffyMarkHandledDialogProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   // A held payment's reason says nothing about a refund, so it is stated here:
-  // this figure is what the treasurer is confirming they dealt with.
+  // this figure is what the treasurer is confirming they dealt with. Only a held
+  // payment gets a balance; one that needs review has it in its reason, which
+  // also counts a deletion or a lost dispute.
   const refunded = Number(payment.refundedAmount);
   const requestClose = useDiscardGuard({ isDirty: note !== '', onClose });
 
@@ -111,8 +113,10 @@ export const ZeffyMarkHandledDialog: React.FC<ZeffyMarkHandledDialogProps> = ({
           </p>
           {refunded > 0 && (
             <p className="text-theme-text-primary font-medium">
-              {zeffyMoney(refunded, payment.currency)} of it has been refunded, leaving{' '}
-              {zeffyMoney(Number(payment.amount) - refunded, payment.currency)}.
+              {zeffyMoney(refunded, payment.currency)} of it has been refunded
+              {payment.awaitingDuesConfirmation &&
+                `, leaving ${zeffyMoney(Number(payment.amount) - refunded, payment.currency)}`}
+              .
             </p>
           )}
           <p className="text-theme-text-primary font-medium">{payment.stateDetail}</p>
