@@ -46,6 +46,7 @@ def _member(org_id: str, email: str, status: UserStatus, last_name: str) -> User
         last_name=last_name,
         status=status,
         compliance_exempt=False,
+        no_longer_rides=False,
         email_verified=False,
         mfa_enabled=False,
         created_at=now,
