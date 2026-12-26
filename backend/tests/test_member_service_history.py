@@ -27,8 +27,10 @@ from app.schemas.member_service import (
 )
 from app.schemas.organization import RejoinServiceCredit
 from app.services.member_service_history_service import (
+    STALE_HISTORY_MESSAGE,
     MemberServiceHistoryService,
     effective_separation_at,
+    history_revision,
     is_separated,
     resolve_rejoin_credit,
     summarize,
@@ -881,7 +883,7 @@ class TestEndpoints:
         with pytest.raises(HTTPException) as exc:
             await ep.replace_service_periods(
                 outsider.id,
-                ServiceHistoryReplace(periods=[]),
+                ServiceHistoryReplace(periods=[], revision=""),
                 db=db_session,
                 current_user=_caller(org),
             )
@@ -906,7 +908,8 @@ class TestEndpoints:
                         notes="  ",
                     ),
                     ServicePeriodItem(start_date=date(2020, 1, 1)),
-                ]
+                ],
+                revision=history_revision([]),
             ),
             db=db_session,
             current_user=_caller(org, officer.id),
@@ -927,12 +930,50 @@ class TestEndpoints:
             await ep.replace_service_periods(
                 member.id,
                 ServiceHistoryReplace(
-                    periods=[ServicePeriodItem(start_date=date(2011, 1, 1))] * 2
+                    periods=[ServicePeriodItem(start_date=date(2011, 1, 1))] * 2,
+                    revision=history_revision([]),
                 ),
                 db=db_session,
                 current_user=_caller(org),
             )
         assert exc.value.status_code == 400
+
+    async def test_a_history_changed_since_it_was_read_is_not_replaced(
+        self, db_session
+    ):
+        """The first officer moves the start of the one stint they were shown;
+        a second has recorded an earlier stint meanwhile."""
+        from app.api.v1.endpoints import member_service_history as ep
+
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        account = await _user(db_session, org, hire_date=date(2000, 1, 1))
+        officer = _caller(org, account.id)
+
+        async def save(revision, *periods):
+            return await ep.replace_service_periods(
+                member.id,
+                ServiceHistoryReplace(periods=list(periods), revision=revision),
+                db=db_session,
+                current_user=officer,
+            )
+
+        first = await save(
+            history_revision([]), ServicePeriodItem(start_date=date(2010, 1, 1))
+        )
+        stint = first.periods[0].id
+        await save(
+            first.revision,
+            ServicePeriodItem(start_date=date(2000, 1, 1), end_date=date(2003, 1, 1)),
+            ServicePeriodItem(id=stint, start_date=date(2010, 1, 1)),
+        )
+        with pytest.raises(HTTPException) as exc:
+            await save(
+                first.revision,
+                ServicePeriodItem(id=stint, start_date=date(2011, 1, 1)),
+            )
+        assert exc.value.detail == STALE_HISTORY_MESSAGE
+        assert member.hire_date == date(2000, 1, 1)
 
 
 @pytest.mark.integration
@@ -1258,6 +1299,28 @@ class TestHireDateEdit:
         [error] = exc.value.errors()
         assert error["loc"] == ("body", "hire_date")
         assert "cannot be cleared" in error["msg"]
+
+    async def test_a_number_already_taken_is_refused_on_the_field(
+        self, db_session, monkeypatch
+    ):
+        from app.api.v1.endpoints import users as ep
+        from app.schemas.user import UserUpdate
+
+        officer, member = await self._setup(db_session)
+        officer.membership_number = "117"
+        await db_session.flush()
+        monkeypatch.setattr(ep, "_has_permission", lambda *_: True)
+
+        with pytest.raises(RequestValidationError) as exc:
+            await ep.update_user_profile(
+                uuid.UUID(member.id),
+                UserUpdate(membership_number="117"),
+                db=db_session,
+                current_user=officer,
+                request=fake_request(),
+            )
+        [error] = exc.value.errors()
+        assert error["loc"] == ("body", "membership_number")
 
     async def test_a_hire_date_on_the_stints_last_day_is_saved(
         self, db_session, monkeypatch
