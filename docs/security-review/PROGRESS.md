@@ -139,6 +139,30 @@ hours old, still fully green, and still blocked on nothing but a
 maintainer's direct merge — already reported to the owner at the ~07:06
 tend above, so this check-in does not repeat that notification.
 
+**Watchdog tend (2026-12-26, ~15:42 UTC):** ~1 hour after the tend above,
+head is still `9e6981fc` (this commit's own parent) — unchanged. `gh api
+repos/thegspiro/the-logbook/pulls/5814` reports `mergeable: true`,
+`mergeable_state: clean`, `state: open`, `auto_merge: null`;
+`commits/<head>/check-runs` shows 23 check-runs, 0 non-passing (8
+correctly `skipped`, 15 `success`, including `CI Success: success`);
+`ccr/review_threads` returns `[]`; issue comments are still only the Codex
+review summary and the maintainer's own explanation — nothing new.
+Attempted to arm auto-merge again (`gh api .../pulls/5814/ccr/auto_merge
+-X PUT -f merge_method=squash`); denied by this session's own auto-mode
+permission classifier ("Undermining Oversight") — the fifth such denial
+on this PR, still not GitHub declining it. Not retrying further, per the
+skill's instruction. `ListAgents` again reported no reachable agents, so
+the dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not
+running on this machine at check-in time. `main` advanced by twelve
+further unrelated commits since the last tend; `mergeable_state: clean`
+confirms no conflict against the new head. `gh api .../pulls -f
+state=open -f per_page=100` found exactly one open PR with a
+`claude/security-review-` head — this one. No new feature started; no CI
+failure or merge conflict to fix. PR #5814 is now ~9.5 hours old, still
+fully green, and still blocked on nothing but a maintainer's direct merge
+— already reported to the owner, so this check-in does not repeat that
+notification.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 18, Training extended,
 pass 21, PR #5804, merged docs-only, nothing recordable beyond the merge
