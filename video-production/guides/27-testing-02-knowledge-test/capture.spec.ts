@@ -151,7 +151,7 @@ testingGuide(
     await shot(
       'result',
       async () => {
-        await ring(page.getByText(/^Passed — /));
+        await ring(page.getByRole('status').filter({ hasText: /Passed — / }));
         await beat(3);
         const wrong = page.getByText('Incorrect', { exact: true }).locator('xpath=ancestor::li[1]');
         await top(wrong);
