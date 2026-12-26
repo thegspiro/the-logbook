@@ -186,58 +186,66 @@ def _migration():
     return module
 
 
-@pytest.mark.parametrize("interrupted", [False, True])
-def test_the_migration_gives_existing_tests_the_limit_and_attempts_none(interrupted):
-    """Rows already there: run on tables cut down to what the step touches."""
+def _upgrade_rows(conn, interrupted: bool):
+    """Run the step on cut-down tables holding rows, and report what they hold.
+
+    TEMPORARY tables stand in front of the real ones on this connection only:
+    CI's database user may not CREATE DATABASE.
+    """
     migration = _migration()
-    server = create_engine(settings.SYNC_DATABASE_URL, isolation_level="AUTOCOMMIT")
-    name = f"kt_leaves_{uuid.uuid4().hex[:8]}"
-    with server.connect() as conn:
-        conn.execute(text(f"CREATE DATABASE {name}"))
-    engine = create_engine(settings.SYNC_DATABASE_URL.rsplit("/", 1)[0] + f"/{name}")
+    tables = [t.__tablename__ for t in (KnowledgeTest, KnowledgeTestAttempt)]
     try:
-        with engine.begin() as conn:
-            for table in (KnowledgeTest, KnowledgeTestAttempt):
-                conn.execute(
-                    text(f"CREATE TABLE {table.__tablename__} (id VARCHAR(36))")
+        for table in tables:
+            conn.execute(text(f"CREATE TEMPORARY TABLE {table} (id VARCHAR(36))"))
+            conn.execute(text(f"INSERT INTO {table} VALUES ('a')"))
+        if interrupted:
+            # An earlier run stopped right after its first statement.
+            conn.execute(
+                text(
+                    "ALTER TABLE knowledge_tests"
+                    " ADD COLUMN leave_limit INTEGER DEFAULT 3"
                 )
-                conn.execute(text(f"INSERT INTO {table.__tablename__} VALUES ('a')"))
-            if interrupted:
-                # An earlier run stopped right after its first statement.
-                conn.execute(
-                    text(
-                        "ALTER TABLE knowledge_tests"
-                        " ADD COLUMN leave_limit INTEGER DEFAULT 3"
-                    )
+            )
+        with Operations.context(MigrationContext.configure(conn)):
+            migration.upgrade()
+            conn.execute(text("INSERT INTO knowledge_tests (id) VALUES ('c')"))
+            conn.execute(
+                text("INSERT INTO knowledge_tests (id, leave_limit) VALUES ('b', 5)")
+            )
+            # Run again: a limit an officer set since is left alone.
+            migration.upgrade()
+            tests = conn.execute(
+                text("SELECT id, leave_limit FROM knowledge_tests ORDER BY id")
+            ).all()
+            attempts = conn.execute(
+                text(
+                    "SELECT leave_limit, leaves, ended_by_leaving"
+                    " FROM knowledge_test_attempts"
                 )
-            with Operations.context(MigrationContext.configure(conn)):
-                migration.upgrade()
-                conn.execute(text("INSERT INTO knowledge_tests (id) VALUES ('c')"))
-                conn.execute(
-                    text(
-                        "INSERT INTO knowledge_tests (id, leave_limit) VALUES ('b', 5)"
-                    )
-                )
-                # Run again: a limit an officer set since is left alone.
-                migration.upgrade()
-                tests = conn.execute(
-                    text("SELECT id, leave_limit FROM knowledge_tests ORDER BY id")
-                ).all()
-                attempts = conn.execute(
-                    text(
-                        "SELECT leave_limit, leaves, ended_by_leaving"
-                        " FROM knowledge_test_attempts"
-                    )
-                ).all()
-                migration.downgrade()
-                columns = conn.execute(
-                    text("SHOW COLUMNS FROM knowledge_test_attempts")
-                ).all()
+            ).all()
+            migration.downgrade()
+            columns = [
+                [r[0] for r in conn.execute(text(f"SHOW COLUMNS FROM {table}"))]
+                for table in tables
+            ]
+    finally:
+        for table in tables:
+            conn.execute(text(f"DROP TEMPORARY TABLE IF EXISTS {table}"))
+    return [tuple(r) for r in tests], [tuple(r) for r in attempts], columns
+
+
+@pytest.mark.parametrize("interrupted", [False, True])
+async def test_the_migration_gives_existing_tests_the_limit_and_attempts_none(
+    db_session, interrupted
+):
+    # db_session is here for the schema it builds. The step gets a connection
+    # of its own, because ALTER TABLE commits and would end that transaction.
+    engine = create_engine(settings.SYNC_DATABASE_URL)
+    try:
+        with engine.connect() as conn:
+            tests, attempts, columns = _upgrade_rows(conn, interrupted)
     finally:
         engine.dispose()
-        with server.connect() as conn:
-            conn.execute(text(f"DROP DATABASE {name}"))
-        server.dispose()
-    assert [tuple(r) for r in tests] == [("a", 3), ("b", 5), ("c", None)]
-    assert [tuple(r) for r in attempts] == [(None, None, 0)]
-    assert len(columns) == 1
+    assert tests == [("a", 3), ("b", 5), ("c", None)]
+    assert attempts == [(None, None, 0)]
+    assert columns == [["id"], ["id"]]

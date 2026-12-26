@@ -63,12 +63,14 @@ def upgrade() -> None:
         )
     if _has_default(TESTS, "leave_limit"):
         # Not kept: NULL means "never submit", and must be storable on insert.
+        # DEFAULT NULL, not DROP DEFAULT: MySQL 8 then refuses an insert that
+        # leaves the column out.
         op.alter_column(
             TESTS,
             "leave_limit",
             existing_type=sa.Integer(),
             existing_nullable=True,
-            server_default=None,
+            server_default=sa.text("NULL"),
         )
     if _missing(ATTEMPTS, "leave_limit"):
         op.add_column(ATTEMPTS, sa.Column("leave_limit", sa.Integer(), nullable=True))
