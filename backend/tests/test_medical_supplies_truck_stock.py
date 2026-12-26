@@ -427,6 +427,35 @@ class TestExpiringOnTheTrucks:
         assert summary["expiring_soon_on_apparatus"] == 1
         assert summary["expired_on_apparatus"] == 1
 
+    @pytest.mark.parametrize(
+        ("counted", "listed"),
+        [
+            pytest.param(0, False, id="counted-empty"),
+            pytest.param(1, True, id="counted"),
+            pytest.param(None, True, id="never-counted"),
+        ],
+    )
+    async def test_a_position_counted_empty_has_nothing_to_expire(
+        self, db_session, dept, counted, listed
+    ):
+        # Setting the count to 0 leaves the position's date in place.
+        await db_session.execute(
+            CheckTemplateItem.__table__.update()
+            .where(CheckTemplateItem.id == dept.medic2)
+            .values(
+                quantity_on_truck=counted,
+                has_expiration=True,
+                expiration_date=dept.today + timedelta(days=7),
+            )
+        )
+        await db_session.commit()
+
+        rows = await EquipmentCheckService(db_session).apparatus_expiring_stock(
+            dept.org_id, list(MEDICAL_ITEM_TYPES), days_ahead=30, today=dept.today
+        )
+
+        assert (dept.medic2 in {r["template_item_id"] for r in rows}) is listed
+
     async def test_ignores_another_departments_trucks(self, db_session, dept):
         rows = await EquipmentCheckService(db_session).apparatus_expiring_stock(
             _uid(), list(MEDICAL_ITEM_TYPES), days_ahead=30, today=dept.today
