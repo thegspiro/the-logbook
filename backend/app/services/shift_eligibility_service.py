@@ -220,14 +220,16 @@ class ShiftEligibilityService:
         scheduling: dict = (org.settings or {}).get("scheduling", {})
         return scheduling
 
-    def _left_out_of_shifts(self, user: User, org: Organization) -> bool:
+    def _left_out_of_shifts(
+        self, user: User, org: Organization, *, past_record: bool = False
+    ) -> bool:
         """Whether shift signup passes this member over altogether.
 
         Their membership type is one the department leaves out, or their
         record says they no longer ride. An administrative member's own seats
         are answered before this is asked.
         """
-        if getattr(user, "no_longer_rides", False) is True:
+        if not past_record and getattr(user, "no_longer_rides", False) is True:
             return True
         member_type = getattr(user, "membership_type", None) or "active"
         return member_type in self.get_excluded_membership_types(org)
@@ -378,8 +380,14 @@ class ShiftEligibilityService:
         organization_id: str,
         shift_id: Optional[str] = None,
         as_of: Optional[date] = None,
+        *,
+        past_record: bool = False,
     ) -> List[str]:
         """Compute the set of shift positions the user may sign up for.
+
+        ``past_record`` is for a manager recording who worked a past shift. A
+        member who no longer rides may have ridden then, so the box is not
+        read.
 
         ``as_of`` is the day qualifications are read on when no ``shift_id``
         is given, for a caller asking about a shift's date but not its seats.
@@ -426,7 +434,7 @@ class ShiftEligibilityService:
         # eligibility path instead, which is the safe direction: they are
         # judged on rank and training rather than handed every seat.
         # A member who no longer rides is operational and still not on the crew.
-        can_ride = member_rides(user) and is_operational(
+        can_ride = (past_record or member_rides(user)) and is_operational(
             effective_member_class(
                 getattr(user, "member_class", None),
                 getattr(user, "membership_type", None),
@@ -444,14 +452,14 @@ class ShiftEligibilityService:
                 # "Open to all" opens the crew's seats. A training seat stays
                 # a seat for members in the program, here as anywhere.
                 training_only = await self._training_seat_grants(
-                    user, organization_id, [shift], org
+                    user, organization_id, [shift], org, past_record=past_record
                 )
                 return open_seats + sorted(
                     training_only.get(str(shift.id), set()) - set(open_seats)
                 )
 
         # ----- Step 2: Membership type gate -----
-        if self._left_out_of_shifts(user, org):
+        if self._left_out_of_shifts(user, org, past_record=past_record):
             return []
 
         # ----- Step 3: Compute eligible positions -----
@@ -509,7 +517,7 @@ class ShiftEligibilityService:
             # After the intersection: a training seat is not one of the shift's
             # crew positions, so narrowing to those would always remove it.
             training_grants = await self._training_seat_grants(
-                user, organization_id, [shift], org
+                user, organization_id, [shift], org, past_record=past_record
             )
             eligible = eligible | training_grants.get(str(shift.id), set())
 
@@ -1251,6 +1259,8 @@ class ShiftEligibilityService:
         organization_id: str,
         shifts: List[Shift],
         org: Organization,
+        *,
+        past_record: bool = False,
     ) -> Dict[str, Set[str]]:
         """shift id -> the training-seat tokens this member may take on it.
 
@@ -1268,7 +1278,7 @@ class ShiftEligibilityService:
         }
         if not any(seats_by_shift.values()):
             return {}
-        if self._left_out_of_shifts(user, org):
+        if self._left_out_of_shifts(user, org, past_record=past_record):
             return {}
         in_training = await self.get_training_seat_programs(
             str(user.id), str(organization_id)

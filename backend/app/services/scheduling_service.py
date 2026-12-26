@@ -6421,7 +6421,9 @@ class SchedulingService:
 
         A locking read: a plain one answers from the snapshot taken before
         this waited for the member's lock, and would miss "No longer rides"
-        saved in between.
+        saved in between. Reading the row again also drops the positions loaded
+        with it, and the member may be the caller, whose permissions are asked
+        for later in the same request, so they are loaded here.
         """
         result = await self.db.execute(
             select(User)
@@ -6429,6 +6431,7 @@ class SchedulingService:
                 User.id == str(user_id),
                 User.organization_id == str(organization_id),
             )
+            .options(selectinload(User.positions))
             .with_for_update()
             .execution_options(populate_existing=True)
         )
@@ -6468,8 +6471,13 @@ class SchedulingService:
         clearance_override: Optional[bool] = None,
         self_service: bool = False,
         clearance_withheld_from: Optional[str] = None,
+        roster_record: bool = False,
     ) -> Optional[str]:
         """Validate the live state needed to place a member in a shift seat.
+
+        ``roster_record`` is an officer writing on a roster by hand. Once the
+        shift is over they are recording who worked it, so "No longer rides",
+        which says who rides now, is not asked.
 
         ``clearance_withheld_from`` is the id of a caller who may not learn
         another member's medical clearance; see ``_medical_clearance_refusal``.
@@ -6730,11 +6738,19 @@ class SchedulingService:
                         f"officer can assign you if no trainer is available"
                     )
         candidate: Optional[User] = None
+        past_record = False
         if enforce_position_eligibility:
             candidate = await self._read_seating_candidate(organization_id, user_id)
+            past_record = roster_record and await self._shift_is_over(
+                shift, organization_id
+            )
             # Before the custom-seat override below, which covers what a member
             # is qualified for; this member is not on the crew at all.
-            if candidate is not None and self._is_off_the_crew(candidate):
+            if (
+                candidate is not None
+                and not past_record
+                and self._is_off_the_crew(candidate)
+            ):
                 return self.NO_LONGER_RIDES
 
         # Headcount cap for a shift with no named seats. Without this a member
@@ -6909,7 +6925,10 @@ class SchedulingService:
                 return "Participating member is no longer active in this organization"
             eligibility = ShiftEligibilityService(self.db)
             eligible = await eligibility.get_eligible_positions(
-                candidate, str(organization_id), str(shift.id)
+                candidate,
+                str(organization_id),
+                str(shift.id),
+                past_record=past_record,
             )
             # Checked on a shift with no named seats too. There, any built-in
             # seat resolves and the eligibility answer is the member's whole
@@ -7108,6 +7127,7 @@ class SchedulingService:
                 # allowed to make, and the one they make on a busy night.
                 enforce_position_eligibility=True,
                 enforce_capacity=self_signup,
+                roster_record=effective_actor == SignupActor.MANAGER,
                 seat_override=None if self_signup else seat_override,
                 # An officer may seat a non-trainer beside a trainee; a member
                 # may not seat themselves there.
@@ -7626,6 +7646,7 @@ class SchedulingService:
             # The records path can still correct a cancelled roster.
             require_mutable=actor != SignupActor.MANAGER,
             enforce_position_eligibility=True,
+            roster_record=actor == SignupActor.MANAGER,
             seat_override=seat_override,
             # An edit from the roster is the officer's, as an assignment is.
             trainer_waived=True,
