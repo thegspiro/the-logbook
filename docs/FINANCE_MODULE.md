@@ -2502,7 +2502,7 @@ Pages:
 
 **Administration hub** _(2026-12-22, #5536)_. The eleven officer pages are
 wrapped in `FinanceAdminLayout` (`modules/finance/hub/`): the shared
-administration header, with area cards from `financeHubCards.ts`, each carrying
+administration header, with area tabs from `financeHubCards.ts`, each carrying
 the gate of the route it opens. The metrics and attention queue come from
 `GET /admin-hub/finance/summary` (`finance.manage`), which reads the same
 `FinanceService` figures as the dashboard. A viewer with no finance officer grant

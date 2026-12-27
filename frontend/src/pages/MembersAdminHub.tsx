@@ -3,7 +3,7 @@
  *
  * Consolidated admin page for member management, rendered in the shared
  * administration frame: header, four headline metrics, the "Needs attention"
- * queue, then the area cards and page strip (`AdminHubAreaNav`) Training,
+ * queue, then the area tabs and page strip (`AdminHubAreaNav`) Training,
  * Events, Inventory and Scheduling Administration also draw, and the page's
  * own body.
  *

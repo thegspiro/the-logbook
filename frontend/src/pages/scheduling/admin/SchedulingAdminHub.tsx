@@ -13,7 +13,7 @@
  * page behind it, and on the nav rows that offer it.
  *
  * This is the hub's Overview: the setup guide, with Headline Metrics beside it
- * at `?tab=settings`. Everything else is reached through the area cards and
+ * at `?tab=settings`. Everything else is reached through the area tabs and
  * page strip `SchedulingAdminLayout` draws above it — the same header the hub's
  * other pages are drawn inside, and the one Training and Inventory
  * Administration draw, so the officer is never sent off to a page that has
@@ -50,7 +50,7 @@ const SchedulingAdminOverview: React.FC = () => {
     );
   }
 
-  // The tool cards that used to sit here are the area cards and page strip
+  // The tool cards that used to sit here are the area tabs and page strip
   // above now, so the Overview holds only what the header does not: the
   // getting-started steps, which draw nothing once scheduling is set up. What
   // needs a decision today is the frame's own attention queue, above the cards.

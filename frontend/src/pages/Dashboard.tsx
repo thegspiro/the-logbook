@@ -5,7 +5,6 @@ import { useRegisterPullToRefresh } from '../hooks/useRegisterPullToRefresh';
 import DashboardStatCard from '../components/dashboard/DashboardStatCard';
 import DashboardNeedsYou from '../components/dashboard/DashboardNeedsYou';
 import { WORK_AREAS } from '../components/dashboard/workAreas';
-import DashboardOrientation from '../components/dashboard/DashboardOrientation';
 import type { NeedsYouItem } from '../components/dashboard/DashboardNeedsYou';
 import DashboardHoursCard from '../components/dashboard/DashboardHoursCard';
 import type { HoursSegment } from '../components/dashboard/DashboardHoursCard';
@@ -113,6 +112,9 @@ import {
 // Optional, not lazyWithRetry: a card that will not load (offline, a dropped
 // signal) is left out rather than reloading the Dashboard around it.
 const TodayInHistoryCard = lazyOptional(() => import('../modules/history/components/TodayInHistoryCard'));
+
+// Lazy for the same budget: it brings the text of every Learning Center lesson.
+const DashboardOrientation = lazyOptional(() => import('../components/dashboard/DashboardOrientation'));
 
 // Lazy for the same budget: only a member who opens My Department needs these.
 // A gap here would read as nothing waiting, so a failure is said.
@@ -2086,7 +2088,9 @@ const Dashboard: React.FC = () => {
             <div className="flex min-w-0 flex-col gap-5">
               {/* First thing a new member sees, because the dashboard is where
                   they land and nothing here pointed at the lessons before. */}
-              <DashboardOrientation />
+              <Suspense fallback={null}>
+                <DashboardOrientation />
+              </Suspense>
               {/* Both carry the default flex order, so source order puts the
                   verdict above the panel it summarises — on phones too, where
                   the actions and timeline swap around them. */}

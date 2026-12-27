@@ -1,5 +1,18 @@
 # Screenshot currency
 
+## Queued by the shorter administration header _(2026-12-26)_
+
+**Every picture of an administration page's header is out of date.** The
+headline numbers are one line under the title, the needs attention list opens
+from a red button, areas and pages are two rows of tabs with a line describing
+the open one, and the **ADMINISTRATION** label is gone. Events and Training
+Administration no longer show their sections strip.
+
+**Replace first**, because the text beside them describes the new layout:
+`01-22`, `03-48`, `03-51`, `04-121`, `05-25`,
+`08-90`, `08-91`, `08-200`, `11-01`, `18-02`, `20-16`. `02-201` showed the Training
+strip above the hub and was removed.
+
 ## Queued by the December 25 – 26 documentation pass
 
 Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-25--26-2026).
