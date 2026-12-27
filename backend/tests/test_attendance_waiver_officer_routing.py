@@ -6,7 +6,9 @@ Owner decisions of 2026-11-13:
 - the Chief's own request is decided by the President, and the President's by
   the Chief; the department's chosen positions and fallbacks do not apply;
 - when the other office is vacant, the policy's named alternate decides;
-- with no alternate either (or one who is no longer a current member), the
+- one office per workflow may also decide its own (owner decision 2026-12-26):
+  the Chief a training session's, the President a business meeting's;
+- otherwise, with no alternate either (or one who is no longer a current member), the
   request cannot be submitted, and the request form says why.
 
 ``_route_ids``, ``may_decide``, ``recipients`` and the decider queue are one
@@ -96,6 +98,7 @@ async def dept(db_session):
         chief_pos=chief_pos,
         president_pos=president_pos,
         drill=drill,
+        requirement=requirement,
         ids=ids,
         **users,
     )
@@ -192,7 +195,7 @@ class TestTheOfficersOwnRequests:
         request = await _submit(db_session, dept, dept.chief)
         assert await _routing(db_session, dept, request) == (
             {"president"},
-            {"president"},
+            {"chief", "president"},
         )
         # The chosen position neither decides nor sees it.
         with pytest.raises(AttendanceWaiverNotFound):
@@ -208,7 +211,10 @@ class TestTheOfficersOwnRequests:
         await _vacate(db_session, dept.president_pos)
         await _alternate(db_session, dept)
         request = await _submit(db_session, dept, dept.chief)
-        assert await _routing(db_session, dept, request) == ({"alt"}, {"alt"})
+        assert await _routing(db_session, dept, request) == (
+            {"alt"},
+            {"alt", "chief"},
+        )
         [body] = await _svc(db_session).describe(dept.org, dept.alt, [request])
         assert body["can_decide"] is True
 
@@ -219,7 +225,7 @@ class TestTheOfficersOwnRequests:
         request = await _submit(db_session, dept, dept.chief)
         assert await _routing(db_session, dept, request) == (
             {"president"},
-            {"president"},
+            {"chief", "president"},
         )
         # Nor about anyone else's request.
         other = await _submit(db_session, dept, dept.member)
@@ -232,7 +238,10 @@ class TestTheOfficersOwnRequests:
         await assign(db_session, dept.ids["manager"], dept.chief_pos)
         await _alternate(db_session, dept)
         request = await _submit(db_session, dept, dept.chief)
-        assert await _routing(db_session, dept, request) == ({"alt"}, {"alt"})
+        assert await _routing(db_session, dept, request) == (
+            {"alt"},
+            {"alt", "chief"},
+        )
 
     async def test_holding_both_offices_goes_to_any_other_holder(
         self, db_session, dept
@@ -242,7 +251,7 @@ class TestTheOfficersOwnRequests:
         request = await _submit(db_session, dept, chief)
         assert await _routing(db_session, dept, request) == (
             {"president"},
-            {"president"},
+            {"chief", "president"},
         )
 
     async def test_the_queue_agrees_in_every_state(self, db_session, dept):
@@ -279,15 +288,117 @@ class TestTheOfficersOwnRequests:
         }
 
 
-class TestNobodyToDecide:
-    async def test_the_chief_is_told_and_cannot_submit(self, db_session, dept):
+@pytest.fixture
+async def meeting(db_session, dept):
+    """A business meeting with requests on, and the engine for it."""
+    await set_meeting_policy(db_session, dept.org)
+    event = await make_meeting_event(db_session, dept.org, DRILL)
+    service = _svc(db_session, AttendanceWaiverWorkflow.BUSINESS_MEETING)
+    return SimpleNamespace(event=event, service=service)
+
+
+class TestDecidingTheirOwn:
+    """Owner decision 2026-12-26: the Chief may excuse themselves from a
+    training session and the President from a business meeting; neither from
+    the other, and nobody else from either."""
+
+    async def _approves_own(self, dept, service, who, event_id):
+        request = await service.submit(dept.org, who, event_id, None, None)
+        [body] = await service.describe(dept.org, who, [request], with_cap=True)
+        assert (body["can_decide"], body["can_request_info"]) == (True, False)
+        with pytest.raises(ValueError, match="Withdraw your own request"):
+            await service.deny(dept.org, who, request.id, "No")
+        with pytest.raises(PermissionError, match="ask yourself"):
+            await service.request_info(dept.org, who, request.id, "Why?")
+        attention = await service.attention(dept.org, who)
+        assert attention == {"decides": True, "pending": 1}
+        listed, total = await service.list_for_decider(dept.org, who)
+        assert ([r.id for r in listed], total) == ([request.id], 1)
+        approved = await service.approve(dept.org, who, request.id)
+        assert approved.status == AttendanceWaiverStatus.APPROVED
+        assert approved.decided_by == who.id
+
+    async def _cannot(self, dept, service, who, event_id):
+        request = await service.submit(dept.org, who, event_id, None, None)
+        [body] = await service.describe(dept.org, who, [request])
+        assert body["can_decide"] is False
+        assert (await service.list_for_decider(dept.org, who))[1] == 0
+        with pytest.raises(PermissionError, match="cannot decide your own"):
+            await service.approve(dept.org, who, request.id)
+
+    async def test_the_chief_from_training(self, db_session, dept):
+        await self._approves_own(dept, _svc(db_session), dept.chief, dept.drill)
+
+    async def test_the_president_from_a_meeting(self, dept, meeting):
+        await self._approves_own(dept, meeting.service, dept.president, meeting.event)
+
+    async def test_the_president_not_from_training(self, db_session, dept):
+        await self._cannot(dept, _svc(db_session), dept.president, dept.drill)
+
+    async def test_the_chief_not_from_a_meeting(self, dept, meeting):
+        await self._cannot(dept, meeting.service, dept.chief, meeting.event)
+
+    async def test_a_chosen_approver_still_cannot(self, db_session, dept):
+        await self._cannot(dept, _svc(db_session), dept.officer, dept.drill)
+
+    async def test_a_meetings_queue_agrees_for_everyone(
+        self, db_session, dept, meeting
+    ):
+        requests = [
+            await meeting.service.submit(
+                dept.org, getattr(dept, name), meeting.event, None, None
+            )
+            for name in ("member", "officer", "chief", "president")
+        ]
+        await _queue_agrees(db_session, dept, requests, meeting.service)
+
+    async def test_the_cap_still_applies(self, db_session, dept):
+        first = await _submit(db_session, dept, dept.chief)
+        await _svc(db_session).approve(dept.org, dept.chief, first.id)
+        later = await make_session(
+            db_session, dept.org, utc(2026, 11, 27, 23), link=[dept.requirement]
+        )
+        request = await _submit(db_session, dept, dept.chief, later)
+        await set_policy(
+            db_session, dept.org, approver_position_ids=[dept.officer_pos], cap=1
+        )
+        [body] = await _svc(db_session).describe(
+            dept.org, dept.chief, [request], with_cap=True
+        )
+        assert (body["cap"], body["cap_remaining"]) == (1, 0)
+        with pytest.raises(ValueError, match="exceed the department's cap"):
+            await _svc(db_session).approve(dept.org, dept.chief, request.id)
+
+    async def test_a_denial_by_the_other_office_stands(self, db_session, dept):
+        request = await _submit(db_session, dept, dept.chief)
+        service = _svc(db_session)
+        await service.deny(dept.org, dept.president, request.id, "Needed there")
+        with pytest.raises(ValueError, match="already been denied"):
+            await service.approve(dept.org, dept.chief, request.id)
+        with pytest.raises(PermissionError, match="your own request"):
+            await service.chief_override(dept.org, dept.chief, request.id, "Mine")
+
+    async def test_with_nobody_else_they_are_prompted_themselves(
+        self, db_session, dept
+    ):
         await _vacate(db_session, dept.president_pos)
         result = await _svc(db_session).eligibility(dept.org, dept.chief, dept.drill)
+        assert result.allowed, result.refusal
+        request = await _submit(db_session, dept, dept.chief)
+        assert await _routing(db_session, dept, request) == ({"chief"}, {"chief"})
+
+
+class TestNobodyToDecide:
+    async def test_the_chief_is_told_and_cannot_submit(self, dept, meeting, db_session):
+        await _vacate(db_session, dept.president_pos)
+        result = await meeting.service.eligibility(dept.org, dept.chief, meeting.event)
         assert (result.allowed, result.refusal_code) == (False, "no_decider")
         assert result.refusal == NO_PRESIDENT
         assert result.as_response()["refusal"] == NO_PRESIDENT
         with pytest.raises(ValueError, match="No one can decide"):
-            await _submit(db_session, dept, dept.chief)
+            await meeting.service.submit(
+                dept.org, dept.chief, meeting.event, None, None
+            )
 
     async def test_the_president_is_told_the_chief_is_missing(self, db_session, dept):
         await _vacate(db_session, dept.chief_pos)
@@ -297,23 +408,29 @@ class TestNobodyToDecide:
         assert (result.refusal_code, result.refusal) == ("no_decider", NO_CHIEF)
 
     async def test_an_inactive_alternate_does_not_count(self, db_session, dept):
-        await _vacate(db_session, dept.president_pos)
+        await _vacate(db_session, dept.chief_pos)
         await _alternate(db_session, dept)
         await _set_status(db_session, dept.alt.id, "inactive")
-        result = await _svc(db_session).eligibility(dept.org, dept.chief, dept.drill)
+        result = await _svc(db_session).eligibility(
+            dept.org, dept.president, dept.drill
+        )
         assert result.refusal_code == "no_decider"
 
     async def test_a_probationary_alternate_counts(self, db_session, dept):
-        await _vacate(db_session, dept.president_pos)
+        await _vacate(db_session, dept.chief_pos)
         await _alternate(db_session, dept)
         await _set_status(db_session, dept.alt.id, "probationary")
-        result = await _svc(db_session).eligibility(dept.org, dept.chief, dept.drill)
+        result = await _svc(db_session).eligibility(
+            dept.org, dept.president, dept.drill
+        )
         assert result.allowed, result.refusal
 
     async def test_the_alternate_never_decides_their_own(self, db_session, dept):
-        await _vacate(db_session, dept.president_pos)
-        await _alternate(db_session, dept, who=dept.chief)
-        result = await _svc(db_session).eligibility(dept.org, dept.chief, dept.drill)
+        await _vacate(db_session, dept.chief_pos)
+        await _alternate(db_session, dept, who=dept.president)
+        result = await _svc(db_session).eligibility(
+            dept.org, dept.president, dept.drill
+        )
         assert result.refusal_code == "no_decider"
 
     async def test_a_member_is_never_refused_for_it(self, db_session, dept):

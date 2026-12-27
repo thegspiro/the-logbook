@@ -603,6 +603,7 @@ EMAIL_ENABLED=false
 # Backup Configuration (consumed by the backup sidecar service)
 BACKUP_TIME=02:00
 BACKUP_RETENTION_DAYS=30
+BACKUP_RETENTION_MONTHS=12
 VERIFY_EVERY_N_BACKUPS=7
 
 # Modules are enabled per organization at runtime (organization settings →

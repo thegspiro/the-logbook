@@ -31,6 +31,10 @@ const ATTEMPT = {
   passed: null,
   credited: false,
   credit_note: null,
+  leave_count: 0,
+  leave_limit: 3,
+  away_seconds: 0,
+  ended_by_leaving: false,
   test_name: 'Ground Ladders',
   instructions: 'Answer every question.',
   passing_score: 80,
@@ -56,6 +60,7 @@ const ATTEMPT = {
   pending_question_count: 0,
   evidence: [],
   seconds_remaining: null,
+  open_leave_id: null,
 };
 
 for (const { name, width, height } of [

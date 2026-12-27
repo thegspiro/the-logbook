@@ -745,7 +745,8 @@ pulled to a department machine.
 
 The production stack's `backup` sidecar takes a nightly encrypted archive of
 the database, uploads and audit archives (at `BACKUP_TIME`, default 02:00 UTC),
-prunes archives older than `BACKUP_RETENTION_DAYS`, and runs a
+prunes archives older than `BACKUP_RETENTION_DAYS` except one a month, which it
+keeps for `BACKUP_RETENTION_MONTHS`, and runs a
 restore-verification drill every `VERIFY_EVERY_N_BACKUPS` runs. Copy those
 archives — the encrypted ones only — to Spaces nightly, from root's crontab
 (the volume lives under Docker's data directory):
