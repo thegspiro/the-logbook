@@ -42,7 +42,7 @@ const QUESTION = {
   scenario: null,
   locked: false,
   locked_progression: false,
-  config: { multiline: false },
+  config: { multiline: false, max_length: 500 },
 };
 
 /** The server's side of leaving: one absence at a time, the third submits. */
@@ -175,6 +175,7 @@ test.describe('an open knowledge test', () => {
     await expect(page.getByRole('dialog', { name: 'You left the test' })).toBeVisible();
     expect(leaves).toHaveLength(1);
     await comeBack(page);
-    expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
+    // The questions come back without waiting for the browser's own switch.
+    await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
   });
 });
