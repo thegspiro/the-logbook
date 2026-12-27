@@ -14,6 +14,7 @@ import {
   isBuiltinStatus,
   memberClassAndStatusFor,
   memberClassLabel,
+  membershipSummary,
   memberStandingLabel,
   memberStatusLabel,
   statusOptionsFor,
@@ -223,5 +224,34 @@ describe('memberStandingLabel', () => {
 
   it('is empty when nothing is recorded', () => {
     expect(memberStandingLabel(null, names)).toBe('');
+  });
+});
+
+describe('membershipSummary', () => {
+  const administrative = { member_class: 'administrative', member_status: 'regular' };
+
+  it('states the class and the standing once each', () => {
+    expect(membershipSummary({ member_class: 'operational', member_status: 'life' })).toBe('Operational · Life member');
+    expect(membershipSummary({ ...administrative, member_status: 'life' })).toBe('Administrative · Life member');
+    expect(membershipSummary(administrative)).toBe('Administrative · Regular member');
+  });
+
+  it('says it once when the department names the tier after the class', () => {
+    expect(membershipSummary(administrative, [{ id: 'administrative', name: 'Administrative Member' }])).toBe(
+      'Administrative member'
+    );
+    expect(membershipSummary({ ...administrative, member_status: 'administrative_member' })).toBe(
+      'Administrative member'
+    );
+  });
+
+  it('reads a row written before the pair existed', () => {
+    expect(membershipSummary({ membership_type: 'administrative' })).toBe('Administrative member');
+    expect(membershipSummary({ membership_type: 'life' })).toBe('Operational · Life member');
+  });
+
+  it('gives the standing alone when no class is recorded, and nothing for nothing', () => {
+    expect(membershipSummary({ member_status: 'senior' })).toBe('Senior member');
+    expect(membershipSummary({})).toBe('');
   });
 });

@@ -811,6 +811,29 @@ class TestKeygen:
         assert "already exists" in again.stderr
         assert (keys / "backup-drill.key").read_text() == before
 
+    def test_a_folder_owned_by_another_user_names_the_command_that_fixes_it(self):
+        # Docker creates a missing bind-mount folder as root, so starting the
+        # stack before making keys leaves one the login user cannot change.
+        # /usr stands in for it: root owns it wherever this runs, and the
+        # script is never run as root here, so it cannot be altered.
+        uid = os.geteuid() or 65534
+        gid = os.getegid() if os.geteuid() else 65534
+        drop = {} if os.geteuid() else {"user": uid, "group": gid, "extra_groups": []}
+
+        result = subprocess.run(
+            ["bash", str(KEYGEN), "--keys-dir", "/usr"],
+            capture_output=True,
+            text=True,
+            input="SAVED\n",
+            timeout=60,
+            **drop,
+        )
+
+        assert result.returncode == 1
+        assert f"sudo chown {uid}:{gid} /usr\n" in result.stderr
+        assert "Operation not permitted" not in result.stderr
+        assert "PRIVATE KEY" not in result.stdout
+
     def test_force_replaces(self, tmp_path):
         keys = tmp_path / "keys"
         self._keygen(keys)

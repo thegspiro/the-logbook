@@ -103,7 +103,16 @@ export const MEETING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
   managePermission: 'meetings.manage',
 };
 
-/** The meeting workflow's policy screen, under the attendance dashboard. */
+/**
+ * The meeting workflow's policy screen: a page of Events settings, for an
+ * officer who manages events.
+ */
+export const EVENTS_MEETING_WAIVER_SETTINGS_PATH = '/events/admin?tab=settings&section=attendance&page=meeting_waivers';
+
+/**
+ * Where to link for the policy screen. It forwards to the Events settings page,
+ * or draws the screen itself for an officer who cannot open Events settings.
+ */
 export const MEETING_WAIVER_SETTINGS_PATH = '/minutes/attendance/waiver-settings';
 
 /** The meeting workflow's report, beside its settings (meetings.manage). */
