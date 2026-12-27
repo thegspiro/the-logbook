@@ -132,10 +132,17 @@ members together. Archived members are not in it.
 **Your filters stay put for the day.** The status, class, membership-status and
 Time in seat filters, the sort order and the page size are kept when you leave
 the Members page and come back, until midnight in your department's time zone.
-The next day the list opens on its usual filters again. The search box is not
-kept, because it can hold a member's name. The choices are kept in this
-browser, for you alone: on a shared station computer, the next member to sign
-in gets their own choices, not yours.
+The next day the list opens on its usual filters again.
+
+**So does your place in the list.** Open a member, make your change, and when you
+come back the list opens on the same page, scrolled to the same rows. Changing a
+filter or the sort order starts again at page 1, and midnight clears your place
+along with the filters. The page buttons and **Per page** are above the list as
+well as below it, and choosing a page shows it from its first row.
+
+The search box is not kept, because it can hold a member's name. Everything else
+is kept in this browser, for you alone: on a shared station computer, the next
+member to sign in gets their own choices and place, not yours.
 
 A link that opens the list on a status, such as the dashboard's Active members
 tile, opens on that status with no class, membership-status or Time in seat
@@ -553,9 +560,13 @@ sees their own; officers who can see scheduling reports (by default the
 chiefs, captains, lieutenants, the President and the Scheduling Officer) see
 anyone's. The member adds their own outside shifts on **My Hours**, not here.
 
-**Membership status and Member since** _(2026-11-04)_. The membership status
-reads in your department's own tier names ("Senior Member"), for every member
-who opens the profile. **Member since** is the date the member's
+**Member type and Member since** _(2026-11-04, one line since 2026-12-26)_. The
+Membership card gives a member's class and membership status on one line, such
+as "Operational · Life member". The status reads in your department's own tier
+names ("Senior Member"), for every member who opens the profile. When a tier or
+a position is named after the class ("Administrative Member"), the profile says
+it once and leaves the repeat out. A member with no rank, which every
+administrative member is, has no Rank line. **Member since** is the date the member's
 [credited service](#auto-advancement) runs from, not their hire date: the hire
 date for a member who never left, and later for one who returned after a
 break. The ID card's **Member Since** year uses the same date.

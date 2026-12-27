@@ -365,7 +365,7 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
           <span>
             <span className="text-theme-text-primary block text-sm font-medium">Members may ask to be excused</span>
             <span className="text-theme-text-muted block text-xs">
-              Off, each training session tells members the department does not take requests.
+              Off, each {workflow.sessionNoun} tells members the department does not take requests.
             </span>
           </span>
         </label>
@@ -620,10 +620,10 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
             Copy decisions to
           </h3>
           <p className="text-theme-text-secondary mt-1 text-sm">
-            Everyone holding a chosen position is told when a request is approved or not approved: who asked, for which
-            session and the outcome. They are informed only. They cannot open the request, and are never told the
-            member&apos;s reason, category or the decider&apos;s note. Withdrawn requests are not copied. The copy is an
-            in-app notice; to email it too, add the positions to the {workflow.decidedTemplateName} email
+            Everyone holding a chosen position is told when a request is approved or not approved: who asked, for which{' '}
+            {workflow.sessionWord} and the outcome. They are informed only. They cannot open the request, and are never
+            told the member&apos;s reason, category or the decider&apos;s note. Withdrawn requests are not copied. The
+            copy is an in-app notice; to email it too, add the positions to the {workflow.decidedTemplateName} email
             template&apos;s CC positions.
           </p>
         </div>

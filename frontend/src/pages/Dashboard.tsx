@@ -1896,6 +1896,8 @@ const Dashboard: React.FC = () => {
               <OnLeaveBadge className="shrink-0" />
             ) : evt.is_cancelled ||
               isRsvpClosed(evt) ||
+              // A private meeting seen from outside its audience takes no answer.
+              evt.user_outside_audience ||
               // This row only submits `going`, so an event that does not accept
               // it has nothing here that can succeed — the API rejects the
               // request deterministically against allowed_rsvp_statuses.

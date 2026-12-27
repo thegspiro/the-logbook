@@ -1137,7 +1137,10 @@ export const EventDetailPage: React.FC = () => {
     !isPastEvent &&
     !isAttendanceFinalized &&
     (!event.rsvp_deadline || new Date(event.rsvp_deadline) > new Date());
-  const canRSVP = !crewSeat && rsvpOpen;
+  // Only a private meeting's audience answers its RSVP; an events manager
+  // who sees it from outside is refused every answer, Not Going included.
+  const outsideAudience = event.user_outside_audience === true;
+  const canRSVP = !crewSeat && rsvpOpen && !outsideAudience;
   // The seat settles that they are coming, not who comes with them.
   const canChangeGuests =
     Boolean(crewSeat) && rsvpOpen && event.allow_guests === true && event.user_rsvp_status === RSVPStatusEnum.GOING;
@@ -1489,7 +1492,12 @@ export const EventDetailPage: React.FC = () => {
                           : 'Going'}
                   </button>
                 )}
-                {rsvpCountdown && !event.user_rsvp_status && !onLeaveUnanswered && (
+                {outsideAudience && rsvpOpen && !crewSeat && (
+                  <span className="text-theme-text-secondary text-sm">
+                    Only the members this meeting is for answer its RSVP.
+                  </span>
+                )}
+                {rsvpCountdown && !event.user_rsvp_status && !onLeaveUnanswered && !outsideAudience && (
                   <span className={`inline-flex items-center gap-1.5 text-sm ${rsvpCountdown.color}`}>
                     <Clock className="h-4 w-4" />
                     {rsvpCountdown.text}

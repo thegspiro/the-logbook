@@ -82,6 +82,22 @@ describe('EventListCard', () => {
     });
   });
 
+  // Only a private meeting's audience answers its RSVP; an events manager who
+  // sees it from outside is refused Not Going as well as Going.
+  describe('a private meeting seen from outside its audience', () => {
+    it('offers neither answer', () => {
+      renderCard(makeEvent({ is_restricted: true, user_outside_audience: true }));
+      expect(screen.queryByRole('button', { name: /^Going$/ })).not.toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /^Not Going$/ })).not.toBeInTheDocument();
+    });
+
+    it('still offers both to the audience', () => {
+      renderCard(makeEvent({ is_restricted: true }));
+      expect(screen.getByRole('button', { name: /^Going$/ })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Not Going$/ })).toBeInTheDocument();
+    });
+  });
+
   // W80-11 follow-up: a postponed event says so on the list, with the date it
   // was originally scheduled for.
   describe('postponed', () => {

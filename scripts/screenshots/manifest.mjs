@@ -27735,7 +27735,7 @@ export const SHOTS = [
       await clickByName(/^Send Ballots$/)(page);
       // The banner, not the toast: the toast is transient and says "see banner
       // below", and the banner is the part that names who was skipped.
-      const banner = page.getByText(/member\(s\) skipped when sending ballots/);
+      const banner = page.getByText(/members? skipped when sending ballots/);
       await banner.waitFor({ timeout: 30_000 });
       // Get the toast out of frame. It reports "N sent, M failed, M skipped",
       // and in a demo with no SMTP configured every send fails — "0 voter(s), 20

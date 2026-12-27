@@ -4347,8 +4347,11 @@ to be excused from a training session. The screens are the training ones,
 working on the meeting policy.
 
 **Turning it on.** **Who can do this:** officers with the **Manage meetings**
-permission. On **Meeting Attendance** (Minutes, then **Attendance**), select
-**Waiver settings**. Tick **Members may ask to be excused**, choose the deadline,
+permission. Go to **Events Administration → Settings → Attendance** and select
+**Meeting waivers** _(moved here 2026-12-26)_. **Waiver settings** on **Meeting
+Attendance** opens the same page. If you manage meetings but not events, that
+button is your way in: it opens the settings on a page of their own. The
+**Meeting Minutes** module must be on. Tick **Members may ask to be excused**, choose the deadline,
 any limit and reason categories, **Who decides**, **Copy decisions to**, and the
 alternate for the Chief's and President's own requests, then **Save**. With no
 positions chosen, or nobody holding them, requests go to the Secretary, and
@@ -4536,7 +4539,7 @@ excused by the Secretary, no leave covers the meeting, and you have waivers
 left), the RSVP form at **Not Going** has an **Ask to be excused** section
 _(2026-12-05)_: **Ask to be excused from this meeting**, ticked to start with,
 the waivers you have left, and the reason category and explanation the
-**Waiver settings** ask for (meeting requests take no documents). One
+**Meeting waivers** settings ask for (meeting requests take no documents). One
 **Submit RSVP** saves your answer and sends the request; your reason goes
 only to the officers who decide it, and the **Notes** box is for the
 organizers. Untick the box to decline without asking, and no reminder to ask
@@ -4659,8 +4662,8 @@ Their own requests work differently:
   one. Nobody decides their own request, so naming the Chief or the President
   as the alternate does not help them _(2026-12-19)_.
 
-The alternate is set on **Meeting Waiver Requests** (the breadcrumb reads
-**Waiver settings**), with the rest of the meeting policy.
+The alternate is set under **Events Administration → Settings → Attendance →
+Meeting waivers**, with the rest of the meeting policy.
 
 ---
 

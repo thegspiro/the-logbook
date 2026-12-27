@@ -862,6 +862,13 @@ async def _list_items(
     seats_open = await open_volunteer_seats(
         db, organization_id, [row["event"] for row in rows]
     )
+    outsiders = (
+        await EventAudienceService(db).outside_audience(
+            [row["event"] for row in rows], user_id
+        )
+        if user_id
+        else set()
+    )
     items = []
     for row in rows:
         item = _to_list_item(row, str(row["event"].id) in counted)
@@ -870,6 +877,7 @@ async def _list_items(
         item.source = kind_for(was_imported)
         item.source_label = label_for(was_imported)
         item.user_on_leave = str(row["event"].id) in away
+        item.user_outside_audience = str(row["event"].id) in outsiders
         items.append(item)
     return items
 
@@ -2137,6 +2145,9 @@ async def get_event(
             event, organization.settings if organization else None, current_user
         ),
         user_on_leave=on_leave,
+        user_outside_audience=(
+            audience is not None and str(current_user.id) not in audience
+        ),
         user_rsvp_status=(
             (
                 user_rsvp.status.value
