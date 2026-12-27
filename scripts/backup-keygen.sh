@@ -70,6 +70,20 @@ done
 command -v openssl >/dev/null 2>&1 || die "openssl is required"
 [[ "$DRILL_ONLY" == "true" && -n "$IMPORT_CERT" ]] && die "--drill-key-only and --import-certificate are exclusive"
 
+# Docker creates a missing bind-mount folder as root, so starting the stack
+# before running this leaves a keys folder the login user cannot change. Checked
+# before the search for existing keys, which an unreadable folder would hide.
+# The chown is not recursive on purpose: the folder is all this script needs.
+if [[ -d "$KEYS_DIR" && ! -O "$KEYS_DIR" && "$(id -u)" != "0" ]]; then
+    keys_owner_fix="sudo chown $(id -u):$(id -g) $(printf '%q' "$KEYS_DIR")"
+    die "$KEYS_DIR belongs to another user, so the keys cannot be written there.
+  This happens when Docker is started before the keys exist: it creates the folder as root.
+  Nothing was changed. Take ownership of the folder, then run this script again:
+
+    $keys_owner_fix
+"
+fi
+
 LIVE_DRILL_FILE="$KEYS_DIR/backup-drill.key"
 LIVE_CERT_FILE="$KEYS_DIR/backup-recipient.pem"
 
