@@ -636,6 +636,34 @@ class TestOffices:
             "Secretary": (date(2020, 2, 3), left),
         }
 
+    async def test_an_office_entered_later_does_not_end_the_historians_own_title(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Chaplain", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        # Off the member's own positions, so the record's title stands alone.
+        await db_session.execute(
+            update(MemberPositionTerm)
+            .where(MemberPositionTerm.user_id == member.id)
+            .values(
+                position_name="Safety Committee",
+                ended_at=datetime(2021, 6, 30, 17, tzinfo=timezone.utc),
+            )
+        )
+        await _change(
+            db_session,
+            officer,
+            member,
+            "dropped_voluntary",
+            separation_date=date(2025, 6, 30),
+        )
+
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Chaplain": (date(2020, 2, 3), None)
+        }
+
     async def test_undoing_a_drop_reopens_only_the_offices_it_ended(
         self, db_session, dept
     ):

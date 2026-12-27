@@ -48,7 +48,7 @@ from app.services.member_service_history_service import (
     is_separated,
 )
 from app.services.organization_service import OrganizationService
-from app.utils.org_timezone import resolve_scheduling_timezone, today_in
+from app.utils.org_timezone import local_date, resolve_scheduling_timezone, today_in
 from app.utils.partial_dates import ends_before_it_starts, last_day
 
 HISTORY_MODULE = "history"
@@ -260,7 +260,7 @@ class HistoryMemberSync:
             return
         person.departure_closed_on = None
         periods = [_period_values(p) for p in person.service_periods]
-        reopened = await self._reopen_offices(member, periods, dropped_on)
+        reopened = await self._reopen_offices(member, person, periods, dropped_on)
         for period in reversed(periods):
             # Only the end the drop wrote, to the day. A date the Historian
             # corrected since is theirs.
@@ -316,7 +316,7 @@ class HistoryMemberSync:
         return [{**period, "end_circa": True}]
 
     async def _office_titles(
-        self, member: User, periods: list[dict[str, Any]]
+        self, member: User, person: HistoricalMember, periods: list[dict[str, Any]]
     ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
         """Each dated title on the record that is one of the member's offices,
         with that office. Matched on the title and the day it was taken up, so
@@ -324,10 +324,14 @@ class HistoryMemberSync:
 
         A position renamed since it was copied leaves its old name on the
         record. The one title taken up on that same day which is not another
-        of the member's offices is then the one it was copied to.
+        of the member's offices is then the one it was copied to. That is only
+        asked of an office held on the day the record was started: one entered
+        since was never copied, and the title could be the Historian's own.
         """
         organization_id = str(member.organization_id)
         history = await position_history_for(self.db, str(member.id), organization_id)
+        tz = await resolve_scheduling_timezone(self.db, organization_id)
+        started = local_date(person.created_at, tz) if person.created_at else date.max
         held_titles = [held for period in periods for held in period["titles"]]
         matched: list[tuple[dict[str, Any], dict[str, Any]]] = []
         renamed: list[tuple[dict[str, Any], Optional[date]]] = []
@@ -346,7 +350,12 @@ class HistoryMemberSync:
                 and held["held_from_date"] == began
             ]
             matched.extend((held, office) for held in found)
-            if not found and office["started_precision"] == DatePrecision.DAY:
+            if (
+                not found
+                and office["started_precision"] == DatePrecision.DAY
+                and office["started_on"] <= started
+                and (office["ended_on"] is None or office["ended_on"] >= started)
+            ):
                 renamed.append((office, began))
         taken = [id(held) for held, _ in matched]
         for office, began in renamed:
@@ -364,10 +373,14 @@ class HistoryMemberSync:
         return matched
 
     async def _close_offices(
-        self, member: User, periods: list[dict[str, Any]], left_on: date
+        self,
+        member: User,
+        person: HistoricalMember,
+        periods: list[dict[str, Any]],
+        left_on: date,
     ) -> None:
         """End the offices copied while they were still held."""
-        for held, office in await self._office_titles(member, periods):
+        for held, office in await self._office_titles(member, person, periods):
             if held["held_to_date"] is not None:
                 continue
             ended, precision = office["ended_on"], office["ended_precision"]
@@ -383,11 +396,15 @@ class HistoryMemberSync:
                 )
 
     async def _reopen_offices(
-        self, member: User, periods: list[dict[str, Any]], dropped_on: date
+        self,
+        member: User,
+        person: HistoricalMember,
+        periods: list[dict[str, Any]],
+        dropped_on: date,
     ) -> bool:
         """Take back the ends the drop gave offices the member still holds."""
         reopened = False
-        for held, office in await self._office_titles(member, periods):
+        for held, office in await self._office_titles(member, person, periods):
             if (
                 office["ended_on"] is None
                 and held["held_to_date"] == dropped_on
@@ -567,7 +584,7 @@ class HistoryMemberSync:
         else:
             periods.append(_stint_values(start, end))
         person.departure_closed_on = end
-        await self._close_offices(member, periods, end)
+        await self._close_offices(member, person, periods, end)
         await self._save(person, periods, NOTE_LEFT, actor_id)
 
     async def _save(
