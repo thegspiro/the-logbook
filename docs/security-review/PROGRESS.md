@@ -656,6 +656,48 @@ the orphaned run above: the PR is healthy, has no conflict and no new
 review feedback, and the repo-wide backlog is a known, already-reported
 condition rather than a new one. Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~22:42 UTC):** head is still `c8b98672` (the
+~21:46 tend's own commit, unchanged since — no push from any other
+session in between). That head's `CI` run (id `52176492353`, created
+2026-12-27T21:48:19Z) still reports every one of its 13 check-runs
+`queued`, none started, ~54 minutes after creation — slower to start than
+most prior heads, consistent with the repo-wide backlog rather than
+anything specific to this PR. `mergeable: true`, `mergeable_state:
+blocked` — still reads as CI not finished, not a conflict.
+`ccr/review_threads` returns `[]`; `gh api .../issues/5837/comments`
+shows the same three comments as every tend since ~15:47 — nothing new.
+
+**In-scope action taken:** the previous head's (`a37bbf32`) own orphaned
+`CI` run (id `52169637999`, created 2026-12-27T20:50:50Z) was still
+`queued` and permanently unable to report against a head this PR has
+moved past; requested its cancellation via `gh api -X POST
+.../actions/runs/52169637999/cancel` (accepted, 202). The run still
+showed `status: queued` ~20 seconds later and the repo-wide queued count
+did not visibly drop, unlike the ~13:42 tend's cancel — recorded as
+requested, not confirmed effective, rather than claimed as a fix.
+
+Repo-wide, `.../actions/runs?status=queued` returns **54** (down from 68
+at the ~21:46 tend), `status=in_progress` shows **2** — easing slightly,
+the same already-reported capacity condition, not a new or worsening one.
+`gh api .../pulls?state=open&per_page=100` filtered to
+`claude/security-review-` heads returns the same two results as the
+~20:50 and ~21:46 tends: this PR, and **#5874** (re-confirmed unrelated —
+different `Claude-Session`, PR body still "Requested by Gabriel", diff
+still touches no file under `docs/security-review/`). **#5861** remains
+`merged: true`; **#5862** remains `closed`, `merged: false`; the two
+dead-end branches (`-apparatus-nfc-p29`, `-apparatus-p29`) remain closed,
+unmerged, as at every tend.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. Nothing new to flag to the owner: the PR remains
+healthy, with no conflict and no new review feedback, and the repo-wide
+backlog is easing rather than worsening — not re-notifying on an
+already-reported, improving condition. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
