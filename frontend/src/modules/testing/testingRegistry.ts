@@ -1096,6 +1096,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       {
         path: '/minutes/attendance/waiver-settings',
         label: 'Meeting waiver request settings',
+        note: 'Forwards to Events settings, Attendance, Meeting waivers for an officer who manages events',
         permission: 'meetings.manage',
         module: 'minutes',
       },

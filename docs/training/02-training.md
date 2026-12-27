@@ -4867,8 +4867,8 @@ longer current.
 - **A position that was deleted** after being ticked is listed as "no longer
   exists" and is removed the next time you save.
 
-Business-meeting requests carry the same setting in their own policy, set on
-**Meeting Waiver Requests** (the breadcrumb reads **Waiver settings**); an
+Business-meeting requests carry the same setting in their own policy, set
+under **Events Administration → Settings → Attendance → Meeting waivers**; an
 emailed copy comes from the **Meeting Waiver Decided** template's CC positions.
 
 ---
