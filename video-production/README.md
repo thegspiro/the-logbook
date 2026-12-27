@@ -165,6 +165,10 @@ standard phonetic symbols, with capitals for the glides, so `A` is the sound in
 "day" and `O` the one in "go". The transcript check does not catch a wrong name
 reliably, so listen to a new one.
 
+Kokoro releases a "d" before a pause with a hard pop ("on Unraid,").
+[`lib/soften.py`](./lib/soften.py) turns that down in every line it narrates;
+there is nothing to add to a script for it.
+
 Older `shots.json` files carry a `speak` line beside `say`. Those are
 respellings for the Piper voice, described under
 [Piper voices](#piper-voices); Kokoro ignores them.

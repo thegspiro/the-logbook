@@ -10,7 +10,8 @@ capture reads to hold each shot for as long as its line takes to say.
 
 Kokoro reads "say", with the words in pronunciations.json said as listed there,
 and says a line the same way every time, so one take is all it gets. "speak" is
-a respelling for Piper's ear and is ignored.
+a respelling for Piper's ear and is ignored. A "d" before a pause is softened
+(soften.py).
 
 Piper randomizes every take, and a take now and then slurs a word: "Tap
 Submit" came out as "tax submit", "expired" as "expire". So each line is
@@ -28,6 +29,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import pronounce
+from soften import soften_final_d
 from speech import decode, load_model, match
 
 KOKORO_RATE = 24000
@@ -80,7 +82,10 @@ def kokoro(voice_path: Path) -> Callable[[dict, Path], None]:
         text = pronounce.mark_up(shot["say"], words)
         # A long line comes back in pieces, split between sentences.
         audio = np.concatenate(
-            [r.audio.numpy() for r in pipeline(text, voice=str(voice_path))]
+            [
+                soften_final_d(r.audio.numpy(), r.tokens or [], KOKORO_RATE)
+                for r in pipeline(text, voice=str(voice_path))
+            ]
         )
         with wave.open(str(path), "wb") as w:
             w.setnchannels(1)
