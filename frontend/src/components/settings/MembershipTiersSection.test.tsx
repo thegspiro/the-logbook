@@ -167,6 +167,18 @@ describe('excusing a tier from dues without managing finances', () => {
     expect(box).toBeChecked();
     expect(box).toBeDisabled();
   });
+
+  it('keeps a tier that pays no dues, and lets any other empty tier go', () => {
+    renderSection(
+      [tier({ name: 'Life', benefits: { dues_exempt: true } }), tier({ id: 'senior', name: 'Senior', benefits: {} })],
+      { canExcuseDues: false }
+    );
+
+    const remove = screen.getByRole('button', { name: 'Remove Life' });
+    expect(remove).toBeDisabled();
+    expect(remove).toHaveAttribute('title', expect.stringContaining('Manage finances'));
+    expect(screen.getByRole('button', { name: 'Remove Senior' })).toBeEnabled();
+  });
 });
 
 describe('limiting the training exemption to members who do not ride', () => {

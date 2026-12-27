@@ -195,6 +195,12 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
             {tiers.map((tier, index) => {
               const held = memberCount(tier.id);
               const isOpen = expanded === tier.id;
+              const removalBlock =
+                held > 0
+                  ? 'Members hold this tier. Move them to another tier first.'
+                  : !canExcuseDues && tier.benefits.dues_exempt === true
+                    ? 'This tier pays no dues. Removing it takes the Manage finances permission.'
+                    : undefined;
               return (
                 <div key={tier.id} className="border-theme-surface-border rounded-lg border">
                   <div className="flex flex-wrap items-center gap-3 p-3">
@@ -313,9 +319,9 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                       <button
                         type="button"
                         onClick={() => onRemoveTier(tier.id)}
-                        disabled={held > 0}
+                        disabled={removalBlock !== undefined}
                         aria-label={`Remove ${tier.name}`}
-                        title={held > 0 ? 'Members hold this tier. Move them to another tier first.' : undefined}
+                        title={removalBlock}
                         className="text-theme-accent-red touch-target-phone p-1 hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-30"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />

@@ -48,7 +48,14 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.finance import DuesSchedule, DuesStatus, FiscalYear, MemberDues
-from app.utils.membership import member_holds_tier, tier_benefits, tier_for_member
+from app.services.separation_of_duties import SeparationOfDutiesError
+from app.utils.membership import (
+    configured_tiers,
+    member_holds_tier,
+    tier_benefits,
+    tier_for_member,
+    tier_for_status,
+)
 from app.utils.org_timezone import (
     local_date,
     local_day_start_utc,
@@ -125,6 +132,28 @@ def tier_exemption(tiers: Iterable[Mapping[str, Any]], member: Any) -> Optional[
     if tier is None or tier_benefits(tier).get("dues_exempt") is not True:
         return None
     return f"No dues for the {tier.get('name') or tier['id']} tier"
+
+
+def refuse_excusing_own_dues(
+    settings: Any, member: Any, actor_id: Any, new_status: Optional[str]
+) -> None:
+    """Nobody moves themselves onto a tier that pays no dues.
+
+    The member record is an officer's to keep without any finance permission,
+    so without this the move would be a way round the rule that nobody excuses
+    their own dues (FIN-4). Another officer can still make it.
+    """
+    tiers = configured_tiers(settings)
+    tier = tier_for_status(tiers, new_status)
+    if (
+        str(member.id) == str(actor_id)
+        and tier_benefits(tier).get("dues_exempt") is True
+        and tier_exemption(tiers, member) is None
+    ):
+        raise SeparationOfDutiesError(
+            "You cannot move yourself to a tier that pays no dues. Ask another "
+            "officer to make this change."
+        )
 
 
 def overdue_cutoff(now: datetime, tz: ZoneInfo) -> datetime:

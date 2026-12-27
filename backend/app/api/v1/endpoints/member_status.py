@@ -55,6 +55,7 @@ from app.services.admin_continuity_service import (
     assert_rank_change_retains_administrator,
     lock_administrator_continuity,
 )
+from app.services.dues_terms import refuse_excusing_own_dues
 from app.services.event_service import EventService
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.ip_security_service import ip_security_service
@@ -70,6 +71,7 @@ from app.services.member_shift_release_service import (
 from app.services.membership_tier_service import MembershipTierService
 from app.services.nfc_card_status_sync import sync_cards_with_member_status
 from app.services.rejoin_access_service import RemovedAccess, return_within_ceiling
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.suspension_policy import load_suspension_policy
 from app.utils.held_positions import holds_any_position
 from app.utils.membership import (
@@ -1620,6 +1622,14 @@ async def change_membership_type(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="The member is already at that membership tier.",
         )
+    try:
+        refuse_excusing_own_dues(
+            organization.settings, member, current_user.id, request.membership_type
+        )
+    except SeparationOfDutiesError as e:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+        ) from e
 
     now = datetime.now(timezone.utc)
     member.membership_type = request.membership_type

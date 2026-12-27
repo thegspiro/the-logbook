@@ -304,6 +304,20 @@ class TestConfirming:
         since = chief.member_class_since.replace(tzinfo=timezone.utc)
         assert since.date() == granted
 
+    async def test_an_officer_cannot_confirm_themselves_onto_no_dues(self, db_session):
+        life = {**LIFE, "benefits": {"dues_exempt": True}}
+        org, _ = await _seed(db_session, tiers=[ACTIVE, life])
+        officer = await _member(db_session, org, "active", 25)
+        await db_session.refresh(officer, ["positions", "stored_rank_permissions"])
+
+        with pytest.raises(HTTPException) as refused:
+            await endpoints.confirm_tier_advancement(
+                **_confirm(officer, _years_ago(0)),
+                db=db_session,
+                current_user=officer,
+            )
+        assert "pays no dues" in refused.value.detail
+
     async def test_a_past_date_does_not_shorten_a_voting_wait_by_itself(
         self, db_session
     ):

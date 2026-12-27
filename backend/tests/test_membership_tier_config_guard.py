@@ -26,14 +26,19 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.endpoints.member_status import (
+    MembershipTypeChangeRequest,
+    change_membership_type,
     get_membership_tier_config,
     update_membership_tier_config,
 )
+from app.api.v1.endpoints.users import update_user_profile
 from app.models.audit import AuditLog
 from app.models.user import Organization, Position, User
 from app.schemas.organization import MembershipTierSettings
+from app.schemas.user import UserUpdate
 from app.services.onboarding import OnboardingService
 from app.utils.membership import ranks_as_from_tiers
+from tests.fake_request import fake_request
 
 pytestmark = [pytest.mark.integration]
 
@@ -646,3 +651,62 @@ class TestWhatTheScreenIsShownWhenNothingWasConfigured:
         result = await get_membership_tier_config(db_session, _caller(org))
 
         assert result["tiers"] == []
+
+
+class TestNobodyExcusesTheirOwnDues:
+    """The member record needs no finance permission, so a move onto a No dues
+    tier would be a way round the rule that nobody excuses their own dues."""
+
+    LADDER = [
+        _tier("active", "Active"),
+        _tier("life", "Life", order=1, dues_exempt=True),
+    ]
+
+    async def _officer(self, db_session: AsyncSession, org):
+        officer = await _member(db_session, org, "active")
+        await db_session.refresh(officer, ["positions"])
+        officer.positions.append(
+            Position(
+                organization_id=org.id,
+                name="Coordinator",
+                slug=f"coordinator-{uuid.uuid4().hex[:8]}",
+                permissions=["members.manage"],
+            )
+        )
+        await db_session.flush()
+        await db_session.refresh(officer, ["positions", "stored_rank_permissions"])
+        return officer
+
+    async def test_by_changing_their_own_tier(self, db_session: AsyncSession):
+        org = await _org(db_session, self.LADDER)
+        officer = await self._officer(db_session, org)
+        to_life = MembershipTypeChangeRequest(membership_type="life", reason="Vote")
+
+        with pytest.raises(HTTPException) as refused:
+            await change_membership_type(
+                uuid.UUID(officer.id), to_life, db_session, officer
+            )
+        assert refused.value.status_code == 400
+        assert "pays no dues" in refused.value.detail
+        assert officer.membership_type == "active"
+
+        # Somebody else's move is still theirs to make.
+        other = await _member(db_session, org, "active")
+        await change_membership_type(uuid.UUID(other.id), to_life, db_session, officer)
+        await db_session.refresh(other)
+        assert other.member_status == "life"
+
+    async def test_by_editing_their_own_record(self, db_session: AsyncSession):
+        org = await _org(db_session, self.LADDER)
+        officer = await self._officer(db_session, org)
+
+        with pytest.raises(HTTPException) as refused:
+            await update_user_profile(
+                uuid.UUID(officer.id),
+                UserUpdate(member_status="life"),
+                db_session,
+                officer,
+                request=fake_request(),
+            )
+        assert refused.value.status_code == 400
+        assert "pays no dues" in refused.value.detail

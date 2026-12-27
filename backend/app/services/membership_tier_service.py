@@ -47,6 +47,7 @@ from app.services.admin_continuity_service import (
     assert_rank_change_retains_administrator,
     lock_administrator_continuity,
 )
+from app.services.dues_terms import refuse_excusing_own_dues
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
     summarize,
@@ -1251,6 +1252,9 @@ class MembershipTierService:
             organization_id, user_id, tier_id
         )
         member = waiting.member
+        refuse_excusing_own_dues(
+            organization.settings, member, performed_by.id, tier_id
+        )
         org_tz = scheduling_timezone(organization)
         if granted_on > today_in(org_tz):
             raise ValueError("The date granted cannot be in the future.")

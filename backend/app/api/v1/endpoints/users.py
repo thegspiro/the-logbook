@@ -113,6 +113,7 @@ from app.services.directory_account_service import (
     provider_info,
 )
 from app.services.documents_service import member_folder_name
+from app.services.dues_terms import refuse_excusing_own_dues
 from app.services.email_policy import (
     EMAIL_POLICIES,
     EmailAudience,
@@ -147,6 +148,7 @@ from app.services.pending_file_deletions import (
 )
 from app.services.rank_permissions import rank_permissions_for
 from app.services.security_monitoring import report_privilege_escalation_attempt
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.upload_scanning import reject_if_malicious
 from app.services.user_deletion_service import (
     count_records_removed_with_member,
@@ -2426,6 +2428,21 @@ async def update_user_profile(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
+
+    if is_self and profile_update.member_status is not None:
+        settings = await db.scalar(
+            select(Organization.settings).where(
+                Organization.id == str(current_user.organization_id)
+            )
+        )
+        try:
+            refuse_excusing_own_dues(
+                settings, user, current_user.id, profile_update.member_status
+            )
+        except SeparationOfDutiesError as e:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
+            ) from e
 
     # Update only provided fields
     update_data = profile_update.model_dump(exclude_unset=True)
