@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { CloudOff } from 'lucide-react';
+import { WifiOff } from 'lucide-react';
 import { useAuthStore } from '../stores/authStore';
 import type { SessionCheckBlock } from '../stores/authStore';
 import { retrySessionCheck, useSessionCheckRetry } from '../hooks/useSessionCheckRetry';
@@ -34,7 +34,7 @@ export const NoSignalScreen: React.FC<{ reason: SessionCheckBlock }> = ({ reason
   return (
     <main id="main-content" tabIndex={-1} className="flex min-h-screen items-center justify-center p-4">
       <div className="card w-full max-w-md p-8 text-center">
-        <CloudOff className="text-theme-text-secondary mx-auto mb-4 h-12 w-12" aria-hidden="true" />
+        <WifiOff className="text-theme-text-secondary mx-auto mb-4 h-12 w-12" aria-hidden="true" />
         <h1 className="text-theme-text-primary mb-3 text-2xl font-bold">{title}</h1>
         <p role="status" className="text-theme-text-secondary mb-6">
           {body}

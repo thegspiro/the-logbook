@@ -127,43 +127,9 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
 
   // Show loading state while checking authentication. Not for a member already
   // loaded: refreshing their profile must not unmount the page they are on.
-  if (isLoading && !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div
-            className="inline-block h-12 w-12 animate-spin rounded-full border-b-2 border-red-600"
-            role="status"
-            aria-live="polite"
-            aria-label="Loading"
-          />
-          <p className="text-theme-text-secondary mt-4" aria-live="polite">
-            Loading...
-          </p>
-        </div>
-      </div>
-    );
-  }
-
-  // If there's a stored token but user isn't loaded yet, show spinner
-  // instead of redirecting. loadUser() will resolve this on the next render.
-  if (!isAuthenticated && hasStoredToken && !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div
-            className="inline-block h-12 w-12 animate-spin rounded-full border-b-2 border-red-600"
-            role="status"
-            aria-live="polite"
-            aria-label="Loading"
-          />
-          <p className="text-theme-text-secondary mt-4" aria-live="polite">
-            Loading...
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // A stored token whose user isn't loaded yet waits too, instead of
+  // redirecting; loadUser() resolves it on the next render.
+  if (!user && (isLoading || (hasStoredToken && !isAuthenticated))) return <Spinner />;
 
   // Not authenticated - redirect to login
   if (!isAuthenticated) {
