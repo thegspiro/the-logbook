@@ -49,10 +49,14 @@ async def past_positions_for(
 
 
 async def position_history_for(
-    db: AsyncSession, user_id: str, organization_id: str
+    db: AsyncSession, user_id: str, organization_id: str, *, for_update: bool = False
 ) -> list[dict[str, Any]]:
     """Every office and committee term, newest first; one still held has no
     end.
+
+    ``for_update`` is for a caller that stores what it reads here and already
+    holds the member's row: a plain read answers from before the wait for that
+    row, and so returns a term deleted or corrected in the meantime.
 
     A rank-mirroring system position is left out for the reason the profile
     leaves it out of the current list (``withoutRankMirrors``): the rank
@@ -60,7 +64,7 @@ async def position_history_for(
     cannot be deleted.
     """
     kind = func.coalesce(Position.kind, MemberPositionTerm.position_kind)
-    rows = await db.execute(
+    query = (
         select(
             MemberPositionTerm,
             func.coalesce(Position.name, MemberPositionTerm.position_name),
@@ -83,7 +87,11 @@ async def position_history_for(
             MemberPositionTerm.started_at.desc(),
         )
     )
-    listed = rows.all()
+    if for_update:
+        query = query.with_for_update(of=MemberPositionTerm).execution_options(
+            populate_existing=True
+        )
+    listed = (await db.execute(query)).all()
     if not listed:
         return []
     tz = await resolve_scheduling_timezone(db, organization_id)

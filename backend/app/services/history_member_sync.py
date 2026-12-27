@@ -328,7 +328,9 @@ class HistoryMemberSync:
         Historian wrote is matched on the title and the day it was taken up.
         """
         organization_id = str(member.organization_id)
-        history = await position_history_for(self.db, str(member.id), organization_id)
+        history = await position_history_for(
+            self.db, str(member.id), organization_id, for_update=True
+        )
         held_titles = [held for period in periods for held in period["titles"]]
         matched: list[tuple[dict[str, Any], dict[str, Any]]] = []
         for office in history:
@@ -430,7 +432,9 @@ class HistoryMemberSync:
         """
         left_on: Optional[date] = periods[-1]["end_date"]
         organization_id = str(member.organization_id)
-        history = await position_history_for(self.db, str(member.id), organization_id)
+        history = await position_history_for(
+            self.db, str(member.id), organization_id, for_update=True
+        )
         asides: dict[int, list[str]] = {}
         for office in history:
             index = _period_of(periods, office)

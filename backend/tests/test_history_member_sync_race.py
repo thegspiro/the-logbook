@@ -12,7 +12,7 @@ created is removed explicitly.
 """
 
 import asyncio
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import delete, select, text
@@ -25,6 +25,7 @@ from app.models.history import (
     HistoryMediaTag,
     MediaKind,
 )
+from app.models.member_position_term import MemberPositionTerm
 from app.models.user import MemberServicePeriod, User
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.history_service import HistoryService
@@ -268,3 +269,56 @@ async def test_two_records_can_add_the_same_office_at_once(dropped):
     finally:
         await first.close()
         await second.close()
+
+
+@pytest.mark.parametrize("change", ["removed", "corrected"])
+async def test_an_office_changed_before_the_record_starts_is_read_as_it_is_now(
+    dropped, change
+):
+    """The request's snapshot opens before an officer's change is saved. Read
+    from it, a removed term fails the copy's foreign key and a corrected one
+    is copied with its old dates."""
+    setup = database_manager.session_factory()
+    try:
+        member = await setup.get(User, dropped["member"])
+        await _held(
+            setup,
+            dropped["org"],
+            member,
+            "Treasurer",
+            date(2016, 1, 1),
+            date(2017, 1, 1),
+        )
+        await setup.execute(
+            delete(HistoricalMember).where(HistoricalMember.id == dropped["person"])
+        )
+        await setup.commit()
+    finally:
+        await setup.close()
+
+    starting = database_manager.session_factory()
+    try:
+        await starting.scalar(select(User).where(User.id == dropped["historian"]))
+        editor = database_manager.session_factory()
+        try:
+            term = await editor.scalar(
+                select(MemberPositionTerm).where(
+                    MemberPositionTerm.user_id == dropped["member"]
+                )
+            )
+            assert term is not None
+            if change == "removed":
+                await editor.delete(term)
+            else:
+                term.ended_at = datetime(2018, 6, 1, 12, tzinfo=timezone.utc)
+            await editor.commit()
+        finally:
+            await editor.close()
+        person = await HistoryMemberSync(starting).start_record(
+            dropped["org"], dropped["member"], dropped["historian"]
+        )
+        await starting.commit()
+        ends = [t.held_to_date for p in person.service_periods for t in p.titles]
+        assert ends == ([] if change == "removed" else [date(2018, 6, 1)])
+    finally:
+        await starting.close()
