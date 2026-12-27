@@ -3811,6 +3811,46 @@ class TestAudienceEditsMoveSeats:
         assert rsvp is None
         assert error == OUTSIDE_AUDIENCE_RSVP
 
+    @pytest.mark.parametrize("answer", ["not_going", "maybe"])
+    async def test_someone_outside_the_audience_gives_no_other_answer_either(
+        self, db_session, department, answer
+    ):
+        from app.models.event import EventRSVP
+        from app.schemas.event import RSVPCreate
+        from app.services.event_service import OUTSIDE_AUDIENCE_RSVP
+
+        rsvp, error = await EventService(db_session).create_or_update_rsvp(
+            department.restricted_id,
+            department.people["manager"],
+            RSVPCreate(status=answer),
+            department.org_id,
+        )
+
+        assert (rsvp, error) == (None, OUTSIDE_AUDIENCE_RSVP)
+        assert (
+            await db_session.scalar(
+                select(EventRSVP.id).where(
+                    EventRSVP.event_id == department.restricted_id,
+                    EventRSVP.user_id == department.people["manager"],
+                )
+            )
+        ) is None
+
+    async def test_the_audience_may_still_say_they_are_not_coming(
+        self, db_session, department
+    ):
+        from app.schemas.event import RSVPCreate
+
+        rsvp, error = await EventService(db_session).create_or_update_rsvp(
+            department.restricted_id,
+            department.people["trustee"],
+            RSVPCreate(status="not_going"),
+            department.org_id,
+        )
+
+        assert error is None
+        assert getattr(rsvp.status, "value", rsvp.status) == "not_going"
+
     async def test_who_may_answer_is_read_under_lock(self, db_session, department):
         from app.schemas.event import RSVPCreate
 
@@ -5000,3 +5040,70 @@ class TestTrainingRecordsHideAPrivateMeetingsName:
         assert [r["course_name"] for r in listed if r["id"] == board.id] == [
             PRIVATE_MEETING_TITLE
         ]
+
+
+async def _outside_flags(db_session, caller):
+    with as_viewer(caller):
+        items = await ep.list_events(
+            event_type=None,
+            custom_category=None,
+            exclude_event_types=None,
+            start_after=None,
+            start_before=None,
+            end_after=None,
+            end_before=None,
+            include_cancelled=False,
+            include_drafts=False,
+            mandatory_only=False,
+            skip=0,
+            limit=100,
+            db=db_session,
+            current_user=caller,
+        )
+    return {i.title: i.user_outside_audience for i in items}
+
+
+class TestScreensKnowWhoAnswersTheRsvp:
+    async def test_a_manager_outside_the_audience_is_told_on_the_list(
+        self, db_session, department
+    ):
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        assert await _outside_flags(db_session, manager) == {
+            BOARD_MEETING: True,
+            OPEN_DRILL: False,
+        }
+
+    @pytest.mark.parametrize("who", ["trustee", "guest", "organizer"])
+    async def test_the_audience_is_not(self, db_session, department, who):
+        caller = _caller(department.org_id, department.people[who])
+
+        assert await _outside_flags(db_session, caller) == {
+            BOARD_MEETING: False,
+            OPEN_DRILL: False,
+        }
+
+    async def test_a_manager_who_is_also_in_the_audience_is_not(
+        self, db_session, department
+    ):
+        trustee = _caller(
+            department.org_id, department.people["trustee"], ["events.manage"]
+        )
+
+        assert (await _outside_flags(db_session, trustee))[BOARD_MEETING] is False
+
+    @pytest.mark.parametrize(
+        ("who", "outside"), [("manager", True), ("trustee", False)]
+    )
+    async def test_the_event_page_says_the_same(
+        self, db_session, department, who, outside
+    ):
+        caller = _caller(
+            department.org_id, department.people[who], ["events.view", "events.manage"]
+        )
+
+        event = await _get(db_session, caller, department.restricted_id)
+
+        assert event.user_outside_audience is outside

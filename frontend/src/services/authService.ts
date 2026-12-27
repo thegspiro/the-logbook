@@ -2,6 +2,7 @@
  * authService — extracted from services/api.ts
  */
 
+import type { AxiosRequestConfig } from 'axios';
 import api from './apiClient';
 import { clearCache } from '../utils/apiCache';
 import { clearInFlight } from '../utils/inFlight';
@@ -206,8 +207,8 @@ export const authService = {
   /**
    * Get current user
    */
-  async getCurrentUser(): Promise<CurrentUser> {
-    const response = await api.get<CurrentUser>('/auth/me');
+  async getCurrentUser(config?: AxiosRequestConfig): Promise<CurrentUser> {
+    const response = await (config ? api.get<CurrentUser>('/auth/me', config) : api.get<CurrentUser>('/auth/me'));
     return response.data;
   },
 

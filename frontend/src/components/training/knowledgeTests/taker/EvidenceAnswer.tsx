@@ -28,7 +28,13 @@ export function EvidenceAnswer({
 }) {
   return (
     <div className="space-y-2">
-      <EvidenceList attemptId={attemptId} files={files} {...(!locked && { remove })} disabled={disabled} />
+      <EvidenceList
+        attemptId={attemptId}
+        files={files}
+        {...(!locked && { remove })}
+        disabled={disabled}
+        openable={false}
+      />
       {files.length < max && !locked && (
         <label className="block">
           <span className="form-label">Upload evidence</span>
@@ -54,20 +60,27 @@ export function EvidenceList({
   files,
   remove,
   disabled,
+  openable = true,
 }: {
   attemptId: string;
   files: KnowledgeEvidenceFile[];
   remove?: (id: string) => void;
   disabled?: boolean;
+  /** Off during a test, where following the link would leave it. */
+  openable?: boolean;
 }) {
   if (!files.length) return <p className="text-theme-text-muted text-sm">No files uploaded.</p>;
   return (
     <ul className="space-y-2">
       {files.map((file) => (
         <li key={file.id} className="flex flex-wrap items-center gap-2">
-          <a className="break-all underline" href={knowledgeTestService.evidenceDownloadUrl(attemptId, file.id)}>
-            {file.file_name}
-          </a>
+          {openable ? (
+            <a className="break-all underline" href={knowledgeTestService.evidenceDownloadUrl(attemptId, file.id)}>
+              {file.file_name}
+            </a>
+          ) : (
+            <span className="break-all">{file.file_name}</span>
+          )}
           {remove && (
             <button
               type="button"

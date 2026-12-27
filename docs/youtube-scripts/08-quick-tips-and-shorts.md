@@ -8662,6 +8662,12 @@ planned line about the Chief alone approving a denied request (the President
 cannot) and "Only current members are listed" were cut for length. 45
 seconds of narration, 53 with the end card.]**
 
+**[EDITOR — 2026-12-26. RE-RECORD this short. The Chief can now approve their
+own request to be excused from a training session, so "but not their own", the
+refusal at 0:13 and the ending are wrong as filmed. The refusal still appears
+for a President with no Chief in office. Film it signed in as the President,
+or for a business meeting signed in as the Chief.]**
+
 ---
 
 ## SHORT 8EU: Pause a Shift Pattern

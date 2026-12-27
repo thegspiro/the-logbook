@@ -142,4 +142,27 @@ describe('AttendanceWaiverCard on a business meeting', () => {
     expect(meeting.submit).toHaveBeenCalledWith(expect.objectContaining({ event_id: 'evt-1' }));
     expect(meeting.submitWithAttachments).not.toHaveBeenCalled();
   });
+
+  it('links the President to their own request, which they may approve', async () => {
+    meeting.getEligibility.mockResolvedValue(
+      eligibility({ allowed: false, existing_request_id: 'req-1', existing_request_status: 'pending' })
+    );
+    meeting.get.mockResolvedValue(request({ can_decide: true }));
+    render();
+    expect(await screen.findByText(/As President you can approve it yourself/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open the request' })).toHaveAttribute(
+      'href',
+      '/meetings/waiver-requests/req-1'
+    );
+  });
+
+  it('offers no such link to anyone else', async () => {
+    meeting.getEligibility.mockResolvedValue(
+      eligibility({ allowed: false, existing_request_id: 'req-1', existing_request_status: 'pending' })
+    );
+    meeting.get.mockResolvedValue(request());
+    render();
+    expect(await screen.findByText(/waiting for a decision/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open the request' })).not.toBeInTheDocument();
+  });
 });
