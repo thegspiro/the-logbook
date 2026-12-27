@@ -663,7 +663,8 @@ If using Route 53 for DNS:
 The database runs locally, and the production stack already backs it up: the
 `backup` sidecar service in `docker-compose.prod.yml` takes a nightly
 `mysqldump` + uploads archive (at `BACKUP_TIME`, default 02:00 UTC), prunes
-archives older than `BACKUP_RETENTION_DAYS`, and runs an automated
+archives older than `BACKUP_RETENTION_DAYS` except one a month, which it keeps
+for `BACKUP_RETENTION_MONTHS`, and runs an automated
 restore-verification drill every `VERIFY_EVERY_N_BACKUPS` runs.
 
 Create the backup encryption keys first with `./scripts/backup-keygen.sh`.
