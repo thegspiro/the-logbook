@@ -462,6 +462,12 @@ async def test_a_restricted_event_title_is_not_listed(db_session: AsyncSession):
     chief, _ = await _member(db_session, org_id, "Rivera")
     open_event = await _event(db_session, org_id, "Live burn drill", False)
     closed_event = await _event(db_session, org_id, "Disciplinary hearing", True)
+    # Published when its reminder went out, then taken back to a draft, which
+    # only event managers may see.
+    draft_event = await _event(db_session, org_id, "Unannounced inspection", False)
+    await db_session.execute(
+        text("UPDATE events SET is_draft = 1 WHERE id = :id"), {"id": draft_event}
+    )
     # An open event in another department must not vouch for a row here.
     foreign_event = await _event(db_session, other_org, "Elsewhere", False)
 
@@ -486,6 +492,7 @@ async def test_a_restricted_event_title_is_not_listed(db_session: AsyncSession):
             reminder(
                 "Reminder: Disciplinary hearing", metadata={"event_id": closed_event}
             ),
+            reminder("Reminder: Unannounced inspection", f"/events/{draft_event}"),
             reminder("Reminder: Elsewhere", f"/events/{foreign_event}"),
             reminder("Reminder: No link"),
         ]
@@ -495,9 +502,10 @@ async def test_a_restricted_event_title_is_not_listed(db_session: AsyncSession):
     report = await _report(db_session, org_id, "in_app")
 
     row = _message(report, "event_reminder")
-    assert row["total"] == 6
+    assert row["total"] == 7
     assert row["subjects"] == [{"subject": "Reminder: Live burn drill", "count": 2}]
-    assert row["withheld_subject_count"] == 4
+    assert row["withheld_subject_count"] == 5
+    assert "Unannounced inspection" not in json.dumps(report, default=str)
     assert row["subjects_hidden"] is False
     # Who received it is still reported: only the title is held back.
     assert [r["user_id"] for r in row["recipients"]] == [chief]
@@ -556,3 +564,93 @@ async def test_a_targeted_department_message_title_is_not_listed(
     assert row["withheld_subject_count"] == 3
     assert "Sent by mistake" not in json.dumps(report, default=str)
     assert "About your conduct" not in json.dumps(report, default=str)
+
+
+async def test_an_attendance_decision_is_listed_unless_its_event_is_restricted(
+    db_session: AsyncSession,
+):
+    """Owner decision, 2026-12-26: the decision on a member's attendance
+    request is listed. Its subject carries the event's title, so a restricted
+    event's is still left out."""
+    org_id = await _org(db_session)
+    chief, _ = await _member(db_session, org_id, "Rivera")
+    open_event = await _event(db_session, org_id, "Live burn drill", False)
+    closed_event = await _event(db_session, org_id, "Disciplinary hearing", True)
+
+    def decision(subject, event_id):
+        return NotificationLog(
+            id=_uid(),
+            organization_id=org_id,
+            recipient_id=chief,
+            channel=NotificationChannel.IN_APP,
+            category="attendance_request_update",
+            subject=subject,
+            action_url=f"/events/{event_id}",
+            sent_at=_ago(days=1),
+        )
+
+    db_session.add_all(
+        [
+            decision("Attendance request approved — Live burn drill", open_event),
+            decision(
+                "Attendance request not approved — Disciplinary hearing",
+                closed_event,
+            ),
+        ]
+    )
+    await db_session.flush()
+
+    report = await _report(db_session, org_id, "in_app")
+
+    row = _message(report, "attendance_request_update")
+    assert row["subjects"] == [
+        {"subject": "Attendance request approved — Live burn drill", "count": 1}
+    ]
+    assert row["subjects_hidden"] is False
+    assert row["withheld_subject_count"] == 1
+    assert "Disciplinary hearing" not in json.dumps(report, default=str)
+
+
+async def test_an_attendance_request_is_listed_unless_its_event_is_restricted(
+    db_session: AsyncSession,
+):
+    """Owner decision, 2026-12-26: the notice asking an organizer to review a
+    member's attendance request is listed. Its subject names the member and
+    the event, so a restricted event's is still left out."""
+    org_id = await _org(db_session)
+    chief, _ = await _member(db_session, org_id, "Rivera")
+    open_event = await _event(db_session, org_id, "Live burn drill", False)
+    closed_event = await _event(db_session, org_id, "Disciplinary hearing", True)
+
+    def request(subject, event_id):
+        return NotificationLog(
+            id=_uid(),
+            organization_id=org_id,
+            recipient_id=chief,
+            channel=NotificationChannel.IN_APP,
+            category="attendance_request",
+            subject=subject,
+            action_url=f"/events/{event_id}",
+            notification_metadata={"event_id": event_id, "petition_id": _uid()},
+            sent_at=_ago(days=1),
+        )
+
+    db_session.add_all(
+        [
+            request("Attendance request — Jo Okafor, Live burn drill", open_event),
+            request(
+                "Attendance request — Jo Okafor, Disciplinary hearing", closed_event
+            ),
+        ]
+    )
+    await db_session.flush()
+
+    report = await _report(db_session, org_id, "in_app")
+
+    row = _message(report, "attendance_request")
+    assert row["subjects"] == [
+        {"subject": "Attendance request — Jo Okafor, Live burn drill", "count": 1}
+    ]
+    assert row["subjects_hidden"] is False
+    assert row["withheld_subject_count"] == 1
+    assert "Disciplinary hearing" not in json.dumps(report, default=str)

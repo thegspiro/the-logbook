@@ -567,7 +567,17 @@ What the report does and does not count, settled in review on 2026-12-11:
   deleted or not named on the row is counted in a note ("3 subject lines are
   not shown…") in place of its title. Recipients are still listed. An event
   restricted after its reminder went out is withheld too, because the check
-  reads the event as it is now.
+  reads the event as it is now; for the same reason an event taken back to
+  a draft is withheld. **Attendance request decisions are listed
+  too (owner decision, 2026-12-26)**, and so is the request notice an
+  organizer receives, whose subject names the member who asked ("Attendance
+  request — <member>, <event>"). Both go under the same restricted-event
+  check; for a decision,
+  the subject reads "Attendance request approved — <event>" or "not
+  approved", so where one member received one decision the report shows
+  whose request was decided which way. Subjects and recipients are separate
+  lists, so with several members it shows who was answered and what the
+  answers were, not which answer went to whom.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming
@@ -11904,8 +11914,9 @@ deleting an event) and the moved-start one.
 - ~~**The meeting screens are not built yet.**~~ **No longer true:** the
   queue and decision page are at `/meetings/waiver-requests` and
   `/meetings/waiver-requests/{id}` (the path a decider's in-app prompt links
-  to), and the policy is set at `/minutes/attendance/waiver-settings`
-  (`MeetingWaiverSettingsPage`, `meetings.manage`). The policy is off until a
+  to), and the policy is set in Events settings, Attendance, **Meeting
+  waivers** (`meetings.manage`; `/minutes/attendance/waiver-settings` forwards
+  there). The policy is off until a
   department turns it on there; once it is on, deciders are prompted as in
   training. The member's notice still links to the event.
 - **A moved start reopens a decided request, even when the move is a
