@@ -39,6 +39,10 @@ case "$1" in
         [[ -n "${STUB_TAR_FAIL:-}" ]] && exit 2
         exec tar -cf - -C "$STUB_ROOT/app" "${2##*/}"
         ;;
+    container)
+        [[ " $STUB_PS_NAMES ${STUB_STOPPED:-} " == *" ${3} "* ]]
+        exit
+        ;;
     inspect)
         [[ "$*" == *".Config.Env"* ]] && echo '[]' || echo 'sha256:stub'
         exit 0
@@ -373,10 +377,13 @@ class TestRestoreUploads:
         log = Path(env["STUB_LOG"]).read_text()
         assert "--volumes-from intranet-backend --entrypoint tar" in log
 
+    @pytest.mark.parametrize("named", ["", "logbook-station12-backend"])
     @pytest.mark.parametrize("stray_folder", [False, True])
     def test_restore_without_a_backend_container_changes_nothing(
-        self, env, stray_folder
+        self, env, stray_folder, named
     ):
+        if named:
+            env["BACKEND_CONTAINER"] = named
         tmp = Path(env["TMP_ROOT"])
         name = "logbook_backup_20261227_000000"
         content = tmp / name

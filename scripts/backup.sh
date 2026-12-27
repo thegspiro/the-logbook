@@ -696,6 +696,15 @@ restore_backup() {
     if [[ -f "$BACKUP_EXTRACT_DIR/uploads.tar.gz" ]]; then
         resolve_db_target
         resolve_uploads_source
+        # BACKEND_CONTAINER is taken at its word above, but `docker compose
+        # down` removes the container it names.
+        if [[ "$UPLOADS_SOURCE" == "container" ]] \
+            && ! docker container inspect "$UPLOADS_CONTAINER" >/dev/null 2>&1; then
+            print_error "There is no container named $UPLOADS_CONTAINER (BACKEND_CONTAINER), so the uploaded files have nowhere to go. Nothing was changed."
+            print_error "Create it without starting it, then restore again:"
+            print_error "  docker compose create backend"
+            exit 1
+        fi
         if [[ -n "$MYSQL_CONTAINER" ]] && {
             [[ -z "$UPLOADS_SOURCE" ]] ||
             [[ "$UPLOADS_SOURCE" == "host" && ! -d "$UPLOADS_CONTAINER_PATH" ]]
