@@ -284,9 +284,16 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // department's call types, signup window, roster and templates. Costs a
   // refetch when the member is unchanged, which is what a page load does
   // anyway.
+  let resetFailure: { error: unknown } | null = null;
   if (!sameMemberRefresh) {
     useSchedulingStore.getState().resetSettings();
-    runSessionResets();
+    // Held until the device is fully claimed: thrown here, it would leave the
+    // previous member's badge, notices and device record in place.
+    try {
+      runSessionResets();
+    } catch (error: unknown) {
+      resetFailure = { error };
+    }
     // The unread badge too: logout clears it, and this boundary is the one
     // logout misses, where the new member's first poll failing would leave the
     // previous member's count on screen.
@@ -301,6 +308,7 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // the member signing in gets their own back, and none of anyone else's.
   await releaseHeldWorkFor(userId);
   writeDeviceMember(userId);
+  if (resetFailure) throw resetFailure.error;
 };
 
 export type SessionCheckBlock = 'no-signal' | 'server' | 'busy';
