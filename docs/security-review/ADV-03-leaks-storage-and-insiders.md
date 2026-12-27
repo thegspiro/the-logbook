@@ -14,17 +14,18 @@ not edited by this pass.
 
 ## Findings
 
-| ID     | Persona      | Severity | Finding                                                                                                                           | Status   |
-| ------ | ------------ | -------- | --------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| ADV3-1 | Officer      | Med–High | An officer who can schedule email could queue a genuine password-reset, welcome or ballot email carrying a link they supplied     | Fixed    |
-| ADV3-2 | Officer      | High     | An officer with settings access could point outgoing mail at their own server and read the IT Manager's password-reset link       | Fixed    |
-| ADV3-3 | Backup thief | Medium   | The link that approves a purchase, expense or check request without a sign-in was stored in plain text                            | Fixed    |
-| ADV3-4 | Backup thief | Medium   | Performance evaluations (answers, figures, signature comments, amendment and deletion reasons) were stored in plain text          | Fixed    |
-| ADV3-5 | Backup thief | Medium   | Why a member left or was dropped, notes on members and applicants, interview notes and trainee comments were stored in plain text | Fixed    |
-| ADV3-6 | Backup thief | Low      | A member's calendar feed address and an event's guest sign-in link were stored in plain text                                      | Fixed    |
-| ADV3-7 | Log reader   | Low      | A failed ballot send wrote the voter's email address to the server log                                                            | Fixed    |
-| ADV3-8 | Backup thief | Low      | `scheduled_emails.context` is plain text                                                                                          | Accepted |
-| ADV3-9 | Backup thief | Info     | `training_approvals.approval_token` is plain text                                                                                 | Accepted |
+| ID      | Persona      | Severity | Finding                                                                                                                               | Status   |
+| ------- | ------------ | -------- | ------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| ADV3-1  | Officer      | Med–High | An officer who can schedule email could queue a genuine password-reset, welcome or ballot email carrying a link they supplied         | Fixed    |
+| ADV3-2  | Officer      | High     | An officer with settings access could point outgoing mail at their own server and read the IT Manager's password-reset link           | Fixed    |
+| ADV3-3  | Backup thief | Medium   | The link that approves a purchase, expense or check request without a sign-in was stored in plain text                                | Fixed    |
+| ADV3-4  | Backup thief | Medium   | Performance evaluations (answers, figures, signature comments, amendment and deletion reasons) were stored in plain text              | Fixed    |
+| ADV3-5  | Backup thief | Medium   | Why a member left or was dropped, notes on members and applicants, interview notes and trainee comments were stored in plain text     | Fixed    |
+| ADV3-6  | Backup thief | Low      | A member's calendar feed address and an event's guest sign-in link were stored in plain text                                          | Fixed    |
+| ADV3-7  | Log reader   | Low      | A failed ballot send wrote the voter's email address to the server log                                                                | Fixed    |
+| ADV3-10 | Officer      | Low      | A script address could be saved as an equipment checklist's reference picture; the content security policy already stopped it running | Fixed    |
+| ADV3-8  | Backup thief | Low      | `scheduled_emails.context` is plain text                                                                                              | Accepted |
+| ADV3-9  | Backup thief | Info     | `training_approvals.approval_token` is plain text                                                                                     | Accepted |
 
 "Backup thief" is anyone holding a copy of the database without the encryption
 key: a lost backup drive, a shared dump, a stolen disk.
@@ -50,6 +51,8 @@ key: a lost backup drive, a shared dump, a stolen disk.
   `tests/test_encrypt_tokens_and_notes_migrations.py` and
   `tests/test_link_tokens_and_notes_at_rest.py`.
 - **ADV3-7**: The log line carries the member's id and the error type.
+- **ADV3-10**: `validate_picture_url` accepts only a web address or a path within
+  the app. Tests: `tests/test_picture_url_schemes.py`.
 
 ## Accepted
 
