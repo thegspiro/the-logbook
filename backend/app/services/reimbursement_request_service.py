@@ -1340,7 +1340,10 @@ class ReimbursementRequestService:
     ) -> list[ReimbursementRequest]:
         """The member's other requests in the same budget year, every type,
         drafts aside: what a reviewer would otherwise go looking for (owner
-        decision, 2026-12-16)."""
+        decision, 2026-12-16). A draft cancelled before it was submitted is
+        left out with the drafts: its approvers cannot open it
+        (``_readable_request``), so listing it would show its title and
+        amount to someone not allowed to read it."""
         rows = await self.db.execute(
             select(ReimbursementRequest)
             .options(selectinload(ReimbursementRequest.request_type))
@@ -1349,7 +1352,7 @@ class ReimbursementRequestService:
                 ReimbursementRequest.requested_by == request.requested_by,
                 ReimbursementRequest.fiscal_year_id == request.fiscal_year_id,
                 ReimbursementRequest.id != request.id,
-                ReimbursementRequest.status != ReimbursementRequestStatus.DRAFT,
+                ReimbursementRequest.submitted_at.is_not(None),
             )
             .order_by(ReimbursementRequest.created_at.desc(), ReimbursementRequest.id)
         )

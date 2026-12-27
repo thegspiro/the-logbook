@@ -17690,6 +17690,19 @@ it.
   the finance office; it still cannot be edited or submitted. A draft
   reimbursement request holds no budget, so its cancel already skipped the
   check.
+- ~~**A draft cancelled before it was submitted could be read by any
+  approver.**~~ Found by review of the change above. The approvers' read
+  access asked whether a request was still a draft, so a cancelled draft read
+  as submitted, and with no approval records any `finance.approve` holder who
+  knew its id could open it and its receipts. ✅ **Owner decision 2026-12-26:
+  record when a request is submitted. Built the same day.** Purchase and check
+  requests gained `submitted_at`, and all four kinds of request open to their
+  approvers only once it is set. Existing rows were settled from their status,
+  approval step records, grant cover decisions and approval times; a cancelled
+  one with none of these stays closed to approvers, since nothing shows whether
+  it was ever submitted. A reimbursement request's list of the member's other
+  requests this year leaves out a draft cancelled before submitting, as it
+  already left out drafts.
 - **The screening costs report compares part of a year with all of it.**
   **Expected** covers today to the year's end, but **Budget** is the category's
   whole `amount_budgeted` (`screening_cost_forecast`), with nothing already
