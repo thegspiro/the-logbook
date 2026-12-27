@@ -18,7 +18,7 @@ describe('ReturnRequestsPage', () => {
   it('titles itself under the admin header and leaves the way back to it', () => {
     renderWithRouter(<ReturnRequestsPage />);
     // A level-2 heading with no back link of its own: InventoryAdminLayout
-    // draws the page's header, trail and area cards around it.
+    // draws the page's header, trail and area tabs around it.
     expect(screen.getByRole('heading', { level: 2, name: 'Return Requests' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Back to Admin/ })).not.toBeInTheDocument();
   });

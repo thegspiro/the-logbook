@@ -1,16 +1,16 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ArrowUpRight } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import AdminHubCardTabs from '../../../components/admin/AdminHubCardTabs';
-import { ScrollCueRow } from '../../../components/ux/ScrollCueRow';
+import AdminHubLinkRow from '../../../components/admin/AdminHubLinkRow';
+import AdminHubNavCard from '../../../components/admin/AdminHubNavCard';
 import type { InventoryAdminAreaId, ResolvedInventoryAdminArea } from '../pages/inventoryAdminAreas';
 
 /**
  * Inventory Administration's two-level navigation, drawn the way Training
- * Administration's is: area cards above a card holding the area's pages, with
- * a strip naming the open page and what it is for.
+ * Administration's is: a row of areas above a row of the area's pages, with
+ * a line naming the open page and what it is for.
  *
- * The area cards are the shared `AdminHubCardTabs`. The pages under them are
+ * The areas are the shared `AdminHubCardTabs`. The pages under them are
  * links rather than tabs, because each is its own route — and some open a page
  * outside this header altogether (the kiosk, the NFC scanning tools, the
  * store's console), which a tab cannot honestly promise. Those carry an arrow
@@ -38,13 +38,6 @@ interface InventoryAdminNavProps {
   attentionCounts: Record<string, number>;
 }
 
-const CountBadge: React.FC<{ count: number }> = ({ count }) => (
-  <span className="inline-flex min-w-6 items-center justify-center rounded-full bg-red-800 px-1.5 py-0.5 text-xs leading-none font-semibold text-white">
-    {count}
-    <span className="sr-only"> need attention</span>
-  </span>
-);
-
 export const InventoryAdminNav: React.FC<InventoryAdminNavProps> = ({
   areas,
   activeAreaId,
@@ -62,7 +55,6 @@ export const InventoryAdminNav: React.FC<InventoryAdminNavProps> = ({
     selectedArea.id === activeAreaId
       ? selectedArea.destinations.find((destination) => destination.id === activeDestinationId)
       : undefined;
-  const ActiveIcon = activeDestination?.icon;
 
   const areaCount = (area: ResolvedInventoryAdminArea) =>
     area.destinations.reduce((total, destination) => total + (attentionCounts[destination.id] ?? 0), 0);
@@ -78,7 +70,13 @@ export const InventoryAdminNav: React.FC<InventoryAdminNavProps> = ({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <AdminHubNavCard
+      current={
+        activeDestination
+          ? { label: activeDestination.label, hint: activeDestination.hint }
+          : { label: selectedArea.label, hint: `${selectedArea.description}. Choose a page above.` }
+      }
+    >
       <AdminHubCardTabs<InventoryAdminAreaId>
         tabs={areas.map((area) => ({
           id: area.id,
@@ -91,86 +89,17 @@ export const InventoryAdminNav: React.FC<InventoryAdminNavProps> = ({
         onTabChange={handleAreaChange}
         label="Inventory admin areas"
         idPrefix={INVENTORY_ADMIN_AREA_ID_PREFIX}
-        // The strip under the pages already says where the user is.
-        showActiveDescription={false}
       />
 
-      <div className="card overflow-hidden">
-        {/* An intentional scroll region on a phone, declared so the mobile
-            pass does not read off-screen pages as an overflow bug. The border
-            sits on a wrapper so the edge fade does not erase it. */}
-        <div className="border-theme-surface-border border-b">
-          {/* The scroller itself carries the landmark and its name, as the
-              mobile pass requires of a declared scroll region. */}
-          <ScrollCueRow
-            className="flex gap-1 px-2"
-            role="navigation"
-            aria-label={`${selectedArea.label} pages`}
-            revealKey={`${selectedArea.id}-${activeDestinationId ?? ''}`}
-            data-mobile-scroll-region
-          >
-            {selectedArea.destinations.map((destination) => {
-              const Icon = destination.icon;
-              const isActive = destination.id === activeDestination?.id;
-              const count = attentionCounts[destination.id] ?? 0;
-              return (
-                <Link
-                  key={destination.id}
-                  to={destination.path}
-                  aria-current={isActive ? 'page' : undefined}
-                  title={destination.outside ? `${destination.label} opens its own page` : undefined}
-                  className={`focus:ring-theme-focus-ring touch:min-h-11 -mb-px flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors focus:ring-2 focus:outline-hidden focus:ring-inset ${
-                    isActive
-                      ? 'text-theme-text-primary border-red-800'
-                      : 'text-theme-text-muted hover:text-theme-text-primary hover:border-theme-surface-border border-transparent'
-                  }`}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  {destination.label}
-                  {destination.outside && (
-                    <>
-                      <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span className="sr-only"> (opens its own page)</span>
-                    </>
-                  )}
-                  {count > 0 && <CountBadge count={count} />}
-                </Link>
-              );
-            })}
-          </ScrollCueRow>
-        </div>
-
-        {/* Says where the officer is and what the page is for. The live region
-            announces that on a change without reading out the page body. */}
-        <div
-          className="bg-theme-surface-secondary flex items-center gap-3 px-4 py-3"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          {activeDestination && ActiveIcon ? (
-            <>
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-800">
-                <ActiveIcon className="h-5 w-5 text-white" aria-hidden="true" />
-              </span>
-              <p className="text-theme-text-muted min-w-0 text-sm">
-                <span className="block text-xs">{selectedArea.label}</span>
-                <span className="text-theme-text-primary font-semibold">{activeDestination.label}</span>
-                <span aria-hidden="true"> — </span>
-                <span className="sr-only">: </span>
-                {activeDestination.hint}
-              </p>
-            </>
-          ) : (
-            <p className="text-theme-text-muted min-w-0 text-sm">
-              <span className="text-theme-text-primary font-semibold">{selectedArea.label}</span>
-              <span aria-hidden="true"> — </span>
-              <span className="sr-only">: </span>
-              {selectedArea.description}. Choose a page above.
-            </p>
-          )}
-        </div>
-      </div>
-    </div>
+      {(selectedArea.destinations.length > 1 || !activeDestination) && (
+        <AdminHubLinkRow
+          links={selectedArea.destinations}
+          activeId={activeDestination?.id}
+          label={`${selectedArea.label} pages`}
+          attentionCounts={attentionCounts}
+        />
+      )}
+    </AdminHubNavCard>
   );
 };
 

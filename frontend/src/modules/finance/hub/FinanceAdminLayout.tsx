@@ -102,8 +102,8 @@ export const FinanceAdminLayout: React.FC<{ children: React.ReactNode }> = ({ ch
           role="tabpanel"
           aria-labelledby={`${FINANCE_ADMIN_AREA_ID_PREFIX}-tab-${areaId}-label`}
           // The frame's header sits in a centred 7xl column and its body does
-          // not, so the column is set here.
-          className="mx-auto max-w-7xl"
+          // not, so the column is set here, and the gap under the tabs with it.
+          className="mx-auto max-w-7xl pt-6 print:pt-0"
         >
           {children}
         </div>

@@ -134,7 +134,7 @@ const refused = (detail: string) => Object.assign(new Error(detail), { response:
 
 const openTab = async (name: string) => {
   await renderLoaded();
-  await userEvent.click(screen.getByRole('button', { name }));
+  await userEvent.click(screen.getByRole('tab', { name }));
 };
 
 describe('ComplianceRequirementsConfigPage, what the screen says', () => {
