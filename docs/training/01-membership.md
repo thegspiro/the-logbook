@@ -1267,12 +1267,30 @@ The Admin Edit page has these sections:
 - **Department Information:** membership number, rank and station (both chosen
   from your department's lists), platoon, hire date, **Member class**,
   **Membership status**, and **Exempt from Compliance**.
-- **Contact Information:** phone and mobile. The department email is shown but
-  cannot be changed here.
+- **Contact Information:** organization email, phone, mobile and notification
+  preferences. Changing the email asks you to confirm it's you, because
+  password resets go to that address.
 - **Address.**
 - **Emergency Contacts:** add, change or remove contacts.
 
-You cannot change status here. Use the status button on the member's profile.
+**Save Changes** saves everything above. The parts below save on their own, and
+work the same way as on the member's profile _(2026-12-26)_. Saving one of them
+keeps whatever you have typed above and not saved yet.
+
+- **Photo**, in Personal Information: a new photo is saved as soon as you
+  choose it.
+- **Account Status:** change the status, or reactivate an archived member. You
+  can also select **Change** beside the status under the page title.
+- **Service History**, **Reports To** (the supervisor) and **Qualifications.**
+- **Voting eligibility**, if you manage elections.
+- **ID cards**, if you manage ID cards and your department uses them.
+- The member's **Google** or **Microsoft account**, if The Logbook created one.
+
+The member's profile has an **Edit Member** button that opens this page.
+
+Who sees the member's contact details is the member's own choice, so an
+officer cannot change it on either page.
+
 Positions are given with **Manage Positions** on the member's row in Member
 Management. That list leaves out the positions named after a rank; a member
 who was given one before this version still sees it there, marked **Rank**,

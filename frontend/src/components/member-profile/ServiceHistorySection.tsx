@@ -36,8 +36,8 @@ interface EditRow {
   key: string;
   id: string | null;
   start: string;
-  /** The start as loaded, on the stint that begins on the hire date; null on any other. */
-  hireDateStart: string | null;
+  /** True on the stint that begins on the hire date, until the officer types another start. */
+  onHireDate: boolean;
   end: string;
   separation: SeparationStatus | '';
   counts: boolean;
@@ -52,7 +52,7 @@ function toRow(p: ServicePeriod): EditRow {
     key: p.id ?? nextKey(),
     id: p.id,
     start: p.start_date ?? '',
-    hireDateStart: p.start_is_hire_date ? p.start_date : null,
+    onHireDate: p.start_is_hire_date,
     end: p.end_date ?? '',
     separation: p.separation_status ?? '',
     counts: p.counts_toward_service,
@@ -61,13 +61,14 @@ function toRow(p: ServicePeriod): EditRow {
 }
 
 /** Every field on every row: the save replaces the list, so nothing may be omitted. */
-function toInput(row: EditRow): ServicePeriodInput {
+function toInput(row: EditRow, hireDate: string | null): ServicePeriodInput {
   const end = blankToNull(row.end);
   return {
     ...(row.id ? { id: row.id } : {}),
     // An untouched hire-date start goes as null, "whatever the hire date is now".
     // Sending the date loaded would undo a correction another officer made since.
-    start_date: row.start === row.hireDateStart ? null : blankToNull(row.start),
+    // With no hire date there is nothing to refer to, so the date shown is sent.
+    start_date: row.onHireDate && hireDate !== null ? null : blankToNull(row.start),
     end_date: end,
     counts_toward_service: row.counts,
     separation_status: end && row.separation ? row.separation : null,
@@ -80,11 +81,37 @@ function firstStint(rows: EditRow[]): EditRow | undefined {
   return rows.filter((r) => r.start).sort((a, b) => a.start.localeCompare(b.start))[0];
 }
 
+interface Draft {
+  rows: EditRow[];
+  revision: string;
+  /** The hire date the first start was drafted against. */
+  hireDate: string | null;
+}
+
+/**
+ * The draft after the history is read again. Edits in progress stay. Only a
+ * start still on the hire date follows it, and only then has the draft taken
+ * the new date into account: a start the officer typed was meant to replace
+ * the date they saw, and the save is refused if that has changed. While the
+ * hire date is blank the start keeps the date it shows.
+ */
+function followHireDate(draft: Draft, history: ServiceHistory): Draft {
+  // With no start entered yet, there is none drafted against the older date.
+  const unstarted = draft.rows.every((r) => !r.start);
+  if (!unstarted && !draft.rows.some((r) => r.onHireDate)) return draft;
+  const hireDate = history.hire_date;
+  return {
+    ...draft,
+    hireDate,
+    rows: draft.rows.map((r) => (r.onHireDate ? { ...r, start: hireDate ?? r.start } : r)),
+  };
+}
+
 interface ServiceHistorySectionProps {
   userId: string;
   canEdit: boolean;
   tz: string;
-  /** Changes whenever the member's status does, so a leave or rejoin is reflected. */
+  /** Changes with the member's status and hire date, which both change what is shown. */
   refreshKey?: string | undefined;
   /** Called after a save, which can change the member's hire date. */
   onSaved?: (() => void) | undefined;
@@ -102,15 +129,20 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [rows, setRows] = useState<EditRow[]>([]);
+  const [draft, setDraft] = useState<Draft>({ rows: [], revision: '', hireDate: null });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const { rows } = draft;
+  const setRows = (change: (prev: EditRow[]) => EditRow[]) =>
+    setDraft((prev) => ({ ...prev, rows: change(prev.rows) }));
 
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      setHistory(await memberStatusService.getServiceHistory(userId));
+      const next = await memberStatusService.getServiceHistory(userId);
+      setHistory(next);
+      setDraft((prev) => followHireDate(prev, next));
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Unable to load service history.'));
     } finally {
@@ -118,14 +150,15 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
     }
   }, [userId]);
 
+  useEffect(() => setEditing(false), [userId]);
+
   useEffect(() => {
-    setEditing(false);
     void load();
   }, [load, refreshKey]);
 
   const startEditing = () => {
     if (!history) return;
-    setRows(history.periods.map(toRow));
+    setDraft({ rows: history.periods.map(toRow), revision: history.revision, hireDate: history.hire_date });
     setSaveError(null);
     setEditing(true);
   };
@@ -140,7 +173,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
         key: nextKey(),
         id: null,
         start: '',
-        hireDateStart: null,
+        onHireDate: false,
         end: '',
         separation: '',
         counts: true,
@@ -157,7 +190,14 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
     setSaving(true);
     setSaveError(null);
     try {
-      setHistory(await memberStatusService.replaceServicePeriods(userId, rows.map(toInput)));
+      setHistory(
+        await memberStatusService.replaceServicePeriods(
+          userId,
+          rows.map((r) => toInput(r, draft.hireDate)),
+          draft.revision,
+          draft.hireDate
+        )
+      );
       setEditing(false);
       toast.success('Service history saved');
       onSaved?.();
@@ -226,7 +266,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
                     max={today}
                     aria-describedby={row.key === first?.key ? `${row.key}-start-help` : undefined}
                     value={row.start}
-                    onChange={(e) => updateRow(row.key, { start: e.target.value })}
+                    onChange={(e) => updateRow(row.key, { start: e.target.value, onHireDate: false })}
                   />
                   {row.key === first?.key && (
                     <p id={`${row.key}-start-help`} className="text-theme-text-muted mt-1 text-xs">
