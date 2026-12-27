@@ -3465,7 +3465,7 @@ leaving, coming back, returning gear) has its own screen, in the place people
 already look. The table below shows where each one lives.
 
 **Members Administration** is laid out like Training, Events, Scheduling and
-Inventory Administration: three area cards, and under them a strip of the
+Inventory Administration: three area tabs, and under them a strip of the
 chosen area's pages with a line naming the open one.
 
 | Area             | Pages                                                         |
@@ -3479,11 +3479,10 @@ Import** holds only **Import Qualifications**.
 
 ![Members Administration: the Active, Probationary, Inactive and Needs attention tiles, the Roster, Add & Import and Settings area cards with Roster open and its Member Management page beneath, and the start of the roster with rank, membership (class and status) and positions in separate columns](./images/01-22-member-lifecycle.png)
 
-**What sits above the tabs.** Members Administration opens like the Training,
-Inventory and Events administration pages. It has a header, **four headline
-numbers**, a **Needs attention** list, then the area cards. Your department chooses
-three of the numbers on the hub's **Settings** tab. The fourth is always the
-count the **Needs attention** list is about. See
+**What sits above the tabs.** Members Administration opens like every other
+administration page: its name, then the **headline numbers** on one line, ending
+in a red **needs attention** button when something is waiting. Your department
+chooses the numbers on the hub's **Settings** tab. See
 [Choosing the metrics](./08-admin-reports.md#choosing-the-metrics).
 
 ### Where Each Lifecycle Task Lives

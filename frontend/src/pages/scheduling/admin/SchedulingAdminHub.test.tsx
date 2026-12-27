@@ -66,14 +66,14 @@ const ALL_AREAS = [
 ];
 
 /**
- * The area cards this viewer is offered, by name. A card's accessible name is
+ * The area tabs this viewer is offered, by name. A card's accessible name is
  * its label alone (its description is the accessible description); the order
  * they are drawn in is `schedulingAdminAreas.test.ts`'s to check.
  */
 const areaNames = () => {
   const offered = ALL_AREAS.filter((name) => screen.queryByRole('tab', { name }));
   // Guards against a card this list does not know about going unnoticed.
-  return screen.queryAllByRole('tab').length === offered.length ? offered : ['<unknown area card>'];
+  return screen.queryAllByRole('tab').length === offered.length ? offered : ['<unknown area tab>'];
 };
 
 /** The pages in the open area's strip, by href. */
@@ -144,7 +144,7 @@ describe('SchedulingAdminHub', () => {
     expect(screen.getByRole('link', { name: 'Dashboard' })).toHaveAttribute('aria-current', 'page');
   });
 
-  // The tool grid that used to sit under the setup guide is the area cards and
+  // The tool grid that used to sit under the setup guide is the area tabs and
   // page strip now; drawing both would offer every page twice.
   it('draws no grid of tool cards under the header', () => {
     grant('scheduling.manage');

@@ -4,7 +4,7 @@
  * without pulling the console into the main bundle.
  *
  * The console draws them two levels deep, the way Training, Events, Members,
- * Inventory and Scheduling Administration do: area cards above a strip of the
+ * Inventory and Scheduling Administration do: area tabs above a strip of the
  * chosen area's pages. The URL stays `?tab=<page>` (none for Overview) — page
  * ids are unique, so the area is derived from the page, and the Inventory
  * hub's store cards, the command palette and the backend's attention queue
@@ -66,7 +66,7 @@ const tabById = (id: StoreAdminTab): AdminHubCardTab<StoreAdminTab> => {
 
 /**
  * Every tab belongs to exactly one area — `storeAdminTabs.test.ts` holds that.
- * No area shares a name with a page: an area card and a page tab both read as
+ * No area shares a name with a page: an area tab and a page tab both read as
  * a tab to assistive technology, and "Orders, tab" announced for two
  * different controls would not say which one is meant.
  */

@@ -1,5 +1,5 @@
 /**
- * Finance Administration's card registry: every page the hub's area cards and
+ * Finance Administration's card registry: every page the hub's area tabs and
  * page strip offer.
  *
  * Each card carries the gate of the route it opens, and

@@ -14484,16 +14484,6 @@ export const SHOTS = [
     selector: "fieldset:has(h3:text-is('Training completion'))",
   },
   {
-    id: "02-201-admin-training-strip",
-    doc: "02-training.md",
-    line: 2552,
-    anchor: "02-201-admin-training-strip.png",
-    route: "/training/admin?page=curriculum&tab=courses",
-    alt: "Course Library marked in the Training sections strip above Training Administration and its headline figures",
-    viewport: { width: 1280, height: 900 },
-    expect: { selector: 'nav [href="/training/courses"][aria-current="page"]' },
-  },
-  {
     id: "02-203-monthly-training-emails-settings",
     doc: "02-training.md",
     line: 3678,

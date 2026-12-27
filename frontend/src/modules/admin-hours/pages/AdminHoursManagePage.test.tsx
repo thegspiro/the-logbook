@@ -100,15 +100,15 @@ describe("AdminHoursManagePage — the dashboard tile's ?status=pending", () => 
     expect(await screen.findByText('Jordan Avery')).toBeInTheDocument();
     expect(screen.queryByText('Sam Ortiz')).not.toBeInTheDocument();
     expect(mockListAll).toHaveBeenCalledWith(expect.objectContaining({ status: 'pending' }));
-    expect(screen.getByRole('button', { name: /Pending Review/ })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('button', { name: 'Categories' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByRole('tab', { name: 'Pending Review' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Categories' })).toHaveAttribute('aria-selected', 'false');
   });
 
   it('opens on Categories without the parameter, as before', async () => {
     renderAt('/admin-hours/manage');
 
     expect(await screen.findByText('categories-tab')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Categories' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('tab', { name: 'Categories' })).toHaveAttribute('aria-selected', 'true');
     expect(mockListAll).not.toHaveBeenCalled();
   });
 
@@ -117,7 +117,7 @@ describe("AdminHoursManagePage — the dashboard tile's ?status=pending", () => 
     renderAt('/admin-hours/manage?status=pending');
     await screen.findByText('Jordan Avery');
 
-    await user.click(screen.getByRole('button', { name: 'Categories' }));
+    await user.click(screen.getByRole('tab', { name: 'Categories' }));
 
     await waitFor(() => expect(window.location.search).toBe(''));
     expect(screen.getByText('categories-tab')).toBeInTheDocument();
