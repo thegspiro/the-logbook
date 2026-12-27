@@ -57,6 +57,8 @@ export interface AttendanceWaiverWorkflow {
   fallbackDeciders: string;
   /** The decided-notice email template, by the name Communications lists it under. */
   decidedTemplateName: string;
+  /** The office that may approve its own request here; the server enforces it (`WorkflowSpec.self_excusing_slugs`). */
+  selfExcusingOffice: 'Chief' | 'President';
   /** The permission that saves the policy, names the alternate and is the routing's last step. */
   managePermission: string;
 }
@@ -80,6 +82,7 @@ export const TRAINING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
   memberListPath: '/training/my-training',
   fallbackDeciders: 'the Chief, and failing a Chief the training managers',
   decidedTemplateName: 'Training Waiver Decided',
+  selfExcusingOffice: 'Chief',
   managePermission: 'training.manage',
 };
 
@@ -100,6 +103,7 @@ export const MEETING_WAIVER_WORKFLOW: AttendanceWaiverWorkflow = {
   memberListPath: null,
   fallbackDeciders: 'the Secretary, and failing a Secretary the members who manage meetings',
   decidedTemplateName: 'Meeting Waiver Decided',
+  selfExcusingOffice: 'President',
   managePermission: 'meetings.manage',
 };
 

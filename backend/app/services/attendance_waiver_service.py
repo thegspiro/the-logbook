@@ -30,7 +30,8 @@ written once for both (CLAUDE.md pitfall #29). The rules:
 - **Routing**: the holders of the chosen positions; failing them, the
   workflow's fallback office (the Chief for training, the Secretary for
   meetings); failing that, the holders of the workflow's manage permission.
-  A Chief or a President may always decide. Never the requester.
+  A Chief or a President may always decide. Never the requester, but for the
+  office that may excuse itself (next).
   ``_route_ids`` is the one definition, read by both the recipients and
   ``may_decide``.
 - **The Chief's and the President's own requests** (owner decision,
@@ -38,6 +39,13 @@ written once for both (CLAUDE.md pitfall #29). The rules:
   office, and when that office is vacant by the member the policy names as
   ``chief_alternate_user_id``. With neither, the request cannot be submitted
   (``_officer_route``), because nobody could decide it.
+- **One office per workflow may decide its own request** (owner decision,
+  2026-12-26): the President a business meeting's, the Chief a training
+  session's, since most bylaws give that office the authority to approve them
+  (``WorkflowSpec.self_excusing_slugs``). It is still sent to the other office,
+  which may decide it too, and is logged under the officer's own name. The
+  Chief on a meeting, the President on a training session, and every other
+  approver still never decide their own.
 - **The first decision is final**, except that a Chief may override a denial,
   with a reason, and never on their own request.
 - **CC positions are informed, never asked.** After a final decision the
@@ -257,6 +265,9 @@ class WorkflowSpec:
     # The routing chain's step after the chosen positions, and its last step.
     fallback_slugs: Tuple[str, ...]
     manage_permission: str
+    # The office whose holders may decide their own request (owner decision,
+    # 2026-12-26); the Secretary's direct grant on a meeting reads it too.
+    self_excusing_slugs: Tuple[str, ...]
     audit_category: str
     # Words for the refusals and notices.
     session_noun: str
@@ -295,6 +306,7 @@ TRAINING_SPEC = WorkflowSpec(
     event_type=EventType.TRAINING,
     fallback_slugs=tuple(CHIEF_POSITION_SLUGS),
     manage_permission=TRAINING_MANAGE,
+    self_excusing_slugs=tuple(CHIEF_POSITION_SLUGS),
     audit_category="training",
     session_noun="training session",
     default_title="Training session",
@@ -314,6 +326,7 @@ MEETING_SPEC = WorkflowSpec(
     event_type=EventType.BUSINESS_MEETING,
     fallback_slugs=tuple(SECRETARY_POSITION_SLUGS),
     manage_permission=MEETINGS_MANAGE,
+    self_excusing_slugs=tuple(PRESIDENT_POSITION_SLUGS),
     audit_category="meetings",
     session_noun="business meeting",
     default_title="Business meeting",
@@ -559,10 +572,14 @@ class _DeciderPool:
     presidents: Set[str] = field(default_factory=set)
     # The policy's named alternate, only while they are a current member.
     alternate: Optional[str] = None
+    # Holders of the office that may decide its own request in this workflow:
+    # the Chief for training, the President for meetings. Always among
+    # ``chiefs`` or ``presidents``.
+    self_excusing: Set[str] = field(default_factory=set)
 
 
 def _officer_route(pool: _DeciderPool, requester_id: str) -> Optional[Set[str]]:
-    """Who decides a request from the Chief or the President; None for anyone else.
+    """Who a request from the Chief or the President goes to; None for anyone else.
 
     Owner decision, 2026-11-13: the Chief's own request goes to the President,
     the President's to the Chief, and the department's chosen positions and
@@ -570,6 +587,10 @@ def _officer_route(pool: _DeciderPool, requester_id: str) -> Optional[Set[str]]:
     other holder of either. When the other office has no holder but the
     requester, the policy's named alternate decides; an empty set means nobody
     can, and submitting is refused (``_no_decider_refusal``).
+
+    The office that may decide its own request (``pool.self_excusing``) is
+    routed its own only when nobody else can be, so that someone is prompted;
+    it may decide it either way (``_may_decide_in``).
     """
     requester = str(requester_id)
     is_chief = requester in pool.chiefs
@@ -586,7 +607,7 @@ def _officer_route(pool: _DeciderPool, requester_id: str) -> Optional[Set[str]]:
         return other
     if pool.alternate and pool.alternate != requester:
         return {pool.alternate}
-    return set()
+    return {requester} & pool.self_excusing
 
 
 class AttendanceWaiverService:
@@ -1042,7 +1063,8 @@ class AttendanceWaiverService:
         """Why nobody could decide the member's request, or None.
 
         Only the Chief's and the President's own requests can reach nobody
-        (``_officer_route``); anyone else's falls through to the managers.
+        (``_officer_route``), and only in the workflow where that office may
+        not decide its own; anyone else's falls through to the managers.
         """
         pool = await self._pool(org_id, policy)
         route = _officer_route(pool, member_id)
@@ -1057,7 +1079,7 @@ class AttendanceWaiverService:
             vacant = "Chief"
         if pool.alternate == requester:
             # The settings accept any current member, the requester included,
-            # but nobody decides their own request; saying "no alternate is
+            # but this office does not decide its own; saying "no alternate is
             # named" would send the officer to a setting that is already set.
             return (
                 f"No one can decide this request: your department has no "
@@ -2110,6 +2132,9 @@ class AttendanceWaiverService:
         await self._require_decider(org_id, actor, request, policy)
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
+        if str(request.user_id) == str(actor.id):
+            # A denial would only bar them from asking again.
+            raise ValueError("Withdraw your own request instead of denying it.")
         await self._refuse_if_overdue(org_id, request)
         self._refuse_while_reconfirming(request)
         reason = self._message(
@@ -2243,9 +2268,9 @@ class AttendanceWaiverService:
         request: AttendanceWaiverRequest,
         policy: AttendanceWaiverPolicy,
     ) -> None:
-        if str(request.user_id) == str(actor.id):
-            raise PermissionError("You cannot decide your own request.")
         if not await self.may_decide(actor, request, policy):
+            if str(request.user_id) == str(actor.id):
+                raise PermissionError("You cannot decide your own request.")
             if await self._may_view(org_id, actor, request):
                 raise PermissionError("You can no longer decide this request.")
             raise AttendanceWaiverNotFound("Request not found")
@@ -2295,6 +2320,8 @@ class AttendanceWaiverService:
         policy = await self.get_policy(org_id)
         request = await self._locked_request(org_id, request_id)
         await self._require_decider(org_id, actor, request, policy)
+        if str(request.user_id) == str(actor.id):
+            raise PermissionError("You cannot ask yourself a question.")
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
         await self._refuse_if_overdue(org_id, request)
@@ -2513,6 +2540,9 @@ class AttendanceWaiverService:
         presidents = await self._holder_ids(
             org_id, Position.slug.in_(PRESIDENT_POSITION_SLUGS)
         )
+        self_excusing = await self._holder_ids(
+            org_id, Position.slug.in_(list(self.spec.self_excusing_slugs))
+        )
         alternate = None
         if policy.chief_alternate_user_id:
             alternate = await self._current_member_id(
@@ -2524,6 +2554,7 @@ class AttendanceWaiverService:
             chiefs=chiefs,
             presidents=presidents,
             alternate=alternate,
+            self_excusing=self_excusing,
         )
 
     async def _current_member_id(self, org_id: str, user_id: str) -> Optional[str]:
@@ -2580,8 +2611,8 @@ class AttendanceWaiverService:
         The chosen positions' holders; when that leaves nobody (vacant, no
         positions chosen, or only the requester), the fallback office's (the
         Chief for training, the Secretary for meetings); then every holder of
-        the workflow's manage permission. The requester is never routed their own
-        request, and a request always reaches someone while anyone else holds
+        the workflow's manage permission. Those steps never route a requester their
+        own request, and a request always reaches someone while anyone else holds
         one of those. The Chief's and the President's own requests are routed
         by ``_officer_route`` instead, and may reach nobody. ``recipients`` and
         ``may_decide`` both read this, so who is asked and who may answer
@@ -2607,7 +2638,7 @@ class AttendanceWaiverService:
     ) -> bool:
         uid = str(user.id)
         if uid == str(requester_id):
-            return False
+            return uid in pool.self_excusing
         officers = _officer_route(pool, requester_id)
         if officers is not None:
             # Exactly the route: neither the chosen positions nor the other
@@ -2625,11 +2656,13 @@ class AttendanceWaiverService:
     ) -> bool:
         """Whether ``user`` may approve or deny ``request``.
 
-        Never its requester. Otherwise a current holder of a chosen position,
+        Never its requester, except the President on a business meeting and
+        the Chief on a training session. Otherwise a current holder of a chosen position,
         a Chief or a President (in either workflow), or anyone the routing
         chain reached because the chosen positions left nobody (see
         ``_route_ids``). A request from the Chief or the President is decided
-        only by whom ``_officer_route`` names.
+        only by whom ``_officer_route`` names, and by that officer themselves
+        where the exception above applies.
         """
         org_id = str(request.organization_id)
         pool = await self._pool(org_id, policy)
@@ -2704,6 +2737,7 @@ class AttendanceWaiverService:
         self, org_id: str, pool: _DeciderPool, actor: User
     ) -> Optional[Set[str]]:
         """Whose requests ``actor`` may decide: None for everyone but themselves.
+        An officer who may decide their own is ``_decidable_officers``' to add.
 
         The set form of ``_may_decide_in`` over every requester, so the queue
         can be filtered and paged in SQL. A configured holder, a Chief or a
@@ -2740,11 +2774,13 @@ class AttendanceWaiverService:
 
         Their requests are routed by ``_officer_route`` alone, so the queue
         takes them out of ``_decidable_requesters``' answer and adds back the
-        ones routed to ``actor``.
+        ones routed to ``actor``, and ``actor``'s own where their office may
+        decide it.
         """
         officers = pool.chiefs | pool.presidents
         uid = str(actor.id)
         mine = {o for o in officers if uid in (_officer_route(pool, o) or set())}
+        mine |= {uid} & pool.self_excusing
         return mine, officers
 
     async def _decidable(self, org_id: str, pool: _DeciderPool, actor: User):
@@ -3035,7 +3071,6 @@ class AttendanceWaiverService:
             if (
                 with_cap
                 and decider
-                and not own
                 and policy.cap is not None
                 and r.status == AttendanceWaiverStatus.PENDING
             ):
@@ -3079,7 +3114,10 @@ class AttendanceWaiverService:
                     and open_
                     and r.status == AttendanceWaiverStatus.PENDING
                     and r.info_requested_at is not None,
-                    "can_request_info": decider and open_ and self.may_ask(r),
+                    "can_request_info": decider
+                    and not own
+                    and open_
+                    and self.may_ask(r),
                     "reconfirm_requested_at": r.reconfirm_requested_at,
                     "can_confirm": own
                     and open_
@@ -3377,7 +3415,12 @@ class AttendanceWaiverService:
                         subject=subject,
                         # No reason or category: they may be medical, and a
                         # notification is stored in plain text.
-                        message=f"{opening} Open the request to approve or deny it.",
+                        message=f"{opening} Open the request to approve or "
+                        + (
+                            "withdraw it."
+                            if str(recipient.id) == str(request.user_id)
+                            else "deny it."
+                        ),
                         action_url=decider_action_url(request),
                         notification_metadata={
                             PROMPT_METADATA_KEY: str(request.id),

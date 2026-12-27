@@ -5970,9 +5970,19 @@ async function openKnowledgePaper(page) {
     has: page.getByRole("heading", { name: KNOWLEDGE_TEST_NAME, exact: true }),
   });
   await test.getByRole("button", { name: /^(Start|Continue)$/ }).click();
-  await page
-    .getByRole("heading", { name: KNOWLEDGE_TEST_NAME, exact: true })
-    .waitFor();
+  // Starting asks for agreement first. An earlier shot that closed the open
+  // paper counts as leaving it, so the paper comes back covered.
+  const agree = page.getByRole("checkbox", { name: /one sitting/ });
+  const comeBack = page.getByRole("button", { name: "Return to the test" });
+  const submit = page.getByRole("button", { name: "Submit answers" });
+  await agree.or(comeBack).or(submit).first().waitFor();
+  if (await agree.isVisible()) {
+    await agree.check();
+    await page.getByRole("button", { name: "Start the test" }).click();
+    await submit.waitFor();
+  }
+  if (await comeBack.isVisible()) await comeBack.click();
+  await submit.waitFor();
 }
 
 const KNOWLEDGE_QUESTIONS = [
@@ -27745,7 +27755,7 @@ export const SHOTS = [
       await clickByName(/^Send Ballots$/)(page);
       // The banner, not the toast: the toast is transient and says "see banner
       // below", and the banner is the part that names who was skipped.
-      const banner = page.getByText(/member\(s\) skipped when sending ballots/);
+      const banner = page.getByText(/members? skipped when sending ballots/);
       await banner.waitFor({ timeout: 30_000 });
       // Get the toast out of frame. It reports "N sent, M failed, M skipped",
       // and in a demo with no SMTP configured every send fails — "0 voter(s), 20
