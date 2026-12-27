@@ -1593,7 +1593,7 @@ export const SettingsPage: React.FC = () => {
         activeSubPage={activeSubPage}
         onSubPageChange={switchSubPage}
         navLabel="Settings sections"
-        eyebrow="Administration"
+        adminHeader
         title="Organization Settings"
         subtitle="Department-wide configuration"
         saveState={AUTOSAVED_SECTIONS.has(activeSection) ? saveState : undefined}

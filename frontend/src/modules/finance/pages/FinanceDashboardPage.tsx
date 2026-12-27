@@ -164,7 +164,7 @@ const FinanceDashboardPage: React.FC = () => {
 const FinanceDashboard: React.FC = () => {
   const shell = useFinanceAdminShell();
   // Inside the hub the metrics row above already shows these figures, and its
-  // area cards open every officer page, so the dashboard keeps only what the
+  // area tabs open every officer page, so the dashboard keeps only what the
   // header does not: budget health, the pending requests by kind, and the
   // request lists.
   const showKpis = !shell?.canManage;

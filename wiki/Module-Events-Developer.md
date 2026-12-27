@@ -35,7 +35,7 @@ The Events Admin Hub (`EVENTS_ADMIN_TABS` / `EVENTS_ADMIN_AREAS` in
 Events**),
 **Check-ins** (**QR Code Analytics**, **Card Check-ins**) and **Settings**.
 The tab ids did not change with the 2026-11-21 renames (`?tab=requests`,
-`?tab=community`). An area card opens on its first destination, so
+`?tab=community`). An area tab opens on its first destination, so
 **Community Outreach** lands on `?tab=overview` _(2026-11-21)_.
 
 **Outreach Overview** (`pages/outreach-overview/`) reads

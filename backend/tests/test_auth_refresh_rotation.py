@@ -222,6 +222,24 @@ async def test_refresh_rejects_malformed_token_without_querying_db():
 
 
 @pytest.mark.unit
+async def test_a_refresh_is_not_activity():
+    """A poll with an expired access token renews the session unattended.
+
+    Checked on the statement: leaving the column out would let its
+    ``onupdate=func.now()`` stamp it.
+    """
+    token = create_refresh_token({"sub": "user-123"})
+    db = _live_session_mocks(token, rowcount=1)
+
+    access_token, _ = await AuthService(db).refresh_access_token(token)
+
+    assert access_token
+    rotation = str(db.execute.await_args_list[2].args[0])
+    table = UserSession.__tablename__
+    assert f"last_activity={table}.last_activity" in rotation
+
+
+@pytest.mark.unit
 async def test_a_concurrent_rotation_is_not_treated_as_replay():
     """AUTH-21: the loser of a double-fire must not revoke every session."""
     token = create_refresh_token({"sub": "user-123"})

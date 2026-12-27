@@ -121,7 +121,7 @@ describe('ComplianceRequirementsConfigPage — a response that is not its declar
       await renderLoaded();
       await screen.findByRole('alert');
 
-      await user.click(screen.getByRole('button', { name: 'Profiles' }));
+      await user.click(screen.getByRole('tab', { name: 'Profiles' }));
 
       expect(screen.getByRole('alert')).toHaveTextContent('Failed to load compliance configuration');
       expect(screen.queryByText(/Save the compliance thresholds first/)).not.toBeInTheDocument();
@@ -156,8 +156,8 @@ describe('ComplianceRequirementsConfigPage — a response that is not its declar
     const user = userEvent.setup();
     await renderLoaded();
 
-    await user.click(screen.getByRole('button', { name: 'Profiles' }));
-    await user.click(screen.getByRole('button', { name: 'Report History' }));
+    await user.click(screen.getByRole('tab', { name: 'Profiles' }));
+    await user.click(screen.getByRole('tab', { name: 'Report History' }));
     expect(await screen.findByRole('heading', { name: 'Report History (0)' })).toBeInTheDocument();
   });
 });
