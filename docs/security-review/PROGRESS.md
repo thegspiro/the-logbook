@@ -604,6 +604,58 @@ and converging (5 jobs left, all previously-seen causes resolved), and
 the repo-wide backlog is unchanged in degree from what was already
 reported. Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~21:46 UTC):** head is still `a37bbf32` — the
+~20:50 tend's own docs-only commit, unchanged since (no push from any
+other session in between). That push re-triggered this branch's CI from
+scratch, as every prior docs-only tend push on this PR has: the new run
+(`CI` id `52169637999`, `Secret Scan`/`Supply Chain`/`Docs Site`/`Claude PR
+Review` siblings, all created 2026-12-27T20:50:50–51Z) shows all 13
+`check-runs` on this head `queued`, none `in_progress` or `completed`, at
+this check-in ~56 minutes later — the job-by-job progress the ~20:50 tend
+reported (18/23 green) belonged to the superseded head `a09c3ed3` and does
+not carry over; this branch is effectively back to a cold start in the
+queue. **In-scope action taken:** the old head's now-orphaned `CI` run
+(id `52132799150`, created 2026-12-27T15:48:59Z, still `status: queued`
+nearly 6 hours after creation and permanently unable to report against a
+head this PR has moved past) was cancelled via `gh api -X POST
+.../actions/runs/52132799150/cancel` — the same "safe mitigation, not a
+fix for the underlying capacity" cleanup the ~12:42 tend's note above
+already established as in-scope for this PR's own branch; confirmed it
+was this branch's own run (not another PR's) before cancelling.
+`mergeable: true`, `mergeable_state: blocked` — still reads as CI not
+finished, not a conflict. `ccr/review_threads` returns `[]`; `gh api
+.../issues/5837/comments` shows the same three comments as every tend
+since ~15:47 (Codex's review summary, two of the maintainer's own
+superseded-run explanations) — nothing new.
+
+Repo-wide, `.../actions/runs?status=queued` returns **68** (down slightly
+from the ~20:50 tend's 72), `status=in_progress` shows **1** — consistent
+with the already-reported capacity condition, not materially better or
+worse. `gh api .../pulls?state=open&per_page=100` filtered to
+`claude/security-review-` heads again returns exactly the same two
+results as the ~20:50 tend: this PR, and **#5874** (unrelated ad hoc
+mail-server thread, re-confirmed not this rotation's — different
+`Claude-Session`, PR body still "Requested by Gabriel", diff still touches
+no file under `docs/security-review/`). **#5861** (the maintainer's
+migration-heads rejoin) is now confirmed `merged: true` and landed on
+`main` (commit `d6dce317`, "Rejoin migration heads... (#5861)", now at the
+tip of `main`'s log) — fully resolved, not merely close to it as the
+~20:50 tend left it; **#5862** remains `closed`, `merged: false` as
+expected. The two other `claude/security-review-*` branches
+(`-apparatus-nfc-p29`, `-apparatus-p29`) remain their already-explained
+dead ends — PRs #5551 and #5719, re-confirmed `state: closed`,
+`merged: false`.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge —
+CI has not finished reporting on this head. No new feature started, per
+Step 0. Nothing new to flag to the owner beyond this tend's own cancel of
+the orphaned run above: the PR is healthy, has no conflict and no new
+review feedback, and the repo-wide backlog is a known, already-reported
+condition rather than a new one. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
