@@ -701,9 +701,12 @@ class AuthService:
                     refresh_token=hash_data_sha256(new_refresh_token),
                     expires_at=now
                     + timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES),
-                    # Set in Python (UTC) to avoid a timezone mismatch with
-                    # MySQL's onupdate=func.now() server-side default.
-                    last_activity=now,
+                    # A renewal is not activity: a background poll whose access
+                    # token has expired renews too, with nobody there. A
+                    # person's request is retried after the renewal and stamps
+                    # it then. Kept explicitly, because leaving the column out
+                    # would let its onupdate=func.now() stamp it.
+                    last_activity=UserSession.last_activity,
                 )
                 .execution_options(synchronize_session=False)
             )

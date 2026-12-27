@@ -15,6 +15,7 @@ import axios, { type AxiosError, type AxiosRequestConfig } from 'axios';
 import type { AxiosResponse } from 'axios';
 import { API_TIMEOUT_MS } from '../constants/config';
 import { clearQueuedReports, reportApiError } from './errorReporting';
+import { markIfUnattended } from '../utils/backgroundRequest';
 import { holdDuringPasswordChange } from './passwordChangeGate';
 import { purgeLocalMemberData } from '../utils/purgeLocalMemberData';
 import { loginPathReturningTo } from '../utils/postLoginRedirect';
@@ -76,6 +77,7 @@ api.interceptors.request.use(
     // First, so a request the server will refuse is not served from or
     // written to the cache either.
     holdDuringPasswordChange(config);
+    markIfUnattended(config);
     const method = (config.method || '').toUpperCase();
 
     // --- GET response cache ---
