@@ -671,6 +671,14 @@ Until they exist every archive is written unencrypted, and
 `./scripts/backup.sh` refuses to upload one. Keep the private key it prints
 off the instance (see [Encrypted backups](../BACKUP.md#encrypted-backups)).
 
+> **"Belongs to another user" or `Operation not permitted`.** Step 3 started
+> the containers before the keys existed, so Docker created `backup-keys/` as
+> root. Take ownership of the folder, then run the script again:
+>
+> ```bash
+> sudo chown "$(id -u):$(id -g)" /opt/the-logbook/backup-keys
+> ```
+
 ```bash
 # Confirm the sidecar is running and healthy
 docker compose logs backup

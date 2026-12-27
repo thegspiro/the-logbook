@@ -7,7 +7,8 @@
  *   /minutes/outlines     — Standard outlines (minutes.manage)
  *   /minutes/settings     — Department-wide minutes settings (minutes.manage)
  *   /minutes/:minutesId   — Minutes detail
- *   /minutes/attendance/waiver-settings — Meeting waiver policy (meetings.manage)
+ *   /minutes/attendance/waiver-settings — Meeting waiver policy (meetings.manage);
+ *                           forwards an events.manage holder to Events settings
  *   /minutes/attendance/waiver-report   — Every meeting waiver request, with a
  *                                         CSV export (meetings.manage)
  *   /meetings/waiver-requests      — Meeting waiver requests the caller decides
