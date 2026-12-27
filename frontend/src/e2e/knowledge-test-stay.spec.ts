@@ -92,6 +92,10 @@ const comeBack = async (page: Page) => {
   await expect(question(page)).toBeVisible();
 };
 
+/** The page covers the questions first and reports the leave after, so a count
+ *  read as soon as the dialog shows can be one short. */
+const expectLeaves = (leaves: string[], count: number) => expect.poll(() => leaves).toHaveLength(count);
+
 /** Up to the "Start the test" button, with its box ticked. */
 async function openStartDialog(page: Page) {
   await signIn(page, { permissions: ['training.view'] });
@@ -153,7 +157,7 @@ test.describe('an open knowledge test', () => {
       await setVisible(page, 'visible');
       await expect(page.getByRole('dialog', { name: 'You left the test' })).toBeVisible();
       await expect(page.getByText(QUESTION.prompt)).toBeHidden();
-      expect(leaves).toHaveLength(count);
+      await expectLeaves(leaves, count);
       await comeBack(page);
     }
     await setVisible(page, 'hidden');
@@ -171,14 +175,14 @@ test.describe('an open knowledge test', () => {
     await page.goBack();
     await page.getByRole('button', { name: 'Leave the test' }).click();
     await expect(page).toHaveURL(/\/training\/knowledge-tests$/);
-    expect(leaves).toHaveLength(1);
+    await expectLeaves(leaves, 1);
   });
 
   test('counts a reload once', async ({ page }) => {
     await page.reload();
     await expect(page.getByRole('dialog', { name: 'You left the test' })).toBeVisible();
     await comeBack(page);
-    expect(leaves).toHaveLength(1);
+    await expectLeaves(leaves, 1);
   });
 
   test('keeps its heading below the clock of an installed app', async ({ page, browserName }) => {
@@ -196,7 +200,7 @@ test.describe('an open knowledge test', () => {
     await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
     await page.evaluate(() => document.exitFullscreen());
     await expect(page.getByRole('dialog', { name: 'You left the test' })).toBeVisible();
-    expect(leaves).toHaveLength(1);
+    await expectLeaves(leaves, 1);
     await comeBack(page);
     expect(await page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
   });
