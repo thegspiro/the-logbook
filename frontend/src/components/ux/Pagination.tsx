@@ -18,6 +18,8 @@ interface PaginationProps {
   onPageSizeChange?: (size: number) => void;
   pageSizeOptions?: number[];
   className?: string;
+  /** Names the page buttons for a screen reader; two on one screen need different names. */
+  label?: string;
 }
 
 export const Pagination: React.FC<PaginationProps> = ({
@@ -28,6 +30,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   onPageSizeChange,
   pageSizeOptions = [10, 25, 50, 100],
   className = '',
+  label = 'Pagination',
 }) => {
   const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
   // Drawn as the last page straight away; the list follows once it is told.
@@ -70,7 +73,7 @@ export const Pagination: React.FC<PaginationProps> = ({
   if (totalItems === 0) return null;
 
   return (
-    <div className={`flex flex-col items-center justify-between gap-3 px-2 py-3 sm:flex-row ${className}`}>
+    <div className={`flex flex-col items-center justify-between gap-3 py-3 sm:flex-row sm:px-2 ${className}`}>
       {/* Info text */}
       <div className="text-theme-text-muted text-sm">
         Showing <span className="text-theme-text-secondary font-medium">{startItem}</span> &ndash;{' '}
@@ -85,7 +88,7 @@ export const Pagination: React.FC<PaginationProps> = ({
             unconditional 44px beside 40px numbers and a 33px select. */}
         {onPageSizeChange && (
           <div className="flex items-center gap-2">
-            <label htmlFor={pageSizeId} className="text-theme-text-muted text-sm">
+            <label htmlFor={pageSizeId} className="text-theme-text-muted text-sm whitespace-nowrap">
               Per page:
             </label>
             <select
@@ -105,8 +108,10 @@ export const Pagination: React.FC<PaginationProps> = ({
 
         {/* Page buttons. The edge buttons use aria-disabled, not disabled: a
             disabled button drops focus to <body>, so pressing Next onto the
-            last page used to throw a keyboard user out of the list. */}
-        <nav aria-label="Pagination" className="flex items-center gap-0.5">
+            last page used to throw a keyboard user out of the list. A phone
+            has no room for First and Last beside the page numbers, which
+            always include 1 and the last page, so it leaves those two out. */}
+        <nav aria-label={label} className="flex flex-wrap items-center justify-center sm:gap-0.5">
           <button
             type="button"
             onClick={() => {
@@ -114,7 +119,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               onPageChange(1);
             }}
             aria-disabled={currentPage === 1}
-            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
+            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30 max-sm:hidden"
             aria-label="First page"
           >
             <ChevronsLeft className="h-4 w-4" />
@@ -134,7 +139,7 @@ export const Pagination: React.FC<PaginationProps> = ({
 
           {getPageNumbers().map((page, idx) =>
             page === 'ellipsis' ? (
-              <span key={`e${idx}`} className="text-theme-text-muted px-1" aria-hidden="true">
+              <span key={`e${idx}`} className="text-theme-text-muted max-[375px]:hidden sm:px-1" aria-hidden="true">
                 &hellip;
               </span>
             ) : (
@@ -173,7 +178,7 @@ export const Pagination: React.FC<PaginationProps> = ({
               onPageChange(totalPages);
             }}
             aria-disabled={currentPage === totalPages}
-            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30"
+            className="text-theme-text-muted hover:text-theme-text-primary hover:bg-theme-surface-hover touch:min-h-[44px] touch:min-w-[44px] inline-flex min-h-10 min-w-10 items-center justify-center rounded-md transition-all duration-150 active:scale-95 aria-disabled:cursor-not-allowed aria-disabled:opacity-30 max-sm:hidden"
             aria-label="Last page"
           >
             <ChevronsRight className="h-4 w-4" />

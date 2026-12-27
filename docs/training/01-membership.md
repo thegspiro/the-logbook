@@ -132,10 +132,17 @@ members together. Archived members are not in it.
 **Your filters stay put for the day.** The status, class, membership-status and
 Time in seat filters, the sort order and the page size are kept when you leave
 the Members page and come back, until midnight in your department's time zone.
-The next day the list opens on its usual filters again. The search box is not
-kept, because it can hold a member's name. The choices are kept in this
-browser, for you alone: on a shared station computer, the next member to sign
-in gets their own choices, not yours.
+The next day the list opens on its usual filters again.
+
+**So does your place in the list.** Open a member, make your change, and when you
+come back the list opens on the same page, scrolled to the same rows. Changing a
+filter or the sort order starts again at page 1, and midnight clears your place
+along with the filters. The page buttons and **Per page** are above the list as
+well as below it, and choosing a page shows it from its first row.
+
+The search box is not kept, because it can hold a member's name. Everything else
+is kept in this browser, for you alone: on a shared station computer, the next
+member to sign in gets their own choices and place, not yours.
 
 A link that opens the list on a status, such as the dashboard's Active members
 tile, opens on that status with no class, membership-status or Time in seat
