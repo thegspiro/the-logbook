@@ -1199,6 +1199,13 @@ class PurchaseRequest(Base):
         nullable=False,
         default=PurchaseRequestStatus.DRAFT,
     )
+    # When it was first submitted. Null on one never submitted, including a
+    # draft that was cancelled: the approvers' read access (``reviews_entity``)
+    # opens only to a request that was submitted, and its status alone cannot
+    # tell a draft cancelled from one cancelled after it was submitted.
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     priority: Mapped[PurchaseRequestPriority] = mapped_column(
         SQLEnum(
             PurchaseRequestPriority,
@@ -1753,6 +1760,13 @@ class CheckRequest(Base):
         ),
         nullable=False,
         default=CheckRequestStatus.DRAFT,
+    )
+    # When it was first submitted. Null on one never submitted, including a
+    # draft that was cancelled: the approvers' read access (``reviews_entity``)
+    # opens only to a request that was submitted, and its status alone cannot
+    # tell a draft cancelled from one cancelled after it was submitted.
+    submitted_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     approved_by: Mapped[Optional[str]] = mapped_column(
         String(36),

@@ -1,7 +1,7 @@
 """Record when a member leaves an open knowledge test.
 
 Revision ID: e7a42c91d5b6
-Revises: b6d2f8a4c1e9
+Revises: 6ed5ac5705eb
 Create Date: 2026-12-26 17:30:00.000000
 
 ``knowledge_tests.leave_limit`` is how many times a member may leave a sitting
@@ -26,7 +26,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "e7a42c91d5b6"
-down_revision: Union[str, None] = "b6d2f8a4c1e9"
+down_revision: Union[str, None] = "6ed5ac5705eb"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
