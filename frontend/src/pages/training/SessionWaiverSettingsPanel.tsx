@@ -21,6 +21,10 @@
  * They are informed only — they cannot open a request, and the notice carries
  * no reason, category or note.
  *
+ * The Chief may approve their own training request and the President their own
+ * meeting request (owner decision 2026-12-26); the card and the alternate's
+ * hint say which, from the workflow.
+ *
  * The alternate (owner decision, 2026-11-13): the Chief's own request goes to
  * the President and the President's to the Chief; when that other office is
  * vacant, the member named here decides. The choices and whether the stored
@@ -306,6 +310,8 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
     alternates?.alternate && !alternates.alternate.current && draft.chiefAlternateUserId === alternates.alternate.id
       ? alternates.alternate
       : null;
+  // The office that cannot decide its own request, so the one a vacancy stops.
+  const otherOffice = workflow.selfExcusingOffice === 'Chief' ? 'President' : 'Chief';
   const unchanged = !dirty && staleChoiceCount === 0 && !lapsedAlternate;
 
   const handleSave = async (e: React.FormEvent) => {
@@ -670,7 +676,9 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
           </h3>
           <p className="text-theme-text-secondary mt-1 text-sm">
             The Chief and the President can decide any member&apos;s request. The Chief&apos;s own request goes to the
-            President, and the President&apos;s to the Chief; the positions chosen above do not decide either.
+            President, and the President&apos;s to the Chief; the positions chosen above do not decide either. The{' '}
+            {workflow.selfExcusingOffice} can also approve their own request to be excused from a {workflow.sessionNoun}
+            . No one else can approve their own.
           </p>
         </div>
         {alternates === undefined ? (
@@ -686,7 +694,7 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
           <FormField
             id="waiver-policy-alternate"
             label="Who decides the Chief's or President's own request when the other office is vacant"
-            hint="With no one named, the Chief or President cannot file a request while the other office is vacant. The person must be a current member."
+            hint={`With no one named, the ${otherOffice} cannot file a request while the office of ${workflow.selfExcusingOffice} is vacant. The person must be a current member.`}
           >
             {(field) => (
               <select
@@ -713,8 +721,8 @@ export const SessionWaiverSettingsPanel: React.FC<SessionWaiverSettingsPanelProp
         )}
         {lapsedAlternate && (
           <div className="alert-warning rounded-lg p-3 text-sm" role="alert">
-            {lapsedAlternate.name ?? 'The named alternate'} is no longer a current member, so nobody decides the
-            Chief&apos;s or President&apos;s own request while the other office is vacant. Choose someone else; saving
+            {lapsedAlternate.name ?? 'The named alternate'} is no longer a current member, so the {otherOffice} cannot
+            file a request while the office of {workflow.selfExcusingOffice} is vacant. Choose someone else; saving
             without a new choice clears the alternate.
           </div>
         )}

@@ -4654,15 +4654,22 @@ own requests work differently:
   decide either one.
 - If that other office is empty, the request goes to the member you name as
   the **alternate**.
-- If no alternate is named, or the named member is no longer a current member,
-  the Chief or President cannot file the request. The session page tells them
-  why: "No one can decide this request: your department has no President and
-  no alternate is named in the waiver settings. Ask an officer to name one."
+- The **Chief** can also approve their own request to be excused from a
+  training session _(2026-12-26)_. Once it is filed, the session page links to
+  it: open the request and select **Excuse myself**. The history shows that the
+  Chief approved it. If the President has already denied it, that decision
+  stands.
+- The **President** cannot approve their own training request. If your
+  department has no Chief and no alternate is named, or the named member is no
+  longer a current member, the President cannot file one. The session page
+  tells them why: "No one can decide this request: your department has no Chief
+  and no alternate is named in the waiver settings. Ask an officer to name
+  one."
 - A member who holds both offices is decided by anyone else who holds either
   one, and goes to the alternate only when nobody else does.
-- Nobody decides their own request, so naming the Chief or the President as
-  the alternate does not help them: the session page says the alternate named
-  is the member themselves, and to name someone else _(2026-12-19)_.
+- Nobody else decides their own request. Naming the President as the alternate
+  does not help them: the session page says the alternate named is the member
+  themselves, and to name someone else _(2026-12-19)_.
 
 To name the alternate:
 

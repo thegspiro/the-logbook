@@ -31,6 +31,25 @@ section to `KNOWN_LIMITATIONS_RESOLVED.md`. **If it is still unfixed on
 2027-01-21**, the gate goes red again. Keeping the exception after that date
 needs a new owner decision with new dates.
 
+## Meetings and Training — The President and the Chief May Excuse Themselves (Owner Decision, 2026-12-26)
+
+An officer with `meetings.manage` could record a waiver excusing themselves
+from a business meeting (`POST /meetings/{id}/attendance-waiver`), which no
+other excusal allowed. The request to be excused went the other way: nobody
+could decide their own, whatever office they held.
+
+✅ **Owner decision 2026-12-26: block it, except for the office that approves
+these waivers under most bylaws.** The President may excuse themselves from a
+business meeting, by either route, and the Chief may approve their own request
+to be excused from a training session. Everyone else is refused, including the
+Chief on a meeting and the President on a training session. This replaces, for
+those two cases only, the 2026-11-13 rule that the other office decides.
+
+**Unchanged:** a leave of absence, a training waiver on the Waivers page and a
+Chief's requirement override. The decision covered one meeting or one training
+session, so the 2026-11-21 to 2026-11-23 decisions still stand for these three:
+nobody records their own, a lone Chief included.
+
 ## EVOC — Higher Training Raises a Driver's Level (Owner Decision, 2026-12-23)
 
 Completing a program linked to an EVOC level added the member as an operator of
