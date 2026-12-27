@@ -553,9 +553,13 @@ sees their own; officers who can see scheduling reports (by default the
 chiefs, captains, lieutenants, the President and the Scheduling Officer) see
 anyone's. The member adds their own outside shifts on **My Hours**, not here.
 
-**Membership status and Member since** _(2026-11-04)_. The membership status
-reads in your department's own tier names ("Senior Member"), for every member
-who opens the profile. **Member since** is the date the member's
+**Member type and Member since** _(2026-11-04, one line since 2026-12-26)_. The
+Membership card gives a member's class and membership status on one line, such
+as "Operational · Life member". The status reads in your department's own tier
+names ("Senior Member"), for every member who opens the profile. When a tier or
+a position is named after the class ("Administrative Member"), the profile says
+it once and leaves the repeat out. A member with no rank, which every
+administrative member is, has no Rank line. **Member since** is the date the member's
 [credited service](#auto-advancement) runs from, not their hire date: the hire
 date for a member who never left, and later for one who returned after a
 break. The ID card's **Member Since** year uses the same date.
