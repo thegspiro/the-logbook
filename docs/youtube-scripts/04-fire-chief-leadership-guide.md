@@ -1718,8 +1718,8 @@ again.]**
 > meeting it skips anyone on leave that day unless they answered anyway. No reminders disables delivery. Optional
 > events default to sign-ups; mandatory events default to all active members
 > until I make an explicit choice. Email still follows each member's own Event
-> reminders switch — unless you make it mandatory: Administration, Forms &
-> Comms, Member Emails & Texts, Require Event reminders for every member."
+> reminders switch — unless you make it mandatory: Administration, Forms and
+> Communications, Member Emails & Texts, Require Event reminders for every member."
 >
 > "Flexible self-check-in now opens sixty minutes early. Strict opens at the
 > actual or scheduled start; Window defaults to fifteen minutes on either side.

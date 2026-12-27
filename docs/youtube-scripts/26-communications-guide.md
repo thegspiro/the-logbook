@@ -73,7 +73,7 @@
 
 **[SCREEN: Administration → Forms & Comms, opened. Point at each row: Email Templates, Member Emails & Texts, Department Messages, Suggestion Boxes, Photo Use Consent, Forms.]**
 
-> "Under Administration, open Forms and Comms. Almost everything in this series lives here."
+> "Under Administration, open Forms and Communications. Almost everything in this series lives here."
 
 > "Got something to tell people? That's Department Messages. Need to ask people something? That's Forms. Want to change the wording of the emails The Logbook sends by itself? That's Email Templates. And if you want members to tell you what they really think, that's Suggestion Boxes."
 
@@ -114,7 +114,7 @@ Chief, President, Secretary, Safety Officer). Email Templates needs
 
 **[SCREEN: New message. Title: "Drill moved to Thursday, 7 PM". Message: two short lines and a web address.]**
 
-> "Under Forms and Comms, open Department Messages, and choose New message. Put the news in the title. Not 'Update.' Say 'Drill moved to Thursday, seven PM.' Some people will only ever read that line, and now they know."
+> "Under Forms and Communications, open Department Messages, and choose New message. Put the news in the title. Not 'Update.' Say 'Drill moved to Thursday, seven PM.' Some people will only ever read that line, and now they know."
 
 > "Then the message itself. Keep it short. If you type a web address, it turns into a link."
 

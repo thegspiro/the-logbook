@@ -2161,7 +2161,7 @@ redesign) panel open]**
 > accepting submissions**. Until somebody holds the position, anything filed
 > there waits unread. And appointing someone grants `training.manage` and
 > starts copying them on urgent certification alerts. So either appoint before
-> you announce the upgrade, or open Administration, Forms & Comms, Suggestion
+> you announce the upgrade, or open Administration, Forms and Communications, Suggestion
 > Boxes, and untick **Accepting submissions**."
 
 **[SCREEN: `GET /api/v1/users/property-return-reminders/overdue` output, then
