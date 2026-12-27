@@ -1745,7 +1745,11 @@ class SchedulingService:
             # Auto-assign shift officer to apparatus "officer" position
             if shift.shift_officer_id:
                 await self._sync_officer_assignment(
-                    shift, shift.shift_officer_id, organization_id, created_by
+                    shift,
+                    shift.shift_officer_id,
+                    organization_id,
+                    created_by,
+                    new_shift=True,
                 )
 
             await self.db.commit()
@@ -3132,6 +3136,8 @@ class SchedulingService:
         officer_id: str,
         organization_id: UUID | str,
         assigned_by: UUID | str | None = None,
+        *,
+        new_shift: bool = False,
     ) -> None:
         """Ensure the shift officer is assigned to the 'officer'
         position on the shift's crew board.
@@ -3140,6 +3146,7 @@ class SchedulingService:
         position, this creates or updates assignments so the officer fills that
         seat on the board. ``assigned_by`` is whoever named the officer, and
         is what the new seat records; the officer did not assign themselves.
+        ``new_shift`` is for a shift created in this transaction.
         """
         # The crew board draws the shift's own seats, or the apparatus's when
         # the shift names none. An officer's seat in either list seats them: a
@@ -3267,7 +3274,12 @@ class SchedulingService:
             if existing_assignment.position != ShiftPosition.OFFICER:
                 existing_assignment.position = ShiftPosition.OFFICER
         else:
-            await self._clear_inactive_assignment(shift.id, officer_id, organization_id)
+            # A new shift has no old row to clear, and a DELETE that finds none
+            # locks the gap: two shifts naming one officer would deadlock on it.
+            if not new_shift:
+                await self._clear_inactive_assignment(
+                    shift.id, officer_id, organization_id
+                )
             # Create a new assignment for the officer
             new_assignment = ShiftAssignment(
                 organization_id=str(organization_id),
@@ -3352,7 +3364,9 @@ class SchedulingService:
                 return unavailable[0].lower() + unavailable[1:]
         from app.services.shift_eligibility_service import ShiftEligibilityService
 
-        member = await self._read_seating_candidate(organization_id, user_id)
+        member = await self._read_seating_candidate(
+            organization_id, user_id, shared=True
+        )
         eligibility = ShiftEligibilityService(self.db)
         # The seat may be on the apparatus and not on the shift itself (see
         # _sync_officer_assignment), which the shift-level answer leaves out.
@@ -6478,7 +6492,7 @@ class SchedulingService:
         return outcome
 
     async def _read_seating_candidate(
-        self, organization_id: UUID | str, user_id: Any
+        self, organization_id: UUID | str, user_id: Any, *, shared: bool = False
     ) -> Optional[User]:
         """The member as committed now, for deciding whether to seat them.
 
@@ -6487,6 +6501,10 @@ class SchedulingService:
         saved in between. Reading the row again also drops the positions loaded
         with it, and the member may be the caller, whose permissions are asked
         for later in the same request, so they are loaded here.
+
+        ``shared`` is for a caller whose own write already names the member. Its
+        foreign key holds a shared lock on them, and two such callers asking
+        for the exclusive one deadlock.
         """
         result = await self.db.execute(
             select(User)
@@ -6495,7 +6513,7 @@ class SchedulingService:
                 User.organization_id == str(organization_id),
             )
             .options(selectinload(User.positions))
-            .with_for_update()
+            .with_for_update(read=shared)
             .execution_options(populate_existing=True)
         )
         member: Optional[User] = result.scalar_one_or_none()

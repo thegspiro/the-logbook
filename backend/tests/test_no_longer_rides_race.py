@@ -275,3 +275,46 @@ async def test_a_member_who_stopped_riding_meanwhile_is_not_named_officer(
     )
     assert shift is None
     assert "cannot be named shift officer" in error
+
+
+async def test_two_shifts_naming_the_same_officer_both_save(ended_shift):
+    """Each shift's own row already holds a shared lock on its officer, so
+    asking for the exclusive one would leave the two waiting on each other."""
+    first, second, (org_id, member_id, _) = ended_shift
+    member = await first.get(User, member_id)
+    member.no_longer_rides = False
+    await first.commit()
+    start = datetime.now(timezone.utc) + timedelta(days=1)
+    both_saved = asyncio.Barrier(2)
+
+    async def create(session):
+        service = SchedulingService(session)
+        seat_officer = service._sync_officer_assignment
+
+        async def after_both_are_saved(*args, **kwargs):
+            await both_saved.wait()
+            await seat_officer(*args, **kwargs)
+
+        service._sync_officer_assignment = after_both_are_saved
+        return await service.create_shift(
+            org_id,
+            {
+                "shift_date": start.date(),
+                "start_time": start,
+                "end_time": start + timedelta(hours=8),
+                "open_to_all_members": True,
+                "positions": [{"position": "officer", "required": True}],
+                "shift_officer_id": member_id,
+            },
+            member_id,
+        )
+
+    try:
+        results = await asyncio.gather(create(first), create(second))
+        assert [error for _, error in results] == [None, None]
+    finally:
+        await first.rollback()
+        await first.execute(
+            Shift.__table__.delete().where(Shift.organization_id == org_id)
+        )
+        await first.commit()
