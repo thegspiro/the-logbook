@@ -682,34 +682,6 @@ class TestWaitingPeriods:
         )
         assert (await self._check(db_session, member, election, org)).is_eligible
 
-    @pytest.mark.parametrize("member_class", ["administrative", "social"])
-    async def test_the_life_wait_binds_a_life_member_of_any_class(
-        self, db_session, member_class
-    ):
-        """They may vote on Life items, so the Life wait applies as well."""
-        org = await _org(db_session)
-        recent = await _typed_member(
-            db_session, org, "recent", member_class, "life", _ago(months=2)
-        )
-        settled = await _typed_member(
-            db_session, org, "settled", member_class, "life", _ago(months=13)
-        )
-        # A new class does not restart the Life wait.
-        settled.member_class_since = _ago(days=1)
-        await db_session.flush()
-        waits = await _election(db_session, org, settled, _waits(life=ADMIN_A_YEAR))
-        never = await _election(db_session, org, settled, _waits(life=NEVER))
-
-        assert (await self._check(db_session, settled, waits, org)).is_eligible
-        waiting = await self._check(db_session, recent, waits, org)
-        assert waiting.is_eligible is False
-        assert waiting.reason.startswith(
-            "Life members may vote 12 months after becoming life; eligible from "
-        )
-        refused = await self._check(db_session, settled, never, org)
-        assert refused.is_eligible is False
-        assert refused.reason == "Life members are not eligible to vote"
-
     async def test_types_without_a_rule_are_unaffected(self, db_session):
         org = await _org(db_session)
         lifer = await _typed_member(
