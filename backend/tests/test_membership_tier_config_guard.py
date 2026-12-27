@@ -19,9 +19,11 @@ Two failures matter, and neither raises anything at the time:
 """
 
 import uuid
+from datetime import date
 
 import pytest
 from fastapi import HTTPException
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -36,6 +38,7 @@ from app.models.audit import AuditLog
 from app.models.user import Organization, Position, User
 from app.schemas.organization import MembershipTierSettings
 from app.schemas.user import UserUpdate
+from app.services.membership_tier_service import MembershipTierService
 from app.services.onboarding import OnboardingService
 from app.utils.membership import ranks_as_from_tiers
 from tests.fake_request import fake_request
@@ -662,8 +665,8 @@ class TestNobodyExcusesTheirOwnDues:
         _tier("life", "Life", order=1, dues_exempt=True),
     ]
 
-    async def _officer(self, db_session: AsyncSession, org):
-        officer = await _member(db_session, org, "active")
+    async def _officer(self, db_session: AsyncSession, org, standing="active"):
+        officer = await _member(db_session, org, standing)
         await db_session.refresh(officer, ["positions"])
         officer.positions.append(
             Position(
@@ -696,17 +699,42 @@ class TestNobodyExcusesTheirOwnDues:
         await db_session.refresh(other)
         assert other.member_status == "life"
 
-    async def test_by_editing_their_own_record(self, db_session: AsyncSession):
-        org = await _org(db_session, self.LADDER)
-        officer = await self._officer(db_session, org)
+    @pytest.mark.parametrize(
+        ("exempt", "standing", "sent"),
+        [("life", "active", "life"), ("active", "life", None)],
+    )
+    async def test_by_editing_their_own_record(
+        self, db_session: AsyncSession, exempt, standing, sent
+    ):
+        """A cleared status is stored as Regular, so it is a move there."""
+        ladder = [
+            _tier("active", "Active", dues_exempt=exempt == "active"),
+            _tier("life", "Life", order=1, dues_exempt=exempt == "life"),
+        ]
+        org = await _org(db_session, ladder)
+        officer = await self._officer(db_session, org, standing)
 
-        with pytest.raises(HTTPException) as refused:
+        with pytest.raises(RequestValidationError) as refused:
             await update_user_profile(
                 uuid.UUID(officer.id),
-                UserUpdate(member_status="life"),
+                UserUpdate(member_status=sent),
                 db_session,
                 officer,
                 request=fake_request(),
             )
-        assert refused.value.status_code == 400
-        assert "pays no dues" in refused.value.detail
+        (error,) = refused.value.errors()
+        assert error["loc"] == ("body", "member_status")
+        assert "pays no dues" in error["msg"]
+
+    async def test_by_running_the_advancement(self, db_session: AsyncSession):
+        org = await _org(db_session, self.LADDER)
+        officer = await self._officer(db_session, org)
+        other = await _member(db_session, org, "active")
+        officer.hire_date = other.hire_date = date(2000, 1, 1)
+        await db_session.flush()
+
+        await MembershipTierService(db_session).advance_all(org.id, officer.id)
+
+        await db_session.refresh(officer)
+        await db_session.refresh(other)
+        assert (officer.member_status, other.member_status) == ("regular", "life")

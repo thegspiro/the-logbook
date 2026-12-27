@@ -50,6 +50,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.finance import DuesSchedule, DuesStatus, FiscalYear, MemberDues
 from app.services.separation_of_duties import SeparationOfDutiesError
 from app.utils.membership import (
+    MemberStatus,
     configured_tiers,
     member_holds_tier,
     tier_benefits,
@@ -144,7 +145,8 @@ def refuse_excusing_own_dues(
     their own dues (FIN-4). Another officer can still make it.
     """
     tiers = configured_tiers(settings)
-    tier = tier_for_status(tiers, new_status)
+    # A cleared status is stored as Regular.
+    tier = tier_for_status(tiers, new_status or MemberStatus.REGULAR)
     if (
         str(member.id) == str(actor_id)
         and tier_benefits(tier).get("dues_exempt") is True

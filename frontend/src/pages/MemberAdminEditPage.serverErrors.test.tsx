@@ -109,6 +109,32 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Phone was not saved.');
   });
 
+  it('flags a refused membership status and saves the rest', async () => {
+    mockUpdateUserProfile.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          detail: [{ field: 'member_status', message: 'You cannot move yourself to a tier that pays no dues.' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.type(screen.getByLabelText(/^Middle Name/), 'x');
+    await user.selectOptions(screen.getByLabelText('Membership status'), 'life');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenLastCalledWith('u1', { middle_name: 'Leex' }));
+    await waitFor(() =>
+      expect(screen.getByLabelText('Membership status')).toHaveAccessibleDescription(/tier that pays no dues/)
+    );
+    expect(screen.getByLabelText('Membership status')).toHaveValue('life');
+    expect(screen.getByLabelText('Membership status')).toHaveFocus();
+    expect(screen.getByRole('alert')).toHaveTextContent('Membership status was not saved.');
+    expect(screen.getByText('The rest of the member information was saved.')).toBeInTheDocument();
+  });
+
   // The server checks the hire date before the phone, so the two refusals
   // arrive in two answers.
   it('flags fields refused one answer after another and still saves the rest', async () => {

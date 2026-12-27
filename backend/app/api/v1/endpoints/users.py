@@ -2429,7 +2429,7 @@ async def update_user_profile(
             status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
         )
 
-    if is_self and profile_update.member_status is not None:
+    if is_self and "member_status" in profile_update.model_fields_set:
         settings = await db.scalar(
             select(Organization.settings).where(
                 Organization.id == str(current_user.organization_id)
@@ -2440,9 +2440,7 @@ async def update_user_profile(
                 settings, user, current_user.id, profile_update.member_status
             )
         except SeparationOfDutiesError as e:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=str(e)
-            ) from e
+            raise _refused_field("member_status", e) from e
 
     # Update only provided fields
     update_data = profile_update.model_dump(exclude_unset=True)

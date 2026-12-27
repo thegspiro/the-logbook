@@ -192,6 +192,7 @@ const PROFILE_FIELDS: Record<TextField, ServerFieldSpec & { id: string }> = {
   address_zip: { label: 'ZIP code', maxLength: 20, id: 'member-address-zip' },
   address_country: { label: 'Country', maxLength: 100, id: 'member-address-country' },
 };
+const STATUS_FIELD = { label: 'Membership status', id: 'edit-member-status' };
 const TEXT_FIELDS = Object.keys(PROFILE_FIELDS) as TextField[];
 
 type ContactField = 'name' | 'relationship' | 'phone' | 'email';
@@ -251,6 +252,13 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   // Keyed by profile field name, or by `contact-<index>-<field>` for a contact.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
+  // The controls are disabled while saving, and a disabled one takes no focus.
+  const focusAfterSave = useRef<string | null>(null);
+  useEffect(() => {
+    if (saving || !focusAfterSave.current) return;
+    document.getElementById(focusAfterSave.current)?.focus();
+    focusAfterSave.current = null;
+  }, [saving]);
   const clearFieldError = (key: string) => setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
   const fetchUser = useCallback(async () => {
@@ -545,8 +553,8 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       // alone against a member on a department tier would have it invent a
       // class. One request with the rest of the profile, so a refused pair
       // (an unknown tier) leaves the rank and everything else untouched too.
-      const classificationChanged =
-        form.member_class !== initialForm.member_class || form.member_status !== initialForm.member_status;
+      const classChanged = form.member_class !== initialForm.member_class;
+      const classificationChanged = classChanged || form.member_status !== initialForm.member_status;
       if (classificationChanged) {
         profileUpdate.member_class = form.member_class as MemberClass;
         profileUpdate.member_status = form.member_status;
@@ -597,6 +605,9 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             // A refusal the page has no field for fails the save as before.
             if (!mapped || sent.length === 0 || mapped.unmatched.length > 0) throw err;
             Object.assign(refused, mapped.fieldErrors);
+            // The class and the status are one answer, so neither goes alone,
+            // and a change of class may have cleared or restored the rank.
+            if (sent.includes('member_status')) sent.push('member_class', ...(classChanged ? ['rank'] : []));
             rest = Object.fromEntries(Object.entries(rest).filter(([key]) => !sent.includes(key)));
             if (Object.keys(rest).length === 0) {
               profileSaved = false;
@@ -664,6 +675,11 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       for (const key of TEXT_FIELDS) if (refused[key] !== undefined) shown[key] = form[key];
       if (Object.keys(refused).some((key) => key.startsWith('contact-'))) {
         shown.emergency_contacts = form.emergency_contacts;
+      }
+      if (refused.member_status !== undefined) {
+        shown.member_class = form.member_class;
+        shown.member_status = form.member_status;
+        if (classChanged) shown.rank = form.rank;
       }
       if (exemptionError) shown.compliance_exempt = form.compliance_exempt;
       if (notificationError) {
@@ -743,6 +759,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
         specs[contactKey(i, field)] = { ...CONTACT_FIELDS[field], api: `emergency_contacts.${i}.${field}` };
       }
     }
+    specs.member_status = { label: STATUS_FIELD.label, api: 'member_status' };
     return specs;
   };
 
@@ -750,20 +767,22 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
     setFieldErrors(refused);
     const order = [
       ...TEXT_FIELDS,
+      'member_status',
       ...Array.from({ length: contactCount }, (_, i) =>
         (Object.keys(CONTACT_FIELDS) as ContactField[]).map((f) => contactKey(i, f))
       ).flat(),
     ];
     const first = order.find((key) => refused[key]);
+    const field = first === 'member_status' ? STATUS_FIELD : PROFILE_FIELDS[first as TextField];
     const contact = /^contact-(\d+)-/.exec(first ?? '');
     setError(
       message ??
         (contact
           ? `Emergency contact ${Number(contact[1]) + 1} was not saved. Fix the flagged field and save again.`
-          : `${PROFILE_FIELDS[first as TextField]?.label ?? 'One field'} was not saved. Fix it and save again.`)
+          : `${field?.label ?? 'One field'} was not saved. Fix it and save again.`)
     );
     if (savedRest) setSuccessMessage('The rest of the member information was saved.');
-    if (first) document.getElementById(PROFILE_FIELDS[first as TextField]?.id ?? first)?.focus();
+    if (first) focusAfterSave.current = field?.id ?? first;
   };
 
   const isDirty = form !== null && initialForm !== null && JSON.stringify(form) !== JSON.stringify(initialForm);
@@ -1027,6 +1046,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
                 onStatusChange={(value) => handleFieldChange('member_status', value)}
                 tiers={tiers}
                 currentStatus={form.member_status}
+                statusError={fieldErrors.member_status}
                 disabled={saving}
                 labelClassName="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
                 selectClassName="form-input bg-theme-surface-secondary px-3 text-sm"

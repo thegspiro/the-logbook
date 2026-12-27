@@ -18,6 +18,8 @@ interface MemberClassificationFieldsProps {
   idPrefix?: string | undefined;
   labelClassName?: string | undefined;
   selectClassName?: string | undefined;
+  /** Why the server refused the status, shown on its control. */
+  statusError?: string | undefined;
 }
 
 /**
@@ -42,6 +44,7 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
   idPrefix = 'member',
   labelClassName = 'text-theme-text-primary mb-2 block text-sm font-medium',
   selectClassName = 'form-input',
+  statusError,
 }) => {
   const statusOptions = statusOptionsFor(tiers, currentStatus ? [currentStatus] : []);
   const marker = required ? <span className="text-red-700 dark:text-red-400"> *</span> : null;
@@ -77,7 +80,8 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
         </label>
         <select
           id={`${idPrefix}-member-status`}
-          aria-describedby={`${idPrefix}-member-status-help`}
+          aria-describedby={`${statusError ? `${idPrefix}-member-status-error ` : ''}${idPrefix}-member-status-help`}
+          aria-invalid={statusError ? true : undefined}
           value={memberStatus}
           onChange={(e) => onStatusChange(e.target.value)}
           className={selectClassName}
@@ -89,6 +93,11 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
             </option>
           ))}
         </select>
+        {statusError && (
+          <p id={`${idPrefix}-member-status-error`} className="mt-1 text-xs text-red-700 dark:text-red-400">
+            {statusError}
+          </p>
+        )}
         <p id={`${idPrefix}-member-status-help`} className="text-theme-text-muted mt-1 text-xs">
           Where they sit on the membership ladder. Any class can be probationary, regular or life; the tier ladder
           advances this by years of service.

@@ -53,6 +53,7 @@ from app.services.member_service_history_service import (
     summarize,
     whole_years,
 )
+from app.services.separation_of_duties import SeparationOfDutiesError
 from app.utils.counted import counted
 from app.utils.membership import (
     LEGACY_MEMBERSHIP_TYPES,
@@ -906,7 +907,7 @@ class MembershipTierService:
         kept_for_administrator = 0
         if skipped is None:
             advanced, off_ladder, kept_for_administrator = await self._advance_members(
-                organization, organization_id, tiers
+                organization, organization_id, tiers, performed_by
             )
 
         if advanced:
@@ -975,6 +976,7 @@ class MembershipTierService:
         organization: Organization,
         organization_id: str,
         tiers: List[Dict[str, Any]],
+        performed_by: str,
     ) -> Tuple[List[Dict[str, Any]], int, int]:
         """The scan itself; runs under ``advance_all``'s Organization lock.
 
@@ -1061,6 +1063,14 @@ class MembershipTierService:
                 continue
             target_tier = self.next_rungs(tiers, current_tier_def, yos)[0]
             if target_tier is None:
+                continue
+            # The officer who runs this by hand waits for the monthly run or
+            # for somebody else, as with every other way onto a No dues tier.
+            try:
+                refuse_excusing_own_dues(
+                    organization.settings, member, performed_by, target_tier["id"]
+                )
+            except SeparationOfDutiesError:
                 continue
 
             # A move into an administrative tier clears the rank, and the
