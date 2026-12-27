@@ -429,6 +429,66 @@ resolve. Not arming auto-merge yet — CI has not finished and
 `mergeable_state` is not `clean`. No new feature started, per Step 0.
 Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~14:42 UTC):** head is still `f6705db3` (the
+~13:47 tend's own commit, unchanged since). GitHub's `CI` run for this SHA
+(run id `52117873343`, created 2026-12-27T13:47:16Z) has now actually
+reached `Backend Unit Tests`, and it **failed** (ran 14:27:20Z–14:27:46Z):
+`tests/test_changelog_fixes.py::TestAlembicMigrationChain::test_exactly_one_head`,
+`tests/test_alembic_migrations.py::TestMigrationChain::test_exactly_one_head`,
+`tests/test_alembic_migrations.py::TestNoDuplicateRevisions::test_forks_are_resolved_into_a_single_head`
+and
+`tests/test_reassert_optional_event_request_email_migration.py::test_the_chain_has_one_head_again`
+all report `AssertionError: Expected exactly 1 head revision, found 2:
+['e7a42c91d5b6', '7e4c1b93d5af']` — the exact split-migration-heads
+condition already noted at the ~12:42 and ~13:47 tends, now materialized
+as a real failure on this PR's own run rather than merely a queued one.
+Confirmed via `gh api .../pulls/5837/files` that this PR's own diff
+touches only `backend/tests/test_reports_service.py`,
+`docs/security-review/CMP-20-compliance.md` and
+`docs/security-review/PROGRESS.md` — no file under
+`backend/alembic/versions/` — so the fork is inherited migration history
+from `main`, not this PR's content. `Build docs site`, `Gitleaks`,
+`AWS CDK App` and `Claude review` show `completed`/`success`;
+`Migration Chain`, `Backend Lint`, `Docs Link Check`, `Changed Areas`,
+`Trivy dependency scan`, `Generate SBOM` and `Frontend Tests (1/2)` are
+still `queued`; `Frontend Tests (2/2)` is `in_progress`; `Build and
+publish image` is `queued`. `mergeable: true`, `mergeable_state:
+blocked`. `ccr/review_threads` returns `[]`; no new PR comments.
+
+Re-checked the two fix PRs noted at the ~12:42 tend. **#5861** ("Rejoin
+migration heads after #5832 and #5835", opened 2026-12-27T12:23:42Z by
+the maintainer himself from a project thread — not this rotation's own
+work) now has all 22 of its own check runs `completed`/`success`
+(`Backend Unit Tests` and `Migration Chain` both included), with only the
+`CI Success` aggregator itself still `queued`; `mergeable_state: blocked`
+reads as that aggregator not yet having reported, not a conflict.
+**#5862** ("Rejoin migration heads: 7e4c1b93d5af e7a42c91d5b6", opened
+2026-12-27T12:27:21Z by `github-actions[bot]`) is still mid-run
+(`Migration Chain`, `Backend Unit Tests` both `queued`). Both add the
+byte-identical
+`backend/alembic/versions/20261226_1901_82a1258150fe_merge_heads_7e4c1b_e7a42c.py`
+— the same "two copies of an identical file merge into one" shape the
+2026-12-16 Log entry already documented for this class of fork (the merge
+revision's id is derived from the sorted heads), so whichever merges
+first, the other carries no conflict. Neither is this rotation's to
+merge — #5861 is the maintainer's own in-flight fix, #5862 is a duplicate
+automated one — and this rotation cannot approve or merge either. Once
+either lands on `main`, re-running `Backend Unit Tests` on this PR's
+current head (no new push needed) should pass `test_exactly_one_head`
+again.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+now has a genuine failure, not merely an unfinished run. No new feature
+started, per Step 0. **Flagging to the owner at this tend:** #5861 (the
+maintainer's own fix) is fully green apart from the `CI Success`
+aggregator and is ready for a direct merge; merging it (or #5862) clears
+the one thing currently blocking this PR and, per this repo's "Backend
+Unit Tests... always" CI table, every other open PR in the repository.
+Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
