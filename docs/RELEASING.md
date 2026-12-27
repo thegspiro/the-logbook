@@ -120,9 +120,18 @@ preflight there uses `--build` for source deployments; use the pull and
    docker compose pull backend frontend   # built from source: docker compose build
    docker compose up -d --no-build --wait mysql
    docker compose create --no-build backend   # so its uploads volume can be reached
+   git restore --source=<newest release> --staged --worktree scripts   # see below
    ./scripts/backup.sh --restore backups/<pre-upgrade archive>
+   git restore --staged --worktree scripts   # back to the previous release's own
    docker compose up -d --no-build
    ```
+
+   Checking out the previous release also brings back its own `backup.sh`. The
+   script from before 2026-12-27 cannot reach a stopped backend's uploads: it
+   puts them in `./uploads` beside the checkout and still reports success. The
+   newest release's scripts restore into the volume, so borrow them for the
+   restore, and check that the output says
+   `Restoring into /app/uploads in container`.
 
    Restore files and keys with the matching database. Confirm readiness,
    login and department records before reopening. Writes made after the
