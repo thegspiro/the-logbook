@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockHubFigures } from '../../lib/adminHub';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 
 /**
@@ -185,6 +186,7 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: [...TEST_USER.permissions, 'finance.view', 'finance.manage'] });
   await mockFinance(page);
+  await mockHubFigures(page, 'finance');
   await page.goto('/finance/budget-requests/review');
 
   const main = page.getByRole('main');

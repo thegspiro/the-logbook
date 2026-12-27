@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockHubFigures } from '../../lib/adminHub';
 import {
   DEV_SERVER,
   SCALE,
@@ -213,6 +214,7 @@ test('capture 8cw-outreach-reminders', async ({ page }) => {
   await page.clock.setFixedTime(zoned(zoneDay(0), 10, 0));
   await signIn(page, { permissions: PERMISSIONS });
   const row = await mock(page, roles);
+  await mockHubFigures(page, 'events');
   await page.goto('/events/admin?tab=settings');
   await settle(page);
 

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockHubFigures } from '../../lib/adminHub';
 import { SCALE, ZONE, centre, choose, prepare, recordShots, settle, tap } from '../../lib/recorder';
 import {
   ATTEMPT_ID,
@@ -53,6 +54,7 @@ test('capture 16-training-07-knowledge-tests', async ({ page }) => {
   b.viewer = 'officer';
   await prepare(page);
   await signIn(page, { permissions: TEST_USER.permissions });
+  await mockHubFigures(page, 'training');
   await serve(page, b, TEST_USER.permissions);
   await page.goto('/training/admin?page=evaluations&tab=knowledge-tests');
 
