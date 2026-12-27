@@ -306,6 +306,8 @@ class TestDecidingTheirOwn:
         request = await service.submit(dept.org, who, event_id, None, None)
         [body] = await service.describe(dept.org, who, [request], with_cap=True)
         assert (body["can_decide"], body["can_request_info"]) == (True, False)
+        with pytest.raises(ValueError, match="Withdraw your own request"):
+            await service.deny(dept.org, who, request.id, "No")
         with pytest.raises(PermissionError, match="ask yourself"):
             await service.request_info(dept.org, who, request.id, "Why?")
         attention = await service.attention(dept.org, who)

@@ -360,8 +360,8 @@ the other office, or the alternate, and the first decision is final either way,
 so a denial by them stands and the Chief cannot override it. With neither to
 send it to, it is routed to the officer themselves and `no_decider` is never
 returned. The cap and the deadline apply as to anyone, and the log and the
-audit entry name them as both member and decider. They cannot ask themselves a
-question. The Chief on a meeting and the President on a training session still
+audit entry name them as both member and decider. They cannot deny their own
+request (they withdraw it) or ask themselves a question. The Chief on a meeting and the President on a training session still
 cannot decide their own.
 
 **Who is copied** _(2026-11-13)_. `cc_position_ids` names positions whose

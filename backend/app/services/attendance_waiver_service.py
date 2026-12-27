@@ -2132,6 +2132,9 @@ class AttendanceWaiverService:
         await self._require_decider(org_id, actor, request, policy)
         if request.status != AttendanceWaiverStatus.PENDING:
             raise ValueError(self._settled_message(request))
+        if str(request.user_id) == str(actor.id):
+            # A denial would only bar them from asking again.
+            raise ValueError("Withdraw your own request instead of denying it.")
         await self._refuse_if_overdue(org_id, request)
         self._refuse_while_reconfirming(request)
         reason = self._message(
@@ -3412,7 +3415,12 @@ class AttendanceWaiverService:
                         subject=subject,
                         # No reason or category: they may be medical, and a
                         # notification is stored in plain text.
-                        message=f"{opening} Open the request to approve or deny it.",
+                        message=f"{opening} Open the request to approve or "
+                        + (
+                            "withdraw it."
+                            if str(recipient.id) == str(request.user_id)
+                            else "deny it."
+                        ),
                         action_url=decider_action_url(request),
                         notification_metadata={
                             PROMPT_METADATA_KEY: str(request.id),

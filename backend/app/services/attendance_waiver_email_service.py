@@ -289,6 +289,16 @@ def review_buttons_html(workflow: AttendanceWaiverWorkflow, request_id: str) -> 
     )
 
 
+def own_review_html(workflow: AttendanceWaiverWorkflow, request_id: str) -> str:
+    """The one button for an officer whose own request has nobody else to
+    decide it, as markup safe to insert unescaped. No Deny: they approve it or
+    withdraw it."""
+    return _button(request_url(workflow, request_id), "Open request", "#1d4ed8") + (
+        '<p class="action-link">Nobody else can decide this request. You can '
+        "approve or withdraw it in the Logbook.</p>"
+    )
+
+
 def _day(value: date) -> str:
     # The format every other notice prints a date in (email_template_service
     # _DATE), which is also what a test send of these templates fills in.
@@ -759,10 +769,20 @@ class AttendanceWaiverEmails:
         }
         if notice == _REQUESTED:
             summary = f'{member_name} asked to be excused from "{title}" on {day}.'
+            # The office that may decide its own request, with nobody else to ask.
+            own = recipient.key == user_key(str(request.user_id))
             context.update(
                 {
                     "summary": summary
-                    + (copy_note if recipient.is_copy else " Approve or deny it."),
+                    + (
+                        copy_note
+                        if recipient.is_copy
+                        else (
+                            " Approve or withdraw it."
+                            if own
+                            else " Approve or deny it."
+                        )
+                    ),
                     "reason_provided": "Yes" if request.reason else "No",
                     "category": (
                         NOT_IN_COPY
@@ -772,13 +792,17 @@ class AttendanceWaiverEmails:
                     "review_buttons_html": (
                         ""
                         if recipient.is_copy
-                        else review_buttons_html(request.workflow, str(request.id))
+                        else (own_review_html if own else review_buttons_html)(
+                            request.workflow, str(request.id)
+                        )
                     ),
                     "review_links_text": (
                         "No action is needed from you."
                         if recipient.is_copy
                         else (
-                            f"Approve: {link('approve')}\n"
+                            f"Approve or withdraw it: {link()}"
+                            if own
+                            else f"Approve: {link('approve')}\n"
                             f"Deny: {link('deny')}\n"
                             "Each link opens the request in the Logbook, where "
                             "you confirm your decision."
