@@ -373,9 +373,12 @@ it. The Publishing note on the minutes says where the meeting publishes.
   "Prospective members are linked to this event, so it cannot be made private:
   their records name it for every applicant reviewer." Guest check-in at a
   restricted event opens no applicant record.
-- _(2026-12-21)_ A **Going** answer from a member outside the audience, an
+- _(2026-12-21; every answer since 2026-12-26)_ Any RSVP answer, **Going**,
+  **Not going** or **Maybe**, from a member outside the audience, an
   `events.manage` holder included: "Only the members this private meeting is
-  for can say they are coming. Add yourself to its audience first."
+  for can answer its RSVP. Add yourself to its audience first." The event
+  page, the list cards and the dashboard offer such a member no RSVP
+  buttons.
 - _(2026-12-21)_ A change (not a restatement) of the restriction or lists by an
   editor without `events.manage`: "Only an events manager can change who a
   private meeting is for."

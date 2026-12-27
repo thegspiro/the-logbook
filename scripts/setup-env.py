@@ -261,6 +261,9 @@ def main():
     config["BACKUP_RETENTION_DAYS"] = get_user_input(
         "Backup retention days", default="30"
     )
+    config["BACKUP_RETENTION_MONTHS"] = get_user_input(
+        "Months to also keep one backup a month (0 for none)", default="12"
+    )
     print()
 
     # Monitoring

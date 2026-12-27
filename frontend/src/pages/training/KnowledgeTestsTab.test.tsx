@@ -88,6 +88,7 @@ const detail = (over: Partial<KnowledgeTestDetail> = {}): KnowledgeTestDetail =>
   retake_fresh_draw: true,
   retake_cooldown_hours: null,
   retake_requires_unlock: false,
+  leave_limit: 3,
   status: 'draft',
   active_question_count: 0,
   attempt_count: 0,
@@ -223,8 +224,24 @@ describe('KnowledgeTestsTab', () => {
       retake_fresh_draw: true,
       retake_cooldown_hours: null,
       retake_requires_unlock: false,
+      leave_limit: 3,
     });
     expect(await screen.findByRole('heading', { name: 'Questions' })).toBeInTheDocument();
+  });
+
+  it('sends an emptied leave limit as null, not the default', async () => {
+    list.mockResolvedValue([]);
+    create.mockResolvedValue(detail());
+    const user = userEvent.setup();
+    renderWithRouter(<KnowledgeTestsTab />);
+    await screen.findByText('No knowledge tests yet');
+    await user.click(screen.getAllByRole('button', { name: /new test/i })[0] ?? document.body);
+    await user.type(screen.getByLabelText('Name'), 'Practice');
+    const limit = screen.getByLabelText('Submit after leaving this many times (optional)');
+    expect(limit).toHaveValue(3);
+    await user.clear(limit);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(create).toHaveBeenCalledWith(expect.objectContaining({ leave_limit: null })));
   });
 
   it('adds a true/false question with its answer marked', async () => {
@@ -458,6 +475,10 @@ const pendingAttempt: KnowledgeAttempt = {
   attempt_number: 1,
   credited: false,
   credit_note: null,
+  leave_count: 0,
+  leave_limit: 3,
+  away_seconds: 0,
+  ended_by_leaving: false,
   score: null,
   passed: null,
   points_earned: null,
@@ -466,6 +487,7 @@ const pendingAttempt: KnowledgeAttempt = {
   hidden_question_count: 0,
   pending_question_count: 2,
   seconds_remaining: null,
+  open_leave_id: null,
   passing_score: 70,
   instructions: null,
   review: questions,

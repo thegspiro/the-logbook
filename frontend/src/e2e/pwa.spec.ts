@@ -66,6 +66,28 @@ test('installs its production worker and launches the app shell offline', async 
   await expect(page).toHaveTitle(/The Logbook/);
 });
 
+test('opening the app with no signal keeps the member signed in and recovers by itself', async ({ context, page }) => {
+  await page.goto('/login');
+  await page.evaluate(async () => {
+    localStorage.setItem('has_session', '1');
+    await navigator.serviceWorker.ready;
+    if (navigator.serviceWorker.controller) return;
+    await new Promise<void>((resolve) => {
+      navigator.serviceWorker.addEventListener('controllerchange', () => resolve(), { once: true });
+    });
+  });
+
+  await context.setOffline(true);
+  await page.goto('/dashboard');
+  await expect(page.getByRole('heading', { name: 'No signal' })).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard$/);
+  expect(await page.evaluate(() => localStorage.getItem('has_session'))).toBe('1');
+
+  await context.setOffline(false);
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/dashboard$/);
+});
+
 test('an embedded form does not install the worker on the embedding site', async ({ page }) => {
   // A department's own website, on a different site from the app. Every
   // visitor to that page loads the iframe, and must not be handed the whole
