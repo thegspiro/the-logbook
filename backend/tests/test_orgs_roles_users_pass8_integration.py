@@ -183,6 +183,7 @@ async def test_a_stint_replacement_does_not_reopen_a_drop_made_meanwhile(
         {
             "periods": [{"id": stint_id, "start_date": None, "end_date": None}],
             "revision": revision,
+            "hire_date": "2015-01-01",
         }
     )
     with pytest.raises(HTTPException) as refused:

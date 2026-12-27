@@ -115,10 +115,12 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
       setHistory(next);
       // Edits in progress stay. Only a start still on the hire date follows
       // it; stints changed meanwhile are refused by their revision on save.
+      // With the hire date cleared, that start becomes a date of its own, or
+      // it would be sent as "the hire date" when there is none.
       setRows((prev) =>
         prev.map((r) =>
-          next.hire_date && r.hireDateStart !== null && r.start === r.hireDateStart
-            ? { ...r, start: next.hire_date, hireDateStart: next.hire_date }
+          r.hireDateStart !== null && r.start === r.hireDateStart
+            ? { ...r, start: next.hire_date ?? r.start, hireDateStart: next.hire_date }
             : r
         )
       );
@@ -170,7 +172,9 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
     setSaving(true);
     setSaveError(null);
     try {
-      setHistory(await memberStatusService.replaceServicePeriods(userId, rows.map(toInput), draftRevision));
+      // The hire date shown in the form, so one changed since is not overwritten.
+      const hireDate = history?.hire_date ?? null;
+      setHistory(await memberStatusService.replaceServicePeriods(userId, rows.map(toInput), draftRevision, hireDate));
       setEditing(false);
       toast.success('Service history saved');
       onSaved?.();
