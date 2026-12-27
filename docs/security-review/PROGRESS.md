@@ -330,7 +330,7 @@ reversed direction since the last tend rather than continuing to ease:
 `gh api .../actions/runs?status=queued` now returns **54** real queued runs
 (excluding the same abandoned `Secret Scan` run from 2026-10-12 still
 listed), up from 29 at the ~11:46 tend — roughly double — while
-`.../actions/runs?status=in_progress` shows **3**. The oldest *live* queued
+`.../actions/runs?status=in_progress` shows **3**. The oldest _live_ queued
 run has changed, though: it is now `CI` on `claude/project-thread-wa098a`
 (created 2026-12-27T04:27:55Z, waiting **~8.2 hours**), not the
 `2tz90b-admin-edit-parity` run named at the last several tends — meaning
@@ -379,7 +379,7 @@ Re-checking next firing.
 check-in). This head's `CI` run (id `52110967708`, created
 2026-12-27T12:49:06Z) was still fully `queued` with none of its 8 jobs
 started — but one concrete cause for part of that wait was found and
-fixed this tend: the *previous* head's `CI` run (id `52103766548`, for
+fixed this tend: the _previous_ head's `CI` run (id `52103766548`, for
 `4c409bda`, created 2026-12-27T11:46:55Z) was still sitting `queued` too,
 an hour after this branch moved past that commit — a stale, superseded
 run that could never produce a useful result and was occupying a runner
@@ -400,13 +400,13 @@ queued runs after the cancel above (excluding the same abandoned
 `Secret Scan` orphan from 2026-10-12, run id `38321072923`, still listed
 and still not this rotation's to touch — it belongs to a branch this PR
 has no connection to), down from 54 at the ~12:42 tend; `in_progress`
-shows **3**. The oldest *live* queued run is now `CI` on
+shows **3**. The oldest _live_ queued run is now `CI` on
 `claude/project-thread-xp2f4u` (run id `52062965444`, created
-2026-12-27T05:29:32Z, waiting **~8.2 hours**) — confirmed *not* stale
+2026-12-27T05:29:32Z, waiting **~8.2 hours**) — confirmed _not_ stale
 (its branch's current PR #5845 head still matches the run's commit
 `c650c7c1`), so that one is a genuine long wait, not a cancel candidate.
 A quick scan of the other ~30 queued runs found several more stale
-superseded ones on *other* branches (e.g. the `2tz90b-*` family's old
+superseded ones on _other_ branches (e.g. the `2tz90b-*` family's old
 pre-force-push commits), but those are other PRs' own history and not
 this rotation's to clean up unilaterally; left alone. Net read: the
 backlog is a real, already-flagged GitHub Actions capacity condition, not
@@ -488,6 +488,49 @@ aggregator and is ready for a direct merge; merging it (or #5862) clears
 the one thing currently blocking this PR and, per this repo's "Backend
 Unit Tests... always" CI table, every other open PR in the repository.
 Re-checking next firing.
+
+**Watchdog tend (2026-12-27, ~15:47 UTC):** head has moved to `eb77923`
+(pushed 15:16:09Z, between this tend and the ~14:42 one, by a different
+session than this one — not this rotation's own earlier action this
+iteration). That commit is a merge of `origin/main` plus this PR's own
+copy of the rejoin file
+(`20261226_1901_82a1258150fe_merge_heads_7e4c1b_e7a42c.py`,
+byte-identical to #5861/#5862's) directly into this branch, confirmed via
+`git log` on the commit and via `gh api .../pulls/5837/files` still
+showing exactly the four files this PR owns (no unrelated diff pulled
+in). This resolves the `test_exactly_one_head` failure **for this PR's
+own branch** without waiting on #5861 or #5862 to land on `main` first —
+a different, equally valid route to the same result the ~14:42 tend
+recommended. The new head's CI run was re-triggered and, at this
+check-in (~31 minutes after the push), every one of its 13 check runs is
+still `queued`, none `in_progress` or `completed` — `mergeable_state:
+blocked` reads as "CI hasn't reported yet," not a new failure.
+Repo-wide queued runs are **98** (`gh api
+.../actions/runs?status=queued`), nearly triple the ~13:47 tend's 34 —
+a larger backlog than any prior tend recorded, consistent with a
+capacity condition rather than anything specific to this PR. `ccr/
+review_threads` still `[]`; the same two `issues/5837/comments`, nothing
+new.
+
+**#5861** and **#5862** are both still open, `merged: false`,
+`mergeable_state: blocked` — unchanged from the ~14:42 tend; neither has
+been merged, so the repo-wide fork is still live for every PR that isn't
+this one. `gh api .../pulls?state=open&per_page=100` filtered to
+`claude/security-review-` heads still returns exactly one result (this
+PR) — no new feature started, no second open security-review PR to
+reconcile.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) remains not running on this
+machine. This tend ran from a fresh session fired by the "Security
+Session Running" 30-minute routine. Not arming auto-merge — CI has not
+finished reporting on the new head. No new finding, no file conflict, no
+review comment to resolve, and the previously-flagged migration-heads
+condition is unchanged in substance (still needs #5861 or #5862 merged
+by a maintainer to clear the rest of the repo's open PRs) even though
+this PR's own branch no longer depends on it — not re-flagging to the
+owner this tend, since nothing material changed beyond what the ~14:42
+tend already reported. Re-checking next firing.
 
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
