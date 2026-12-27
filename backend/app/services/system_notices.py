@@ -176,8 +176,9 @@ def current_notices() -> list[SystemNotice]:
                     "and anywhere it is copied. Ask whoever runs the server "
                     "to run scripts/backup-keygen.sh and store the private "
                     "key it prints somewhere other than the server (see "
-                    "docs/BACKUP.md). Backups encrypt from the next run, and "
-                    "existing ones are converted."
+                    "docs/BACKUP.md). The script then runs an encrypted "
+                    "backup, which clears this notice and converts the "
+                    "existing ones."
                 ),
                 help_url=f"{BACKUP_HELP_URL}#turn-on-backup-encryption-once",
             )

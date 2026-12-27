@@ -36,6 +36,8 @@ class TestBackupsNotEncryptedNotice:
         assert len(match) == 1
         assert match[0].severity == "critical"
         assert "backup-keygen.sh" in match[0].detail
+        # Creating the key does not clear the notice; only a run does.
+        assert "runs an encrypted backup, which clears this" in match[0].detail
 
     def test_cleared_once_backups_are_encrypted(self, status_file):
         status_file.write_text(json.dumps({"ok": True, "encrypted": True}))

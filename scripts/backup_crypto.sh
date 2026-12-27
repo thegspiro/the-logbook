@@ -233,14 +233,41 @@ bk_write_status() {
         && mv "$tmp" "$dir/.backup_status"
 }
 
+# bk_recover_interrupted DIR
+# Puts back an archive that a conversion had claimed when it was killed, and
+# clears the private folders such runs leave. One untouched for a day has no
+# run behind it: every step of a conversion writes to its folder.
+bk_recover_interrupted() {
+    local dir="$1" work f
+    while IFS= read -r work; do
+        for f in "$work"/logbook_backup_*.tar.gz; do
+            [[ -f "$f" ]] || continue
+            if mv "$f" "$dir/$(basename "$f")"; then
+                rm -f "$dir/.encrypted_existing_done"
+                echo "[crypto] put back $(basename "$f") from an interrupted conversion"
+            fi
+        done
+        compgen -G "$work/logbook_backup_*.tar.gz" >/dev/null || rm -rf "$work"
+    done < <(find -H "$dir" -mindepth 1 -maxdepth 1 -type d -name '.converting.*' -mmin +1440 2>/dev/null)
+}
+
 # bk_encrypt_existing DIR
 # One-time conversion of plaintext archives made before a key existed. Each is
 # encrypted, decrypted again with the drill key and compared with the original,
 # and only then are the plaintext and its checksum removed. Without a drill key
 # nothing can be proven, so nothing is deleted. A marker file stops the pass
 # from running again once every archive converted.
+#
+# Two runs can overlap (the nightly one and one started by hand or by
+# backup-keygen.sh). Each therefore works on its own copy in a private folder
+# and touches nothing shared until that copy is proven. Moving the plaintext
+# into the private folder is what claims the archive: a rename has one winner,
+# so only that run publishes and deletes, and the other drops its own copy. A
+# run killed after the claim leaves the archive in that folder, and a later run
+# puts it back.
 bk_encrypt_existing() {
-    local dir="$1" marker="$1/.encrypted_existing_done" f enc check failed=0 converted=0
+    local dir="$1" marker="$1/.encrypted_existing_done" f name work enc failed=0 converted=0
+    bk_recover_interrupted "$dir"
     [[ "${BACKUP_ENCRYPT_EXISTING:-true}" == "true" ]] || return 0
     [[ -f "$marker" ]] && return 0
     bk_encryption_configured || return 0
@@ -251,27 +278,53 @@ bk_encrypt_existing() {
 
     shopt -s nullglob
     for f in "$dir"/logbook_backup_*.tar.gz; do
-        enc="$f.enc"
-        if ! bk_encrypt_file "$f" "$enc"; then
+        name="$(basename "$f")"
+        if ! work="$(mktemp -d "$dir/.converting.XXXXXX")"; then
             failed=1
+            break
+        fi
+        enc="$work/$name.enc"
+        if ! bk_encrypt_file "$f" "$enc" \
+            || ! bk_decrypt_file "$enc" "$work/check" \
+            || [[ "$(bk_sha256_of "$work/check")" != "$(bk_sha256_of "$f")" ]]; then
+            rm -rf "$work"
+            # Gone means another run converted it, which is not a failure.
+            if [[ -f "$f" ]]; then
+                echo "[crypto] ERROR: $name did not survive a round trip; plaintext kept" >&2
+                failed=1
+            fi
             continue
         fi
-        check="$(mktemp "$dir/.verify.XXXXXX")"
-        if bk_decrypt_file "$enc" "$check" \
-            && [[ "$(bk_sha256_of "$check")" == "$(bk_sha256_of "$f")" ]]; then
-            rm -f "$check" "$f" "$f.sha256"
-            (cd "$dir" && sha256sum "$(basename "$enc")" > "$(basename "$enc").sha256")
+        rm -f "$work/check"
+        if ! mv "$f" "$work/$name" 2>/dev/null; then
+            rm -rf "$work"
+            [[ -f "$f" ]] && failed=1
+            continue
+        fi
+        if mv "$enc.key" "$f.enc.key" && mv "$enc" "$f.enc"; then
+            rm -rf "$work" "$f.sha256"
+            (cd "$dir" && sha256sum "$name.enc" > "$name.enc.sha256")
             converted=$((converted + 1))
-            echo "[crypto] encrypted existing archive $(basename "$f")"
+            echo "[crypto] encrypted existing archive $name"
         else
-            rm -f "$check" "$enc" "$enc.key"
-            echo "[crypto] ERROR: $(basename "$f") did not survive a round trip; plaintext kept" >&2
+            echo "[crypto] ERROR: could not store $name.enc; plaintext kept" >&2
+            if mv "$work/$name" "$f"; then
+                rm -f "$marker"
+                rm -rf "$work"
+            fi
             failed=1
         fi
     done
     shopt -u nullglob
     if [[ "$failed" -eq 0 ]]; then
+        # Marked first and checked after: another run may still hold an archive
+        # and fail to store it. It puts the plaintext back before it clears the
+        # marker, so whichever of the two comes last sees the other.
         : > "$marker"
+        if compgen -G "$dir/.converting.*" >/dev/null \
+            || compgen -G "$dir/logbook_backup_*.tar.gz" >/dev/null; then
+            rm -f "$marker"
+        fi
         [[ "$converted" -gt 0 ]] && echo "[crypto] converted $converted existing archive(s)"
     fi
     return "$failed"
