@@ -304,6 +304,29 @@ describe('ServiceHistorySection', () => {
     );
   });
 
+  it('takes a hire date saved before the first stint was entered', async () => {
+    const user = userEvent.setup();
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, hire_date: null, periods: [] });
+    const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="" />);
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.click(screen.getByRole('button', { name: 'Add stint' }));
+
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, hire_date: '2010-06-01' });
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-06-01" />);
+    await waitFor(() => expect(mockGetServiceHistory).toHaveBeenCalledTimes(2));
+    await user.type(await screen.findByLabelText('Start'), '2010-05-01');
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
+
+    await waitFor(() =>
+      expect(mockReplaceServicePeriods).toHaveBeenCalledWith(
+        'u1',
+        [expect.objectContaining({ start_date: '2010-05-01' })],
+        'r1',
+        '2010-06-01'
+      )
+    );
+  });
+
   it('keeps the hire date a typed start was drafted against when the page reloads', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-01-01" />);
