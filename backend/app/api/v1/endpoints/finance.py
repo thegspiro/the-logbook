@@ -4721,7 +4721,7 @@ async def _readable_purchase_request(
             ApprovalEntityType.PURCHASE_REQUEST,
             other.id,
             org_id,
-            submitted=other.status != PurchaseRequestStatus.DRAFT,
+            submitted=other.submitted_at is not None,
         ):
             pr = other
     return pr
@@ -4741,7 +4741,7 @@ async def _readable_check_request(
             ApprovalEntityType.CHECK_REQUEST,
             other.id,
             org_id,
-            submitted=other.status != CheckRequestStatus.DRAFT,
+            submitted=other.submitted_at is not None,
         ):
             cr = other
     return cr
@@ -5210,7 +5210,7 @@ async def _readable_expense_report(service: FinanceService, er_id: str, user: Us
             ApprovalEntityType.EXPENSE_REPORT,
             er.id,
             org_id,
-            submitted=er.status != ExpenseReportStatus.DRAFT,
+            submitted=er.submitted_at is not None,
         )
     ):
         er = None
