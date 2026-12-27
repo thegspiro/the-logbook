@@ -148,14 +148,18 @@ export const QuartermasterPage: React.FC = () => {
     : searching
       ? searchMembers(data.members, search)
       : [];
-  const matches: (CounterMember & { holds: string })[] = found.map((member) => ({
+  const matches: (CounterMember & { identifier: string; holds: string })[] = found.map((member) => ({
     userId: member.user_id,
     memberName: memberDisplayName(member),
+    // Two members can share a name, and these rows hand gear to an account.
+    identifier: member.membership_number ? `#${member.membership_number}` : member.username,
     holds: holdingsSummary(member) || 'Holds nothing',
   }));
   // A scanned card names its member even when the roster failed to load or
   // leaves them out, as it does an inactive one.
-  if (scanned && matches.length === 0) matches.push({ ...scanned, holds: '' });
+  if (scanned && matches.length === 0) matches.push({ ...scanned, identifier: '', holds: '' });
+  const nameOf = (member: (typeof matches)[number]) =>
+    [member.memberName, member.identifier].filter(Boolean).join(', ');
   const shown = matches.slice(0, MATCHES_SHOWN);
 
   const askingRows: DeskRow[] = [...requests.items]
@@ -288,13 +292,17 @@ export const QuartermasterPage: React.FC = () => {
                   >
                     {member.memberName}
                   </Link>
-                  {member.holds && <p className="text-theme-text-muted text-xs">{member.holds}</p>}
+                  {(member.identifier || member.holds) && (
+                    <p className="text-theme-text-muted text-xs">
+                      {[member.identifier, member.holds].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => handOut(member)}
-                    aria-label={`Hand out gear to ${member.memberName}`}
+                    aria-label={`Hand out gear to ${nameOf(member)}`}
                     className="btn-secondary flex min-h-[36px] items-center gap-2 text-sm font-semibold"
                   >
                     <UserPlus className="h-4 w-4" aria-hidden="true" />
@@ -303,7 +311,7 @@ export const QuartermasterPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => takeBack(member)}
-                    aria-label={`Take back gear from ${member.memberName}`}
+                    aria-label={`Take back gear from ${nameOf(member)}`}
                     className="btn-secondary flex min-h-[36px] items-center gap-2 text-sm font-semibold"
                   >
                     <Undo2 className="h-4 w-4" aria-hidden="true" />

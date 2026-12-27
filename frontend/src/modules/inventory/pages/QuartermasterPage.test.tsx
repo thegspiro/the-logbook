@@ -232,14 +232,35 @@ describe('QuartermasterPage', () => {
     await user.type(screen.getByRole('searchbox', { name: /Find a member/ }), '102');
     const matches = screen.getByRole('list', { name: 'Matching members' });
     expect(within(matches).getAllByRole('listitem')).toHaveLength(1);
-    expect(within(matches).getByText('4 permanent')).toBeInTheDocument();
+    expect(within(matches).getByText('#102 · 4 permanent')).toBeInTheDocument();
     expect(within(matches).getByRole('link', { name: 'Sam Whitaker' })).toHaveAttribute(
       'href',
       '/inventory/admin/members?user=2'
     );
 
-    await user.click(within(matches).getByRole('button', { name: 'Hand out gear to Sam Whitaker' }));
+    await user.click(within(matches).getByRole('button', { name: 'Hand out gear to Sam Whitaker, #102' }));
     expect(screen.getByText('handing out to Sam Whitaker (2)')).toBeInTheDocument();
+  });
+
+  // Gear handed to the wrong account of two is a wrong record nobody notices.
+  it('tells two members of the same name apart, by number or else by username', async () => {
+    const user = userEvent.setup();
+    api.getMembersSummary.mockResolvedValue({
+      members: [
+        member('1', 'Alex', 'Smith', 0),
+        { ...member('2', 'Alex', 'Smith', 0), membership_number: undefined, username: 'asmith2' },
+      ],
+      total: 2,
+    });
+    renderDesk();
+    await screen.findByText('Nobody is waiting for gear.');
+    await user.type(screen.getByRole('searchbox', { name: /Find a member/ }), 'alex');
+
+    const rows = within(screen.getByRole('list', { name: 'Matching members' })).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('#101');
+    expect(rows[1]).toHaveTextContent('asmith2');
+    await user.click(screen.getByRole('button', { name: 'Hand out gear to Alex Smith, asmith2' }));
+    expect(screen.getByText('handing out to Alex Smith (2)')).toBeInTheDocument();
   });
 
   it('counts again once gear is taken back', async () => {
@@ -247,7 +268,7 @@ describe('QuartermasterPage', () => {
     renderDesk();
     await screen.findByText('Nobody is waiting for gear.');
     await user.type(screen.getByRole('searchbox', { name: /Find a member/ }), 'jordan');
-    await user.click(screen.getByRole('button', { name: 'Take back gear from Jordan Ellis' }));
+    await user.click(screen.getByRole('button', { name: 'Take back gear from Jordan Ellis, #101' }));
 
     api.getMembersSummary.mockResolvedValue({ members: [member('1', 'Jordan', 'Ellis', 1)], total: 1 });
     await user.click(screen.getByRole('button', { name: 'taking back from Jordan Ellis (1)' }));
