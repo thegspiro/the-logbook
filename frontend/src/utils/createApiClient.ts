@@ -18,6 +18,7 @@ import { handleExpiredSession, performSharedRefresh } from '../services/apiClien
 import { reportApiError } from '../services/errorReporting';
 import { holdDuringPasswordChange } from '../services/passwordChangeGate';
 import { invalidateAfterMutation } from './apiCache';
+import { markIfUnattended } from './backgroundRequest';
 import { isStepUpRequired, requestStepUp } from './stepUp';
 import { decodeBlobErrorBody } from './decodeBlobErrorBody';
 import { shouldEndSessionAfterRefreshFailure } from './errorHandling';
@@ -69,6 +70,7 @@ export function createApiClient(baseURL = '/api/v1'): AxiosInstance {
       // SEC: Auth is handled exclusively via httpOnly cookies (withCredentials).
       // No Authorization header bridge — tokens are never exposed to JS.
       holdDuringPasswordChange(config);
+      markIfUnattended(config);
       const method = (config.method || '').toUpperCase();
       if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(method)) {
         const csrf = getCookie('csrf_token');

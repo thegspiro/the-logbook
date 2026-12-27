@@ -1,28 +1,28 @@
 import React from 'react';
 import { Breadcrumbs, type BreadcrumbItem } from '../ux/Breadcrumbs';
 import { ADMINISTRATION_CRUMB } from './administrationCrumb';
+import AdminStatLine, { type AdminStat } from './AdminStatLine';
 
 /**
- * The header every administration page draws: trail, eyebrow, title,
- * description, and the page's controls on the right.
+ * The header every administration page draws: trail, title,
+ * description, headline numbers on one line, and the page's controls on the
+ * right.
  *
  * `AdminHubFrame` renders this for the six hubs, and every other page in the
  * Administration menu renders it directly, so an officer moving from Audit Log
  * to Training Administration to Waivers reads the same shape in the same
- * place. It is the header only: a page that is not a hub has no metrics row or
- * attention queue to draw beneath it.
+ * place. It is the header only: section tabs beneath it are `AdminPageTabs` or a
+ * hub's own nav, never a bar of the page's own.
  *
  * Deliberately no icon beside the title. The hubs never carried one, the
- * standalone pages each picked a different icon and a different red, and the
- * eyebrow already says what kind of page this is.
+ * standalone pages each picked a different icon and a different red. No
+ * "Administration" line above it either: the trail opens with that word.
  */
 
 interface AdminPageHeaderProps {
   title: string;
   /** One line under the title. A ReactNode so a page can append a timestamp or a link. */
   description?: React.ReactNode;
-  /** Small caps line above the title. */
-  eyebrow?: string | undefined;
   /**
    * Overrides the trail. Omit it and the trail is generated from the URL and
    * ends at the parent — the `<h1>` directly below already names this page,
@@ -42,8 +42,11 @@ interface AdminPageHeaderProps {
   actions?: React.ReactNode;
   /** Extra classes on the outer column — spacing below the header, chiefly. */
   className?: string;
-  /** Drawn between the trail and the title — a module's section strip. */
-  belowTrail?: React.ReactNode;
+  /**
+   * The page's headline numbers, drawn as one line under the description. An
+   * administration page never draws a row of number tiles beneath its header.
+   */
+  stats?: AdminStat[] | undefined;
   /**
    * Leave the trail to the caller, who has drawn it above something of its own
    * — `SectionPageHeader` puts it above the section strip. The caller's trail
@@ -55,15 +58,14 @@ interface AdminPageHeaderProps {
 export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
   title,
   description,
-  eyebrow = 'Administration',
   breadcrumbs,
   underHub,
   actions,
   className = '',
-  belowTrail,
+  stats,
   trailDrawnAbove = false,
 }) => (
-  <div className={`flex flex-col gap-5 ${className}`}>
+  <div className={`flex flex-col gap-1 ${className}`}>
     {/* `mb-0` because the column's own gap already spaces the trail. */}
     {trailDrawnAbove ? null : (
       <Breadcrumbs
@@ -74,7 +76,6 @@ export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
         rootCrumb={ADMINISTRATION_CRUMB}
       />
     )}
-    {belowTrail}
 
     {/* The title's 16rem basis is what makes this row wrap. With `flex-1`
         (basis 0) the title claimed no width of its own, so the row never
@@ -83,9 +84,13 @@ export const AdminPageHeader: React.FC<AdminPageHeaderProps> = ({
         beneath the title as soon as both cannot fit. */}
     <div className="flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0 grow-[999] basis-64">
-        <p className="text-theme-text-muted text-[11px] font-bold tracking-[0.16em] uppercase">{eyebrow}</p>
-        <h1 className="text-theme-text-primary mt-0.5 text-2xl font-bold break-words">{title}</h1>
+        <h1 className="text-theme-text-primary text-2xl font-bold break-words">{title}</h1>
         {description ? <div className="text-theme-text-muted mt-1 text-sm">{description}</div> : null}
+        {stats ? (
+          <div className="text-theme-text-muted mt-1 text-sm">
+            <AdminStatLine stats={stats} label={`${title} figures`} />
+          </div>
+        ) : null}
       </div>
 
       {/* `page-header-actions` is every page header's phone rule: text buttons

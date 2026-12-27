@@ -1,4 +1,4 @@
-import type { AxiosRequestConfig } from 'axios';
+import type { AxiosRequestConfig, InternalAxiosRequestConfig } from 'axios';
 
 /**
  * Request config for a poll nobody asked for.
@@ -18,3 +18,21 @@ import type { AxiosRequestConfig } from 'axios';
 export const BACKGROUND_REQUEST_CONFIG: AxiosRequestConfig = {
   headers: { 'X-Background-Request': '1' },
 };
+
+let unattended = false;
+
+/**
+ * Whether the app opened by itself and nobody has touched it since. Set by the
+ * auth store, which the API clients cannot import without a cycle.
+ */
+export function setUnattended(value: boolean): void {
+  unattended = value;
+}
+
+/**
+ * Mark a request as background while the app is unattended: whatever a page
+ * loads then was not asked for by a person either. Called by both API clients.
+ */
+export function markIfUnattended(config: InternalAxiosRequestConfig): void {
+  if (unattended) config.headers['X-Background-Request'] = '1';
+}

@@ -4885,10 +4885,10 @@ Scheduling Administration**, beside Training Administration and Inventory Admini
 needs **Manage schedules**. A named shift officer still closes out their own
 shift from the shift itself.
 
-The hub shows four headline numbers (**To close out**, **Short-staffed**,
-**Hours this month** and **Needs attention**) and a **Needs attention** list.
-Below them are the same navigation cards Training Administration and Inventory Administration
-use _(2026-10-25)_: seven **area cards**, then a strip of the chosen area's
+The hub shows its headline numbers on one line (**To close out**,
+**Short-staffed** and **Hours this month**), ending in a red **needs attention**
+button that opens the list. Below them are the same tabs Training
+Administration and Inventory Administration use _(2026-10-25)_: seven **area tabs**, then a strip of the chosen area's
 pages, and a line naming the page you are on and what it is for.
 
 | Area                     | Pages in its strip                                                        |
@@ -4901,10 +4901,10 @@ pages, and a line naming the page you are on and what it is for.
 | **Reports**              | Scheduling Reports, Shift Report Options                                  |
 | **Settings**             | General, Apparatus Defaults, Platoon Rosters (once platoons are on), Outside Apparatus, Notifications |
 
-Every page in the strip opens under that same header, so the area cards are
-always there to move to another page. Selecting an area card opens its first
+Every page in the strip opens under that same header, so the area tabs are
+always there to move to another page. Selecting an area tab opens its first
 page. **On the Shift** is the exception: both its pages belong to Inventory,
-so the card shows the strip and leaves you on the page you were on. Those two
+so the tab shows the strip and leaves you on the page you were on. Those two
 links carry an arrow to say they open a page of their own.
 
 The red **Create Shift** button at the top right opens the Create Shift form
