@@ -739,7 +739,9 @@ same page is not covered: nothing on the public website uses it yet.]**
 
 **[SCREEN: Look: Modern. A tagline. The switches on the About, Events and News sections.]**
 
-> "Pick a look. Then write a tagline and a short welcome. Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
+> "Pick a look. You can add your own photos too, further down. Then write a tagline and a short welcome. Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
+
+**[PRODUCTION NOTE — 2026-12-27. The sentence about photos is new and not recorded; the filmed narration is still true. There is a fourth look, **Fire station** (#5827).]**
 
 ### IT KEEPS ITSELF UP TO DATE (0:36 – 0:56)
 

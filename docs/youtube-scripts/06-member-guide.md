@@ -1429,8 +1429,15 @@ capture is current. Narrate this beat over it.
 
 > "If your training officer gives written tests, they're under **Training →
 > Knowledge Tests**. Each card says how many questions, the passing score, and
-> which requirements it counts toward. Press **Start**. You can leave and come
-> back — the card then says **Continue**."
+> which requirements it counts toward. Press **Start**, read the rules, and tick
+> the box to say you can finish in one sitting. Stay on the test until you
+> submit it. If you switch away you're warned, and on most tests the third time
+> hands it in as it stands."
+
+**[PRODUCTION NOTE — 2026-12-27. RE-RECORD this line and re-film the start
+(`6-member-10-knowledge-tests`). The filmed version says "You can leave and come
+back", which can now cost a member the test (#5832). Show the **Before you
+start** window.]**
 
 **[SCREEN: A locked scenario question with **Lock answer and continue**; then
 **Submit answers**.]**

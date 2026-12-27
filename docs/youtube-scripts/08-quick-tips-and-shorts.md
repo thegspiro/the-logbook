@@ -16425,8 +16425,12 @@ $3,530.00, **Attendance** 214.]**
 
 **[0:42 — SCREEN: Hold on the card.]**
 
-> "That money stays on the event. It isn't added to the campaign's total,
-> which counts donations."
+> "What it made after expenses is added to the campaign's total. So don't
+> record the same money again as a donation."
+
+**[EDITOR — 2026-12-27. RE-RECORD this line. An event's net now counts toward
+its campaign (#5817). As filmed, the short says the opposite, and so do the
+notes below about the raised total.]**
 
 **Production:** new footage, on a phone. The page is
 `FundraisingEventsPage.tsx` and the dialog `FundraisingEventDialog.tsx`;
@@ -16512,8 +16516,12 @@ Completed left as they are, **Campaign (optional)** Rescue Tools Fund,
 **[0:42 — SCREEN: More → **Campaigns**; the card reads "$1,200 — of $24,000
 (5%)" and the bar has begun to fill.]**
 
-> "Back on Campaigns, $1,200 has moved the bar to five percent. Only completed
-> donations count toward it."
+> "Back on Campaigns, $1,200 has moved the bar to five percent. Completed
+> donations count toward it, and so does what a linked event makes after
+> expenses."
+
+**[EDITOR — 2026-12-27. RE-RECORD this line. As filmed it says only completed
+donations count, which stopped being true with #5817.]**
 
 **Production:** new footage, on a phone. The page is `CampaignsPage.tsx` (an
 inline form, not a dialog) and the gift form `DonationFormPage.tsx`; **New
@@ -17471,8 +17479,12 @@ $3,530.00, **Attendance** 214 of 250.]**
 
 **[0:32 — SCREEN: Hold on the card.]**
 
-> "That money stays on the event. It isn't added to the campaign's total,
-> which counts donations."
+> "What it made after expenses is added to the campaign's total. So don't
+> record the same money again as a donation."
+
+**[EDITOR — 2026-12-27. RE-RECORD this line. An event's net now counts toward
+its campaign (#5817). As filmed, the short says the opposite, and so do the
+notes below about the raised total.]**
 
 **Production:** new footage, on a phone. The page is
 `FundraisingEventsPage.tsx` and the dialog `FundraisingEventDialog.tsx`;

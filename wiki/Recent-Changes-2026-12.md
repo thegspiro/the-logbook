@@ -5,6 +5,50 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 26 – 27, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-26--27-2026).
+Before upgrading, read
+[`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md):
+campaign totals can go up, and some members' hire dates change.
+
+- **Stay in a knowledge test.** Members read the rules before starting. Switching
+  apps or tabs, or locking the phone, counts as leaving. On most tests the third
+  time submits the test. Officers set the number for each test and see how often
+  each member left. See [Training](Module-Training#knowledge-tests).
+- **No signal? The app waits.** Opening it without a connection used to send you
+  to the sign-in page. It now says **No signal** and opens by itself. After a
+  long wait you may have to sign in again, and **unsent work on the phone can
+  then be lost**, so send it before you lose signal.
+- **Public website.** A fourth look, **Fire station**, is drawn in your own
+  apparatus colors. Every look can show your photos, and a news post can have
+  one. See [Public Website](Public-Website).
+- **Your work moved.** What is waiting because of your positions is now on the
+  dashboard's **My Department** tab, with a count beside its name.
+- **Fundraising events count.** What an event made after expenses is added to its
+  campaign's total. Do not also record it as a donation. See
+  [Grants & Fundraising](Module-Grants-Fundraising).
+- **Members.** The list brings you back to where you were. Class and status are
+  one line on the profile. A member's first stint of service always starts on
+  their hire date.
+- **Being excused.** The President can approve their own request for a business
+  meeting, and the Chief for a training session. Nobody else can approve their
+  own. The meeting settings are now in Events settings, under **Attendance**.
+- **Private meetings.** Somebody outside the meeting cannot answer its RSVP at
+  all. Before, **Not going** was accepted.
+- **Email Templates → Recipients** now lists requests for attendance credit,
+  with the member's name.
+- **Finance.** A draft left in a locked year can be cancelled. The QuickBooks
+  export checks every file a payment went out in. See [Finance](Module-Finance).
+- **Backups.** One a month is kept for a year. Making the keys runs an encrypted
+  backup straight away. See [Backup & Recovery](Backup-Recovery).
+- **Phones.** The installed app stays clear of the notch and clock on an iPhone
+  or iPad. Edge on Windows can turn on push notifications.
+
+**Screenshots:** 10 more need replacing, 9 are needed and 2 need checking; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 25 – 26, 2026
 
 The engineering audit is

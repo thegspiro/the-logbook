@@ -125,6 +125,11 @@ Once installed, The Logbook runs on its own, outside the browser:
   Android app is different: Android fixes its colour when the app is
   installed. See "The strip under the bottom bar is white" under Installing on
   Android, above.
+- **Room for the notch and the clock on an iPhone or iPad** _(2026-12-26)_. A
+  dark strip sits behind the clock and battery in every theme, Light included,
+  because Apple draws them in white. Menus, dialogs, notices and bottom buttons
+  stay clear of the notch and of the line at the bottom of the screen, also when
+  you turn the phone sideways.
 - **Its own window.** It shows as a separate app in your app switcher, not as a
   browser tab.
 - **You stay signed in** between launches, within your department's sign-in
@@ -676,15 +681,42 @@ connection**.
 
 ### What Works Offline
 
-- **The app opens** and its screens, menus and layout appear, even with no
+- **An app that is already open** keeps working: its screens, menus and layout
+  appear even after the signal drops.
+- **Barcode scanning opens** in an app that is already open, because scanning in
+  a bay with no signal is a real job. Looking up what was scanned still needs a
   connection.
-- **Barcode scanning opens** on a device that starts with no signal, because
-  scanning in a bay with no signal is a real job. Looking up what was scanned
-  still needs a connection.
 - **Seven things are saved on the device and sent later** instead of failing:
   equipment checks (with their photos), shift reports, training submissions,
   event RSVPs, skills-test evaluations, NFC put-aways and shelf audits. See
   [What Happens When You Lose Connection](#what-happens-when-you-lose-connection).
+
+### Opening the app with no signal _(2026-12-27)_
+
+The app has to check your sign-in when it starts, so it needs a connection to
+open. Until it gets one, you see a message instead of your page:
+
+| Message                            | What it means                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------- |
+| **No signal**                      | Nothing answered. The phone has no connection, or cannot reach The Logbook      |
+| **The Logbook is not responding**  | The server answered with a fault. Tell whoever runs it if this lasts            |
+| **The Logbook is busy**            | Too many devices on this network checked in at once. It opens in about a minute |
+
+You do not have to do anything. The page you asked for opens by itself once
+there is an answer. **Try again** checks straight away. Before this change, the
+app sent you to the sign-in page and you had to sign in again.
+
+**After a long wait you may still have to sign in.** The server ends a sign-in
+that has not been used for 15 minutes (your department can change this), and
+that time keeps running while you have no signal.
+
+> **Warning: that sign-in can cost you unsent work.** If the time ran out while
+> you were offline, the app clears the device when it reconnects, as it does at
+> any expired sign-in. Unsent equipment checks, shift reports, training
+> submissions, RSVPs, put-aways and shelf audits are deleted. Unsent skills
+> evaluations are kept. Before you go somewhere with no signal for longer than
+> that, send what is waiting. Afterwards, check that anything you saved offline
+> arrived, and enter it again if it did not.
 
 ### What Requires a Connection
 
@@ -847,7 +879,8 @@ first.
 Two things that might look like a sign-out do **not** clear the device:
 
 - **A weak or dropped connection** while the app loads your profile. Your
-  drafts and queued work stay.
+  drafts and queued work stay, unless your sign-in runs out before the
+  connection comes back.
 - **A wrong or expired two-factor sign-in code.** The app asks you to try the
   code again; it does not clear the device or send you back to the sign-in
   page.
@@ -1194,8 +1227,12 @@ Open **Training → Knowledge Tests** and select **Start**. The questions run
 down the screen in one column, and **Submit answers** stays at the bottom with
 the saving status beside it.
 
-- Answers save as you go. Wait for **Saved** before you close the page or lock
-  the phone.
+- **Stay on the test until you submit it** _(2026-12-27)_. Locking the phone,
+  switching to another app, or closing or reloading the page counts as leaving.
+  You are warned, and on most tests the third time submits the test as it
+  stands. Set the phone not to lock itself before you start.
+- Answers save as you go. Wait for **Saved** before you select **Submit
+  answers**.
 - A test needs a signal. If an answer cannot be saved, the page says so and
   offers **Retry save**. Keep the page open until you have a signal, then
   select it.
@@ -1272,6 +1309,7 @@ had open.
 | Signed out too often on a phone                           | How long you stay signed in is set by whoever runs your department's server, not on a settings screen. Ask your IT manager.                                                                                                                                                                                                                                                                                                                                                 |
 | Notifications not appearing                               | Check **My Account → Notifications**. For **lock-screen** alerts, see [Push Notifications on Mobile](#push-notifications-on-mobile): your department must have push on, you switch it on per device, and on iPhone/iPad the app must be installed first.                                                                                                                                                                                                                    |
 | No "Push Notifications on This Device" switch             | On iPhone/iPad: you are in Safari, not the installed app. Install it first. On any device: your department may not have push turned on, or has switched off **In-App Notifications** _(2026-12-07)_.                                                                                                                                                                                                                                                                        |
+| Edge on Windows refused to turn push on _(fixed 2026-12-26)_ | Switch it on again under **My Account → Notifications**. The Logbook now accepts the servers Edge uses on Windows. |
 | Push stopped after reinstalling the app                   | Push belongs to that installation on that device. Switch it on again.                                                                                                                                                                                                                                                                                                                                                                                                       |
 | Push is on but nothing ever arrives                       | Ask your IT manager to check the department's push keys. Keys made the wrong way are accepted by the phone but rejected by the push service, so nothing arrives and nothing looks wrong.                                                                                                                                                                                                                                                                                    |
 | "Network error" on a page                                 | Everything that shows or changes information needs a connection. Check your Wi-Fi or mobile signal and try again.                                                                                                                                                                                                                                                                                                                                                           |
@@ -1353,13 +1391,16 @@ saved on the phone too.
 
 She selects **More**. The bottom of the menu reads **Offline · 2 pending**.
 
-> **Edge case:** Sarah closes the app completely and reopens it 30 minutes
-> later. The menu still reads **Offline · 2 pending**. Saved items are kept on
-> the device, so closing the app does not lose them.
+> **Edge case:** Sarah closes the app completely and reopens it a few minutes
+> later, still with no signal. She sees **No signal** instead of the menu. Her two
+> items are still on the phone. _(Corrected 2026-12-27)_ If she has no signal for
+> longer than the department's time limit (15 minutes unless it was changed), she
+> may have to sign in again, and the two items are then deleted. See
+> [Opening the app with no signal](#opening-the-app-with-no-signal-2026-12-27).
 
-### Part 4: Back Online (Evening)
+### Part 4: Back Online (Minutes Later)
 
-On the drive home her phone gets signal again. The Logbook sends both items by
+A few minutes later her phone gets signal again. The Logbook sends both items by
 itself and shows **"Synced 2 pending items"**.
 
 Sarah checks: her training submission shows **Pending Review** in Training,
@@ -1400,7 +1441,8 @@ have moved, been renamed or work differently.
 ### Works differently now
 
 - **Every screen opens offline after install**, not only the ones you visited
-  while online. The information on them still needs a connection.
+  while online, as long as the app was opened while you had signal. The
+  information on them still needs a connection.
 - **A rejected equipment check shows its real error.** Older versions reported
   it as queued, deleted the draft, and kept re-sending it.
 - **Signing out also clears unfinished equipment-check drafts**, not only

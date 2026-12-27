@@ -2294,6 +2294,35 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### Stored figures and dates that change on their own (2026-12-26)
+
+Nothing here blocks a restart. Six migrations run with the upgrade. Four of them
+change or fill in what is already stored:
+
+- **Campaign totals can go up** (`4d1f8a6b93ce`). A campaign's raised total now
+  includes what its fundraising events made after expenses. If somebody also
+  recorded an event's takings as a donation, that money is now counted twice:
+  check campaigns that have events, and correct one of the two. The public
+  website shows the new total. The downgrade goes back to donations only.
+- **Some hire dates change** (`7e4c1b93d5af`). A member's first Service History
+  stint and their hire date are now one date. Where they differed, the stint's
+  date wins and the hire date is changed to match. Nobody's length of service
+  changes. **The old hire dates are not kept**, so export the member list first
+  if you may need them. The downgrade changes nothing back.
+- **Every knowledge test gains a limit of 3** (`e7a42c91d5b6`). The third time a
+  member leaves an open test, it is submitted. Clear **Submit after leaving this
+  many times** on a test members may leave. The downgrade loses the recorded
+  leaves.
+- **Purchase and check requests record when they were submitted**
+  (`6ed5ac5705eb`). Older ones get the date they were made. A cancelled one with
+  no sign that it was ever submitted closes to approvers who never acted on it.
+
+The other two add and change nothing you will see: `6c2f9d40a7b1` (every
+QuickBooks file a payment went out in; earlier files were never recorded, so each
+payment starts with its newest) and `b6d2f8a4c1e9` (website colors and photos).
+**Downgrading `b6d2f8a4c1e9` deletes the website's photos**, which are kept
+nowhere else.
+
 ### One backup a month is kept for a year (2026-12-26)
 
 Nothing blocks a restart. Pruning used to delete every backup older than

@@ -2051,23 +2051,25 @@ menu lists them in that order.
 Open **Administration > Organization Settings > Public Website**. Everything
 on the page is off until you turn it on.
 
-| Section                          | What it controls                                                                                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Publish the website**          | The master switch. Until it is on, every page answers "Not found" and names nobody                                                                                |
-| **Look**                         | **Classic** (white pages under a deep red header), **Modern** (cool greys under a navy header) or **Heritage** (cream pages, serif headings, a dark green header) |
-| **Every page and the home page** | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911."), **Tagline** (one line under the name) and **Welcome text**          |
-| **Website address**              | Optional. The address the public reaches the website at, such as `https://www.yourdepartment.org`, with nothing after the domain name. See below                  |
-| **About page**                   | **Show the About page**, and its text. The founding year and county from the department's record are shown above it                                               |
-| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                                                                                |
-| **News page**                    | **Show the News page**, and **Write and manage posts**                                                                                                            |
-| **Join page**                    | **Show the Join page**, its **Join text**, and an optional **Membership interest form**                                                                           |
-| **Contact page**                 | **Show the Contact page**, and one switch each for **Phone number**, **Email address** and **Address**                                                            |
-| **Minutes page**                 | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                         |
-| **History pages**                | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                       |
-| **Support page**                 | **Show the Support page**, **Support text**, three donation links and **List fundraising goals**. See [The Support page](#the-support-page-2026-12-02)            |
-| **Member sign-in link**          | A footer link to the address members sign in at. Leave it off to keep that address off the public website                                                         |
+| Section                          | What it controls                                                                                                                                                                                                                                    |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Publish the website**          | The master switch. Until it is on, every page answers "Not found" and names nobody                                                                                                                                                                  |
+| **Look**                         | **Classic** (white pages under a deep red header), **Modern** (cool greys under a navy header), **Heritage** (cream pages, serif headings, a dark green header) or **Fire station**. See [The Fire station look](#the-fire-station-look-2026-12-26) |
+| **Photos**                       | At the foot of the page. One photo for each of five places. See [Photos on the website](#photos-on-the-website-2026-12-26)                                                                                                                          |
+| **Every page and the home page** | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911."), **Tagline** (one line under the name) and **Welcome text**                                                                                            |
+| **Website address**              | Optional. The address the public reaches the website at, such as `https://www.yourdepartment.org`, with nothing after the domain name. See below                                                                                                    |
+| **About page**                   | **Show the About page**, and its text. The founding year and county from the department's record are shown above it                                                                                                                                 |
+| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                                                                                                                                                                  |
+| **News page**                    | **Show the News page**, and **Write and manage posts**                                                                                                                                                                                              |
+| **Join page**                    | **Show the Join page**, its **Join text**, and an optional **Membership interest form**                                                                                                                                                             |
+| **Contact page**                 | **Show the Contact page**, and one switch each for **Phone number**, **Email address** and **Address**                                                                                                                                              |
+| **Minutes page**                 | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                                                                                                           |
+| **History pages**                | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                                                                                                         |
+| **Support page**                 | **Show the Support page**, **Support text**, three donation links and **List fundraising goals**. See [The Support page](#the-support-page-2026-12-02)                                                                                              |
+| **Member sign-in link**          | A footer link to the address members sign in at. Leave it off to keep that address off the public website                                                                                                                                           |
 
-Press **Save changes** when you are done. Turning **Publish the website** on
+Press **Save changes** when you are done. Photos are the exception: each is
+saved as you add it. Turning **Publish the website** on
 asks **Publish the website?** first; turning it off asks **Take the website
 down?**, and **Take it down** stops every page at once. Your text and choices
 are kept either way. Each save is written to the audit log.
@@ -2087,6 +2089,50 @@ the website is switched off, use **Preview website** (below). The steps for
 the server are in [`docs/PUBLIC_WEBSITE.md`](../PUBLIC_WEBSITE.md).
 _(Corrected 2026-12-10: this used to say there is no preview inside The
 Logbook.)_
+
+#### The Fire station look _(2026-12-26)_
+
+The home page is drawn as the front of a fire station: an open bay door with an
+engine in it, then one bay each for joining, asking for a visit and supporting
+the department. Where you have no photo there is a drawing, so the page never
+looks unfinished.
+
+Choose **Fire station** under **Look**, and more choices appear:
+
+1. Pick one of the eight starting color sets, or set **Engine body**, **Engine
+   cab**, **Stripe** and **Bay door** yourself. The drawing of the engine changes
+   as you choose.
+2. Fill in **Name on the cab** if you want one: up to 16 characters, such as your
+   town or company.
+3. Press **Save changes**, then **Preview website**.
+
+Any color is safe to choose. The website darkens the door color where it is used
+for words, and picks lettering that can be read on the cab. A website that
+keeps its current look does not change.
+
+#### Photos on the website _(2026-12-26)_
+
+Every look can show your own photos. **Photos** is the last card on the page,
+with five places: **Home page**, **Join us**, **Ask us to visit** (on the Events
+page), **Support us** and **About**. With **Fire station**, the Join, visit and
+Support photos are also on the home page.
+
+1. Select **Add photo** beside the place.
+2. Choose a JPEG, PNG or WebP file, up to 15 MB.
+3. Fill in **Describe the photo**. It is required, and is read aloud to people
+   who cannot see the picture. For example: "Two members in air packs at a
+   training door."
+4. Set **Part to keep in view** if the picture gets trimmed in the wrong place.
+5. Save. The photo is on the website at once if the website and its page are on.
+
+- **Get permission first.** Use a photo your department may publish, with the
+  agreement of anyone who can be recognized.
+- **Where it was taken is removed.** The file is checked for viruses and redrawn,
+  which drops what the camera wrote into it. Your original is not kept, so keep
+  your own copy.
+- **Remove photo** takes it off the website at once and cannot be undone.
+- A page that is switched off, and a post that is still a draft, do not show
+  their photos to the public.
 
 #### Previewing the website _(2026-12-10)_
 
@@ -2381,8 +2427,10 @@ has no **Preview** button; see it on the website, or in **Preview website**.
   News** says no post is on the website.
 - The News page lists posts newest first, ten to a page, each on a page of its
   own. The home page shows the latest three.
-- Posts have no pictures and no formatting. _(Corrected 2026-12-09: a post can
-  now be given a time to appear; see above.)_
+- **A post can have one photo** _(2026-12-26)_. Save the post first, then select
+  **Add photo** on it in the list. The rules are those in
+  [Photos on the website](#photos-on-the-website-2026-12-26). Posts have no
+  formatting.
 - **Website News lists the 50 most recently written posts first.** Select **Load
   more** for the older ones _(2026-12-22)_.
 
@@ -3658,8 +3706,11 @@ What it counts:
 - **In-app subject lines** are listed only for notifications whose subject is
   fixed wording, a count or a date, such as shift and stock reminders, and for
   those that carry an event's or a department message's title. The title of a
-  restricted event, or of a message sent only to chosen members, is left out
-  and counted in a note. Where a
+  restricted event, of an event that is now a draft, or of a message sent only
+  to chosen members, is left out and counted in a note. _(2026-12-27)_ Requests
+  for attendance credit are listed too: the notice to the organizer names the
+  member who asked, and the answer says whether it was approved. So anyone who
+  can open this tab can read those. Where a
   subject can name a member or quote a record (an archived member, an action
   item, a training submission), the notification still shows its count,
   recipients and positions, and reads "Subject lines are not shown for this

@@ -1,5 +1,46 @@
 # Script currency
 
+## 2026-12-27 documentation pass
+
+Covers #5817 and #5823 to #5859. The recorded narration was searched for what
+changed and the matching lines were read. Footage was not watched, and nothing
+was recorded.
+
+**Re-record: the narration is now wrong**
+
+- **`6-member-10-knowledge-tests`**: "You can leave and come back." Leaving is now
+  counted and can submit the test. **Do this one first**: a member who follows it
+  can lose a test.
+- **`27-testing-02-knowledge-test`**: "Press Start, and the clock is running." A
+  rules window comes first.
+- **Shorts 8ID (`8id-fundraising-event`) and 8IP (`8ip-event-results`)**: "It isn't
+  added to the campaign's total." It is now.
+- **Short 8IE (`8ie-create-campaign`)**: "Only completed donations count toward
+  it."
+- **Short 8ET (`8et-requests-from-the-chief`)**: already marked by #5859.
+
+None of these six has a YouTube link yet, so correct them before uploading.
+
+**Filming will stop:** the capture specs for `6-member-10`, `27-testing-02` and
+`09-pipelines-officer-06-journey` press **Start** and expect the questions. Each
+now needs the box ticked and **Start the test** pressed. `6-member-10` also
+leaves the test on purpose. The narration of `09-pipelines-officer-06` is still
+true.
+
+**Narration still roughly true, picture out of date:**
+
+- **`6-member-07-profile`**, **already on YouTube**: names class and status as two
+  things on the Membership card. They are now one line. Replace it at the next
+  re-record.
+- **`26-communications-16-website`**: three looks on screen; there are four.
+- **`04-chief-01-dashboard`** (already queued): film **Your work** on **My
+  Department**.
+
+**Edited:** 04, 06, 07, 08 (8ID, 8IE, 8IP), 26 and 27.
+
+**Candidate new shorts:** putting your photos on the public website, choosing your
+apparatus colors, and what to do when the app says **No signal**.
+
 ## 2026-12-26 documentation pass
 
 Covers #5806 to #5822. The recorded narration of the guides below was read

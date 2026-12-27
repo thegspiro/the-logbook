@@ -862,6 +862,8 @@ PUT    /api/v1/training/knowledge-tests/attempts/{attempt_id}/answers  # Save an
 POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{question_id}  # Upload a file/video answer
 DELETE /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{evidence_id}  # Remove an uploaded file
 GET    /api/v1/training/knowledge-tests/attempts/{attempt_id}/evidence/{evidence_id}/download  # Ranged download
+POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/leave    # Member left an open test: leave_id, seconds_ago, unsaved answers; submits it at the limit
+POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/return   # Member came back: ends that leave
 POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/submit   # Submit for grading
 POST   /api/v1/training/knowledge-tests/attempts/{attempt_id}/review   # Grade, override, finalize; not one's own attempt (training.manage)
 GET    /api/v1/training/knowledge-tests/review-queue                   # Attempts awaiting review, oldest first (training.manage)
@@ -888,7 +890,12 @@ department, reserved in `knowledge_test_evidence_reservations` before the
 upload is written. Each linked requirement freezes its own pass mark on the
 attempt (`knowledge_test_attempt_requirements.passing_score`) when the attempt
 starts, and compliance reads that mark. `/training/knowledge-test-library` is
-in `UNCACHEABLE_PREFIXES` because it returns answer keys. Migration
+in `UNCACHEABLE_PREFIXES` because it returns answer keys.
+_(2026-12-27, #5832)_ `knowledge_tests.leave_limit` (null means record only) is
+copied to each attempt when it starts, beside `leaves` and `ended_by_leaving`
+(migration `e7a42c91d5b6`). Both leave routes serve only the member sitting the
+test and need no permission; `leave` is safe to repeat, because the browser
+sends the same `leave_id` again. The engine's own migration is
 `7523f55d879b`; see [UPGRADING](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md).
 
 ### Skill Evaluations

@@ -80,14 +80,16 @@ Both = leadership oversight."]**
 > applicable** rather than a free hundred percent, and is left out of the
 > department figure."
 
-> "**Your work**, on your Personal tab, is new. It lists what's waiting because
+> "**Your work**, at the top of My Department, is new. It lists what's waiting because
 > of the positions you hold: shifts without an officer, requests to approve,
 > an apparatus out of service. A red edge means urgent. Choose areas lets you
 > put what matters most to you at the top."
 
 **[PRODUCTION NOTE — 2026-12-26. Replaces the Member Stats line: the dashboard
 no longer shows plain totals such as active members or upcoming events (#5822).
-Not filmed yet. Choose areas is a button on the section's heading.]**
+Not filmed yet. Choose areas is a button on the section's heading. Updated
+2026-12-27: the section moved from Personal to **My Department** (#5826), and
+that tab shows a count, red when something is urgent. Film it there.]**
 
 **[SCREEN: My Department tab, the department pulse cards (money, grants,
 outreach) under one section heading; then Critical exceptions and Pending
