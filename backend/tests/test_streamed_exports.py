@@ -22,7 +22,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from fastapi.responses import StreamingResponse
 
-from app.utils.csv_export import SafeCsvChunks, collect_csv
+from app.utils.csv_export import UTF8_BOM, SafeCsvChunks, collect_csv
 
 
 async def _chunks(*parts):
@@ -80,7 +80,7 @@ class TestEndpointsStreamTheServiceIterator:
         )
 
         assert isinstance(response, StreamingResponse)
-        assert await _body(response) == ["Member\r\n", "Dana\r\n", "Lee\r\n"]
+        assert await _body(response) == [UTF8_BOM, "Member\r\n", "Dana\r\n", "Lee\r\n"]
 
     async def test_storefront_order_export(self, monkeypatch):
         from app.api.v1.endpoints import storefront as endpoint
@@ -102,7 +102,7 @@ class TestEndpointsStreamTheServiceIterator:
         )
 
         assert isinstance(response, StreamingResponse)
-        assert await _body(response) == ["Order Number\r\n", "SO-1\r\n"]
+        assert await _body(response) == [UTF8_BOM, "Order Number\r\n", "SO-1\r\n"]
 
     @pytest.mark.parametrize(
         ("report_type", "method"),
@@ -131,7 +131,7 @@ class TestEndpointsStreamTheServiceIterator:
         )
 
         assert isinstance(response, StreamingResponse)
-        assert await _body(response) == ["H\r\n", "r\r\n"]
+        assert await _body(response) == [UTF8_BOM, "H\r\n", "r\r\n"]
 
 
 # ---------------------------------------------------------------------------
