@@ -342,7 +342,10 @@ async def _pending_pr(service, org_id, requester_id, steps, title="Radios"):
         title=title,
         estimated_amount=1000.00,
     )
+    # Stands in for a submit, which also records when it was submitted: the
+    # approvers' read access opens only once that is set.
     pr.status = PurchaseRequestStatus.PENDING_APPROVAL
+    pr.submitted_at = datetime.now(timezone.utc)
     chain = await service.create_approval_chain(
         org_id=org_id,
         created_by=requester_id,
