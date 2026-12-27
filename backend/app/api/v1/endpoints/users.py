@@ -4136,8 +4136,10 @@ async def get_member_audit_history(
             if data.get("role_name"):
                 description = f"Role removed: {data['role_name']}"
         elif log.event_type.startswith("member_past_position_"):
-            if data.get("position"):
-                description += f": {data['position']}"
+            # A correction holds the entry before and after it.
+            position = (data.get("to") or data).get("position")
+            if position:
+                description += f": {position}"
         elif log.event_type == "member_drop_undone":
             undone = data.get("undone_status")
             restored = data.get("restored_status")
