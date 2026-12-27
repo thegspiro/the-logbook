@@ -42,7 +42,7 @@ const QUESTION = {
   scenario: null,
   locked: false,
   locked_progression: false,
-  config: { multiline: false },
+  config: { multiline: false, max_length: 500 },
 };
 
 /** The server's side of leaving: one absence at a time, the third submits. */
@@ -92,20 +92,43 @@ const comeBack = async (page: Page) => {
   await expect(question(page)).toBeVisible();
 };
 
+/** Up to the "Start the test" button, with its box ticked. */
+async function openStartDialog(page: Page) {
+  await signIn(page, { permissions: ['training.view'] });
+  const leaves = await mockAttempt(page);
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.goto('/training/knowledge-tests');
+  await page
+    .getByRole('button', { name: /^(Start|Take again)$/ })
+    .first()
+    .click();
+  await expect(page.getByRole('button', { name: 'Start the test' })).toBeDisabled();
+  await page.getByRole('checkbox', { name: /one sitting/ }).check();
+  return leaves;
+}
+
+test('asks even when Back is pressed as the first question appears', async ({ page }) => {
+  const leaves = await openStartDialog(page);
+  // Pressed in the same task that draws the question, before anything React
+  // leaves for after the paint.
+  await page.evaluate(() => {
+    new MutationObserver((_, observer) => {
+      if (!document.querySelector('main input')) return;
+      observer.disconnect();
+      window.history.back();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  await page.getByRole('button', { name: 'Start the test' }).click();
+  await page.getByRole('button', { name: 'Stay in the test' }).click();
+  await expect(question(page)).toBeVisible();
+  expect(leaves).toHaveLength(0);
+});
+
 test.describe('an open knowledge test', () => {
   let leaves: string[];
 
   test.beforeEach(async ({ page }) => {
-    await signIn(page, { permissions: ['training.view'] });
-    leaves = await mockAttempt(page);
-    page.on('dialog', (dialog) => void dialog.accept());
-    await page.goto('/training/knowledge-tests');
-    await page
-      .getByRole('button', { name: /^(Start|Take again)$/ })
-      .first()
-      .click();
-    await expect(page.getByRole('button', { name: 'Start the test' })).toBeDisabled();
-    await page.getByRole('checkbox', { name: /one sitting/ }).check();
+    leaves = await openStartDialog(page);
     await page.getByRole('button', { name: 'Start the test' }).click();
     await expect(question(page)).toBeVisible();
   });
