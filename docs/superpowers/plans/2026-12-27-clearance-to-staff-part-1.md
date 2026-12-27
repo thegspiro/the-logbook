@@ -40,6 +40,7 @@
 **Files:** Create `backend/app/services/staffing_clearance_service.py`; test `backend/tests/test_staffing_clearance_service.py`.
 
 **Produces:**
+
 - `Clearance(applies: bool, reasons: tuple[ClearanceReason, ...])` with `.cleared`, `.stops_crew_seat`, `.stops_training_seat`
 - `StaffingClearanceService(db).on_day(org_id, user_id, day, *, lock=False) -> Clearance`
 - `.for_members(org_id, user_ids, day) -> dict[str, Clearance]`

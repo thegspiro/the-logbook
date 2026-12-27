@@ -1,0 +1,36 @@
+import type { ClearanceReason } from '../constants/enums';
+
+/** Why an officer may mark a member not cleared. Leave is read from the leave record. */
+export type ClearanceHoldReason = Exclude<ClearanceReason, 'on_leave'>;
+
+export interface ClearanceHold {
+  id: string;
+  reason: ClearanceHoldReason;
+  state: 'proposed' | 'in_effect' | 'dismissed' | 'ended';
+  note?: string | null;
+  effective_at?: string | null;
+  placed_by_name?: string | null;
+  ended_at?: string | null;
+  ended_by_name?: string | null;
+  end_note?: string | null;
+}
+
+export interface MemberClearance {
+  /** False for a member who is not operational: there is nothing to clear. */
+  applies: boolean;
+  cleared: boolean;
+  /** False when the viewer may know only that the member is not cleared. */
+  can_see_reason: boolean;
+  can_change: boolean;
+  reasons: ClearanceReason[];
+  leave_start?: string | null;
+  /** Null with `leave_start` set means the leave has no end date. */
+  leave_end?: string | null;
+  holds: ClearanceHold[];
+}
+
+export interface ClearanceChange {
+  clearance: MemberClearance;
+  email_sent: boolean;
+  shifts_released: number;
+}

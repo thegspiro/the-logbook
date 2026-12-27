@@ -60,6 +60,11 @@ vi.mock('../components/member-profile/ElectionEligibilityCard', () => ({
     <div data-testid="election-eligibility-card" data-refresh-key={refreshKey} />
   ),
 }));
+vi.mock('../components/member-profile/ClearanceSection', () => ({
+  ClearanceSection: ({ isSelf }: { isSelf: boolean }) => (
+    <div data-testid="clearance-section">{isSelf ? 'own' : 'other'}</div>
+  ),
+}));
 vi.mock('../components/member-profile/VotingEligibilitySection', () => ({
   VotingEligibilitySection: ({ onSaved }: { onSaved?: () => void }) => (
     <div data-testid="voting-eligibility-section">

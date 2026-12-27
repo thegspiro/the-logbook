@@ -89,6 +89,7 @@ import { AnonymizeMemberModal } from '../components/AnonymizeMemberModal';
 import { ACCESS_REMOVED_NOTICE } from '../utils/rejoinAccess';
 import { RejoinServiceFields } from '../components/RejoinServiceFields';
 import { useRejoinServiceOptions } from '../hooks/useRejoinServiceOptions';
+import { ClearanceSection } from '../components/member-profile/ClearanceSection';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
 import { SupervisorSection } from '../components/member-profile/SupervisorSection';
 import { PastPositions } from '../components/member-profile/PastPositions';
@@ -1652,6 +1653,10 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                 )}
               </div>
             </div>
+
+            {/* Whether they may take a seat on a shift. For everyone, since the
+                endpoint keeps the reason from those who may not see it. */}
+            {userId && <ClearanceSection userId={userId} memberName={displayNameOf(user)} isSelf={isSelf} tz={tz} />}
 
             {/* Length of service for the member and for leadership only: a
                 stint records how the member left, including an involuntary drop. */}

@@ -651,9 +651,9 @@ describe('a day the member is on leave', () => {
     await screen.findByText(/open seats this month/i);
     await user.click(grid().getByRole('gridcell', { name: /Tuesday, August 25/ }));
 
-    expect((await screen.findAllByText(/You can sign up for shifts before or after your leave/)).length).toBeGreaterThan(
-      0
-    );
+    expect(
+      (await screen.findAllByText(/You can sign up for shifts before or after your leave/)).length
+    ).toBeGreaterThan(0);
     expect(screen.queryByRole('button', { name: /take a seat on this shift/i })).not.toBeInTheDocument();
   });
 

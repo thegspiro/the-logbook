@@ -1728,6 +1728,8 @@ are open, and the guides describe the behaviour as it stands.
   spare assignments the member made themselves, or keep the current rule and
   tell the member.
   ✅ **Owner decision 2026-12-16: cancel only on the days an edit or extension newly adds to the leave, and tell the member; seats already held, self-signups included, stay.** _(Built 2026-12-22.)_
+  Superseded in part on 2026-12-27: a member on leave no longer signs up for a
+  shift inside the leave. Seats already held still stay.
 - **Two rules for "on leave" on a training session** (CLAUDE.md pitfall
   #29). The **On leave** badge (`event_leave`) counts a training waiver that
   names _any_ requirement the session counts toward. The waiver card's

@@ -36,3 +36,20 @@ can sign up before or after it. This replaces the 2026-12-01 decision.
 **Approaches considered:** keep Inactive but let it sign in (one word would
 still cover leave, lapses and recruits); one stored yes/no (goes stale when a
 leave ends); a row per reason (chosen).
+
+## Decisions added while building (owner, 2026-12-27)
+
+- Only the member, confirmers and members-managers see why a member is not
+  cleared. Everyone else sees "Not cleared to staff".
+- A new probationary member starts not cleared.
+- Leave: the member takes no shift inside the dates, by any path. An officer's
+  refusal gives the dates. Approving a leave reopens the shifts inside it and
+  emails the member which ones.
+- Retired is a mark on a living life member who has stepped away. They keep
+  life membership, can sign in, and get meeting notices, ballots and
+  announcements, but no shift, training or compliance reminders. Whether they
+  count toward quorum and which ballots they vote on are department settings,
+  starting at "not in quorum" and "general membership ballots".
+- A retired member who returns must be in compliance before being cleared.
+- Suspended, Dropped (voluntary) and Dropped (involuntary) stay as statuses.
+- Who may confirm clearance is a permission the department can move.

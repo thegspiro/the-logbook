@@ -7381,6 +7381,10 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
     }),
   ],
   ['**/api/v1/users/*/audit-history**', () => []],
+  [
+    '**/api/v1/users/*/clearance',
+    () => ({ applies: true, cleared: true, can_see_reason: true, can_change: false, reasons: [], holds: [] }),
+  ],
 
   // Member evaluations: one in progress, and the member's figures measured
   // now, so the evaluation pages are measured with their content rather than

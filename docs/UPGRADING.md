@@ -161,6 +161,20 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Chiefs can confirm who is cleared to staff (2026-12-27)
+
+Nothing blocks a restart. Migration `a5d17c3e9f42` creates the
+`staffing_holds` table and adds the new `members.confirm_clearance` permission
+to the built-in Chief, Deputy Chief and Assistant Chief positions. Nobody is
+marked not cleared by the upgrade. If your department wants somebody else to
+decide this, move the permission under **Role Management**.
+
+A member on a leave of absence can no longer sign themselves up for a shift
+inside the leave. Seats they already hold are not changed.
+
+The downgrade drops the table, and with it the record of who was not cleared
+and why.
+
 ### Sign-in credentials saved in Settings are deleted (2026-12-26)
 
 Migration `a91c5e7d2b48` deletes the client IDs, secrets and server address
