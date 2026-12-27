@@ -158,6 +158,7 @@ COMPOSE_ONLY_SETTINGS: frozenset[str] = frozenset(
         "BACKEND_REDIS_PORT",
         "BACKUP_ENCRYPT_EXISTING",
         "BACKUP_RETENTION_DAYS",
+        "BACKUP_RETENTION_MONTHS",
         "BACKUP_TIME",
         "COMPOSE_FILE",
         "COMPOSE_PROJECT_NAME",

@@ -221,6 +221,22 @@ class TestSubmitting:
 
         assert [m.to for m in outbox.sent] == [dept.chief.email]
 
+    async def test_a_chief_with_nobody_else_is_not_offered_deny(
+        self, db_session, dept, outbox
+    ):
+        """Owner decision 2026-12-26: with no President, the Chief's own
+        request comes to the Chief, who approves or withdraws it."""
+        await AttendanceWaiverService(db_session).submit(
+            dept.org, dept.chief, dept.drill, "Medical", REASON
+        )
+
+        assert [m.to for m in outbox.sent] == [dept.chief.email]
+        (message,) = outbox.sent
+        assert "action=" not in _values(message)
+        assert "Open request" in message.context["review_buttons_html"]
+        assert message.context["summary"].endswith("Approve or withdraw it.")
+        assert "Deny" not in _values(message)
+
     async def test_an_approver_who_opted_out_is_not_emailed(
         self, db_session, dept, outbox
     ):
@@ -600,6 +616,7 @@ async def _render(template_type: EmailTemplateType, context: Dict[str, str]):
 def _request(**fields) -> SimpleNamespace:
     values = dict(
         id="req-1",
+        user_id="member-1",
         workflow=AttendanceWaiverWorkflow.TRAINING_SESSION,
         event_title_snapshot="Hose & Ladder Drill",
         session_date=date(2026, 11, 20),

@@ -40,6 +40,7 @@ const test = (over: Partial<KnowledgeTest> = {}): KnowledgeTest => ({
   retake_fresh_draw: true,
   retake_cooldown_hours: null,
   retake_requires_unlock: false,
+  leave_limit: 3,
   status: 'published',
   active_question_count: 10,
   attempt_count: 0,
@@ -64,6 +65,10 @@ const submitted: KnowledgeAttemptSummary = {
   passed: true,
   credited: true,
   credit_note: null,
+  leave_count: 0,
+  leave_limit: 3,
+  away_seconds: 0,
+  ended_by_leaving: false,
   attempt_number: 1,
   reviewed_at: null,
 };
@@ -75,6 +80,17 @@ describe('MyKnowledgeTestsPage', () => {
     mockNavigate.mockReset();
   });
 
+  it('continues the open paper without asking the server for a new one', async () => {
+    // Its time may have run out, and starting would then open a retake.
+    list.mockResolvedValue([test({ my_latest_attempt: { ...submitted, status: 'in_progress', submitted_at: null } })]);
+    const user = userEvent.setup();
+    renderWithRouter(<MyKnowledgeTestsPage />);
+    await user.click(await screen.findByRole('button', { name: 'Continue' }));
+    expect(mockNavigate).toHaveBeenCalledWith('/training/knowledge-tests/attempts/a1');
+    expect(startAttempt).not.toHaveBeenCalled();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
   it('starts a test and opens the attempt', async () => {
     list.mockResolvedValue([test()]);
     startAttempt.mockResolvedValue({ id: 'a1' });
@@ -82,7 +98,16 @@ describe('MyKnowledgeTestsPage', () => {
     renderWithRouter(<MyKnowledgeTestsPage />);
 
     expect(await screen.findByText('Counts toward: Hazmat Exam')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /start/i }));
+    await user.click(screen.getByRole('button', { name: 'Start' }));
+
+    // The rules come before the paper is drawn, and have to be agreed to.
+    expect(screen.getByText(/Leaving 3 times submits your test as it stands/)).toBeInTheDocument();
+    expect(screen.getByText(/You have 20 minutes/)).toBeInTheDocument();
+    const go = screen.getByRole('button', { name: 'Start the test' });
+    expect(go).toBeDisabled();
+    expect(startAttempt).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('checkbox'));
+    await user.click(go);
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/training/knowledge-tests/attempts/a1'));
     expect(startAttempt).toHaveBeenCalledWith('t1');
@@ -106,6 +131,10 @@ describe('MyKnowledgeTestsPage', () => {
           passed: null,
           credited: false,
           credit_note: null,
+          leave_count: 0,
+          leave_limit: 3,
+          away_seconds: 0,
+          ended_by_leaving: false,
         },
       }),
     ]);

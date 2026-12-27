@@ -338,6 +338,7 @@ Configure in `.env`:
 ```bash
 BACKUP_TIME=02:00            # Daily run time, HH:MM in the container's TZ
 BACKUP_RETENTION_DAYS=30     # Prune archives older than this
+BACKUP_RETENTION_MONTHS=12   # Also keep one archive a month this long; 0 disables
 VERIFY_EVERY_N_BACKUPS=7     # Automated restore-drill cadence; 0 disables
 ```
 

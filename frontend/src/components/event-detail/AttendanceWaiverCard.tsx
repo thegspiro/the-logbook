@@ -280,6 +280,14 @@ export const AttendanceWaiverCard: React.FC<AttendanceWaiverCardProps> = ({
         <span className="split-row-main">
           You asked to be excused from this {sessionWord} on {formatDateTime(request.submitted_at, timezone)}. It is
           waiting for a decision.
+          {request.can_decide && (
+            <span className="mt-1 block font-medium">
+              As {workflow.selfExcusingOffice} you can approve it yourself.{' '}
+              <Link to={workflow.requestPath(request.id)} className="underline underline-offset-2">
+                Open the request
+              </Link>
+            </span>
+          )}
           {request.can_respond && workflow.memberListPath && (
             <span className="mt-1 block font-medium">
               An officer asked you a question about it.{' '}

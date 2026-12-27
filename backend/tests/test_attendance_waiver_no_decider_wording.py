@@ -21,7 +21,7 @@ CHIEF = "chief-1"
 OTHER = "member-2"
 
 
-async def _refusal(alternate):
+async def _refusal(alternate, self_excusing=frozenset()):
     service = AttendanceWaiverService(AsyncMock())
     pool = _DeciderPool(
         configured=set(),
@@ -29,6 +29,7 @@ async def _refusal(alternate):
         chiefs={CHIEF},
         presidents=set(),
         alternate=alternate,
+        self_excusing=set(self_excusing),
     )
     service._pool = AsyncMock(return_value=pool)
     return await service._no_decider_refusal("org-1", CHIEF, AttendanceWaiverPolicy())
@@ -54,3 +55,10 @@ async def test_the_requester_is_the_named_alternate():
 
 async def test_another_alternate_decides():
     assert await _refusal(OTHER) is None
+
+
+async def test_an_office_that_decides_its_own_is_never_refused():
+    """Owner decision 2026-12-26: the Chief on a training session, the
+    President on a business meeting."""
+    assert await _refusal(None, self_excusing={CHIEF}) is None
+    assert await _refusal(CHIEF, self_excusing={CHIEF}) is None
