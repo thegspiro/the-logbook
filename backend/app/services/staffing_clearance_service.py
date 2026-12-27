@@ -17,7 +17,7 @@ a lapse where there is none.
 from __future__ import annotations
 
 import enum
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from typing import Dict, Iterable, List, Optional, Sequence
 
@@ -49,6 +49,14 @@ class Clearance:
     @property
     def cleared(self) -> bool:
         return not self.reasons
+
+    @property
+    def outside_leave(self) -> Clearance:
+        """What is left once a leave ends, which needs no officer."""
+        return replace(
+            self,
+            reasons=tuple(r for r in self.reasons if r != ClearanceReason.ON_LEAVE),
+        )
 
     @property
     def stops_crew_seat(self) -> bool:

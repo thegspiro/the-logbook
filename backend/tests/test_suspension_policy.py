@@ -941,6 +941,8 @@ class TestTheReleaseLockOrder:
             still_forbidden=still_forbidden,
         )
         end_claim.assert_not_awaited()
+        # The check's member lock goes before any seat's shift is locked.
+        db.commit.assert_awaited_once()
         assert all(
             "standing_shift_claims" not in str(c.args[0])
             for c in db.execute.await_args_list

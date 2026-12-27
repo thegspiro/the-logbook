@@ -84,8 +84,9 @@ async def send_not_cleared(
 ) -> bool:
     """Tell the member they are not cleared. Returns whether the email went.
 
-    ``clearance`` is everything that holds them now: another reason can stop
-    the training seats this one alone would leave open.
+    ``clearance`` is every reason an officer has to clear: another one can
+    stop the training seats this one alone would leave open. A leave is not
+    among them, since it ends by itself.
     """
     parts = [
         _paragraph(f"{officer_name} marked you as not cleared to staff."),

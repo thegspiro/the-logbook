@@ -3590,10 +3590,13 @@ class SchedulingService:
         )
         if day == previous_date and not restarted:
             return None
+        # The edit has to hold the shift's lock first, which saving it takes.
+        # Then a locking read: a member seated while this waited for that lock
+        # is not in this transaction's snapshot.
+        await self.db.flush()
         crew = (
             await self.db.execute(
-                select(ShiftAssignment.position, User)
-                .join(User, User.id == ShiftAssignment.user_id)
+                select(ShiftAssignment.position, ShiftAssignment.user_id)
                 .where(
                     ShiftAssignment.shift_id == str(shift.id),
                     ShiftAssignment.organization_id == str(organization_id),
@@ -3601,32 +3604,43 @@ class SchedulingService:
                         self.INACTIVE_ASSIGNMENT_STATUSES
                     ),
                 )
+                .with_for_update()
             )
         ).all()
         if not crew:
             return None
-        await self._lock_members_for_seating(
-            organization_id, [member.id for _, member in crew]
-        )
+        crew_ids = [str(user_id) for _, user_id in crew]
+        await self._lock_members_for_seating(organization_id, crew_ids)
         clearance = StaffingClearanceService(self.db)
         stopped = {
             training: await clearance.held_on(
                 str(organization_id),
                 day,
                 training_seats=training,
-                user_ids=[str(member.id) for _, member in crew],
+                user_ids=crew_ids,
                 lock=True,
             )
             for training in (False, True)
         }
+        blocked_ids = {
+            str(user_id)
+            for position, user_id in crew
+            if str(user_id)
+            in stopped[self.training_seat_on_shift(shift, position) is not None]
+        }
+        if not blocked_ids:
+            return None
         blocked = [
             member.full_name
-            for position, member in crew
-            if str(member.id)
-            in stopped[self.training_seat_on_shift(shift, position) is not None]
+            for member in await self.db.scalars(
+                select(User)
+                .where(
+                    User.id.in_(sorted(blocked_ids)),
+                    User.organization_id == str(organization_id),
+                )
+                .order_by(User.last_name, User.first_name)
+            )
         ]
-        if not blocked:
-            return None
         return list_within_detail_limit(
             "These members are not cleared to staff the shift at its new time: ",
             blocked,

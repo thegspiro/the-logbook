@@ -172,9 +172,10 @@ async def get_member_clearance(
         )
     member = await _member(db, str(current_user.organization_id), user_id)
     response = await _response(db, member, _Viewer.of(current_user))
-    if response.holds and not is_self:
+    records = len(response.holds) + (response.leave_start is not None)
+    if records and not is_self:
         # The notes can describe a member's health, so reading them is access
-        # the audit trail answers for, as with leave reasons.
+        # the audit trail answers for, as with a member's leave.
         await log_audit_event(
             db=db,
             event_type="member_clearance_viewed",
@@ -182,7 +183,7 @@ async def get_member_clearance(
             severity="info",
             event_data={
                 "target_user_id": str(user_id),
-                "record_count": len(response.holds),
+                "record_count": records,
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -254,7 +255,7 @@ async def mark_member_not_cleared(
         ClearanceReason(request.reason.value),
         request.note,
         released.released_days,
-        clearance,
+        clearance.outside_leave,
     )
     return ClearanceChangeResponse(
         clearance=await _response(db, await _member(db, org_id, user_id), viewer),

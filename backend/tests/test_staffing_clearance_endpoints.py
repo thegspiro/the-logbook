@@ -276,6 +276,37 @@ class TestWhoMayReadIt:
             None,
         )
 
+    async def test_reading_only_a_leave_is_audited_too(self, bench):
+        today = datetime.now(timezone.utc).date()
+        bench.db.add(
+            MemberLeaveOfAbsence(
+                organization_id=bench.org_id,
+                user_id=bench.ids["alice"],
+                leave_type="leave_of_absence",
+                start_date=today,
+                end_date=today + timedelta(days=3),
+                active=True,
+            )
+        )
+
+        async def reads() -> list[dict]:
+            rows = await bench.db.scalars(
+                select(AuditLog).where(AuditLog.event_type == "member_clearance_viewed")
+            )
+            return [
+                row.event_data
+                for row in rows
+                if row.event_data["target_user_id"] == bench.ids["alice"]
+            ]
+
+        await bench.as_("bob").client.get(bench.url())
+        await bench.as_("alice").client.get(bench.url())
+        assert await reads() == []
+        await bench.as_("secretary").client.get(bench.url())
+        assert await reads() == [
+            {"target_user_id": bench.ids["alice"], "record_count": 1}
+        ]
+
 
 class TestTheMemberIsTold:
     async def test_the_email_says_who_why_and_which_shifts(self, bench):
@@ -300,6 +331,21 @@ class TestTheMemberIsTold:
         await bench.place(name="bob", reason="in_training", note="Recruit school")
         (last,) = [m for m in bench.sent if m["to"] == [bench.emails["bob"]]][-1:]
         assert "training seat" not in last["html"]
+
+    async def test_a_leave_does_not_hide_the_training_seats_after_it(self, bench):
+        today = datetime.now(timezone.utc).date()
+        bench.db.add(
+            MemberLeaveOfAbsence(
+                organization_id=bench.org_id,
+                user_id=bench.ids["alice"],
+                leave_type="leave_of_absence",
+                start_date=today - timedelta(days=1),
+                end_date=today + timedelta(days=3),
+                active=True,
+            )
+        )
+        await bench.place(reason="in_training", note="Recruit school")
+        assert "ride in a training seat" in _to_member(bench)[-1]["html"]
 
     async def test_it_cannot_be_switched_off(self, bench):
         assert EMAIL_POLICIES[EmailKind.STAFFING_CLEARANCE].required is True

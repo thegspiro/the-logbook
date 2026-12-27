@@ -135,7 +135,10 @@ async def release_future_shift_commitments(
         # seat, claim-derived or not, through the roster's own remove path.
         await standing.end_claim(claim, commit=False)
         summary.standing_claims_ended += 1
-    if claims:
+    if claims or still_forbidden is not None:
+        # Also with no claims to end: the caller or the check may hold the
+        # member's lock, and each seat below locks its shift before asking
+        # about the member again. Moving a shift takes them in that order.
         await db.commit()
 
     scheduling = SchedulingService(db)
