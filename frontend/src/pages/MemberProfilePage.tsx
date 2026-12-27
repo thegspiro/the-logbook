@@ -220,6 +220,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const electionsEnabled = !modules.isLoading && modules.isModuleOn('elections');
   // Bumped when the secretary's override card saves, so the member's own
   // eligibility card beside it (their own profile) reads the result again.
+  const [serviceHistorySaves, setServiceHistorySaves] = useState(0);
   const [eligibilityRefreshKey, setEligibilityRefreshKey] = useState(0);
 
   const fetchInventoryItems = React.useCallback(async (uid: string) => {
@@ -1433,7 +1434,10 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                 canEdit={canManageMembers}
                 tz={tz}
                 refreshKey={user.status}
-                onSaved={() => void refreshUser(userId)}
+                onSaved={() => {
+                  setServiceHistorySaves((saves) => saves + 1);
+                  void refreshUser(userId);
+                }}
               />
             )}
 
@@ -1463,11 +1467,19 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
             {isSelf && electionsEnabled && <ElectionEligibilityCard refreshKey={eligibilityRefreshKey} />}
 
             {/* The member's voting waiting period and the secretary's
-                override of it. elections.manage only, matching the endpoint. */}
-            {userId && canManageElections && (
+                override of it. elections.manage and the Elections module, matching
+                the endpoint. */}
+            {userId && canManageElections && electionsEnabled && (
               <VotingEligibilitySection
                 userId={userId}
                 memberName={displayNameOf(user)}
+                refreshKey={[
+                  user.member_class,
+                  user.member_status,
+                  user.status,
+                  user.hire_date,
+                  serviceHistorySaves,
+                ].join(':')}
                 onSaved={() => setEligibilityRefreshKey((key) => key + 1)}
               />
             )}

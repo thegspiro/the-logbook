@@ -36,6 +36,8 @@ because a UTC container already thinks it is tomorrow.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta, timezone, tzinfo
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence
@@ -369,6 +371,28 @@ STALE_HISTORY_MESSAGE = (
 )
 
 
+def history_revision(periods: Iterable[MemberServicePeriod]) -> str:
+    """Identifies the recorded stints an editor was shown.
+
+    The save replaces the whole list, so one made from an older list would
+    delete a stint recorded since. The hire date itself is not part of it: a
+    stint starting on it follows a correction, which costs the editor nothing.
+    ``replace_periods`` checks it separately when the save would change it.
+    """
+    rows = sorted(
+        [
+            str(p.id),
+            str(p.start_date),
+            str(p.end_date),
+            str(bool(p.counts_toward_service)),
+            str(p.separation_status),
+            p.notes or "",
+        ]
+        for p in periods
+    )
+    return hashlib.sha256(json.dumps(rows).encode()).hexdigest()
+
+
 class MemberServiceHistoryService:
     """Reads and writes a member's service stints."""
 
@@ -697,6 +721,9 @@ class MemberServiceHistoryService:
         items: Sequence[Mapping[str, Any]],
         created_by: Optional[str],
         today: Optional[date] = None,
+        *,
+        revision: Optional[str] = None,
+        hire_date_read: Optional[date] = None,
     ) -> List[MemberServicePeriod]:
         """Replace the member's whole stint list with ``items``, atomically.
 
@@ -712,6 +739,10 @@ class MemberServiceHistoryService:
         member's first, so ``member.hire_date`` moves to its start. An item with an ``id`` updates that stint, one without creates
         one, and a stored stint not listed is deleted. An empty list removes
         the recorded history, and service falls back to ``hire_date``.
+        ``revision`` is the ``history_revision`` the list was edited from; a
+        history changed since is refused. ``hire_date_read``, read along with
+        it, is the hire date the editor was shown: a save that would move a
+        hire date changed since is refused too.
         Does not commit.
         """
         today = today or await resolve_org_today(self.db, member.organization_id)
@@ -721,6 +752,8 @@ class MemberServiceHistoryService:
         existing = await self.list_periods(
             member.organization_id, member.id, for_update=True
         )
+        if revision is not None and revision != history_revision(existing):
+            raise ValueError(STALE_HISTORY_MESSAGE)
         by_id = {str(p.id): p for p in existing}
 
         kept: List[MemberServicePeriod] = []
@@ -753,7 +786,17 @@ class MemberServiceHistoryService:
             kept.append(period)
 
         self._validate(member, kept, today)
+        previous_hire_date = member.hire_date
         self._anchor_first_stint(member, kept)
+        # The first stint's start is stored on the member, so the revision
+        # cannot see it change. A list that leaves the hire date alone is fine
+        # whatever it was read with.
+        if (
+            revision is not None
+            and member.hire_date != previous_hire_date
+            and previous_hire_date != hire_date_read
+        ):
+            raise ValueError(STALE_HISTORY_MESSAGE)
 
         kept_ids = {str(p.id) for p in kept if p.id}
         for period in existing:

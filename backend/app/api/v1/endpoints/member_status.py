@@ -1828,8 +1828,9 @@ async def confirm_tier_advancement(
     """
     Confirm a member at the tier they have the years for.
 
-    `granted_on` is the date the department granted it, today or earlier. It
-    becomes the date they have held the tier since.
+    `granted_on` is the date the department granted it, today or earlier. A
+    voting waiting period counts from it only when the caller also manages
+    elections; otherwise the wait counts from the confirmation.
 
     **Requires permission: members.manage**
     """
@@ -2199,6 +2200,22 @@ async def update_membership_tier_config(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Duplicate tier ids: {', '.join(duplicate_ids)}",
         )
+
+    # Two ids can be one stored standing: "active", "regular" and
+    # "administrative" are all kept as regular. Every reader then finds the
+    # lower rung, so nobody could ever stand on the upper one.
+    by_standing: dict[str, dict] = {}
+    for tier in tiers:
+        first = by_standing.setdefault(canonical_member_status(tier["id"]) or "", tier)
+        if first is not tier:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=(
+                    f"'{first['name']}' and '{tier['name']}' are stored as the "
+                    "same membership status, so members could not be told apart "
+                    "on them. Remove one, or add it again under another name."
+                ),
+            )
 
     # `sort_order` and `years_required` have to climb together, because two
     # different readers use one each and they must not disagree.

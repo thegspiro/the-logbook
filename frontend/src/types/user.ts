@@ -617,6 +617,8 @@ export interface ServiceHistory {
   user_id: string;
   hire_date: string | null;
   periods: ServicePeriod[];
+  /** Sent back with an edit, so one made from an older list is refused. */
+  revision: string;
   credited_days: number;
   credited_years: number;
   /** Service from earlier stints that no longer counts (a restarted clock). */

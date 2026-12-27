@@ -5,6 +5,7 @@ appears on a waiting list, and an officer confirms them with the date it was
 granted or sets them aside with "Not now".
 """
 
+import json
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from unittest.mock import MagicMock
@@ -15,9 +16,17 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import select
 
+from app.api.dependencies import user_has_permission
 from app.api.v1.endpoints import member_status as endpoints
+from app.api.v1.endpoints.users import get_member_audit_history
 from app.models.audit import AuditLog
-from app.models.user import MembershipTierDeferral, Organization, User, UserStatus
+from app.models.user import (
+    MembershipTierDeferral,
+    Organization,
+    Position,
+    User,
+    UserStatus,
+)
 from app.schemas.membership_tier import TierConfirmRequest, TierDeferRequest
 from app.schemas.organization import MembershipTierSettings
 from app.services.admin_hub_service import AdminHubService
@@ -62,6 +71,11 @@ class TestNextRungs:
 
     def test_a_member_already_there_waits_for_nothing(self):
         assert self._ids(LADDER, LIFE, 30) == (None, None)
+
+    @pytest.mark.parametrize("twin", ["regular", "administrative"])
+    def test_nobody_waits_for_a_rung_stored_as_the_one_they_hold(self, twin):
+        rung = _tier(twin, 5, 2, confirm=True)
+        assert self._ids([ACTIVE, rung], ACTIVE, 25) == (None, None)
 
     def test_a_ladder_with_no_confirmed_rung_climbs_to_the_top(self):
         life = {k: v for k, v in LIFE.items() if k != "requires_confirmation"}
@@ -131,6 +145,17 @@ async def _member(db, org, standing: str, years: int, **extra: Any) -> User:
     return user
 
 
+async def _grant(db, user, permission: str) -> None:
+    position = Position(
+        organization_id=user.organization_id,
+        name="Test Office",
+        slug=f"office-{uuid4().hex[:8]}",
+        permissions=[permission],
+    )
+    user.positions.append(position)
+    await db.flush()
+
+
 async def _waiting(db, officer) -> dict[str, Any]:
     body = await endpoints.list_tier_advancements(db=db, current_user=officer)
     return {m.user_id: m for m in body.members}
@@ -166,6 +191,22 @@ class TestTheWaitingList:
         listed = (await _waiting(db_session, officer))[member.id]
         assert (listed.current_tier, listed.tier_id) == ("Senior", "life")
         assert listed.credited_years == 25
+
+    async def test_a_scheduled_promotion_shows_in_the_members_history(self, db_session):
+        org, officer = await _seed(db_session)
+        member = await _member(db_session, org, "active", 12)
+
+        await MembershipTierService(db_session).advance_all(org.id, "system")
+
+        history = await get_member_audit_history(
+            user_id=UUID(member.id),
+            page=1,
+            page_size=50,
+            event_type="membership_change",
+            db=db_session,
+            current_user=officer,
+        )
+        assert [e.event_type for e in history] == ["membership_tier_auto_advanced"]
 
     async def test_the_list_works_with_automatic_advancement_off(self, db_session):
         org, officer = await _seed(db_session, auto_advance=False)
@@ -212,6 +253,7 @@ class TestTheWaitingList:
 class TestConfirming:
     async def test_the_granted_date_is_when_they_became_life(self, db_session):
         org, officer = await _seed(db_session)
+        await _grant(db_session, officer, "elections.manage")
         member = await _member(db_session, org, "active", 25)
         voted = _years_ago(1)
 
@@ -233,6 +275,52 @@ class TestConfirming:
         assert event["note"] == "Voted at the annual meeting"
         assert event["granted_on"] == voted.isoformat()
         assert await _waiting(db_session, officer) == {}
+
+    async def test_an_officer_whose_own_move_takes_their_rank_keeps_the_date(
+        self, db_session
+    ):
+        """The administrative class holds no rank, and the rank was what let
+        them set when the wait began."""
+        desk = _tier("administrative", 20, 3, confirm=True)
+        org, _ = await _seed(db_session, tiers=[SENIOR, desk])
+        chief = await _member(db_session, org, "senior", 25, rank="fire_chief")
+        await db_session.refresh(chief, ["positions", "stored_rank_permissions"])
+        assert user_has_permission(chief, "elections.manage")
+        keeper = await _member(db_session, org, "active", 5)
+        await db_session.refresh(keeper, ["positions"])
+        await _grant(db_session, keeper, "*")
+        granted = _years_ago(1)
+
+        await endpoints.confirm_tier_advancement(
+            **_confirm(chief, granted, "administrative"),
+            db=db_session,
+            current_user=chief,
+        )
+
+        await db_session.refresh(chief)
+        assert (chief.member_class, chief.rank) == ("administrative", None)
+        since = chief.member_class_since.replace(tzinfo=timezone.utc)
+        assert since.date() == granted
+
+    async def test_a_past_date_does_not_shorten_a_voting_wait_by_itself(
+        self, db_session
+    ):
+        """Moving the start of a voting wait takes elections.manage elsewhere."""
+        org, officer = await _seed(db_session)
+        member = await _member(db_session, org, "active", 25)
+        voted = _years_ago(1)
+
+        await endpoints.confirm_tier_advancement(
+            **_confirm(member, voted), db=db_session, current_user=officer
+        )
+
+        await db_session.refresh(member)
+        assert member.member_status == "life"
+        since = member.member_status_since.replace(tzinfo=timezone.utc)
+        assert datetime.now(timezone.utc) - since < timedelta(minutes=5)
+        (event,) = await _events(db_session, member, "membership_tier_confirmed")
+        assert event["granted_on"] == voted.isoformat()
+        assert event["voting_wait_from_grant"] is False
 
     async def test_a_non_riding_member_keeps_their_class(self, db_session):
         org, officer = await _seed(db_session)
@@ -329,6 +417,26 @@ class TestNotNow:
         listed = (await _waiting(db_session, officer))[member.id]
         assert listed.deferral.note == "Waiting on the vote"
         assert listed.deferral.by_name == officer.display_name
+
+    async def test_the_reason_stays_out_of_the_audit_log(self, db_session):
+        """People who read the audit log need not be able to manage members."""
+        org, officer = await _seed(db_session)
+        member = await _member(db_session, org, "active", 25)
+        await self._defer(db_session, officer, member, "Illness in the family")
+
+        (event,) = await _events(db_session, member, "membership_tier_deferred")
+        assert "Illness" not in json.dumps(event)
+
+    async def test_the_time_is_sent_as_utc(self, db_session):
+        org, officer = await _seed(db_session)
+        member = await _member(db_session, org, "active", 25)
+        await self._defer(db_session, officer, member)
+        db_session.expire_all()
+        await db_session.refresh(officer)
+
+        listed = (await _waiting(db_session, officer))[member.id]
+        sent = json.loads(listed.model_dump_json())["deferral"]["deferred_at"]
+        assert sent.endswith("Z")
 
     async def test_put_back_they_wait_again(self, db_session):
         org, officer = await _seed(db_session)

@@ -182,6 +182,27 @@ class TestTheConfigIsValidatedByItsOwnModel:
         await update_membership_tier_config(renamed, db_session, coordinator)
         assert org.settings["membership_tiers"]["tiers"][0]["name"] == "Life Member"
 
+    @pytest.mark.parametrize(
+        ("tier_id", "name"),
+        [("regular", "Regular"), ("administrative", "Administrative")],
+    )
+    async def test_two_tiers_stored_as_one_standing_are_refused(
+        self, db_session: AsyncSession, tier_id, name
+    ):
+        org = await _org(db_session)
+        with pytest.raises(HTTPException) as exc:
+            await update_membership_tier_config(
+                _config(
+                    _tier("active", "Active", order=0),
+                    _tier(tier_id, name, years=5, order=1),
+                ),
+                db_session,
+                _caller(org),
+            )
+        assert exc.value.status_code == 400
+        assert f"'Active' and '{name}'" in exc.value.detail
+        assert "membership_tiers" not in org.settings
+
     async def test_a_valid_ladder_is_stored_in_full(self, db_session: AsyncSession):
         org = await _org(db_session)
         await update_membership_tier_config(
