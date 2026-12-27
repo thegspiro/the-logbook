@@ -671,8 +671,9 @@ positions** at the top of their profile. The Logbook adds one by itself when
 a member gives up a position. Anything from before it was in use has to be
 entered by hand.
 
-Officers who can manage members, and the historian, can add, correct and
-remove them, on the profile or on the **Edit Member** page:
+Officers who can manage members, and the historian while the History module is
+on, can add, correct and remove them, on the profile or on the **Edit Member**
+page:
 
 1. Select **Add earlier position**.
 2. Choose the position. If the department no longer has it, choose **Another

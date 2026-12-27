@@ -149,6 +149,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [inventoryModuleEnabled, setInventoryModuleEnabled] = useState(false);
+  const [historyModuleEnabled, setHistoryModuleEnabled] = useState(false);
 
   // Edit mode states
   const [isEditing, setIsEditing] = useState(false);
@@ -275,10 +276,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const fetchModuleStatus = React.useCallback(async () => {
     try {
       const response = await organizationService.getEnabledModules();
-      setInventoryModuleEnabled((response?.enabled_modules ?? []).includes('inventory'));
+      const enabled = response?.enabled_modules ?? [];
+      setInventoryModuleEnabled(enabled.includes('inventory'));
+      setHistoryModuleEnabled(enabled.includes('history'));
     } catch (_err) {
       // If we can't fetch module status, default to not showing inventory
       setInventoryModuleEnabled(false);
+      setHistoryModuleEnabled(false);
     }
   }, []);
 
@@ -425,8 +429,9 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
 
   const canManageMembers = checkPermission('members.manage');
   const canManageTraining = checkPermission('training.manage');
-  // The historian keeps the department's past without managing its roster.
-  const canEditPastPositions = canManageMembers || checkPermission('history.manage');
+  // The historian keeps the department's past without managing its roster,
+  // while the department has the History module on.
+  const canEditPastPositions = canManageMembers || (historyModuleEnabled && checkPermission('history.manage'));
   const canManageElections = checkPermission('elections.manage');
 
   // Rank codes are stored on the member; the display name lives on the org's

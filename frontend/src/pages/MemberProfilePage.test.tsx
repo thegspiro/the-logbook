@@ -413,11 +413,24 @@ describe('MemberProfilePage position badges', () => {
 
   it('lets the historian add one, without managing members', async () => {
     grantedPermissions = ['history.manage'];
+    getEnabledModules.mockResolvedValue({ enabled_modules: ['history'] });
     getUserWithRoles.mockResolvedValue({ ...targetUser, roles: [], past_positions: [] });
     renderWithRouter(<MemberProfilePage />);
 
     expect(await screen.findByRole('button', { name: 'Add earlier position' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Change status/ })).not.toBeInTheDocument();
+  });
+
+  it('offers the historian nothing while the History module is off', async () => {
+    grantedPermissions = ['history.manage', 'inventory.manage'];
+    getEnabledModules.mockResolvedValue({ enabled_modules: ['inventory'] });
+    getUserWithRoles.mockResolvedValue({ ...targetUser, roles: [], past_positions: [] });
+    getUserInventory.mockResolvedValue({ permanent_assignments: [], active_checkouts: [], issued_items: [] });
+    renderWithRouter(<MemberProfilePage />);
+
+    // This heading shows once the modules are known.
+    expect(await screen.findByText('Assigned Inventory')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add earlier position' })).not.toBeInTheDocument();
   });
 });
 
