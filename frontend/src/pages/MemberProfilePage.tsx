@@ -1464,7 +1464,9 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                 only: the endpoint answers for the signed-in member whoever's
                 profile is open, so anywhere else it would show the viewer's
                 standing under someone else's name. */}
-            {isSelf && electionsEnabled && <ElectionEligibilityCard refreshKey={eligibilityRefreshKey} />}
+            {isSelf && electionsEnabled && (
+              <ElectionEligibilityCard refreshKey={eligibilityRefreshKey + serviceHistorySaves} />
+            )}
 
             {/* The member's voting waiting period and the secretary's
                 override of it. elections.manage and the Elections module, matching
