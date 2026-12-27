@@ -187,6 +187,7 @@ mkdir -p infrastructure/nginx/ssl infrastructure/nginx/certbot
 openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=localhost" \
   -keyout infrastructure/nginx/ssl/privkey.pem \
   -out infrastructure/nginx/ssl/fullchain.pem
+sudo chown root:root infrastructure/nginx/ssl/privkey.pem   # or nginx cannot read it
 docker compose up -d
 
 DOMAIN=logbook.example.org
