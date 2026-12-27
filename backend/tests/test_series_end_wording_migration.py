@@ -182,6 +182,37 @@ class TestExistingRows:
 
         assert _rows(scratch) == once
 
+    def test_an_edit_cannot_land_between_the_read_and_the_write(self, scratch):
+        """The old release still takes edits during a rolling deploy. One saved
+        after the row was read as unedited would be overwritten."""
+        _build(scratch)
+        editor = sa.create_engine(settings.SYNC_DATABASE_URL)
+        refused = []
+
+        def _edit(conn, cursor, statement, *_):
+            if not statement.startswith("UPDATE"):
+                return
+            with editor.connect() as other:
+                other.exec_driver_sql("SET innodb_lock_wait_timeout = 1")
+                try:
+                    other.exec_driver_sql(
+                        f"UPDATE `{scratch.table}` SET text_body = 'Edited' "
+                        "WHERE id = 'plain-series_end_reminder'"
+                    )
+                    other.commit()
+                except sa.exc.OperationalError as error:
+                    refused.append(error)
+
+        sa.event.listen(scratch.engine, "before_cursor_execute", _edit)
+        try:
+            _run(scratch.engine, MIGRATION.upgrade)
+        finally:
+            sa.event.remove(scratch.engine, "before_cursor_execute", _edit)
+            editor.dispose()
+
+        assert len(refused) == 1
+        assert "Lock wait timeout" in str(refused[0])
+
     def test_the_downgrade_restores_what_the_upgrade_rewrote(self, scratch):
         _build(scratch)
         before = _rows(scratch)

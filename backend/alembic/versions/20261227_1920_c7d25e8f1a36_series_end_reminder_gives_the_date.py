@@ -83,6 +83,9 @@ def _swap(source: Dict[str, Dict[str, str]], target: Dict[str, Dict[str, str]]) 
             table.c.html_body,
             table.c.text_body,
         ).where(table.c.template_type.in_(sorted(source)))
+        # Locked, so an edit saved while this runs waits and is kept: in a rolling
+        # deploy the old release still takes edits.
+        .with_for_update()
     ).fetchall()
     for row in rows:
         before = source.get(str(row.template_type))
