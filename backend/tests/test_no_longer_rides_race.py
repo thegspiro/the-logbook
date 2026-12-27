@@ -252,3 +252,26 @@ async def test_a_shift_still_on_cannot_name_an_officer_who_no_longer_rides(
     )
     assert shift is None
     assert "cannot be named shift officer" in error
+
+
+async def test_a_member_who_stopped_riding_meanwhile_is_not_named_officer(
+    ended_shift,
+):
+    """The officer edit's snapshot still shows the member riding."""
+    recorder, editor, (org_id, member_id, shift_id) = ended_shift
+    member = await recorder.get(User, member_id)
+    member.no_longer_rides = False
+    shift = await recorder.get(Shift, shift_id)
+    shift.end_time = datetime.now(timezone.utc) + timedelta(hours=2)
+    shift.positions = [{"position": "officer", "required": True}]
+    await recorder.commit()
+    await editor.execute(select(User.no_longer_rides).where(User.id == member_id))
+
+    member.no_longer_rides = True
+    await recorder.commit()
+
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id, org_id, {"shift_officer_id": member_id}
+    )
+    assert shift is None
+    assert "cannot be named shift officer" in error

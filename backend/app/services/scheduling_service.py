@@ -3352,12 +3352,7 @@ class SchedulingService:
                 return unavailable[0].lower() + unavailable[1:]
         from app.services.shift_eligibility_service import ShiftEligibilityService
 
-        member = await self.db.scalar(
-            select(User).where(
-                User.id == str(user_id),
-                User.organization_id == str(organization_id),
-            )
-        )
+        member = await self._read_seating_candidate(organization_id, user_id)
         eligibility = ShiftEligibilityService(self.db)
         # The seat may be on the apparatus and not on the shift itself (see
         # _sync_officer_assignment), which the shift-level answer leaves out.
