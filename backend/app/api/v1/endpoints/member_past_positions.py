@@ -30,6 +30,8 @@ from app.services.member_position_term_service import (
     MemberPastPositionService,
     past_positions_for,
 )
+from app.utils.org_timezone import local_date, resolve_scheduling_timezone
+from app.utils.partial_dates import partial_date_text
 
 router = APIRouter()
 
@@ -72,11 +74,22 @@ async def _listed(db: AsyncSession, member: User) -> list[PastPositionResponse]:
     ]
 
 
-def _described(term: MemberPositionTerm) -> dict[str, Any]:
+async def _described(db: AsyncSession, term: MemberPositionTerm) -> dict[str, Any]:
+    """The entry as the audit history shows it. The dates are written out, since
+    the stored moment of a year-only date names a day nobody entered."""
+    tz = await resolve_scheduling_timezone(db, term.organization_id)
     return {
         "position": term.position_name,
-        "started_at": term.started_at.isoformat(),
-        "ended_at": term.ended_at.isoformat() if term.ended_at else None,
+        "started": partial_date_text(
+            local_date(term.started_at, tz), term.started_precision, term.started_circa
+        ),
+        "ended": (
+            partial_date_text(
+                local_date(term.ended_at, tz), term.ended_precision, term.ended_circa
+            )
+            if term.ended_at
+            else None
+        ),
     }
 
 
@@ -139,7 +152,11 @@ async def add_past_position(
         )
         await db.commit()
     await _audit(
-        db, "member_past_position_added", current_user, member, _described(term)
+        db,
+        "member_past_position_added",
+        current_user,
+        member,
+        await _described(db, term),
     )
     return await _listed(db, member)
 
@@ -169,7 +186,7 @@ async def update_past_position(
             MemberPositionTerm.organization_id == str(member.organization_id),
         )
     )
-    was = _described(ensure_found(before, "Earlier position"))
+    was = await _described(db, ensure_found(before, "Earlier position"))
     async with handle_service_errors("Failed to save the earlier position"):
         term = ensure_found(
             await MemberPastPositionService(db).update(
@@ -183,7 +200,7 @@ async def update_past_position(
         "member_past_position_updated",
         current_user,
         member,
-        {"from": was, "to": _described(term)},
+        {"from": was, "to": await _described(db, term)},
     )
     return await _listed(db, member)
 
@@ -209,7 +226,7 @@ async def remove_past_position(
             await MemberPastPositionService(db).remove(member, term_id),
             "Earlier position",
         )
-        removed = _described(term)
+        removed = await _described(db, term)
         await db.commit()
     await _audit(db, "member_past_position_removed", current_user, member, removed)
     return await _listed(db, member)

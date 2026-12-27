@@ -48,3 +48,16 @@ def ends_before_it_starts(
     return last_day(end, end_precision or DatePrecision.YEAR) < first_day(
         start, start_precision or DatePrecision.YEAR
     )
+
+
+def partial_date_text(
+    day: date, precision: Optional[DatePrecision], circa: bool
+) -> str:
+    """The date as it is known: "2001", "June 2001", "about June 5, 2001"."""
+    if precision == DatePrecision.DAY:
+        text = f"{day:%B} {day.day}, {day.year}"
+    elif precision == DatePrecision.MONTH:
+        text = f"{day:%B} {day.year}"
+    else:
+        text = str(day.year)
+    return f"about {text}" if circa else text
