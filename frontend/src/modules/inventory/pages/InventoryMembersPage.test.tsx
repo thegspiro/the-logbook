@@ -1,4 +1,3 @@
-import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -41,19 +40,7 @@ vi.mock('../../../components/ReturnItemsModal', () => ({ ReturnItemsModal: () =>
 vi.mock('../../../components/MemberIdScannerModal', () => ({ MemberIdScannerModal: () => null }));
 
 import InventoryMembersPage from './InventoryMembersPage';
-import { QuartermasterShellContext } from '../components/quartermasterShell';
-import type { QuartermasterShell } from '../components/quartermasterShell';
-
-/** The page inside the Quartermaster header, with a button standing in for a finished hand-out. */
-const InsideHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [completions, setCompletions] = useState(0);
-  return (
-    <QuartermasterShellContext.Provider value={{ completions } as QuartermasterShell}>
-      <button onClick={() => setCompletions((count) => count + 1)}>finish hand-out</button>
-      {children}
-    </QuartermasterShellContext.Provider>
-  );
-};
+import { InsideQuartermaster } from '../test/InsideQuartermaster';
 
 const makeMember = (overrides: Partial<MemberInventorySummary> = {}): MemberInventorySummary => ({
   user_id: 'u-1',
@@ -136,9 +123,9 @@ describe('InventoryMembersPage', () => {
     mockGetMembersSummary.mockResolvedValue({ members: [makeMember()], total: 1 });
     const user = userEvent.setup();
     renderWithRouter(
-      <InsideHeader>
+      <InsideQuartermaster>
         <InventoryMembersPage />
-      </InsideHeader>
+      </InsideQuartermaster>
     );
     await screen.findByText('Jane Doe');
     await user.click(screen.getByText('items'));

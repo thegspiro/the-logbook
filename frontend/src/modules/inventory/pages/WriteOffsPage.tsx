@@ -22,6 +22,7 @@ import { mapServerFieldErrors, type ServerFieldSpec } from '../../../utils/serve
 import toast from 'react-hot-toast';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
 import { countOf } from '@/utils/countOf';
+import { useRefreshHeader } from '../components/quartermasterShell';
 
 const WRITE_OFF_STATUS_LABELS: Readonly<Record<string, string>> = {
   pending: 'Pending',
@@ -69,6 +70,7 @@ const WriteOffsPage: React.FC = () => {
   // A slow answer for the filter the officer has already moved off must not
   // overwrite the one they are looking at.
   const loadSeq = useRef(0);
+  const refreshHeader = useRefreshHeader();
 
   const loadWriteOffs = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -138,6 +140,7 @@ const WriteOffsPage: React.FC = () => {
       setReviewNotes('');
       setAcknowledged(false);
       void loadWriteOffs();
+      refreshHeader();
     } catch (err: unknown) {
       const mapped = mapServerFieldErrors(err, REVIEW_FIELDS);
       if (mapped && Object.keys(mapped.fieldErrors).length > 0) showReviewErrors(mapped.fieldErrors);

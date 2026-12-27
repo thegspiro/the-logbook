@@ -50,3 +50,13 @@ export const useCounterCompletion = (onComplete: () => void): void => {
     latest.current();
   }, [completions]);
 };
+
+/**
+ * The other direction: reloads the header's figures and badges after a page
+ * settles something itself, so the two never give different counts. Does
+ * nothing outside the Quartermaster header.
+ */
+export const useRefreshHeader = (): (() => void) => {
+  const shell = useQuartermasterShell();
+  return () => void shell?.data.reload();
+};

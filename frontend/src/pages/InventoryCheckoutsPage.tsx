@@ -19,7 +19,7 @@ import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
 import { formatNumber, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
 import { formatLoanDate } from '../modules/inventory/utils/loanDate';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
-import { useCounterCompletion } from '../modules/inventory/components/quartermasterShell';
+import { useCounterCompletion, useRefreshHeader } from '../modules/inventory/components/quartermasterShell';
 import { LoadErrorAlert } from '../modules/inventory/components/LoadErrorAlert';
 import { useTablist } from '../hooks/useTablist';
 
@@ -92,6 +92,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
     void fetchCheckouts();
   }, [fetchCheckouts]);
   useCounterCompletion(() => void fetchCheckouts());
+  const refreshHeader = useRefreshHeader();
 
   // "Check in" on the inventory hub's attention queue names the loan it was
   // about. Both lists are searched, and the tab holding the match is selected
@@ -117,6 +118,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
       setCheckInModal({ open: false, checkoutId: '', itemName: '' });
       setReturnCondition('good');
       setDamageNotes('');
+      refreshHeader();
       await fetchCheckouts();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to check in item'));
@@ -150,6 +152,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
       toast.success('Return date extended');
       setExtendModal({ open: false, checkoutId: '', itemName: '', currentDue: '' });
       setExtendDate('');
+      refreshHeader();
       await fetchCheckouts();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to extend temporary loan'));
@@ -196,6 +199,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
             type="button"
             onClick={() => {
               void fetchCheckouts();
+              refreshHeader();
             }}
             className="split-row-aside btn-secondary btn-md shrink-0 self-start sm:self-auto"
             aria-label="Refresh"

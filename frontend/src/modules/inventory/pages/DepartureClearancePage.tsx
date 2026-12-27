@@ -34,6 +34,7 @@ import {
   type ClearanceResolveDisposition,
   type DepartureClearance,
 } from '../types/clearance';
+import { useRefreshHeader } from '../components/quartermasterShell';
 
 /**
  * Written out because the URL cannot supply it: `/inventory/admin/clearances`
@@ -180,6 +181,8 @@ const DepartureClearancePage: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [closeNotes, setCloseNotes] = useState('');
 
+  const refreshHeader = useRefreshHeader();
+
   const load = useCallback(async () => {
     if (!clearanceId) return;
     setLoading(true);
@@ -213,6 +216,7 @@ const DepartureClearancePage: React.FC = () => {
       toast.success(`${line.item_name}: ${CLEARANCE_DISPOSITION_LABELS[disposition].toLowerCase()}`);
       setResolving(null);
       // The totals and status move with each line, so re-read the record.
+      refreshHeader();
       await load();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not resolve this item.'));
@@ -252,6 +256,7 @@ const DepartureClearancePage: React.FC = () => {
       });
       toast.success(outstanding > 0 ? 'Clearance closed incomplete' : 'Clearance completed');
       setCloseNotes('');
+      refreshHeader();
       await load();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Could not close this clearance.'));
