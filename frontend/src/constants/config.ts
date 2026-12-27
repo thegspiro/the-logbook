@@ -10,6 +10,12 @@
 // ============================================
 export const API_TIMEOUT_MS = 30_000; // 30 seconds
 
+/** How often the "No signal" screen checks whether the server can be reached again. */
+export const SESSION_CHECK_RETRY_MS = 10_000;
+
+/** The wait after a rate limit whose reply names none; the refresh limit counts over a minute. */
+export const SESSION_CHECK_BUSY_WAIT_MS = 60_000;
+
 /**
  * How often the election page asks whether a background ballot send has
  * finished. A send runs at roughly a second per member, so polling faster

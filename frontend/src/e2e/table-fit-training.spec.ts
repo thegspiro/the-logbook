@@ -13,6 +13,44 @@ const COURSE_NAMES = [
 
 const TRAINING_TYPES = ['certification', 'continuing_education', 'skills_practice', 'refresher'];
 
+const knowledgeAttempts = ['Bartholomew Featherstonehaugh-Cholmondeley', 'Mary Collins'].map((user_name, i) => ({
+  id: `attempt-${i}`,
+  test_id: 'kt-1',
+  user_id: `user-${i}`,
+  user_name,
+  status: 'submitted',
+  attempt_number: 1,
+  reviewed_at: null,
+  started_at: '2026-10-20T14:00:00Z',
+  expires_at: null,
+  submitted_at: '2026-10-20T14:31:00Z',
+  score: 85,
+  passed: true,
+  credited: false,
+  credit_note: 'The linked requirement was already satisfied by an earlier passing score',
+  leave_count: i ? 0 : 12,
+  leave_limit: 12,
+  away_seconds: i ? 0 : 3359,
+  ended_by_leaving: !i,
+}));
+
+const knowledgeTestDetail = {
+  id: 'kt-1',
+  name: 'Hazardous Materials Awareness — Annual Refresher',
+  status: 'published',
+  requirement_ids: [],
+  requirements: [],
+  questions: [],
+  scenarios: [],
+  draw_rules: [],
+  bank_ids: [],
+  banks: [],
+  drawable_unit_count: 20,
+  effective_passing_score: 70,
+  active_question_count: 20,
+  leave_limit: 12,
+};
+
 const trainingRecords = COURSE_NAMES.map((courseName, i) => ({
   id: `record-${i}`,
   organization_id: 'org-1',
@@ -300,6 +338,34 @@ test.describe('Reports compliance forecast table fits its card', () => {
         .filter({ has: page.getByRole('columnheader', { includeHidden: true, name: 'At Risk', exact: true }) });
       await table.waitFor();
       await expectTableFitsItsCard(table, 'Reports compliance forecast table');
+    });
+  }
+});
+
+// A knowledge test's results: member, start time, score, how often they left
+// and what the score did for their requirement.
+test.describe('Knowledge test results table fits its card', () => {
+  for (const viewport of [{ name: 'iPhone 390x844', width: 390, height: 844 }, ...TABLE_FIT_VIEWPORTS]) {
+    test(`/training/admin?page=evaluations&tab=knowledge-tests — ${viewport.name}`, async ({ page }) => {
+      await page.setViewportSize(viewport);
+      await signIn(page, { permissions: TRAINING_PERMISSIONS });
+      await page.route(/\/training\/knowledge-tests\/kt-1(\/(attempts|usage))?$/, (route) => {
+        const url = route.request().url();
+        if (url.endsWith('/usage')) return route.fulfill(json({ requirements: [], programs: [] }));
+        if (url.endsWith('/attempts')) return route.fulfill(json(knowledgeAttempts));
+        return route.fulfill(json(knowledgeTestDetail));
+      });
+      await page.goto('/training/admin?page=evaluations&tab=knowledge-tests');
+      await page
+        .getByRole('button', { name: /questions & results/i })
+        .first()
+        .click();
+
+      const table = page
+        .getByRole('table')
+        .filter({ has: page.getByRole('columnheader', { includeHidden: true, name: 'Left the test', exact: true }) });
+      await table.waitFor();
+      await expectTableFitsItsCard(table, 'Knowledge test results table');
     });
   }
 });

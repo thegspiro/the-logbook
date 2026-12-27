@@ -565,6 +565,9 @@ def test_attempt_review_only_serializes_original_automatic_points_for_officers(o
         questions_snapshot=[overridden, untouched],
         answers=answers,
         question_results=results,
+        leave_limit=3,
+        leaves=[],
+        ended_by_leaving=False,
     )
     test = SimpleNamespace(name="Test", instructions=None)
     viewer = SimpleNamespace(

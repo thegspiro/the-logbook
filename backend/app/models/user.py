@@ -1317,11 +1317,10 @@ class MemberServicePeriod(Base):
     derived from ``users.hire_date`` exactly as it was before this table
     existed -- which is why no backfill was needed.
 
-    ``start_date`` NULL means "the member's hire date". The stint written when
-    a member first separates is the one that began at hire, and pointing at
-    the column rather than copying it keeps a later correction of
-    ``hire_date`` flowing through instead of leaving a stale copy behind.
-    Rows written through the API always carry an explicit date.
+    ``start_date`` NULL means "the member's hire date". A member's first stint
+    is always stored this way: the first stint and the hire date are one date
+    (owner decision 2026-12-26), and pointing at the column rather than copying
+    it leaves nothing to disagree. Every later stint carries its own date.
     """
 
     __tablename__ = "member_service_periods"

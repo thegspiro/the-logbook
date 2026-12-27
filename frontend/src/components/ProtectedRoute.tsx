@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { Navigate, useLocation, Link } from 'react-router';
 import { useAuthStore } from '../stores/authStore';
 import { useEnabledModules } from '../hooks/useEnabledModules';
+import { NoSignalScreen } from './NoSignalScreen';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -101,7 +102,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   moduleLabel,
 }) => {
   const location = useLocation();
-  const { isAuthenticated, isLoading, user, loadUser, checkPermission, hasRole } = useAuthStore();
+  const { isAuthenticated, isLoading, user, loadUser, checkPermission, hasRole, sessionCheckBlocked } = useAuthStore();
 
   // Check if there's an active session that hasn't been validated yet.
   // Without this, the first render sees isLoading=false + isAuthenticated=false
@@ -112,50 +113,23 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   const hasStoredToken = !!localStorage.getItem('has_session');
 
   useEffect(() => {
-    // Try to load user from token on mount
-    if (!user && !isLoading && hasStoredToken) {
+    // Try to load user from token on mount. NoSignalScreen times the retries
+    // after a check that got no answer; asking again here would loop.
+    if (!user && !isLoading && hasStoredToken && !sessionCheckBlocked) {
       void loadUser();
     }
-  }, [user, isLoading, loadUser, hasStoredToken]);
+  }, [user, isLoading, loadUser, hasStoredToken, sessionCheckBlocked]);
 
-  // Show loading state while checking authentication
-  if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div
-            className="inline-block h-12 w-12 animate-spin rounded-full border-b-2 border-red-600"
-            role="status"
-            aria-live="polite"
-            aria-label="Loading"
-          />
-          <p className="text-theme-text-secondary mt-4" aria-live="polite">
-            Loading...
-          </p>
-        </div>
-      </div>
-    );
+  // Before the loading state, so a retry does not swap this for a spinner.
+  if (sessionCheckBlocked && !user && hasStoredToken) {
+    return <NoSignalScreen reason={sessionCheckBlocked} />;
   }
 
-  // If there's a stored token but user isn't loaded yet, show spinner
-  // instead of redirecting. loadUser() will resolve this on the next render.
-  if (!isAuthenticated && hasStoredToken && !user) {
-    return (
-      <div className="flex min-h-screen items-center justify-center">
-        <div className="text-center">
-          <div
-            className="inline-block h-12 w-12 animate-spin rounded-full border-b-2 border-red-600"
-            role="status"
-            aria-live="polite"
-            aria-label="Loading"
-          />
-          <p className="text-theme-text-secondary mt-4" aria-live="polite">
-            Loading...
-          </p>
-        </div>
-      </div>
-    );
-  }
+  // Show loading state while checking authentication. Not for a member already
+  // loaded: refreshing their profile must not unmount the page they are on.
+  // A stored token whose user isn't loaded yet waits too, instead of
+  // redirecting; loadUser() resolves it on the next render.
+  if (!user && (isLoading || (hasStoredToken && !isAuthenticated))) return <Spinner />;
 
   // Not authenticated - redirect to login
   if (!isAuthenticated) {

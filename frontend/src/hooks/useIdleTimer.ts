@@ -93,6 +93,16 @@ function sinceSharedActivity(): number {
   }
 }
 
+/**
+ * Idle time already spent when the timer starts: normally none, as opening the
+ * app is itself activity. An app that opened by itself when the signal came
+ * back counts from when somebody last touched it.
+ */
+function idleBeforeStart(): number {
+  const since = useAuthStore.getState().unattendedSince;
+  return !since ? 0 : Math.min(Math.max(Date.now() - since, 0), sinceSharedActivity());
+}
+
 const WARNING_SECONDS = 60;
 /** How long before the absolute lifetime ends the member is told. */
 const CAP_WARNING_MS = 5 * 60 * 1000;
@@ -255,11 +265,11 @@ export function useIdleTimer() {
         .getSessionSettings()
         .then((data) => {
           applySettings(data);
-          resetTimers();
+          resetTimers(idleBeforeStart());
         })
         .catch(() => {
           // Use default timeout
-          resetTimers();
+          resetTimers(idleBeforeStart());
         });
     } else {
       resetTimers();
@@ -267,6 +277,8 @@ export function useIdleTimer() {
 
     // Add activity listeners. Real input also reaches the server, throttled.
     const handler = () => {
+      // Before the heartbeat below, which has to count.
+      if (useAuthStore.getState().unattendedSince !== null) useAuthStore.setState({ unattendedSince: null });
       resetTimers();
       const now = Date.now();
       if (now - lastSharedRef.current >= SHARE_ACTIVITY_INTERVAL_MS) {

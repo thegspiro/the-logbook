@@ -332,7 +332,7 @@ added by migration `5d2e8a17c4b9`, `deadline_at` by `c4e8b1f7a620`).
 that leaves nobody (no positions chosen, the positions are vacant, or the only
 holder is the member asking), the Chief is asked, and failing a Chief, every
 holder of `training.manage`. A Chief or a President may always decide. Nobody
-decides their own request. The first decision is final, except that the Chief
+decides their own request, except the Chief (below). The first decision is final, except that the Chief
 may approve a denied request, with a reason, never on their own request; the
 denial stays on record beside the override.
 
@@ -351,6 +351,18 @@ policy refuses an alternate who is not a current member of the department, and
 be named and whether the stored one still qualifies, for the settings screen's
 warning. `_officer_route` is the one rule; routing, `may_decide` and the
 decider queue all read it.
+
+**Deciding one's own** _(owner decision, 2026-12-26)_. Most bylaws give one
+office the authority to approve these waivers, so that office may approve its
+own request: the Chief a training session's, the President a business
+meeting's (`WorkflowSpec.self_excusing_slugs`). The request is still sent to
+the other office, or the alternate, and the first decision is final either way,
+so a denial by them stands and the Chief cannot override it. With neither to
+send it to, it is routed to the officer themselves and `no_decider` is never
+returned. The cap and the deadline apply as to anyone, and the log and the
+audit entry name them as both member and decider. They cannot deny their own
+request (they withdraw it) or ask themselves a question. The Chief on a meeting and the President on a training session still
+cannot decide their own.
 
 **Who is copied** _(2026-11-13)_. `cc_position_ids` names positions whose
 current holders are told the outcome of each final decision (approved, denied,

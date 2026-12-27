@@ -4655,12 +4655,18 @@ Their own requests work differently:
   either one.
 - If that other office is empty, the request goes to the member named as the
   **alternate** in the meeting waiver policy.
-- If no alternate is named, or the named member is no longer a current member,
-  the Chief or President cannot file the request. They are told why, and should
+- The **President** can also approve their own request to be excused from a
+  business meeting _(2026-12-26)_. Once it is filed, the meeting's page links to
+  it: open the request and select **Excuse myself**. The history shows that the
+  President approved it. If the Chief has already denied it, that decision
+  stands.
+- The **Chief** cannot approve their own meeting request. If your department
+  has no President and no alternate is named, or the named member is no longer
+  a current member, the Chief cannot file one. They are told why, and should
   ask an officer to name an alternate.
 - A member who holds both offices is decided by anyone else who holds either
-  one. Nobody decides their own request, so naming the Chief or the President
-  as the alternate does not help them _(2026-12-19)_.
+  one, and can approve their own. Nobody else decides their own request, so
+  naming the Chief as the alternate does not help them _(2026-12-19)_.
 
 The alternate is set under **Events Administration → Settings → Attendance →
 Meeting waivers**, with the rest of the meeting policy.
