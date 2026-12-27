@@ -40,7 +40,13 @@ vi.mock('react-router', async () => {
 });
 
 vi.mock('../hooks/useRanks', () => ({
-  useRanks: () => ({ rankOptions: [], ranks: [], loading: false, refetch: vi.fn(), formatRank: (r: string) => r }),
+  useRanks: () => ({
+    rankOptions: [{ value: 'captain', label: 'Captain' }],
+    ranks: [],
+    loading: false,
+    refetch: vi.fn(),
+    formatRank: (r: string) => r,
+  }),
 }));
 
 import { renderWithRouter } from '../test/utils';
@@ -133,6 +139,28 @@ describe('MemberAdminEditPage › refusals on their fields', () => {
     expect(screen.getByLabelText('Membership status')).toHaveFocus();
     expect(screen.getByRole('alert')).toHaveTextContent('Membership status was not saved.');
     expect(screen.getByText('The rest of the member information was saved.')).toBeInTheDocument();
+  });
+
+  // Operational and social members may both hold a rank, so the edit does not
+  // depend on the class that was refused.
+  it('saves a rank changed beside a refused class and status', async () => {
+    mockUpdateUserProfile.mockRejectedValueOnce({
+      response: {
+        status: 422,
+        data: {
+          detail: [{ field: 'member_status', message: 'You cannot move yourself to a tier that pays no dues.' }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.selectOptions(screen.getByLabelText('Member class'), 'social');
+    await user.selectOptions(screen.getByLabelText('Membership status'), 'life');
+    await user.selectOptions(screen.getByLabelText(/^Rank/), 'captain');
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() => expect(mockUpdateUserProfile).toHaveBeenLastCalledWith('u1', { rank: 'captain' }));
   });
 
   // The server checks the hire date before the phone, so the two refusals

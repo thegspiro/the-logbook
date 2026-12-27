@@ -554,6 +554,10 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       // class. One request with the rest of the profile, so a refused pair
       // (an unknown tier) leaves the rank and everything else untouched too.
       const classChanged = form.member_class !== initialForm.member_class;
+      // Only a move into or out of the administrative class touches the rank.
+      const rankFollowsClass =
+        classChanged &&
+        (form.member_class === MemberClass.ADMINISTRATIVE || initialForm.member_class === MemberClass.ADMINISTRATIVE);
       const classificationChanged = classChanged || form.member_status !== initialForm.member_status;
       if (classificationChanged) {
         profileUpdate.member_class = form.member_class as MemberClass;
@@ -606,8 +610,8 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             if (!mapped || sent.length === 0 || mapped.unmatched.length > 0) throw err;
             Object.assign(refused, mapped.fieldErrors);
             // The class and the status are one answer, so neither goes alone,
-            // and a change of class may have cleared or restored the rank.
-            if (sent.includes('member_status')) sent.push('member_class', ...(classChanged ? ['rank'] : []));
+            // and the class may have cleared or restored the rank.
+            if (sent.includes('member_status')) sent.push('member_class', ...(rankFollowsClass ? ['rank'] : []));
             rest = Object.fromEntries(Object.entries(rest).filter(([key]) => !sent.includes(key)));
             if (Object.keys(rest).length === 0) {
               profileSaved = false;
@@ -679,7 +683,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
       if (refused.member_status !== undefined) {
         shown.member_class = form.member_class;
         shown.member_status = form.member_status;
-        if (classChanged) shown.rank = form.rank;
+        if (rankFollowsClass) shown.rank = form.rank;
       }
       if (exemptionError) shown.compliance_exempt = form.compliance_exempt;
       if (notificationError) {
