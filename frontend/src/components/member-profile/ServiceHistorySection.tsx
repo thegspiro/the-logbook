@@ -80,6 +80,32 @@ function firstStint(rows: EditRow[]): EditRow | undefined {
   return rows.filter((r) => r.start).sort((a, b) => a.start.localeCompare(b.start))[0];
 }
 
+interface Draft {
+  rows: EditRow[];
+  revision: string;
+  /** The hire date the first start was drafted against. */
+  hireDate: string | null;
+}
+
+/**
+ * The draft after the history is read again. Edits in progress stay. Only a
+ * start still on the hire date follows it, and only then has the draft taken
+ * the new date into account: a start the officer typed was meant to replace
+ * the date they saw, and the save is refused if that has changed. With the
+ * hire date cleared, a start on it becomes a date of its own, or it would be
+ * sent as "the hire date" when there is none.
+ */
+function followHireDate(draft: Draft, history: ServiceHistory): Draft {
+  const linked = (r: EditRow) => r.hireDateStart !== null && r.start === r.hireDateStart;
+  if (!draft.rows.some(linked)) return draft;
+  const hireDate = history.hire_date;
+  return {
+    ...draft,
+    hireDate,
+    rows: draft.rows.map((r) => (linked(r) ? { ...r, start: hireDate ?? r.start, hireDateStart: hireDate } : r)),
+  };
+}
+
 interface ServiceHistorySectionProps {
   userId: string;
   canEdit: boolean;
@@ -102,10 +128,12 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
-  const [rows, setRows] = useState<EditRow[]>([]);
+  const [draft, setDraft] = useState<Draft>({ rows: [], revision: '', hireDate: null });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [draftRevision, setDraftRevision] = useState('');
+  const { rows } = draft;
+  const setRows = (change: (prev: EditRow[]) => EditRow[]) =>
+    setDraft((prev) => ({ ...prev, rows: change(prev.rows) }));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -113,17 +141,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
     try {
       const next = await memberStatusService.getServiceHistory(userId);
       setHistory(next);
-      // Edits in progress stay. Only a start still on the hire date follows
-      // it; stints changed meanwhile are refused by their revision on save.
-      // With the hire date cleared, that start becomes a date of its own, or
-      // it would be sent as "the hire date" when there is none.
-      setRows((prev) =>
-        prev.map((r) =>
-          r.hireDateStart !== null && r.start === r.hireDateStart
-            ? { ...r, start: next.hire_date ?? r.start, hireDateStart: next.hire_date }
-            : r
-        )
-      );
+      setDraft((prev) => followHireDate(prev, next));
     } catch (err: unknown) {
       setLoadError(getErrorMessage(err, 'Unable to load service history.'));
     } finally {
@@ -139,8 +157,7 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
 
   const startEditing = () => {
     if (!history) return;
-    setRows(history.periods.map(toRow));
-    setDraftRevision(history.revision);
+    setDraft({ rows: history.periods.map(toRow), revision: history.revision, hireDate: history.hire_date });
     setSaveError(null);
     setEditing(true);
   };
@@ -172,9 +189,9 @@ export const ServiceHistorySection: React.FC<ServiceHistorySectionProps> = ({
     setSaving(true);
     setSaveError(null);
     try {
-      // The hire date shown in the form, so one changed since is not overwritten.
-      const hireDate = history?.hire_date ?? null;
-      setHistory(await memberStatusService.replaceServicePeriods(userId, rows.map(toInput), draftRevision, hireDate));
+      setHistory(
+        await memberStatusService.replaceServicePeriods(userId, rows.map(toInput), draft.revision, draft.hireDate)
+      );
       setEditing(false);
       toast.success('Service history saved');
       onSaved?.();
