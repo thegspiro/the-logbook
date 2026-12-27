@@ -21,6 +21,7 @@ from app.api.v1.endpoints.member_past_positions import (
 )
 from app.api.v1.endpoints.users import get_member_audit_history
 from app.core.permissions import DEFAULT_POSITIONS
+from app.models.history import DatePrecision
 from app.models.member_position_term import MemberPositionTerm
 from app.models.user import Position, User, UserStatus
 from app.schemas.member_past_position import PastPositionWrite
@@ -388,3 +389,34 @@ async def test_each_change_is_in_the_members_audit_history(dept):
         "Earlier position corrected: Captain",
         "Earlier position removed: Captain",
     }
+
+
+async def test_the_audit_history_says_no_more_than_was_known(dept):
+    """A year-only date is stored as a moment nobody entered."""
+    path = {"db": dept["db"], "current_user": dept["historian"]}
+    years = {
+        "started_precision": DatePrecision.YEAR,
+        "ended_precision": DatePrecision.YEAR,
+    }
+    typed = _typed("Captain", date(2001, 1, 1), date(2003, 1, 1), **years)
+    (added,) = await _add(dept, typed)
+    await update_past_position(
+        dept["member"].id,
+        added.id,
+        typed.model_copy(update={"ended_circa": True}),
+        **path,
+    )
+
+    entries = await get_member_audit_history(
+        user_id=uuid.UUID(dept["member"].id),
+        page=1,
+        page_size=50,
+        event_type=None,
+        **path,
+    )
+    (added_entry,) = [e for e in entries if "added" in e.description]
+    (corrected,) = [e for e in entries if "corrected" in e.description]
+    before = {"position": "Captain", "started": "2001", "ended": "2003"}
+    assert added_entry.event_data == {"target_user_id": dept["member"].id, **before}
+    assert corrected.event_data["from"] == before
+    assert corrected.event_data["to"] == {**before, "ended": "about 2003"}
