@@ -242,17 +242,16 @@ export const ShiftBoard: React.FC<ShiftBoardProps> = ({
   }, [myOffers, currentUserId]);
 
   // Shifts the member asked to have off, keyed by shift, so a seat on one is
-  // shown as unavailable rather than offered and then refused by the server.
-  // Leave is not here: a member on leave may sign themselves up (owner
-  // decision 2026-12-01), and those shifts carry a note instead.
+  // shown as unavailable rather than offered and then refused by the server,
+  // and shifts inside a leave of absence (owner decision 2026-12-27).
   const unavailableByShift = useMemo(() => {
     const map: Record<string, string> = {};
     for (const shift of loadedShifts) {
-      const reason = seatUnavailableReason(shift, myTimeOff);
+      const reason = seatUnavailableReason(shift, myLeaves, myTimeOff);
       if (reason) map[shift.id] = reason;
     }
     return map;
-  }, [loadedShifts, myTimeOff]);
+  }, [loadedShifts, myLeaves, myTimeOff]);
   // Accepting a trade offer is not the member's own signup, so the server
   // still refuses it during leave as well as on a day off.
   const offerBlockedByShift = useMemo(() => {

@@ -27,6 +27,7 @@ import {
   shiftStatusInfo,
   statusBadgeLabel,
   LEAVE_SEAT_REASON,
+  LEAVE_SIGNUP_REFUSED,
   TIME_OFF_SEAT_REASON,
   leaveSeatReason,
   memberUnavailableReason,
@@ -134,15 +135,26 @@ describe('leaveSeatReason', () => {
   });
 });
 
-// Owner decision 2026-12-01: a member on leave may take a seat by their own
-// signup; only approved time off refuses it. A trade offer still checks both.
+// Owner decision 2026-12-27: no shift inside the leave dates, by the member's
+// own signup either. An outreach sheet is an event, which leave does not stop.
 describe('seatUnavailableReason', () => {
-  it('ignores leave and refuses time off', () => {
-    const onTheDay = shift({ shift_date: '2026-11-06' });
-    expect(seatUnavailableReason(onTheDay, [])).toBeNull();
-    expect(seatUnavailableReason(onTheDay, [{ start_date: '2026-11-06', end_date: '2026-11-06' }])).toBe(
-      TIME_OFF_SEAT_REASON
-    );
+  const span = { start_date: '2026-11-06', end_date: '2026-11-06' };
+  const onTheDay = shift({ shift_date: '2026-11-06' });
+
+  it('refuses a shift inside the leave, and not the day after it', () => {
+    expect(seatUnavailableReason(onTheDay, [span], [])).toBe(LEAVE_SIGNUP_REFUSED);
+    expect(seatUnavailableReason(shift({ shift_date: '2026-11-07' }), [span], [])).toBeNull();
+  });
+
+  it('leaves an outreach sheet open during leave', () => {
+    const sheet = shift({ shift_date: '2026-11-06', is_outreach: true });
+    expect(seatUnavailableReason(sheet, [span], [])).toBeNull();
+    expect(seatUnavailableReason(sheet, [span], [span])).toBe(TIME_OFF_SEAT_REASON);
+  });
+
+  it('refuses time off', () => {
+    expect(seatUnavailableReason(onTheDay, [], [])).toBeNull();
+    expect(seatUnavailableReason(onTheDay, [], [span])).toBe(TIME_OFF_SEAT_REASON);
   });
 });
 

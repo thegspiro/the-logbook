@@ -114,6 +114,7 @@ from app.api.v1.endpoints import (
     short_links,
     skill_evaluations,
     skills_testing,
+    staffing_clearance,
     station_documents,
     storefront,
     suggestions,
@@ -399,6 +400,9 @@ api_router.include_router(
     message_history.router, prefix="/message-history", tags=["message-history"]
 )
 api_router.include_router(member_status.router, prefix="/users", tags=["member-status"])
+api_router.include_router(
+    staffing_clearance.router, prefix="/users", tags=["staffing-clearance"]
+)
 api_router.include_router(
     member_service_history.router, prefix="/users", tags=["member-status"]
 )

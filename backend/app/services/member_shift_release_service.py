@@ -24,9 +24,9 @@ release a night shift that began an hour ago.
 Reinstating the member does not put anything back; the officer re-rosters.
 """
 
-from dataclasses import dataclass
-from datetime import datetime, timezone
-from typing import Awaitable, Callable, Optional
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
+from typing import Awaitable, Callable, List, Optional
 from uuid import UUID
 
 from loguru import logger
@@ -47,6 +47,7 @@ class ShiftReleaseSummary:
 
     assignments_released: int = 0
     standing_claims_ended: int = 0
+    released_days: List[date] = field(default_factory=list)
 
 
 async def release_future_shift_commitments(
@@ -59,6 +60,8 @@ async def release_future_shift_commitments(
     performed_by_username: Optional[str] = None,
     now: Optional[datetime] = None,
     outreach_only: bool = False,
+    crew_only: bool = False,
+    keep_training_seats: bool = False,
     still_forbidden: Optional[Callable[[bool], Awaitable[bool]]] = None,
 ) -> ShiftReleaseSummary:
     """
@@ -73,6 +76,12 @@ async def release_future_shift_commitments(
     and leaves standing claims alone: a suspended member whose department
     lets them work shifts but not attend events keeps their duty shifts, and
     an outreach seat is an event RSVP too (``sync_volunteer_rsvps``).
+
+    ``crew_only`` is for a member who is not cleared to staff: community
+    outreach seats are events, which they may still attend, and standing
+    claims stay, because a claim seats nobody while the member is not cleared
+    and picks up again once they are. ``keep_training_seats`` leaves a recruit
+    the seats they ride in to train.
 
     ``still_forbidden``, given whether the commitment is an outreach seat,
     is asked again before each seat is released, and once before the
@@ -92,8 +101,10 @@ async def release_future_shift_commitments(
     # and the two cannot deadlock. The claims are ended without a commit
     # between them, so the answer holds for every claim: the locks it took
     # are still held until the one commit after the last of them.
-    end_claims = not outreach_only and (
-        still_forbidden is None or await still_forbidden(False)
+    end_claims = (
+        not outreach_only
+        and not crew_only
+        and (still_forbidden is None or await still_forbidden(False))
     )
     # Locking read: the claim rows are read and then ended, and the shift
     # creation reader seats members from the active ones (Pitfall #27).
@@ -129,7 +140,7 @@ async def release_future_shift_commitments(
     scheduling = SchedulingService(db)
     assignment_ids = (
         await db.execute(
-            select(ShiftAssignment.id, Shift.is_outreach)
+            select(ShiftAssignment.id, Shift.is_outreach, Shift.shift_date)
             .join(Shift, Shift.id == ShiftAssignment.shift_id)
             .where(
                 ShiftAssignment.user_id == user_id,
@@ -137,13 +148,20 @@ async def release_future_shift_commitments(
                 Shift.organization_id == organization_id,
                 Shift.start_time > cutoff,
                 *((Shift.is_outreach.is_(True),) if outreach_only else ()),
+                *((Shift.is_outreach.is_(False),) if crew_only else ()),
+                *(
+                    (ShiftAssignment.is_training.is_(False),)
+                    if keep_training_seats
+                    else ()
+                ),
                 ShiftAssignment.assignment_status.notin_(
                     SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
                 ),
             )
+            .order_by(Shift.shift_date, Shift.start_time)
         )
     ).all()
-    for assignment_id, is_outreach in assignment_ids:
+    for assignment_id, is_outreach, shift_date in assignment_ids:
         if still_forbidden is not None and not await still_forbidden(bool(is_outreach)):
             continue
         ok, error = await scheduling.delete_assignment(
@@ -151,6 +169,7 @@ async def release_future_shift_commitments(
         )
         if ok:
             summary.assignments_released += 1
+            summary.released_days.append(shift_date)
         else:
             # Most often the seat was removed by somebody else meanwhile.
             logger.warning(
@@ -168,6 +187,7 @@ async def release_future_shift_commitments(
                 "target_user_id": user_id,
                 "reason": reason,
                 "outreach_only": outreach_only,
+                "crew_only": crew_only,
                 "assignments_released": summary.assignments_released,
                 "standing_claims_ended": summary.standing_claims_ended,
                 "shifts_starting_after": cutoff.isoformat(),

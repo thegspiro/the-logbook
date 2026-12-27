@@ -315,12 +315,12 @@ ends an enrollment and calls `SchedulingService.release_training_seats`.
 hourly `evaluation_credit_retry` task recomputes each one and writes
 `evaluation_credit_resynced` with the id of the newest failure it covered.
 
-**Leave and self-signup** _(2026-12-02, #4861)_. `create_assignment` and
+**Leave and self-signup** _(2026-12-27)_. `create_assignment` and
 `_validate_assignment_candidate` take `allow_on_leave`. Only the signup
-endpoint passes it, and `create_assignment` honours it only with
-`self_signup=True`; standing-claim seating sets `self_signup` without it. So
-officer assignment, standing claims, pickups, offers and trades keep the leave
-refusal. Approved time off is
+endpoint passes it, only for an outreach sheet, and `create_assignment` honours
+it only with `self_signup=True`; standing-claim seating sets `self_signup`
+without it. Every other seat inside a leave is refused, and
+`name_leave_dates` puts the dates in an officer's refusal. Approved time off is
 refused on every path. `enrich_assignments` sets `on_leave` on each assignment
 (`_attach_on_leave`: a fixed two reads per batch), which the crew board badges.
 `get_claimable_shifts` drops the member's leave days (`_drop_leave_days`), and

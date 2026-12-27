@@ -3145,7 +3145,10 @@ async def get_unavailable_members(
         require_permission("scheduling.assign", "scheduling.assign_outreach")
     ),
 ):
-    """Return user IDs that cannot be assigned to a shift (on leave, time-off, or already assigned).
+    """Return user IDs that cannot be assigned to a shift.
+
+    They are on leave, have approved time off, are not cleared to staff, or are
+    already on it. The answer does not say which.
 
     ``leave_requested_user_ids`` names members with an undecided leave request
     covering the shift date. They can still be assigned; the picker says so.
@@ -4671,9 +4674,11 @@ async def _sign_up_for_shift(
             assignment_data,
             current_user.id,
             self_signup=True,
-            # The member's own choice: allowed while on leave (owner
-            # decision 2026-12-01); the roster marks them "On leave".
-            allow_on_leave=True,
+            # A shift inside the member's leave dates is refused; one before
+            # or after them is not (owner decision 2026-12-27, replacing
+            # 2026-12-01). An outreach sheet is an event, which leave does
+            # not stop.
+            allow_on_leave=bool(shift.is_outreach),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)

@@ -1,0 +1,262 @@
+"""Every way onto a shift asks whether the member is cleared to staff.
+
+Owner decision 2026-12-27: a member who is not cleared takes no crew seat by
+any path. One still in training may take a training seat, a community outreach
+sheet is an event and stays open to them, and a member on leave may take a
+shift before or after the leave but not during it.
+"""
+
+import json
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import select, text
+
+from app.models.staffing_hold import HoldReason
+from app.models.training import Shift, ShiftAssignment
+from app.models.user import MemberLeaveOfAbsence, User
+from app.services.scheduling_service import SchedulingService, SignupActor
+from app.services.shift_eligibility_service import ShiftEligibilityService
+from app.services.staffing_clearance_service import (
+    NOT_CLEARED,
+    NOT_CLEARED_SELF,
+    StaffingClearanceService,
+)
+
+pytestmark = pytest.mark.integration
+
+SETTINGS = json.dumps({"scheduling": {"open_positions": ["firefighter", "officer"]}})
+
+
+@pytest.fixture
+async def dept(db_session):
+    org_id = str(uuid.uuid4())
+    await db_session.execute(
+        text(
+            "INSERT INTO organizations "
+            "(id, name, organization_type, slug, timezone, settings) VALUES "
+            "(:id, 'Seat FD', 'fire_department', :slug, 'UTC', :settings)"
+        ),
+        {"id": org_id, "slug": f"seat-{org_id[:8]}", "settings": SETTINGS},
+    )
+    users = []
+    for name in ("Chief", "Alice", "Bob"):
+        user = User(
+            organization_id=org_id,
+            username=f"{name}-{uuid.uuid4().hex[:6]}",
+            first_name=name,
+            last_name="User",
+            email=f"{name}@example.org",
+            password_hash="x",
+        )
+        db_session.add(user)
+        users.append(user)
+    await db_session.flush()
+    return org_id, *users
+
+
+async def _shift(db, org_id, *, days=3, outreach=False, training=None) -> Shift:
+    start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(days=days)
+    shift = Shift(
+        organization_id=org_id,
+        shift_date=start.date(),
+        start_time=start,
+        end_time=start + timedelta(hours=8),
+        positions=[
+            {"position": "firefighter", "required": True},
+            {"position": "officer", "required": True},
+        ],
+        training_positions=training,
+        is_outreach=outreach,
+    )
+    db.add(shift)
+    await db.flush()
+    return shift
+
+
+async def _hold(db, org_id, member, chief, reason=HoldReason.OFFICER_DECISION):
+    await StaffingClearanceService(db).place_hold(
+        org_id, member.id, reason, "Why", chief
+    )
+
+
+async def _seat(db, org_id, shift, member, by, **kw):
+    return await SchedulingService(db).create_assignment(
+        uuid.UUID(org_id),
+        uuid.UUID(shift.id),
+        {"user_id": member.id, "position": "firefighter"},
+        uuid.UUID(by.id),
+        **kw,
+    )
+
+
+class TestTakingASeat:
+    async def test_the_members_own_signup_is_refused_in_their_words(
+        self, db_session, dept
+    ):
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id)
+        await _hold(db_session, org_id, alice, chief)
+        _, error = await _seat(
+            db_session, org_id, shift, alice, alice, self_signup=True
+        )
+        assert error == NOT_CLEARED_SELF
+
+    async def test_an_officer_is_refused_without_being_told_why(self, db_session, dept):
+        org_id, chief, alice, bob = dept
+        shift = await _shift(db_session, org_id)
+        await _hold(db_session, org_id, alice, chief)
+        manager = {"actor": SignupActor.MANAGER}
+        _, error = await _seat(db_session, org_id, shift, alice, chief, **manager)
+        assert error == NOT_CLEARED
+        # The same shift takes a member who is cleared.
+        _, error = await _seat(db_session, org_id, shift, bob, chief, **manager)
+        assert error is None
+
+    async def test_a_standing_claim_does_not_seat_them(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id)
+        await _hold(db_session, org_id, alice, chief)
+        _, error = await SchedulingService(db_session).seat_member_self_service(
+            uuid.UUID(org_id),
+            uuid.UUID(shift.id),
+            {"user_id": alice.id, "position": "firefighter"},
+            uuid.UUID(alice.id),
+        )
+        assert error in (NOT_CLEARED, NOT_CLEARED_SELF)
+
+    async def test_they_cannot_be_named_shift_officer(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id)
+        await _hold(db_session, org_id, alice, chief)
+        _, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), {"shift_officer_id": alice.id}
+        )
+        assert "not cleared to staff" in (error or "")
+        seated = await db_session.scalar(
+            select(ShiftAssignment.id).where(ShiftAssignment.shift_id == shift.id)
+        )
+        assert seated is None
+
+    @pytest.mark.parametrize(
+        "reason", [HoldReason.OFFICER_DECISION, HoldReason.IN_TRAINING]
+    )
+    async def test_the_check_every_trade_and_pickup_shares(
+        self, db_session, dept, reason
+    ):
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id)
+        await _hold(db_session, org_id, alice, chief, reason)
+        error = await SchedulingService(db_session)._validate_assignment_candidate(
+            org_id,
+            shift,
+            alice.id,
+            "firefighter",
+            # A reviewer may waive qualifications on a trade, never clearance.
+            enforce_position_eligibility=False,
+        )
+        assert error == NOT_CLEARED
+
+
+class TestWhatStaysOpen:
+    async def test_an_outreach_sheet_takes_them(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id, outreach=True)
+        await _hold(db_session, org_id, alice, chief)
+        refusal = await SchedulingService(db_session)._clearance_refusal(
+            org_id, shift, alice.id
+        )
+        assert refusal is None
+
+    @pytest.mark.parametrize(
+        ("reason", "refused"),
+        [(HoldReason.IN_TRAINING, False), (HoldReason.OFFICER_DECISION, True)],
+    )
+    async def test_a_recruit_may_take_a_training_seat(
+        self, db_session, dept, reason, refused
+    ):
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id, training=["firefighter"])
+        await _hold(db_session, org_id, alice, chief, reason)
+        refusal = await SchedulingService(db_session)._clearance_refusal(
+            org_id, shift, alice.id, training_seat=True
+        )
+        assert (refusal is not None) is refused
+
+
+class TestLeaveDates:
+    @pytest.mark.parametrize(
+        ("days", "refused"), [(2, False), (3, True), (5, True), (6, False)]
+    )
+    async def test_shifts_beside_the_leave_stay_open(
+        self, db_session, dept, days, refused
+    ):
+        org_id, _, alice, _ = dept
+        first = (await _shift(db_session, org_id, days=3)).shift_date
+        shift = await _shift(db_session, org_id, days=days)
+        db_session.add(
+            MemberLeaveOfAbsence(
+                organization_id=org_id,
+                user_id=alice.id,
+                start_date=first,
+                end_date=first + timedelta(days=2),
+            )
+        )
+        await db_session.flush()
+        eligibility = ShiftEligibilityService(db_session)
+        offered = await eligibility.get_eligible_positions(alice, org_id, shift.id)
+        bulk = await eligibility.get_eligible_positions_bulk(alice, org_id, [shift.id])
+        _, error = await _seat(
+            db_session, org_id, shift, alice, alice, self_signup=True
+        )
+        assert (error is not None) is refused
+        # No screen offers what the signup refuses, or hides what it takes.
+        assert bool(offered) is not refused
+        assert bulk[shift.id] == offered
+
+
+class TestWhatIsOffered:
+    async def test_a_hold_takes_them_off_the_position_roster(self, db_session, dept):
+        org_id, chief, alice, bob = dept
+        await _hold(db_session, org_id, alice, chief)
+        roster = await ShiftEligibilityService(db_session).get_position_roster(
+            org_id, "firefighter"
+        )
+        listed = {row["user_id"] for row in roster["members"]}
+        assert alice.id not in listed
+        assert {chief.id, bob.id} <= listed
+
+
+class TestTheAssignPicker:
+    async def _left_out(self, db, org_id, shift):
+        return set(
+            await SchedulingService(db).get_unavailable_user_ids(
+                org_id, uuid.UUID(shift.id)
+            )
+        )
+
+    async def test_it_leaves_out_members_who_are_not_cleared(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id)
+        assert await self._left_out(db_session, org_id, shift) == set()
+        await _hold(db_session, org_id, alice, chief)
+        assert await self._left_out(db_session, org_id, shift) == {str(alice.id)}
+
+    async def test_it_keeps_them_for_an_outreach_sheet(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        sheet = await _shift(db_session, org_id, outreach=True)
+        await _hold(db_session, org_id, alice, chief)
+        assert await self._left_out(db_session, org_id, sheet) == set()
+
+    async def test_it_keeps_a_recruit_where_there_is_a_training_seat(
+        self, db_session, dept
+    ):
+        org_id, chief, alice, _ = dept
+        plain = await _shift(db_session, org_id)
+        training = await _shift(
+            db_session, org_id, days=4, training=[{"position": "firefighter"}]
+        )
+        await _hold(db_session, org_id, alice, chief, HoldReason.IN_TRAINING)
+        assert await self._left_out(db_session, org_id, plain) == {str(alice.id)}
+        assert await self._left_out(db_session, org_id, training) == set()

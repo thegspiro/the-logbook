@@ -1,8 +1,11 @@
-"""A member on leave may sign themselves up for a shift (owner decision 2026-12-01).
+"""A member on leave takes no shift inside their leave dates.
 
-- The member's own signup is allowed while on a leave of absence, and the
-  crew roster marks them "On leave". An officer assigning them, and a standing
-  claim seating them automatically, are still refused.
+Owner decision 2026-12-27, replacing the one of 2026-12-01 that let a member on
+leave sign themselves up. A shift before or after the leave stays open to them
+(``test_not_cleared_shift_paths.py``).
+
+- Their own signup, an officer assigning them, and a standing claim seating
+  them automatically are all refused.
 - Approved time off still refuses every path.
 - The open-shift list that drives the Dashboard's prompts does not offer days
   the member is on leave.
@@ -129,9 +132,7 @@ async def _seat(svc, org_id, shift, user_id, by, **kw):
 
 
 class TestSignup:
-    async def test_the_member_may_sign_themselves_up_and_is_marked(
-        self, db_session, dept
-    ):
+    async def test_the_member_cannot_sign_themselves_up(self, db_session, dept):
         org_id, users = dept
         svc = SchedulingService(db_session)
         shift = await _shift(svc, db_session, org_id, users["chief"])
@@ -144,14 +145,14 @@ class TestSignup:
             users["alice"],
             users["alice"],
             self_signup=True,
-            allow_on_leave=True,
         )
 
-        assert error is None
-        (entry,) = await svc.enrich_assignments([assignment])
-        assert entry["on_leave"] is True
+        assert assignment is None
+        assert error == REFUSAL
 
-    async def test_an_officer_still_cannot_assign_them(self, db_session, dept):
+    async def test_an_officer_cannot_assign_them_and_is_told_the_dates(
+        self, db_session, dept
+    ):
         org_id, users = dept
         svc = SchedulingService(db_session)
         shift = await _shift(svc, db_session, org_id, users["chief"])
@@ -166,7 +167,41 @@ class TestSignup:
             actor=SignupActor.MANAGER,
         )
 
-        assert error == REFUSAL
+        first, last = (
+            (shift.shift_date + timedelta(days=d)).strftime("%b %d, %Y")
+            for d in (-1, 1)
+        )
+        assert error == (
+            f"Member is on a leave of absence from {first} to {last}, so they "
+            "cannot be assigned to this shift. They can be assigned before or "
+            "after it."
+        )
+
+    async def test_a_leave_with_no_end_offers_only_the_days_before_it(
+        self, db_session, dept
+    ):
+        org_id, users = dept
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, db_session, org_id, users["chief"])
+        db_session.add(
+            MemberLeaveOfAbsence(
+                organization_id=org_id,
+                user_id=users["alice"],
+                start_date=shift.shift_date,
+                end_date=None,
+            )
+        )
+        await db_session.flush()
+        _, error = await _seat(
+            svc,
+            org_id,
+            shift,
+            users["alice"],
+            users["chief"],
+            actor=SignupActor.MANAGER,
+        )
+        assert "with no end date set" in error
+        assert error.endswith("They can be assigned before it.")
 
     async def test_a_standing_claim_still_cannot_seat_them(self, db_session, dept):
         org_id, users = dept

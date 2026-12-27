@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**481 tables · 7310 columns · 1596 foreign keys**
+**482 tables · 7326 columns · 1600 foreign keys**
 
 ---
 
@@ -878,6 +878,14 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`skill_templates`](#skill_templates) | `SkillTemplate` | 22 | Skill Template model |
 | [`skill_test_viewers`](#skill_test_viewers) | `SkillTestViewer` | 5 | A person granted sight of one specific test's result. |
 | [`skill_tests`](#skill_tests) | `SkillTest` | 34 | Skill Test model |
+
+### Staffing_Hold
+
+<sub>`app/models/staffing_hold.py`</sub>
+
+| Table | Model | Columns | Purpose |
+|---|---|---|---|
+| [`staffing_holds`](#staffing_holds) | `StaffingHold` | 16 | One reason a member is, was, or may be, not cleared to staff. |
 
 ### Stored_File_Scan
 
@@ -12723,6 +12731,41 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_skill_tests_candidate_id` (`candidate_id`)
 - `ix_skill_tests_requirement_id` (`requirement_id`)
 
+## Staffing_Hold
+
+### `staffing_holds`
+
+**StaffingHold** · `app/models/staffing_hold.py`
+
+> One reason a member is, was, or may be, not cleared to staff.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK, IDX |  | → `organizations.id` ON DELETE CASCADE |
+| `user_id` | VARCHAR(36) | no | FK |  | → `users.id` ON DELETE CASCADE |
+| `reason` | ENUM(`in_training`, `out_of_compliance`, `officer_decision`) | no |  |  |  |
+| `state` | ENUM(`proposed`, `in_effect`, `dismissed`, `ended`) | no |  |  |  |
+| `cause` | VARCHAR(64) | no |  | `` |  |
+| `open_key` | VARCHAR(128) | yes | UQ |  |  |
+| `note` | TEXT | yes |  |  |  |
+| `end_note` | TEXT | yes |  |  |  |
+| `warned_at` | DATETIME | yes |  |  |  |
+| `grace_ends_on` | DATE | yes |  |  |  |
+| `effective_at` | DATETIME | yes |  |  |  |
+| `confirmed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `ended_at` | DATETIME | yes |  |  |  |
+| `ended_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+
+**Indexes**
+
+- `idx_staffing_holds_org_user_state` (`organization_id`, `user_id`, `state`)
+
+**Constraints**
+
+- UNIQUE `uq_staffing_holds_open_key` (`open_key`)
+
 ## Stored_File_Scan
 
 ### `stored_file_scans`
@@ -16082,7 +16125,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (559 references)
+### → `users` (562 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16578,6 +16621,9 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `skill_tests` | `returned_by` | SET NULL | yes |
 | `skill_tests` | `validated_by` | SET NULL | yes |
 | `skill_tests` | `voided_by` | SET NULL | yes |
+| `staffing_holds` | `confirmed_by` | SET NULL | yes |
+| `staffing_holds` | `ended_by` | SET NULL | yes |
+| `staffing_holds` | `user_id` | CASCADE | no |
 | `standing_shift_claims` | `user_id` | CASCADE | no |
 | `storage_areas` | `created_by` | RESTRICT | yes |
 | `store_order_events` | `created_by` | SET NULL | yes |
@@ -16646,7 +16692,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (388 references)
+### → `organizations` (389 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16987,6 +17033,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `skill_evaluations` | `organization_id` | CASCADE | no |
 | `skill_templates` | `organization_id` | CASCADE | no |
 | `skill_tests` | `organization_id` | CASCADE | no |
+| `staffing_holds` | `organization_id` | CASCADE | no |
 | `standing_shift_claims` | `organization_id` | CASCADE | no |
 | `storage_areas` | `organization_id` | CASCADE | no |
 | `store_order_events` | `organization_id` | CASCADE | no |

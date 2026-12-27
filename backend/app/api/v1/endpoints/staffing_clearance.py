@@ -1,0 +1,338 @@
+"""A member's clearance to staff: reading it, and an officer changing it.
+
+Anyone who may open a member's profile learns whether they are cleared. Why is
+kept to the member, whoever confirms clearance, and members-managers, because
+the reason is often medical (owner decision 2026-12-27).
+"""
+
+from dataclasses import dataclass
+from typing import Optional
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.api.dependencies import (
+    get_current_user,
+    require_permission,
+    user_has_permission,
+)
+from app.core.audit import log_audit_event
+from app.core.database import get_db
+from app.core.permissions import MEMBERS_CONFIRM_CLEARANCE
+from app.core.utils import safe_error_detail
+from app.models.user import User
+from app.schemas.staffing_clearance import (
+    ClearanceChangeResponse,
+    ClearanceHoldCreate,
+    ClearanceHoldEnd,
+    ClearanceHoldResponse,
+    ClearanceResponse,
+)
+from app.services.member_shift_release_service import release_future_shift_commitments
+from app.services.staffing_clearance_notices import (
+    send_not_cleared,
+    send_reason_ended,
+)
+from app.services.staffing_clearance_service import (
+    ClearanceReason,
+    StaffingClearanceService,
+)
+from app.utils.org_timezone import resolve_org_today
+
+router = APIRouter()
+
+CONFIRM = MEMBERS_CONFIRM_CLEARANCE.name
+
+
+@dataclass(frozen=True)
+class _Viewer:
+    """The signed-in member, read before anything commits or rolls back: a
+    failed seat release rolls back, which expires the row they came from."""
+
+    id: str
+    name: str
+    may_confirm: bool
+    may_manage: bool
+
+    @classmethod
+    def of(cls, user: User) -> "_Viewer":
+        return cls(
+            id=str(user.id),
+            name=user.display_name,
+            may_confirm=user_has_permission(user, CONFIRM),
+            may_manage=user_has_permission(user, "members.manage"),
+        )
+
+
+async def _member(db: AsyncSession, organization_id: str, user_id: UUID) -> User:
+    member = await db.scalar(
+        select(User).where(
+            User.id == str(user_id),
+            User.organization_id == organization_id,
+            User.deleted_at.is_(None),
+        )
+    )
+    if member is None:
+        raise HTTPException(status_code=404, detail="Member not found")
+    return member
+
+
+async def _response(
+    db: AsyncSession,
+    member: User,
+    viewer: _Viewer,
+) -> ClearanceResponse:
+    org_id = str(member.organization_id)
+    is_self = viewer.id == str(member.id)
+    can_see = is_self or viewer.may_confirm or viewer.may_manage
+    service = StaffingClearanceService(db)
+    today = await resolve_org_today(db, org_id)
+    clearance = await service.on_day(org_id, member, today)
+    response = ClearanceResponse(
+        applies=clearance.applies,
+        cleared=clearance.cleared,
+        can_see_reason=can_see,
+        can_change=viewer.may_confirm and not is_self and clearance.applies,
+    )
+    if not can_see:
+        return response
+    response.reasons = list(clearance.reasons)
+    if ClearanceReason.ON_LEAVE in clearance.reasons:
+        leave = await service.leave_on(org_id, str(member.id), today)
+        if leave is not None:
+            response.leave_start, response.leave_end = leave
+    holds = await service.history(org_id, str(member.id))
+    names = await _names(
+        db, org_id, {h.confirmed_by for h in holds} | {h.ended_by for h in holds}
+    )
+    response.holds = [
+        ClearanceHoldResponse(
+            id=str(hold.id),
+            reason=hold.reason,
+            state=hold.state,
+            note=hold.note,
+            effective_at=hold.effective_at,
+            placed_by_name=names.get(str(hold.confirmed_by)),
+            ended_at=hold.ended_at,
+            ended_by_name=names.get(str(hold.ended_by)),
+            end_note=hold.end_note,
+        )
+        for hold in holds
+    ]
+    return response
+
+
+async def _names(
+    db: AsyncSession, organization_id: str, ids: set[Optional[str]]
+) -> dict[str, str]:
+    wanted = [str(i) for i in ids if i]
+    if not wanted:
+        return {}
+    rows = await db.scalars(
+        select(User).where(User.id.in_(wanted), User.organization_id == organization_id)
+    )
+    return {str(user.id): user.display_name for user in rows}
+
+
+def _refused(error: Exception) -> HTTPException:
+    if isinstance(error, LookupError):
+        return HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(error.args[0]) if error.args else "Not found",
+        )
+    return HTTPException(
+        status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(error)
+    )
+
+
+@router.get("/{user_id}/clearance", response_model=ClearanceResponse)
+async def get_member_clearance(
+    user_id: UUID,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> ClearanceResponse:
+    """
+    Whether the member is cleared to staff today, and why not.
+
+    A member reads their own. Reading another member's requires `users.view`,
+    `members.view`, `members.manage` or `members.confirm_clearance`; only the
+    last two also receive the reasons, the notes and the history.
+
+    **Authentication required**
+    """
+    is_self = str(current_user.id) == str(user_id)
+    if not is_self and not any(
+        user_has_permission(current_user, permission)
+        for permission in ("users.view", "members.view", "members.manage", CONFIRM)
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
+        )
+    member = await _member(db, str(current_user.organization_id), user_id)
+    response = await _response(db, member, _Viewer.of(current_user))
+    if response.holds and not is_self:
+        # The notes can describe a member's health, so reading them is access
+        # the audit trail answers for, as with leave reasons.
+        await log_audit_event(
+            db=db,
+            event_type="member_clearance_viewed",
+            event_category="user_management",
+            severity="info",
+            event_data={
+                "target_user_id": str(user_id),
+                "record_count": len(response.holds),
+            },
+            user_id=str(current_user.id),
+            username=current_user.username,
+        )
+    return response
+
+
+@router.post(
+    "/{user_id}/clearance/holds",
+    response_model=ClearanceChangeResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def mark_member_not_cleared(
+    user_id: UUID,
+    request: ClearanceHoldCreate,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("members.confirm_clearance")),
+) -> ClearanceChangeResponse:
+    """
+    Mark a member not cleared to staff, starting now.
+
+    Takes them off shifts that have not started, emails them the reason and
+    the officer's note, and records the change. Nobody can do this to
+    themselves.
+
+    **Permissions required:** members.confirm_clearance
+    """
+    org_id = str(current_user.organization_id)
+    viewer = _Viewer.of(current_user)
+    service = StaffingClearanceService(db)
+    try:
+        hold = await service.place_hold(
+            org_id, str(user_id), request.reason, request.note, current_user
+        )
+    except (LookupError, ValueError) as e:
+        await db.rollback()
+        raise _refused(e)
+    hold_id = str(hold.id)
+    username = current_user.username
+    await db.commit()
+    await _audit(
+        db, current_user, "member_not_cleared", user_id, hold_id, request.reason.value
+    )
+
+    async def still_held(_outreach: bool) -> bool:
+        # Each release commits, so this reads what is saved now: another
+        # officer may have cleared the member while the seats were released.
+        return await service.is_in_effect(org_id, hold_id)
+
+    released = await release_future_shift_commitments(
+        db,
+        organization_id=org_id,
+        user_id=str(user_id),
+        reason=f"not_cleared:{request.reason.value}",
+        performed_by_id=viewer.id,
+        performed_by_username=username,
+        crew_only=True,
+        keep_training_seats=request.reason.value == ClearanceReason.IN_TRAINING.value,
+        still_forbidden=still_held,
+    )
+    member = await _member(db, org_id, user_id)
+    email_sent = await send_not_cleared(
+        db,
+        member,
+        viewer.name,
+        ClearanceReason(request.reason.value),
+        request.note,
+        released.released_days,
+    )
+    return ClearanceChangeResponse(
+        clearance=await _response(db, await _member(db, org_id, user_id), viewer),
+        email_sent=email_sent,
+        shifts_released=released.assignments_released,
+    )
+
+
+@router.post(
+    "/{user_id}/clearance/holds/{hold_id}/end",
+    response_model=ClearanceChangeResponse,
+)
+async def confirm_reason_resolved(
+    user_id: UUID,
+    hold_id: UUID,
+    request: ClearanceHoldEnd,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_permission("members.confirm_clearance")),
+) -> ClearanceChangeResponse:
+    """
+    Confirm that one reason a member is not cleared has been resolved.
+
+    The member is cleared once no other reason remains. They are emailed
+    either way: that they are cleared, or what still holds them. Nobody can
+    do this for themselves.
+
+    **Permissions required:** members.confirm_clearance
+    """
+    org_id = str(current_user.organization_id)
+    viewer = _Viewer.of(current_user)
+    service = StaffingClearanceService(db)
+    try:
+        hold = await service.end_hold(
+            org_id, str(user_id), str(hold_id), request.note, current_user
+        )
+    except (LookupError, ValueError) as e:
+        await db.rollback()
+        raise _refused(e)
+    reason = ClearanceReason(hold.reason.value)
+    end_note = hold.end_note
+    await db.commit()
+    await _audit(
+        db, current_user, "member_clearance_confirmed", user_id, hold_id, reason.value
+    )
+    member = await _member(db, org_id, user_id)
+    today = await resolve_org_today(db, org_id)
+    clearance = await service.on_day(org_id, member, today)
+    leave = await service.leave_on(org_id, str(user_id), today)
+    email_sent = await send_reason_ended(
+        db,
+        member,
+        viewer.name,
+        reason,
+        end_note,
+        clearance,
+        leave[1] if leave else None,
+    )
+    return ClearanceChangeResponse(
+        clearance=await _response(db, await _member(db, org_id, user_id), viewer),
+        email_sent=email_sent,
+    )
+
+
+async def _audit(
+    db: AsyncSession,
+    officer: User,
+    event_type: str,
+    user_id: UUID,
+    hold_id: UUID | str,
+    reason: str,
+) -> None:
+    """Record the change. Never the note, which can be medical."""
+    await log_audit_event(
+        db=db,
+        event_type=event_type,
+        event_category="user_management",
+        severity="warning" if event_type == "member_not_cleared" else "info",
+        event_data={
+            "target_user_id": str(user_id),
+            "hold_id": str(hold_id),
+            "reason": reason,
+        },
+        user_id=str(officer.id),
+        username=officer.username,
+    )
