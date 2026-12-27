@@ -77,6 +77,9 @@ class ServiceHistoryReplace(BaseModel):
     revision: str = Field(
         ..., max_length=64, description="The revision the history was read with"
     )
+    hire_date: Optional[date] = Field(
+        ..., description="The hire date the history was read with, null if none"
+    )
 
 
 class RejoinServiceOptions(BaseModel):

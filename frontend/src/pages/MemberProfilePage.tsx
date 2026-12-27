@@ -1457,8 +1457,9 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
             {isSelf && electionsEnabled && <ElectionEligibilityCard refreshKey={eligibilityRefreshKey} />}
 
             {/* The member's voting waiting period and the secretary's
-                override of it. elections.manage only, matching the endpoint. */}
-            {userId && canManageElections && (
+                override of it. elections.manage and the Elections module, matching
+                the endpoint. */}
+            {userId && canManageElections && electionsEnabled && (
               <VotingEligibilitySection
                 userId={userId}
                 memberName={displayNameOf(user)}
