@@ -179,6 +179,51 @@ backlog was already flagged to the owner at the ~06:43 tend and is
 trending down rather than worse, so this check-in does not repeat that
 notification. Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~09:44 UTC):** head is still `66841d60`
+(unchanged since the ~07:47 tend above). GitHub's `CI` run for this SHA
+(run id `52077238386`, created 2026-12-27T07:48:39Z) reports overall
+`queued` nearly two hours later, but two of its eight jobs have now
+finished: `Backend Unit Tests` (started 09:06:35Z, completed 09:20:45Z)
+and `Backend Lint` (started 09:29:09Z, completed 09:32:36Z) both show
+`success`. `Frontend Tests (1/2)`, `Frontend Tests (2/2)`, `Changed
+Areas`, `Migration Chain`, `AWS CDK App` and `Docs Link Check` are still
+`queued`, none started. `mergeable: true`, `mergeable_state: blocked`
+(not `clean`) — consistent with CI not yet finished, not a conflict.
+`ccr/review_threads` returns `[]`; `gh api .../issues/5837/comments`
+shows no new comments since the maintainer's 2026-12-26T20:58:00Z
+explanation. The repo-wide backlog continues to ease: `gh api
+.../actions/runs?status=queued` now returns **45** (down from 57 at the
+~07:47 tend), the oldest live queued run (`CI` on
+`claude/project-thread-2tz90b-admin-edit-parity`, created
+2026-12-27T01:19:51Z) has been waiting **~8.4 hours** — about the same
+wait as the oldest queued run at the prior tend, meaning the queue is
+draining from newer runs forward rather than the oldest one finally
+being picked up — and the same abandoned `Secret Scan` run from
+2026-10-12 is still listed and still not this rotation's to act on.
+`gh api .../actions/runs?status=in_progress` returned **0** at the
+instant checked (down from 4), which single-sample instant reads like
+this do not distinguish from a brief lull between runners picking up
+work; the completed jobs on this PR's own run in the minutes just
+before this check (09:06–09:32Z) show the queue is actively being
+worked, not stalled. `ListAgents` again reported no reachable agents, so
+the dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not
+running on this machine at check-in time; this tend ran from a fresh
+session fired by the "Security Session Running" 30-minute routine. The
+other two `claude/security-review-*` branches ahead of `main`
+(`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) remain their already-explained
+dead ends — PRs #5551 and #5719, re-confirmed `state: closed`,
+`merged: false`. `gh api .../pulls -f state=open -f per_page=100` found
+exactly one open PR with a `claude/security-review-` head — this one.
+Nothing in this PR's diff to fix, no merge conflict, no review thread to
+resolve, and no code or docs push here can shorten a GitHub Actions
+capacity queue. Not arming auto-merge yet — CI has not finished and
+`mergeable_state` is not `clean`. No new feature started, per Step 0.
+The backlog remains the same already-flagged, easing condition as the
+~06:43 and ~07:47 tends — nothing has worsened and nothing new is
+blocking beyond CI capacity, so this check-in does not send a fresh
+notification. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
