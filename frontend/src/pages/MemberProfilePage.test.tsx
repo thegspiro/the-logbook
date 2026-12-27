@@ -85,6 +85,7 @@ const checkContactInfoEnabled = vi.fn();
 const reactivateMember = vi.fn();
 const anonymizeMember = vi.fn();
 const getServiceHistory = vi.fn();
+const replaceServicePeriods = vi.fn();
 const getSupervisor = vi.fn();
 const changeStatus = vi.fn();
 const toastSuccess = vi.fn();
@@ -149,6 +150,7 @@ vi.mock('../services/api', () => ({
     reactivateMember: (...args: unknown[]) => reactivateMember(...args) as unknown,
     anonymizeMember: (...args: unknown[]) => anonymizeMember(...args) as unknown,
     getServiceHistory: (...args: unknown[]) => getServiceHistory(...args) as unknown,
+    replaceServicePeriods: (...args: unknown[]) => replaceServicePeriods(...args) as unknown,
     getSupervisor: (...args: unknown[]) => getSupervisor(...args) as unknown,
     changeStatus: (...args: unknown[]) => changeStatus(...args) as unknown,
     getStatusChange: (...args: Parameters<typeof getStatusChange>) => getStatusChange(...args),
@@ -1900,6 +1902,25 @@ describe('MemberProfilePage election eligibility card', () => {
     const card = await screen.findByTestId('election-eligibility-card');
     const before = card.getAttribute('data-refresh-key');
     await userEvent.setup().click(screen.getByRole('button', { name: 'save an override' }));
+
+    await waitFor(() =>
+      expect(screen.getByTestId('election-eligibility-card').getAttribute('data-refresh-key')).not.toBe(before)
+    );
+  });
+
+  // Correcting the hire date can end or start a voting wait.
+  it("re-reads the member's card when their service history is saved", async () => {
+    grantedPermissions = ['elections.manage', 'members.manage'];
+    getServiceHistory.mockReset();
+    getServiceHistory.mockResolvedValue(RETURNED_HISTORY);
+    replaceServicePeriods.mockReset();
+    replaceServicePeriods.mockResolvedValue(RETURNED_HISTORY);
+    renderPage();
+
+    const before = (await screen.findByTestId('election-eligibility-card')).getAttribute('data-refresh-key');
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
 
     await waitFor(() =>
       expect(screen.getByTestId('election-eligibility-card').getAttribute('data-refresh-key')).not.toBe(before)
