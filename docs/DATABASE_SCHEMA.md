@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**482 tables · 7316 columns · 1599 foreign keys**
+**482 tables · 7318 columns · 1599 foreign keys**
 
 ---
 
@@ -343,7 +343,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`budget_category_charge_positions`](#budget_category_charge_positions) | `BudgetCategoryChargePosition` | 5 | A position named as able to charge a restricted category's lines. |
 | [`budget_requests`](#budget_requests) | `BudgetRequest` | 22 | A line owner's proposed amount for a budget line in a draft year. |
 | [`budgets`](#budgets) | `Budget` | 13 | Budget line for a category within a fiscal year |
-| [`check_requests`](#check_requests) | `CheckRequest` | 44 | Request to cut a check for payment |
+| [`check_requests`](#check_requests) | `CheckRequest` | 45 | Request to cut a check for payment |
 | [`dues_payments`](#dues_payments) | `DuesPayment` | 20 | A single payment received against a member's dues (FIN-6). |
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
 | [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
@@ -355,7 +355,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`fiscal_years`](#fiscal_years) | `FiscalYear` | 21 | Fiscal year definition for the organization |
 | [`grant_cover_approvals`](#grant_cover_approvals) | `GrantCoverApproval` | 11 | The owner's decision on using a department line to cover a grant overrun. |
 | [`member_dues`](#member_dues) | `MemberDues` | 21 | Individual member dues payment record |
-| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 38 | Purchase request submitted by a member |
+| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 39 | Purchase request submitted by a member |
 | [`quickbooks_connections`](#quickbooks_connections) | `QuickBooksConnection` | 18 | A department's connection to its QuickBooks Online company. |
 | [`quickbooks_postings`](#quickbooks_postings) | `QuickBooksPosting` | 18 | One payment's journey to QuickBooks Online as a Purchase. |
 
@@ -5481,6 +5481,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `purpose` | TEXT | yes |  |  |  |
 | `receipt_document_id` | VARCHAR(36) | yes | FK, IDX |  | → `documents.id` ON DELETE SET NULL |
 | `status` | ENUM(`draft`, `submitted`, `pending_approval`, `approved`, `denied`, `issued`, `voided`, `cancelled`) | no |  | `'draft'` |  |
+| `submitted_at` | DATETIME | yes |  |  |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `approved_at` | DATETIME | yes |  |  |  |
 | `first_approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -5887,6 +5888,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `actual_amount` | NUMERIC(12, 2) | yes |  |  |  |
 | `reapproval_from_amount` | NUMERIC(12, 2) | yes |  |  |  |
 | `status` | ENUM(`draft`, `submitted`, `pending_approval`, `approved`, `denied`, `ordered`, `received`, `paid`, `reimbursed`, `cancelled`) | no |  | `'draft'` |  |
+| `submitted_at` | DATETIME | yes |  |  |  |
 | `priority` | ENUM(`low`, `medium`, `high`, `urgent`) | no |  | `'medium'` |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `approved_at` | DATETIME | yes |  |  |  |
