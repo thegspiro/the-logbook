@@ -48,8 +48,8 @@ from app.services.member_service_history_service import (
     is_separated,
 )
 from app.services.organization_service import OrganizationService
-from app.utils.org_timezone import local_date, resolve_scheduling_timezone, today_in
-from app.utils.partial_dates import ends_before_it_starts, last_day
+from app.utils.org_timezone import resolve_scheduling_timezone, today_in
+from app.utils.partial_dates import ends_before_it_starts, last_day, partial_date_text
 
 HISTORY_MODULE = "history"
 
@@ -70,7 +70,14 @@ def _period_values(period: HistoricalMemberServicePeriod) -> dict[str, Any]:
         "end_circa": period.end_circa,
         "is_ongoing": period.is_ongoing,
         "notes": period.notes,
-        "titles": [{"title_id": t.title_id, **title_dates(t)} for t in period.titles],
+        "titles": [
+            {
+                "title_id": t.title_id,
+                "position_term_id": t.position_term_id,
+                **title_dates(t),
+            }
+            for t in period.titles
+        ],
     }
 
 
@@ -138,25 +145,15 @@ def _period_of(periods: list[dict[str, Any]], office: dict[str, Any]) -> int:
 
 
 def _office_note(name: str, held: dict[str, Any]) -> str:
-    began = _partial_text(
+    began = partial_date_text(
         held["held_from_date"], held["held_from_precision"], held["held_from_circa"]
     )
     if held["held_to_date"] is None:
         return f"{name}, from {began}"
-    ended = _partial_text(
+    ended = partial_date_text(
         held["held_to_date"], held["held_to_precision"], held["held_to_circa"]
     )
     return f"{name}, {began} to {ended}"
-
-
-def _partial_text(day: date, precision: DatePrecision, circa: bool) -> str:
-    if precision == DatePrecision.YEAR:
-        text = str(day.year)
-    elif precision == DatePrecision.MONTH:
-        text = f"{day:%B} {day.year}"
-    else:
-        text = f"{day:%B} {day.day}, {day.year}"
-    return f"about {text}" if circa else text
 
 
 class HistoryMemberSync:
@@ -260,7 +257,7 @@ class HistoryMemberSync:
             return
         person.departure_closed_on = None
         periods = [_period_values(p) for p in person.service_periods]
-        reopened = await self._reopen_offices(member, person, periods, dropped_on)
+        reopened = await self._reopen_offices(member, periods, dropped_on)
         for period in reversed(periods):
             # Only the end the drop wrote, to the day. A date the Historian
             # corrected since is theirs.
@@ -316,71 +313,49 @@ class HistoryMemberSync:
         return [{**period, "end_circa": True}]
 
     async def _office_titles(
-        self, member: User, person: HistoricalMember, periods: list[dict[str, Any]]
+        self, member: User, periods: list[dict[str, Any]]
     ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
-        """Each dated title on the record that is one of the member's offices,
-        with that office. Matched on the title and the day it was taken up, so
-        an entry the Historian wrote or redated is not one of them.
-
-        A position renamed since it was copied leaves its old name on the
-        record. The one title taken up on that same day which is not another
-        of the member's offices is then the one it was copied to. That is only
-        asked of an office held on the day the record was started: one entered
-        since was never copied, and the title could be the Historian's own.
+        """Each title on the record that is one of the member's offices, with
+        that office. One copied from the office is linked to it. One the
+        Historian wrote is matched on the title and the day it was taken up.
         """
         organization_id = str(member.organization_id)
         history = await position_history_for(self.db, str(member.id), organization_id)
-        tz = await resolve_scheduling_timezone(self.db, organization_id)
-        started = local_date(person.created_at, tz) if person.created_at else date.max
         held_titles = [held for period in periods for held in period["titles"]]
+        linked = {
+            held["position_term_id"]: held
+            for held in held_titles
+            if held["position_term_id"]
+        }
         matched: list[tuple[dict[str, Any], dict[str, Any]]] = []
-        renamed: list[tuple[dict[str, Any], Optional[date]]] = []
         for office in history:
-            began = normalize_partial_date(
-                office["started_on"], office["started_precision"]
-            )
+            if office["id"] in linked:
+                matched.append((linked[office["id"]], office))
+                continue
             title = await self.history._title_by_key(
                 organization_id, title_key(office["name"])[:150]
             )
-            found = [
-                held
+            began = normalize_partial_date(
+                office["started_on"], office["started_precision"]
+            )
+            matched.extend(
+                (held, office)
                 for held in held_titles
                 if title is not None
+                and not held["position_term_id"]
                 and str(held["title_id"]) == str(title.id)
                 and held["held_from_date"] == began
-            ]
-            matched.extend((held, office) for held in found)
-            if (
-                not found
-                and office["started_precision"] == DatePrecision.DAY
-                and office["started_on"] <= started
-                and (office["ended_on"] is None or office["ended_on"] >= started)
-            ):
-                renamed.append((office, began))
-        taken = [id(held) for held, _ in matched]
-        for office, began in renamed:
-            same_day = [
-                held
-                for held in held_titles
-                if id(held) not in taken
-                and began is not None
-                and held["held_from_date"] == began
-                and held["held_from_precision"] == DatePrecision.DAY
-            ]
-            same_day_offices = [o for o, day in renamed if day == began]
-            if len(same_day) == 1 and len(same_day_offices) == 1:
-                matched.append((same_day[0], office))
+            )
         return matched
 
     async def _close_offices(
         self,
         member: User,
-        person: HistoricalMember,
         periods: list[dict[str, Any]],
         left_on: date,
     ) -> None:
         """End the offices copied while they were still held."""
-        for held, office in await self._office_titles(member, person, periods):
+        for held, office in await self._office_titles(member, periods):
             if held["held_to_date"] is not None:
                 continue
             ended, precision = office["ended_on"], office["ended_precision"]
@@ -398,13 +373,12 @@ class HistoryMemberSync:
     async def _reopen_offices(
         self,
         member: User,
-        person: HistoricalMember,
         periods: list[dict[str, Any]],
         dropped_on: date,
     ) -> bool:
         """Take back the ends the drop gave offices the member still holds."""
         reopened = False
-        for held, office in await self._office_titles(member, person, periods):
+        for held, office in await self._office_titles(member, periods):
             if (
                 office["ended_on"] is None
                 and held["held_to_date"] == dropped_on
@@ -453,6 +427,7 @@ class HistoryMemberSync:
             )
             held = {
                 "title_id": title_id,
+                "position_term_id": office["id"],
                 "held_from_date": office["started_on"],
                 "held_from_precision": office["started_precision"],
                 "held_from_circa": office["started_circa"],
@@ -584,7 +559,7 @@ class HistoryMemberSync:
         else:
             periods.append(_stint_values(start, end))
         person.departure_closed_on = end
-        await self._close_offices(member, person, periods, end)
+        await self._close_offices(member, periods, end)
         await self._save(person, periods, NOTE_LEFT, actor_id)
 
     async def _save(

@@ -636,20 +636,71 @@ class TestOffices:
             "Secretary": (date(2020, 2, 3), left),
         }
 
+    async def test_an_office_corrected_since_it_was_copied_ends_on_its_own_day(
+        self, db_session, dept
+    ):
+        """Its name and its end were both corrected, and the record's own title
+        for another office was taken up on the same day."""
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        # As the Historian's editor sends it back: with no word of the office.
+        period = _period_values(person.service_periods[0])
+        for title in period["titles"]:
+            title.pop("position_term_id", None)
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await db_session.execute(
+            update(MemberPositionTerm)
+            .where(MemberPositionTerm.position_name == "Treasurer")
+            .where(MemberPositionTerm.user_id == member.id)
+            .values(
+                position_name="Finance Officer",
+                ended_at=datetime(2021, 5, 31, 17, tzinfo=timezone.utc),
+            )
+        )
+        left = date(2025, 6, 30)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), date(2021, 5, 31)),
+            "Secretary": (date(2020, 2, 3), left),
+        }
+
     async def test_an_office_entered_later_does_not_end_the_historians_own_title(
         self, db_session, dept
     ):
+        """The Historian's Chaplain began the day an office entered since did."""
         org_id, officer, member = dept
-        await _held(db_session, org_id, member, "Chaplain", date(2020, 2, 3), None)
         await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
-        # Off the member's own positions, so the record's title stands alone.
-        await db_session.execute(
-            update(MemberPositionTerm)
-            .where(MemberPositionTerm.user_id == member.id)
-            .values(
-                position_name="Safety Committee",
-                ended_at=datetime(2021, 6, 30, 17, tzinfo=timezone.utc),
-            )
+        (person,) = await _records(db_session, org_id)
+        title = await HistoryService(db_session).create_title(
+            org_id, "Chaplain", officer.id
+        )
+        period = _period_values(person.service_periods[0])
+        period["titles"].append(
+            {
+                "title_id": title.id,
+                "held_from_date": date(2020, 2, 3),
+                "held_from_precision": DatePrecision.DAY,
+            }
+        )
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await _held(
+            db_session,
+            org_id,
+            member,
+            "Safety Committee",
+            date(2020, 2, 3),
+            date(2021, 6, 30),
         )
         await _change(
             db_session,

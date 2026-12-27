@@ -1238,6 +1238,16 @@ class HistoryService:
         edit_note: Optional[str],
         actor_id: str,
     ) -> HistoricalMember:
+        # The editor does not send which office a title was copied from. A title
+        # keeps its link unless the editor changed the day it was taken up.
+        copied_from = {
+            (link.title_id, link.held_from_date, link.held_from_precision): (
+                link.position_term_id
+            )
+            for period in person.service_periods
+            for link in period.titles
+            if link.position_term_id
+        }
         for period in list(person.service_periods):
             await self.db.delete(period)
         await self.db.flush()
@@ -1248,7 +1258,13 @@ class HistoryService:
             held: dict[str, dict[str, Any]] = {}
             if values.get("titles") is not None:
                 for entry in values["titles"]:
-                    held[str(entry["title_id"])] = _held_title_values(entry)
+                    dates = _held_title_values(entry)
+                    began = (dates["held_from_date"], dates["held_from_precision"])
+                    held[str(entry["title_id"])] = {
+                        **dates,
+                        "position_term_id": entry.get("position_term_id")
+                        or copied_from.get((str(entry["title_id"]), *began)),
+                    }
             else:
                 for title_id in values.get("title_ids") or []:
                     held[str(title_id)] = {}

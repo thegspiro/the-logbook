@@ -412,6 +412,7 @@ class HistoryMergeService:
                         HistoricalMemberPeriodTitle(
                             period_id=twin.id,
                             title_id=link.title_id,
+                            position_term_id=link.position_term_id,
                             **title_dates(link),
                         )
                     )
