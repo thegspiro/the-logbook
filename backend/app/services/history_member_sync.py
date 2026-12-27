@@ -21,6 +21,7 @@ from datetime import date, timedelta
 from typing import Any, AsyncIterator, Optional
 
 from sqlalchemy import func, or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.history import (
@@ -29,6 +30,7 @@ from app.models.history import (
     HistoricalMemberRelation,
     HistoricalMemberServicePeriod,
     HistoryRevision,
+    HistoryTitle,
     PublicationLevel,
 )
 from app.models.operational_rank import OperationalRank
@@ -445,9 +447,27 @@ class HistoryMemberSync:
         """The department's title for an office, added to its list if it is not
         there yet; None where the Historian has retired it."""
         await self.history.ensure_titles_seeded(organization_id)
-        title = await self.history._title_by_key(organization_id, title_key(name)[:150])
+        key = title_key(name)[:150]
+        title = await self.history._title_by_key(organization_id, key)
         if title is None:
-            title = await self.history.create_title(organization_id, name, actor_id)
+            try:
+                async with self.db.begin_nested():
+                    title = await self.history.create_title(
+                        organization_id, name, actor_id
+                    )
+            except IntegrityError:
+                # Another member's record added it first. A locking read,
+                # because this transaction's snapshot predates that one.
+                title = await self.db.scalar(
+                    select(HistoryTitle)
+                    .where(
+                        HistoryTitle.organization_id == organization_id,
+                        HistoryTitle.name_key == key,
+                    )
+                    .with_for_update(read=True)
+                )
+                if title is None:
+                    raise
         return None if title.is_retired else str(title.id)
 
     async def _linked_person(self, member: User) -> Optional[HistoricalMember]:

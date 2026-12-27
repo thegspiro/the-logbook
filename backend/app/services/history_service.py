@@ -530,13 +530,17 @@ class HistoryService:
         wanted = list(dict.fromkeys(str(t) for t in title_ids))
         if not wanted:
             return []
+        # A locking read, as the foreign key check on the rows written next is:
+        # a title another request added since this one began is on the list too.
         found = set(
             (
                 await self.db.execute(
-                    select(HistoryTitle.id).where(
+                    select(HistoryTitle.id)
+                    .where(
                         HistoryTitle.organization_id == str(organization_id),
                         HistoryTitle.id.in_(wanted),
                     )
+                    .with_for_update(read=True)
                 )
             ).scalars()
         )

@@ -28,7 +28,7 @@ from app.models.history import (
 from app.models.user import MemberServicePeriod, User
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.history_service import HistoryService
-from tests.test_history_member_sync import _modules, _spans
+from tests.test_history_member_sync import _held, _modules, _spans
 from tests.test_history_module import _org, _user
 
 pytestmark = pytest.mark.integration
@@ -75,6 +75,7 @@ async def dropped(_initialize_database):
                 "DELETE FROM history_revisions WHERE organization_id = :org",
                 "DELETE FROM historical_members WHERE organization_id = :org",
                 "DELETE FROM history_titles WHERE organization_id = :org",
+                "DELETE FROM member_position_terms WHERE organization_id = :org",
                 "DELETE FROM member_service_periods WHERE organization_id = :org",
                 "DELETE FROM users WHERE organization_id = :org",
                 "DELETE FROM organizations WHERE id = :org",
@@ -220,3 +221,50 @@ async def test_a_link_being_edited_does_not_make_the_undo_wait(dropped):
     finally:
         await reader.close()
     assert person is not None
+
+
+async def test_two_records_can_add_the_same_office_at_once(dropped):
+    """Each locks its own member, so nothing else keeps them apart: the second
+    must take the title the first added, not fail on its unique name."""
+    setup = database_manager.session_factory()
+    try:
+        other = await _user(setup, dropped["org"], "Alex")
+        other.hire_date = HIRED
+        for member_id in (dropped["member"], str(other.id)):
+            member = await setup.get(User, member_id)
+            await _held(
+                setup, dropped["org"], member, "Fire Buff", date(2016, 1, 1), None
+            )
+        await setup.execute(
+            delete(HistoricalMember).where(HistoricalMember.id == dropped["person"])
+        )
+        await setup.commit()
+        other_id = str(other.id)
+    finally:
+        await setup.close()
+
+    first, second = (database_manager.session_factory() for _ in range(2))
+    try:
+        # Both snapshots open before either title exists.
+        for db in (first, second):
+            assert (
+                await HistoryService(db)._title_by_key(dropped["org"], "fire buff")
+                is None
+            )
+        await HistoryMemberSync(first).start_record(
+            dropped["org"], dropped["member"], dropped["historian"]
+        )
+        waiting = asyncio.create_task(
+            HistoryMemberSync(second).start_record(
+                dropped["org"], other_id, dropped["historian"]
+            )
+        )
+        await asyncio.sleep(0.5)
+        await first.commit()
+        person = await waiting
+        await second.commit()
+        held = [t.title.name for p in person.service_periods for t in p.titles]
+        assert "Fire Buff" in held
+    finally:
+        await first.close()
+        await second.close()
