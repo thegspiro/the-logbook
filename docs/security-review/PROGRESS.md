@@ -104,6 +104,43 @@ session fired by the "Security Session Running" 30-minute routine. Not
 arming auto-merge yet — CI has not finished and `mergeable_state` is not
 `clean`. No new feature started, per Step 0. Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~06:43 UTC):** head is still `78ec89b1`
+(unchanged since the ~04:42 tend above). GitHub's `CI` run for this SHA
+(run id `52058623467`, created 2026-12-27T04:46:14Z) still reports overall
+`queued` nearly two hours later, but is progressing job-by-job the same
+way: `Migration Chain`, `AWS CDK App`, `Changed Areas`, both `Frontend
+Tests` shards, `Backend Lint`, `Docs Link Check` and `Backend Unit Tests`
+(finished 06:20:49Z) all show `completed`/`success`; the two `Frontend
+E2E` jobs and `Frontend Lint, Typecheck & Build` correctly `skipped` (this
+PR touches no `frontend/**` path). `Backend Security Scan`, `Backend API
+Contract Tests (MySQL 8.0)`, `Docker Image Build & Container Tests`,
+`Backend Type Check` and all three `Backend Integration Tests (MySQL 8.0)`
+shards are still `queued`, unstarted, since 05:37:27Z. `mergeable: true`,
+`mergeable_state: blocked` (not `clean`) — consistent with CI not yet
+finished, not a conflict. `ccr/review_threads` returns `[]`; no new PR
+comments. Confirmed this is the same repo-wide GitHub Actions queue
+backlog as the ~02:42 and ~04:42 tends, not a problem with this PR or its
+diff: `gh api .../actions/runs?status=queued` now returns **68** queued
+runs (up from 66 at the ~04:42 tend), `.../actions/runs?status=in_progress`
+returns only **3**, and the oldest queued run in that list
+(`CI` on `claude/project-thread-05u880`, created 2026-12-26T22:06:09Z) has
+now been waiting **8.6 hours** with no runner having picked it up — plus
+one `Secret Scan` run from 2026-10-12 still listed `queued` 75 days later,
+clearly abandoned rather than progressing. The backlog has not shortened
+across three consecutive tends (02:42 → 04:42 → 06:43); if anything it is
+slightly larger. Nothing in this PR's diff to fix, no merge conflict, no
+review thread to resolve — this is GitHub Actions runner/concurrency
+capacity for the whole repository, outside what a code or docs push here
+can change. `ListAgents` again reported no reachable agents, so the
+dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not
+running on this machine at check-in time; this tend ran from a fresh
+session fired by the "Security Session Running" 30-minute routine. Not
+arming auto-merge yet — CI has not finished and `mergeable_state` is not
+`clean`. No new feature started, per Step 0. **Flagged to the owner at
+this tend** as a repo-wide CI backlog (not a security-review-specific
+problem) now running 8+ hours with no sign of draining on its own.
+Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
