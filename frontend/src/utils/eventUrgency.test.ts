@@ -279,6 +279,27 @@ describe('getEventUrgency for a member on leave', () => {
   });
 });
 
+// A private meeting seen from outside its audience (an events manager): the
+// API refuses every RSVP from them, so nothing asks them for one.
+describe('getEventUrgency for a private meeting seen from outside its audience', () => {
+  it('does not ask for an answer to a mandatory meeting', () => {
+    const event = makeEvent({ is_mandatory: true, start_datetime: hoursFromNow(24), end_datetime: hoursFromNow(26) });
+    expect(getEventUrgency(event, NOW)).toBe('action');
+    expect(getEventUrgency({ ...event, user_outside_audience: true }, NOW)).toBe('routine');
+  });
+
+  it('does not call it missed', () => {
+    const event = makeEvent({
+      is_mandatory: true,
+      start_datetime: hoursFromNow(-26),
+      end_datetime: hoursFromNow(-24),
+      user_attended: false,
+      user_outside_audience: true,
+    });
+    expect(getEventUrgency(event, NOW)).toBe('routine');
+  });
+});
+
 describe('isUrgentEventState', () => {
   it('counts only live, check-in open, action and missed as band-worthy', () => {
     expect(isUrgentEventState('live')).toBe(true);

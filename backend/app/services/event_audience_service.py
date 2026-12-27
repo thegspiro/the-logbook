@@ -13,6 +13,7 @@ from typing import Any, Iterable, Optional, Sequence
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.event_audience import INCLUDE_RESTRICTED, audience_clause
 from app.models.event import (
     AttendanceMode,
     AudienceEntryKind,
@@ -391,6 +392,28 @@ class EventAudienceService:
             if organizer:
                 audience.add(str(organizer))
         return audience
+
+    async def outside_audience(self, events: Sequence[Event], user_id: Any) -> set[str]:
+        """The ids of the restricted ``events`` that ``user_id`` sees without
+        being in their audience: an events manager, as a rule.
+
+        Such a viewer answers no RSVP on them (``OUTSIDE_AUDIENCE_RSVP``),
+        so screens withhold the controls. One query for the lot, read the
+        way ``audience_clause`` decides who sees a meeting. Insiders are
+        selected and subtracted rather than outsiders selected, because
+        negating the clause yields NULL on a meeting with no alternate
+        organizer and would drop that meeting.
+        """
+        restricted = {str(e.id) for e in events if e.is_restricted}
+        if not restricted:
+            return set()
+        inside = await self.db.scalars(
+            select(Event.id)
+            .where(Event.id.in_(restricted))
+            .where(audience_clause(Event, str(user_id)))
+            .execution_options(**{INCLUDE_RESTRICTED: True})
+        )
+        return restricted - {str(event_id) for event_id in inside}
 
     async def keep_audience(self, event: Event, user_ids: Iterable[Any]) -> list[str]:
         """``user_ids`` in order, less anyone outside ``event``'s audience."""
