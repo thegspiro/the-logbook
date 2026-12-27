@@ -3610,7 +3610,12 @@ class SchedulingService:
         seated a newly named shift officer on the crew board.
         """
         try:
-            shift = await self.get_shift_by_id(shift_id, organization_id)
+            # The shift's row is locked before any of its crew's, on every
+            # edit. Seating a member locks in that order too, so two requests
+            # on one shift wait for each other instead of deadlocking.
+            shift = await self.get_shift_by_id(
+                shift_id, organization_id, for_update=True
+            )
             if not shift:
                 return None, "Shift not found"
 

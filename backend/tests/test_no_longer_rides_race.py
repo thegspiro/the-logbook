@@ -4,6 +4,7 @@ Two real sessions, because the savepoint-based ``db_session`` never commits
 and cannot show what one transaction's snapshot hides from another.
 """
 
+import asyncio
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -179,3 +180,32 @@ async def test_an_ended_shift_can_be_corrected_with_them_on_it(ended_shift):
     )
     assert error is None
     assert shift is not None
+
+
+async def test_an_edit_holds_no_crew_lock_while_it_waits_for_the_shift(ended_shift):
+    """A time edit locks the shift and then its crew; a notes edit made at the
+    same moment must not take the crew first, or the two deadlock."""
+    timing, notes, (org_id, member_id, shift_id) = ended_shift
+    await _recorded_on_the_ended_shift(timing, org_id, member_id, shift_id)
+    shift = await timing.get(Shift, shift_id)
+    shift.training_positions = [{"position": "firefighter"}]
+    await timing.commit()
+
+    await SchedulingService(timing).get_shift_by_id(shift_id, org_id, for_update=True)
+    waiting = asyncio.create_task(
+        SchedulingService(notes).update_shift(shift_id, org_id, {"notes": "Hydrants"})
+    )
+    try:
+        # Long enough for the notes edit to reach the lock it waits on.
+        await asyncio.sleep(0.5)
+        assert not waiting.done()
+        await timing.execute(
+            select(ShiftAssignment.id)
+            .where(ShiftAssignment.shift_id == shift_id)
+            .with_for_update(nowait=True)
+        )
+    finally:
+        await timing.rollback()
+        updated, error = await waiting
+    assert error is None
+    assert updated.notes == "Hydrants"
