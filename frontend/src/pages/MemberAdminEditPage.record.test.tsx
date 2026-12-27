@@ -75,6 +75,10 @@ vi.mock('../modules/membership/components/MemberIdCardsPanel', () => ({
 vi.mock('../modules/membership/hooks/useMemberGoogleAccount', () => ({
   useMemberGoogleAccount: () => ({ account: null, setAccount: vi.fn(), reload: vi.fn() }),
 }));
+let electionsOn = true;
+vi.mock('../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ isLoading: false, isModuleOn: () => electionsOn, enabledModules: null }),
+}));
 vi.mock('../hooks/useConnectedIntegrations', () => ({
   useConnectedIntegrations: () => ({ isConnected: () => true, loading: false }),
 }));
@@ -124,6 +128,7 @@ const emailBox = () => screen.getByLabelText(/^Organization Email/);
 describe('MemberAdminEditPage › what the profile can also edit', () => {
   beforeEach(() => {
     permissions = ['members.manage'];
+    electionsOn = true;
     for (const mock of [
       mockGetUserWithRoles,
       mockUpdateUserProfile,
@@ -309,5 +314,12 @@ describe('MemberAdminEditPage › what the profile can also edit', () => {
     await renderPage();
     expect(screen.getByText('Voting eligibility')).toBeInTheDocument();
     expect(screen.getByText('ID cards')).toBeInTheDocument();
+  });
+
+  it('leaves voting eligibility out when the Elections module is off', async () => {
+    electionsOn = false;
+    permissions = ['members.manage', 'elections.manage'];
+    await renderPage();
+    expect(screen.queryByText('Voting eligibility')).not.toBeInTheDocument();
   });
 });
