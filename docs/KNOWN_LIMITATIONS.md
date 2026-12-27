@@ -9517,6 +9517,12 @@ staleness as the rest of a catalog the caller is already authorized to read;
 
 ## FE19-34-2 — A Thrown Session Reset During Sign-In Skips Three Minor Cleanup Steps, Unlike Sign-Out (2026-12-04)
 
+✅ **Resolved 2026-12-27.** `claimDeviceForMember` holds a thrown reset until
+the badge, the held work and the device record are done, then rethrows it, so
+no step is skipped and the member still sees the error they saw before. That
+settles the question below without a new choice: what a failed reset shows is
+unchanged. Tested in `authStore.test.ts`.
+
 `frontend/src/utils/sessionReset.ts`'s `runSessionResets()` is called from
 both boundaries `authStore.ts` manages: `endSessionLocally` (sign-out) wraps
 the call in its own try/catch so a thrown reset cannot skip the badge clear,
@@ -12281,6 +12287,15 @@ each case; confirmed by the owner 2026-11-23):
 
 Related, closed 2026-11-23: **LIFE-11**. Both paths now redact the separation
 letters and delete the member's personal Member Files folder.
+
+## Erasing a Member Keeps Their Donor Record (2026-12-27)
+
+✅ **Owner decision 2026-12-27: keep the donor record.** Erasing a member, or
+deleting one permanently, does not erase them as a donor. `donors.user_id`
+links the two, but the donor row holds its own copy of the name, email, phone
+and address, and `contact_copy_erasure.py` clears the copies on store orders
+and sent emails only. The gift records, and the acknowledgments sent for them,
+need the name of the person who gave. The Anonymize dialog says so.
 
 ## Apparatus — Three Decisions From App Review B2 Pass 6 (2026-11-20)
 

@@ -1586,7 +1586,7 @@ department keeps its record of what they did.
 | Date of birth, photo and emergency contacts                                    | Equipment custody and dues history        |
 | Sign-in credentials                                                            | Audit log and election records, unchanged |
 | Medical screening details, and the reasons given for leaves and waivers        | Store order items, amounts and payments   |
-| Their original application                                                     |                                           |
+| Their original application                                                     | Their donor record, if they gave money    |
 | Certificates uploaded with their training reports _(2026-11-17)_               |                                           |
 | Documents attached to their training records _(2026-11-20)_                    |                                           |
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
@@ -1597,6 +1597,10 @@ department keeps its record of what they did.
 What is kept stays linked to a placeholder named "Former Member" followed by a
 short code, for example "Former Member-a3f9c210". The dialog now says so
 _(2026-12-13)_.
+
+**A member who gave money stays in the donor list** _(2026-12-27)_, with the
+name and address on their donor record. Erasing a member does not erase them as
+a donor.
 
 **The personal folder and separation letters** _(2026-11-23)_: the
 member's personal **Member Files** folder in Documents is deleted with
