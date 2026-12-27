@@ -19,6 +19,7 @@ from app.api.v1.endpoints.member_past_positions import (
     remove_past_position,
     update_past_position,
 )
+from app.api.v1.endpoints.users import get_member_audit_history
 from app.core.permissions import DEFAULT_POSITIONS
 from app.models.member_position_term import MemberPositionTerm
 from app.models.user import Position, User, UserStatus
@@ -362,3 +363,28 @@ async def test_the_form_is_offered_offices_and_not_the_rank_mirrors(dept):
         dept["member"].id, db=dept["db"], current_user=dept["historian"]
     )
     assert [option.name for option in offered] == ["Treasurer"]
+
+
+async def test_each_change_is_in_the_members_audit_history(dept):
+    path = {"db": dept["db"], "current_user": dept["historian"]}
+    (added,) = await _add(dept, _typed("Captain", date(2001, 1, 1), date(2002, 1, 1)))
+    await update_past_position(
+        dept["member"].id,
+        added.id,
+        _typed("Captain", date(2001, 1, 1), date(2003, 1, 1)),
+        **path,
+    )
+    await remove_past_position(dept["member"].id, added.id, **path)
+
+    entries = await get_member_audit_history(
+        user_id=uuid.UUID(dept["member"].id),
+        page=1,
+        page_size=50,
+        event_type=None,
+        **path,
+    )
+    assert {entry.description for entry in entries} == {
+        "Earlier position added: Captain",
+        "Earlier position corrected: Captain",
+        "Earlier position removed: Captain",
+    }
