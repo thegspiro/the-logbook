@@ -96,7 +96,9 @@ interface Draft {
  * hire date is blank the start keeps the date it shows.
  */
 function followHireDate(draft: Draft, history: ServiceHistory): Draft {
-  if (!draft.rows.some((r) => r.onHireDate)) return draft;
+  // With no start entered yet, there is none drafted against the older date.
+  const unstarted = draft.rows.every((r) => !r.start);
+  if (!unstarted && !draft.rows.some((r) => r.onHireDate)) return draft;
   const hireDate = history.hire_date;
   return {
     ...draft,
