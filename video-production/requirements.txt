@@ -7,8 +7,8 @@
 kokoro==0.9.4 ; sys_platform != "darwin" or platform_machine == "arm64"
 misaki[en]==0.9.4 ; sys_platform != "darwin" or platform_machine == "arm64"
 # curated-transformers, which misaki's spaCy extra loads, needs torch.jit.script;
-# 2.16 no longer has it.
-torch==2.8.0 ; sys_platform != "darwin" or platform_machine == "arm64"
+# 2.16 no longer has it. Below 2.10, torch has CVE-2026-24747.
+torch==2.11.0 ; sys_platform != "darwin" or platform_machine == "arm64"
 # misaki downloads this English model at run time if it is not already here.
 en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85 ; sys_platform != "darwin" or platform_machine == "arm64"
 piper-tts==1.8.0
