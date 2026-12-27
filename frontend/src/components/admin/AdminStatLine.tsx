@@ -38,7 +38,15 @@ const StatFigure: React.FC<{ stat: AdminStat }> = ({ stat }) => (
         data-testid="stat-loading"
       />
     ) : (
-      <strong className="text-theme-text-primary text-base font-bold tabular-nums">{stat.value}</strong>
+      // As wide as its placeholder, up to three digits. Narrower, the figures
+      // took two rows on a phone while loading and one after, and the page
+      // under them jumped. A figure with a context is left alone: its underline
+      // stops at an inline-block.
+      <strong
+        className={`text-theme-text-primary text-base font-bold tabular-nums ${stat.context ? '' : 'inline-block min-w-8'}`}
+      >
+        {stat.value}
+      </strong>
     )}
   </>
 );
@@ -48,9 +56,9 @@ export const AdminStatLine: React.FC<AdminStatLineProps> = ({ stats, label = 'He
   const idPrefix = useId();
 
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       {stats.length > 0 && (
-        <ul aria-label={label} className="flex flex-wrap items-center gap-x-5 gap-y-1">
+        <ul aria-label={label} className="flex flex-wrap items-center gap-x-4 gap-y-1">
           {stats.map((stat) => {
             const isOpen = openKey === stat.key;
             const contextId = `${idPrefix}-${stat.key}`;
