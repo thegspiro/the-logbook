@@ -115,7 +115,7 @@ async function openEditForm(config: ComplianceConfigData, profileName: string) {
   await waitFor(() => {
     expect(screen.getByRole('heading', { level: 1, name: 'Compliance Settings' })).toBeInTheDocument();
   });
-  await userEvent.click(screen.getByRole('button', { name: 'Profiles' }));
+  await userEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
   const card = await screen.findByRole('article', { name: profileName });
   await userEvent.click(within(card).getByTitle('Edit'));
   await screen.findByRole('button', { name: 'Update Profile' });
@@ -244,7 +244,7 @@ describe('ComplianceRequirementsConfigPage — a stored tie is flagged on the pr
   it('notes the tie on both tied cards and not on the others', async () => {
     window.history.pushState({}, '', '/training/compliance-config');
     renderWithRouter(<ComplianceRequirementsConfigPage />);
-    await userEvent.click(await screen.findByRole('button', { name: 'Profiles' }));
+    await userEvent.click(await screen.findByRole('tab', { name: 'Profiles' }));
 
     const cardOf = (name: string) => screen.findByRole('article', { name });
     expect(within(await cardOf('Engine Company')).getByText(/Same priority as/)).toHaveTextContent('Truck Company');
