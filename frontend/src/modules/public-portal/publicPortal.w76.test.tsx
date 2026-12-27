@@ -176,7 +176,7 @@ describe('Portal switch (W76)', () => {
     const user = userEvent.setup();
     renderPage();
 
-    expect(await screen.findByRole('button', { name: 'Configuration' })).toHaveAttribute('aria-current', 'true');
+    expect(await screen.findByRole('tab', { name: 'Configuration' })).toHaveAttribute('aria-selected', 'true');
     await user.click(screen.getByRole('button', { name: 'Disable Portal' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Keep it running' }));

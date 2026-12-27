@@ -1,7 +1,7 @@
 /**
  * Finance Administration's navigation: areas, each a short list of
  * destinations, drawn the way Scheduling and Inventory Administration draw
- * theirs (area cards above a strip of the area's pages).
+ * theirs (area tabs above a strip of the area's pages).
  *
  * Every destination is its own route. `FinanceAdminLayout` draws the header
  * around a page, and the routes in `FINANCE_ADMIN_SHELL_PATHS` wrap their

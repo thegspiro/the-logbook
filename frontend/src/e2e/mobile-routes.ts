@@ -622,7 +622,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Event Settings',
     states: [
       {
-        selector: 'nav[aria-label="Event settings sections"] button',
+        selector: '[role="navigation"][aria-label="Event settings sections"] button',
         label: 'Event settings section',
         max: 9,
         mayRepeatArrival: true,
@@ -1228,7 +1228,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxSmallTargets: 0,
     maxTinyText: 0,
     permissions: ['storefront.manage', 'storefront.view'],
-    expectText: 'Order windows, catalog, orders, and payment reconciliation',
+    expectText: 'Order workflow',
   },
   {
     path: '/inventory/admin/store?tab=orders',

@@ -145,16 +145,13 @@ describe('InventoryAdminHub', () => {
     });
   });
 
-  it('renders the page title and subtitle', async () => {
+  it('renders the page title', async () => {
     renderWithRouter(<InventoryAdminHub />);
     // By role, not by text: "the page rendered" means its heading is there, and
     // the frame's breadcrumb trail also carries this module's name. The trail
     // now stops at the parent so the two no longer collide, but a role query
     // says what these assertions mean regardless of what the chrome renders.
     expect(screen.getByRole('heading', { name: 'Inventory Administration' })).toBeInTheDocument();
-    expect(
-      screen.getByText('Gear, uniforms and EMS supplies — stock, issuance, and what needs a decision today')
-    ).toBeInTheDocument();
     await waitFor(() => {
       expect(mockGetSummary).toHaveBeenCalledTimes(1);
     });
@@ -164,14 +161,14 @@ describe('InventoryAdminHub', () => {
   // headline metrics and its "Needs attention" queue say the same things once
   // each. Two panels restating one number is the duplication the admin pattern
   // exists to remove.
-  it('reports the department totals through the frame\u2019s metrics row', async () => {
+  it('reports the department totals through the frame’s metrics line', async () => {
     renderWithRouter(<InventoryAdminHub />);
     await screen.findByText('Items tracked');
-    // Scoped to the row: the Items nav card carries the same total, which is
+    // Scoped to the line: the Items nav card carries the same total, which is
     // the point — one number, stated where each reader is looking.
-    const metrics = screen.getByRole('region', { name: 'Headline metrics' });
+    const metrics = screen.getByRole('list', { name: 'Headline metrics' });
     expect(within(metrics).getByText('150')).toBeInTheDocument();
-    expect(within(metrics).getByText('Out for repair')).toBeInTheDocument();
+    expect(within(metrics).getByText(/^Out for repair/)).toBeInTheDocument();
     expect(screen.queryByText('checked out')).not.toBeInTheDocument();
   });
 
@@ -672,7 +669,7 @@ describe('InventoryAdminHub — supply lines and per-area gates', () => {
   });
 
   it('drops an area whose every page is hidden', async () => {
-    // An area card over an empty strip tells the reader something is missing
+    // An area tab over an empty strip tells the reader something is missing
     // without saying what.
     mockIsModuleOn.mockImplementation((key: unknown) => key !== 'storefront');
     renderWithRouter(<InventoryAdminHub />);

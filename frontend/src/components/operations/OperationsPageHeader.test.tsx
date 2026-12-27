@@ -131,7 +131,7 @@ describe('OperationsPageHeader', () => {
         .map((item) => item.textContent?.trim() ?? '')
         .filter(Boolean);
 
-    it('keeps the strip and draws the admin title and eyebrow', () => {
+    it('keeps the strip and draws the admin title', () => {
       grant('inventory.manage');
       renderAt(
         '/inventory/storage-areas',
@@ -140,7 +140,8 @@ describe('OperationsPageHeader', () => {
 
       expect(screen.getByRole('navigation', { name: 'Operations sections' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1, name: 'Storage Areas' })).toBeInTheDocument();
-      expect(screen.getByText('Administration', { selector: 'p' })).toBeInTheDocument();
+      // Only the trail says it: no line above the title repeats the word.
+      expect(screen.getAllByText('Administration')).toHaveLength(1);
       // One trail, above the strip, as on every administration page.
       expect(screen.getAllByRole('navigation', { name: /breadcrumb/i })).toHaveLength(1);
     });

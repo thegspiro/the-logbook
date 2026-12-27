@@ -137,7 +137,7 @@ describe('TrainingAdminPage', () => {
 
     expect(areaTab('Overview')).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('tab', { name: 'Dashboard' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Compliance, hours and what needs you')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Dashboard: Compliance, hours and what needs you');
     expect(await screen.findByTestId('lazy-component')).toHaveTextContent('Dashboard');
   });
 
@@ -302,19 +302,17 @@ describe('TrainingAdminPage', () => {
     window.history.replaceState({}, '', '/training/admin?page=records&tab=sessions');
     renderWithRouter(<TrainingAdminPage />);
 
-    const strip = screen.getByText('Scheduled classes and their attendance', { exact: false });
-    expect(strip).toHaveTextContent('Records · Sessions');
-    expect(within(strip).getByText('Create Training Session')).toHaveClass('font-semibold');
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(
+      'Create Training Session: Scheduled classes and their attendance'
+    );
     expect(screen.getByRole('tab', { name: 'Sessions' })).toHaveAttribute('aria-selected', 'true');
   });
 
-  it('keeps the tab’s own name in the strip for a viewer who cannot create a session', () => {
+  it('keeps the tab’s own name on the line for a viewer who cannot create a session', () => {
     window.history.replaceState({}, '', '/training/admin?page=records&tab=sessions');
     renderWithRouter(<TrainingAdminPage />);
 
-    const strip = screen.getByText('Scheduled classes and their attendance', { exact: false });
-    expect(strip).not.toHaveTextContent('Create Training Session');
-    expect(within(strip).getByText('Sessions')).toHaveClass('font-semibold');
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent('Sessions: Scheduled classes and their attendance');
   });
 
   it('badges the area and destination the attention queue points at', async () => {

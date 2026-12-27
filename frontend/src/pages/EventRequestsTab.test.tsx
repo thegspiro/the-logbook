@@ -465,7 +465,7 @@ describe('EventRequestsTab triage list', () => {
     );
     expect(await within(trail).findByText('Maple Street HOA')).toHaveAttribute('aria-current', 'page');
 
-    expect(screen.getByRole('navigation', { name: 'Events sections' })).toBeInTheDocument();
+    expect(screen.queryByRole('navigation', { name: 'Events sections' })).not.toBeInTheDocument();
     const outreach = screen.getByRole('navigation', { name: 'Community Outreach pages' });
     expect(within(outreach).getByRole('link', { name: 'Outreach Requests' })).toHaveAttribute('aria-current', 'page');
     expect(within(outreach).getByRole('link', { name: 'Overview' })).toHaveAttribute(
