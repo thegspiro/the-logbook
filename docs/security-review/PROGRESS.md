@@ -56,6 +56,26 @@ auto-mode permission classifier ("Undermining Oversight"), not by GitHub.
 Per the skill's own instruction, not retrying. **PR #5837 is fully green
 and needs a maintainer's direct merge.**
 
+**Watchdog tend (2026-12-27, ~02:42 UTC):** re-checked the same head
+(`0185bf6e`) and the "fully green" state above did not hold — GitHub's own
+`CI` workflow run for this SHA (run id `52019213724`, created
+2026-12-26T22:37:22Z) is still reporting overall `queued` over four hours
+later, even though several of its jobs (Backend Lint, Backend Unit Tests,
+Migration Chain, Docs Link Check, AWS CDK App, Changed Areas, both Frontend
+Tests shards) show `completed`/`success`. `Backend API Contract Tests
+(MySQL 8.0)` only finished at 02:33:44Z and `Docker Image Build & Container
+Tests` only started at 02:41:43Z — i.e. the run is progressing, just slowly;
+`Backend Integration Tests (MySQL 8.0 1/3, 2/3, 3/3)`, `Backend Type Check`
+and `Backend Security Scan` are still `queued` behind it. `mergeable_state`
+is `blocked`, not `clean`. No review thread, no merge conflict, nothing in
+the diff to fix — a repo-wide GitHub Actions queue is backed up right now
+(`gh api .../actions/runs?status=queued` returns a long list of unrelated
+`claude/project-thread-*` branches queued or running concurrently, and one
+unrelated branch's `CI` run has been `in_progress` since 22:08Z progressing
+job-by-job the same way). Nothing to push. Re-checking next firing; will
+retry arming auto-merge once `CI Success` itself reports and the state is
+`clean`.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
