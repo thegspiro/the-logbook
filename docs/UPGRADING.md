@@ -207,7 +207,8 @@ a calendar feed or sign a guest in without an account.
   once the upgrade has finished, and remove the old ones when you no longer need
   them to go back.
 - **Going back** needs the same key. `alembic downgrade 82a1258150fe` decrypts
-  everything first and stops, changing nothing, if the key is wrong.
+  everything first and stops, changing nothing, if the key is wrong or a note
+  has grown past the 64 KB the previous release could store.
 
 ### Critical security alerts are emailed as they are raised (2026-12-23)
 

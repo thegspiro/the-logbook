@@ -3681,7 +3681,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `evaluation_id` | VARCHAR(36) | no | FK |  | → `evaluations.id` ON DELETE CASCADE |
 | `from_revision` | INTEGER | no |  |  |  |
 | `to_revision` | INTEGER | no |  |  |  |
-| `reason` | TEXT | no |  |  |  |
+| `reason` | TEXT(16777215) | no |  |  |  |
 | `amended_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `amended_at` | DATETIME | no |  | `now()` |  |
 
@@ -3711,7 +3711,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `template_name` | VARCHAR(150) | no |  |  |  |
 | `evaluator_name` | VARCHAR(200) | yes |  |  |  |
 | `was_finalized` | BOOL | no |  | `0` |  |
-| `reason` | TEXT | no |  |  |  |
+| `reason` | TEXT(16777215) | no |  |  |  |
 | `deleted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `deleted_by_name` | VARCHAR(200) | no |  |  |  |
 | `deleted_at` | DATETIME | no |  | `now()` |  |
@@ -3822,7 +3822,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `signer_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `signed_name` | VARCHAR(200) | no |  |  |  |
 | `disposition` | VARCHAR(20) | no |  |  |  |
-| `comment` | TEXT | yes |  |  |  |
+| `comment` | TEXT(16777215) | yes |  |  |  |
 | `intent_confirmed` | BOOL | no |  | `0` |  |
 | `content_hash` | VARCHAR(64) | no |  |  |  |
 | `ip_address` | VARCHAR(45) | yes |  |  |  |
@@ -10992,7 +10992,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `election_id` | VARCHAR(36) | yes | FK |  | → `elections.id` ON DELETE SET NULL |
 | `status` | VARCHAR(20) | no | IDX | `draft` |  |
 | `applicant_snapshot` | JSON | yes |  | `dict()` |  |
-| `coordinator_notes` | TEXT | yes |  |  |  |
+| `coordinator_notes` | TEXT(16777215) | yes |  |  |  |
 | `package_config` | JSON | yes |  | `dict()` |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -11074,9 +11074,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `interviewer_id` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
 | `interviewer_role` | VARCHAR(100) | yes |  |  |  |
 | `interviewer_positions` | JSON | yes |  |  |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `recommendation` | ENUM(`recommend`, `recommend_with_reservations`, `do_not_recommend`, `undecided`) | yes |  |  |  |
-| `recommendation_notes` | TEXT | yes |  |  |  |
+| `recommendation_notes` | TEXT(16777215) | yes |  |  |  |
 | `interview_date` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -11160,7 +11160,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `address_city` | TEXT | yes |  |  |  |
 | `address_state` | TEXT | yes |  |  |  |
 | `address_zip` | TEXT | yes |  |  |  |
-| `interest_reason` | TEXT | yes |  |  |  |
+| `interest_reason` | TEXT(16777215) | yes |  |  |  |
 | `referral_source` | VARCHAR(255) | yes |  |  |  |
 | `referred_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `desired_membership_type` | VARCHAR(50) | yes |  |  |  |
@@ -11176,13 +11176,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `transferred_at` | DATETIME | yes |  |  |  |
 | `identity_edited_by_applicant_at` | DATETIME | yes |  |  |  |
 | `deactivated_at` | DATETIME | yes |  |  |  |
-| `deactivated_reason` | TEXT | yes |  |  |  |
+| `deactivated_reason` | TEXT(16777215) | yes |  |  |  |
 | `reactivated_at` | DATETIME | yes |  |  |  |
 | `withdrawn_at` | DATETIME | yes |  |  |  |
-| `withdrawal_reason` | TEXT | yes |  |  |  |
+| `withdrawal_reason` | TEXT(16777215) | yes |  |  |  |
 | `inactive_since` | DATETIME | yes |  |  |  |
 | `recruitment_hold` | VARCHAR(20) | yes |  |  |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `active_email_hash` | VARCHAR(64) | yes |  | server default |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -14424,7 +14424,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `review_history` | JSON | yes |  |  |  |
 | `trainee_acknowledged` | BOOL | no |  | `0` |  |
 | `trainee_acknowledged_at` | DATETIME | yes |  |  |  |
-| `trainee_comments` | TEXT | yes |  |  |  |
+| `trainee_comments` | TEXT(16777215) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
@@ -15650,7 +15650,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `end_date` | DATE | yes |  |  |  |
 | `separation_status` | VARCHAR(32) | yes |  |  |  |
 | `counts_toward_service` | BOOL | no |  | `1` |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -15780,7 +15780,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `address_state` | TEXT | yes |  |  |  |
 | `address_zip` | TEXT | yes |  |  |  |
 | `status` | VARCHAR(50) | yes |  | `'applied'` |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `referred_by` | VARCHAR(255) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -15871,7 +15871,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `address_zip` | TEXT | yes |  |  |  |
 | `address_country` | VARCHAR(100) | yes |  | `'USA'` |  |
 | `referral_source` | VARCHAR(255) | yes |  |  |  |
-| `interest_reason` | TEXT | yes |  |  |  |
+| `interest_reason` | TEXT(16777215) | yes |  |  |  |
 | `referred_by_user_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `emergency_contacts` | TEXT | yes |  | `list()` |  |
 | `event_dietary_restrictions` | TEXT | yes |  |  |  |
@@ -15892,7 +15892,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `membership_type_changed_at` | DATETIME | yes |  |  |  |
 | `status` | ENUM(`active`, `inactive`, `suspended`, `probationary`, `leave`, `retired`, `dropped_voluntary`, `dropped_involuntary`, `archived`) | no | IDX | `active` |  |
 | `status_changed_at` | DATETIME | yes |  |  |  |
-| `status_change_reason` | TEXT | yes |  |  |  |
+| `status_change_reason` | TEXT(16777215) | yes |  |  |  |
 | `archived_at` | DATETIME | yes |  |  |  |
 | `compliance_exempt` | BOOL | no |  | `0` |  |
 | `email_verified` | BOOL | yes |  | `False` |  |

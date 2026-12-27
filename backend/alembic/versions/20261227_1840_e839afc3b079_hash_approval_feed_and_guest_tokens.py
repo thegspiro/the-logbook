@@ -26,6 +26,9 @@ one, every row after the first loses its token rather than stopping the
 upgrade: that member is given a new feed address the next time they open it.
 
 Running it twice is safe: a value that already decrypts is not encrypted again.
+If an earlier run stopped partway, a token that already has its hash was
+encrypted by it, so one that no longer decrypts means the key has changed since:
+the upgrade stops rather than hash the ciphertext, which would break the link.
 With any token stored ``ENCRYPTION_KEY`` must be set, and the upgrade checks
 that before it changes anything.
 
@@ -135,6 +138,30 @@ def upgrade() -> None:
         )
 
     conn = op.get_bind()
+    unreadable = 0
+    for token in present:
+        if f"{token.column}_hash" not in _columns(token.table):
+            continue
+        hashed = set(
+            conn.execute(
+                sa.text(
+                    f"SELECT id FROM {token.table} "
+                    f"WHERE {token.column}_hash IS NOT NULL"
+                )
+            ).scalars()
+        )
+        unreadable += sum(
+            1
+            for row_id, value in _stored(token)
+            if row_id in hashed and _decrypted(value) is None
+        )
+    if unreadable:
+        raise RuntimeError(
+            f"{unreadable} link tokens an earlier run encrypted cannot be decrypted "
+            "with the configured ENCRYPTION_KEY (and ENCRYPTION_KEYS_LEGACY). Run "
+            "the upgrade again with the key that run used. Nothing was changed."
+        )
+
     for token in present:
         hash_column = f"{token.column}_hash"
         if hash_column not in _columns(token.table):

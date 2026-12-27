@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 import app.models  # noqa: F401 - importing registers every model on the metadata
 from app.core.database import Base
-from app.core.encrypted_types import EncryptedJSON, EncryptedText
+from app.core.encrypted_types import MEDIUMTEXT_LENGTH, EncryptedJSON, EncryptedText
 from app.models.event import Event
 from app.models.finance import ApprovalStepRecord
 from app.models.user import Organization, User
@@ -45,6 +45,16 @@ def test_the_column_is_encrypted(table, column):
     kind = Base.metadata.tables[table].columns[column].type
 
     assert isinstance(kind, (EncryptedText, EncryptedJSON))
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("table", "column"), [c for c in ENCRYPTED if not c[1].endswith("_token")]
+)
+def test_text_without_a_limit_has_room_for_its_ciphertext(table, column):
+    kind = Base.metadata.tables[table].columns[column].type
+
+    assert kind.impl.length == MEDIUMTEXT_LENGTH
 
 
 @pytest.mark.unit

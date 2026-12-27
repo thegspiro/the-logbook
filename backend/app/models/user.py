@@ -114,6 +114,7 @@ from sqlalchemy.sql import ColumnElement, and_, func
 
 from app.core.database import Base
 from app.core.encrypted_types import (
+    MEDIUMTEXT_LENGTH,
     EncryptedDate,
     EncryptedJSON,
     EncryptedText,
@@ -440,7 +441,9 @@ class User(Base):
 
     # Referral data preserved from prospect record on transfer
     referral_source: Mapped[Optional[str]] = mapped_column(String(255))
-    interest_reason: Mapped[Optional[str]] = mapped_column(EncryptedText)
+    interest_reason: Mapped[Optional[str]] = mapped_column(
+        EncryptedText(MEDIUMTEXT_LENGTH)
+    )
     referred_by_user_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -583,7 +586,7 @@ class User(Base):
         DateTime(timezone=True)
     )  # When status last changed (used for drop-date tracking)
     status_change_reason: Mapped[Optional[str]] = mapped_column(
-        EncryptedText
+        EncryptedText(MEDIUMTEXT_LENGTH)
     )  # Reason for the last status change
     archived_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True)
@@ -1192,7 +1195,7 @@ class Prospect(Base):
     status: Mapped[Optional[str]] = mapped_column(
         String(50), default="applied"
     )  # applied, interviewing, accepted, rejected, withdrawn
-    notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText(MEDIUMTEXT_LENGTH))
     referred_by: Mapped[Optional[str]] = mapped_column(String(255))  # Who referred them
 
     # Timestamps
@@ -1361,7 +1364,9 @@ class MemberServicePeriod(Base):
     counts_toward_service: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
     )
-    notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(
+        EncryptedText(MEDIUMTEXT_LENGTH), nullable=True
+    )
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

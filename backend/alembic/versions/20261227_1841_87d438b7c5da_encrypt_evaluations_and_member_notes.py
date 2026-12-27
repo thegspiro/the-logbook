@@ -14,19 +14,23 @@ ADV-03, 2026-12-27). These are now stored as AES-256-GCM ciphertext:
   notes and recommendations, and the notes on their election package
 - a trainee's comments on a shift report
 
-The two evaluation columns were ``JSON``, which cannot hold ciphertext, so they
-become ``MEDIUMTEXT``; the rest are ``TEXT`` already and keep their type. A
-value that is NULL, empty or only whitespace is left as it is, and a JSON
+Every column becomes ``MEDIUMTEXT``: ``JSON`` cannot hold ciphertext, and
+ciphertext is a third longer than its text, so a note near ``TEXT``'s 64 KB
+would no longer fit. A value that is NULL, empty or only whitespace is left as it is, and a JSON
 ``null`` becomes NULL.
 
 "Already ciphertext" means the value decrypts, not that it starts with the
 prefix, so free text that happens to begin ``$gcm2$`` is encrypted like any
-other and running this twice changes nothing. With any value stored
+other and running this twice changes nothing. A column that is ``MEDIUMTEXT``
+before the upgrade was reached by an earlier run that stopped partway; there a
+prefixed value that does not decrypt means the key has changed since, and the
+upgrade stops rather than encrypt ciphertext a second time. With any value stored
 ``ENCRYPTION_KEY`` must be set, and the upgrade checks that before it changes
 anything. An empty database needs no key.
 
-The downgrade decrypts every value and restores the ``JSON`` columns. With the
-wrong key it stops before changing anything.
+The downgrade decrypts every value and restores the ``JSON`` and ``TEXT``
+columns. With the wrong key, or a note too long for ``TEXT``, it stops before
+changing anything.
 
 Revision ID: 87d438b7c5da
 Revises: e839afc3b079
@@ -79,6 +83,7 @@ _COLUMNS = (
 _CIPHERTEXT_PREFIXES = ("$gcm1$", "$gcm2$")
 
 _BATCH = 500
+_TEXT_BYTES = 65_535
 
 
 def _decrypted(value: str) -> Union[str, None]:
@@ -91,6 +96,24 @@ def _decrypted(value: str) -> Union[str, None]:
         return decrypt_data(value)
     except Exception:
         return None
+
+
+def _unreadable(columns: list[_Column]) -> int:
+    """How many values look like ciphertext and open with no configured key."""
+    return sum(
+        1
+        for column in columns
+        for _id, value in _values(column)
+        if value.startswith(_CIPHERTEXT_PREFIXES) and _decrypted(value) is None
+    )
+
+
+def _is_converted(column: _Column) -> bool:
+    """Whether an upgrade has already reached *column*: none was MEDIUMTEXT before."""
+    return any(
+        c["name"] == column.name and isinstance(c["type"], mysql.MEDIUMTEXT)
+        for c in sa.inspect(op.get_bind()).get_columns(column.table)
+    )
 
 
 def _present() -> list[_Column]:
@@ -132,6 +155,10 @@ def _write(column: _Column, row_id: str, value: Union[str, None]) -> None:
     )
 
 
+def _before(column: _Column) -> sa.types.TypeEngine:
+    return sa.JSON() if column.json else sa.Text()
+
+
 def _retype(column: _Column, before: sa.types.TypeEngine, after) -> None:
     op.alter_column(
         column.table,
@@ -157,9 +184,16 @@ def upgrade() -> None:
             "changed."
         )
 
+    unreadable = _unreadable([c for c in present if _is_converted(c)])
+    if unreadable:
+        raise RuntimeError(
+            f"{unreadable} values an earlier run encrypted cannot be decrypted "
+            "with the configured ENCRYPTION_KEY (and ENCRYPTION_KEYS_LEGACY). Run "
+            "the upgrade again with the key that run used. Nothing was changed."
+        )
+
     for column in present:
-        if column.json:
-            _retype(column, sa.JSON(), mysql.MEDIUMTEXT())
+        _retype(column, _before(column), mysql.MEDIUMTEXT())
         for row_id, value in _values(column):
             if column.json and column.nullable and value.strip() == "null":
                 _write(column, row_id, None)
@@ -169,12 +203,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     present = _present()
-    unreadable = sum(
-        1
-        for column in present
-        for _id, value in _values(column)
-        if value.startswith(_CIPHERTEXT_PREFIXES) and _decrypted(value) is None
-    )
+    unreadable = _unreadable(present)
     if unreadable:
         raise RuntimeError(
             f"{unreadable} evaluation answers, notes or reasons cannot be "
@@ -182,10 +211,23 @@ def downgrade() -> None:
             "ENCRYPTION_KEYS_LEGACY); refusing to downgrade. Nothing was changed."
         )
 
+    too_long = sum(
+        1
+        for column in present
+        if not column.json
+        for _id, value in _values(column)
+        if len((_decrypted(value) or value).encode()) > _TEXT_BYTES
+    )
+    if too_long:
+        raise RuntimeError(
+            f"{too_long} notes or reasons are longer than the 64 KB the previous "
+            "release can store; shorten them before downgrading. Nothing was "
+            "changed."
+        )
+
     for column in reversed(present):
         for row_id, value in _values(column):
             plain = _decrypted(value)
             if plain is not None:
                 _write(column, row_id, plain)
-        if column.json:
-            _retype(column, mysql.MEDIUMTEXT(), sa.JSON())
+        _retype(column, mysql.MEDIUMTEXT(), _before(column))

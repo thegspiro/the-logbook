@@ -15,6 +15,7 @@ import pytest
 import sqlalchemy as sa
 from alembic.operations import Operations
 from alembic.runtime.migration import MigrationContext
+from sqlalchemy.dialects import mysql
 
 from app.core.config import settings
 from app.core.security import decrypt_data, encrypt_data
@@ -213,8 +214,71 @@ class TestLinkTokens:
 
         assert _rows(engine, TOKENS)["a"] == {"id": "a", "feed": "live-token-a"}
 
+    def test_a_retry_with_another_key_stops(self, engine, tokens_migration):
+        """MySQL keeps what an interrupted upgrade did. Hashing its ciphertext
+        as if it were the token would break every link already sent."""
+        _seed_tokens(engine)
+        _run(engine, tokens_migration, "upgrade")
+        before = _rows(engine, TOKENS)
+
+        with (
+            patch("app.core.security.decrypt_data", side_effect=ValueError),
+            pytest.raises(RuntimeError, match="Nothing was changed"),
+        ):
+            _run(engine, tokens_migration, "upgrade")
+
+        assert _rows(engine, TOKENS) == before
+
 
 class TestNotes:
+    def test_a_note_near_the_old_limit_still_fits(self, engine, notes_migration):
+        note = "x" * 60_000
+        with engine.begin() as conn:
+            conn.execute(
+                sa.text(
+                    f"INSERT INTO {NOTES} (id, answers, reason) VALUES ('z', '{{}}', :r)"
+                ),
+                {"r": note},
+            )
+
+        _run(engine, notes_migration, "upgrade")
+        assert decrypt_data(_rows(engine, NOTES)["z"]["reason"]) == note
+
+        _run(engine, notes_migration, "downgrade")
+        assert _rows(engine, NOTES)["z"]["reason"] == note
+        assert not isinstance(_type(engine, NOTES, "reason"), mysql.MEDIUMTEXT)
+
+    def test_a_note_too_long_to_go_back_stops_the_downgrade(
+        self, engine, notes_migration
+    ):
+        _run(engine, notes_migration, "upgrade")
+        with engine.begin() as conn:
+            conn.execute(
+                sa.text(
+                    f"INSERT INTO {NOTES} (id, answers, reason) VALUES ('z', :a, :r)"
+                ),
+                {"a": encrypt_data("{}"), "r": encrypt_data("x" * 70_000)},
+            )
+        before = _rows(engine, NOTES)
+
+        with pytest.raises(RuntimeError, match="Nothing was changed"):
+            _run(engine, notes_migration, "downgrade")
+
+        assert _rows(engine, NOTES) == before
+
+    def test_a_retry_with_another_key_stops(self, engine, notes_migration):
+        _seed_notes(engine)
+        _run(engine, notes_migration, "upgrade")
+        before = _rows(engine, NOTES)
+
+        with (
+            patch("app.core.security.decrypt_data", side_effect=ValueError),
+            pytest.raises(RuntimeError, match="Nothing was changed"),
+        ):
+            _run(engine, notes_migration, "upgrade")
+
+        assert _rows(engine, NOTES) == before
+
     def test_every_value_is_encrypted_and_reads_back(self, engine, notes_migration):
         _seed_notes(engine)
 
