@@ -322,15 +322,12 @@ class HistoryMemberSync:
         organization_id = str(member.organization_id)
         history = await position_history_for(self.db, str(member.id), organization_id)
         held_titles = [held for period in periods for held in period["titles"]]
-        linked = {
-            held["position_term_id"]: held
-            for held in held_titles
-            if held["position_term_id"]
-        }
         matched: list[tuple[dict[str, Any], dict[str, Any]]] = []
         for office in history:
-            if office["id"] in linked:
-                matched.append((linked[office["id"]], office))
+            # The Historian may list one office under two periods of service.
+            linked = [h for h in held_titles if h["position_term_id"] == office["id"]]
+            if linked:
+                matched.extend((held, office) for held in linked)
                 continue
             title = await self.history._title_by_key(
                 organization_id, title_key(office["name"])[:150]
@@ -353,8 +350,9 @@ class HistoryMemberSync:
         member: User,
         periods: list[dict[str, Any]],
         left_on: date,
-    ) -> None:
+    ) -> bool:
         """End the offices copied while they were still held."""
+        closed = False
         for held, office in await self._office_titles(member, periods):
             if held["held_to_date"] is not None:
                 continue
@@ -369,6 +367,8 @@ class HistoryMemberSync:
                     held_to_precision=precision,
                     held_to_circa=office["ended_circa"],
                 )
+                closed = True
+        return closed
 
     async def _reopen_offices(
         self,
@@ -554,7 +554,17 @@ class HistoryMemberSync:
                 is_ongoing=False,
             )
         elif any(_covers(period, end) for period in periods):
-            # The Historian has already written this service down.
+            # The Historian has already written this service down, but an office
+            # copied while it was held may still be open.
+            if await self._close_offices(member, periods, end):
+                if not any(
+                    period["end_date"] == end
+                    and period["end_precision"] == DatePrecision.DAY
+                    for period in periods
+                ):
+                    # Undo drop would otherwise reopen the Historian's period.
+                    person.departure_closed_on = end
+                await self._save(person, periods, NOTE_LEFT, actor_id)
             return
         else:
             periods.append(_stint_values(start, end))

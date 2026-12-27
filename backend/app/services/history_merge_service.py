@@ -403,20 +403,28 @@ class HistoryMergeService:
                 )
                 order += 1
                 continue
-            held = {t.title_id for t in twin.titles}
+            held = {t.title_id: t for t in twin.titles}
             for link in period.titles:
-                if link.title_id not in held:
+                kept = held.get(link.title_id)
+                if kept is not None:
+                    # Still the member's office, whichever row is kept.
+                    if (
+                        kept.position_term_id is None
+                        and kept.held_from_date == link.held_from_date
+                        and kept.held_from_precision == link.held_from_precision
+                    ):
+                        kept.position_term_id = link.position_term_id
+                else:
                     # The dates a title was held move with it; a title the
                     # kept period already has keeps the kept record's dates.
-                    self.db.add(
-                        HistoricalMemberPeriodTitle(
-                            period_id=twin.id,
-                            title_id=link.title_id,
-                            position_term_id=link.position_term_id,
-                            **title_dates(link),
-                        )
+                    moved = HistoricalMemberPeriodTitle(
+                        period_id=twin.id,
+                        title_id=link.title_id,
+                        position_term_id=link.position_term_id,
+                        **title_dates(link),
                     )
-                    held.add(link.title_id)
+                    self.db.add(moved)
+                    held[link.title_id] = moved
             await self.db.execute(
                 delete(HistoricalMemberServicePeriod).where(
                     HistoricalMemberServicePeriod.id == period.id

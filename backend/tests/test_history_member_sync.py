@@ -673,6 +673,82 @@ class TestOffices:
             "Secretary": (date(2020, 2, 3), left),
         }
 
+    async def test_an_office_listed_under_two_periods_ends_where_it_is_open(
+        self, db_session, dept
+    ):
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        current = _period_values(person.service_periods[0])
+        # The Historian split the service and dated the office on the later half.
+        first = {
+            **current,
+            "is_ongoing": False,
+            "end_date": date(2022, 1, 1),
+            "end_precision": DatePrecision.DAY,
+        }
+        later = {
+            **current,
+            "start_date": date(2022, 1, 2),
+            "titles": [
+                {**title, "held_to_date": date(2023, 1, 1), "held_to_precision": "day"}
+                for title in current["titles"]
+                if title["held_from_date"]
+            ],
+        }
+        await HistoryService(db_session).replace_periods(
+            person,
+            [first, later],
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=officer.id,
+        )
+        left = date(2025, 6, 30)
+        await _change(db_session, officer, member, "retired", separation_date=left)
+
+        (person,) = await _records(db_session, org_id)
+        assert [_titles(period)["Treasurer"] for period in person.service_periods] == [
+            (date(2020, 2, 3), left),
+            (date(2020, 2, 3), date(2023, 1, 1)),
+        ]
+
+    @pytest.mark.parametrize("exact", [True, False])
+    async def test_an_office_ends_with_service_the_historian_already_closed(
+        self, db_session, dept, exact
+    ):
+        """And undoing the drop gives it back, but never the Historian's end."""
+        org_id, officer, member = dept
+        left = date.today()
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        period = {
+            **_period_values(person.service_periods[0]),
+            "is_ongoing": False,
+            "end_date": left if exact else date(left.year, 1, 1),
+            "end_precision": DatePrecision.DAY if exact else DatePrecision.YEAR,
+        }
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, period["end_date"], False)]
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left)
+        }
+
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert _spans(person) == [(HIRED, period["end_date"], False)]
+        # Service the Historian ended that very day still ends the office.
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left if exact else None)
+        }
+
     async def test_an_office_entered_later_does_not_end_the_historians_own_title(
         self, db_session, dept
     ):
