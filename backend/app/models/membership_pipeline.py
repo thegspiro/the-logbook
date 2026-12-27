@@ -423,7 +423,7 @@ class ProspectiveMember(Base):
     address_zip: Mapped[Optional[str]] = mapped_column(EncryptedText)
 
     # Application details
-    interest_reason: Mapped[Optional[str]] = mapped_column(Text)
+    interest_reason: Mapped[Optional[str]] = mapped_column(EncryptedText)
     referral_source: Mapped[Optional[str]] = mapped_column(String(255))
     referred_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
@@ -513,10 +513,10 @@ class ProspectiveMember(Base):
     # itself is also logged as activity, and that log is where the migration
     # backfilled these columns from.
     deactivated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    deactivated_reason: Mapped[Optional[str]] = mapped_column(Text)
+    deactivated_reason: Mapped[Optional[str]] = mapped_column(EncryptedText)
     reactivated_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
     withdrawn_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
-    withdrawal_reason: Mapped[Optional[str]] = mapped_column(Text)
+    withdrawal_reason: Mapped[Optional[str]] = mapped_column(EncryptedText)
 
     # When the application's *current* inactive spell began, for the
     # auto-purge clock. Unlike deactivated_at it mirrors status: set on every
@@ -534,7 +534,7 @@ class ProspectiveMember(Base):
     # whose entry work is still owed. Every other status change clears it.
     recruitment_hold: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
 
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
 
     # MySQL has no partial unique indexes.  NULL values do not conflict in a
     # unique index, so this generated column enforces uniqueness only while a
@@ -878,7 +878,7 @@ class ProspectElectionPackage(Base):
     applicant_snapshot: Mapped[Optional[dict[str, Any]]] = mapped_column(
         JSON, default=dict
     )
-    coordinator_notes: Mapped[Optional[str]] = mapped_column(Text)
+    coordinator_notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
     package_config: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, default=dict)
 
     created_at: Mapped[Optional[datetime]] = mapped_column(
@@ -971,7 +971,7 @@ class ProspectInterview(Base):
     )
 
     # Interview content
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
     recommendation: Mapped[Optional[InterviewRecommendation]] = mapped_column(
         Enum(
             InterviewRecommendation,
@@ -979,7 +979,7 @@ class ProspectInterview(Base):
         ),
         nullable=True,
     )
-    recommendation_notes: Mapped[Optional[str]] = mapped_column(Text)
+    recommendation_notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
 
     # Interview scheduling
     interview_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))

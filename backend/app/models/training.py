@@ -2896,7 +2896,7 @@ class ShiftCompletionReport(Base):
     trainee_acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True)
     )
-    trainee_comments: Mapped[Optional[str]] = mapped_column(Text)
+    trainee_comments: Mapped[Optional[str]] = mapped_column(EncryptedText)
 
     # Timestamps
     created_at: Mapped[Optional[datetime]] = mapped_column(

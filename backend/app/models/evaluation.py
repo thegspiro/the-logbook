@@ -67,6 +67,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.core.encrypted_types import EncryptedJSON, EncryptedText
 from app.core.utils import generate_uuid
 
 
@@ -124,6 +125,13 @@ class EvaluationPartStatus(str, enum.Enum):
 
     DRAFT = "draft"
     SUBMITTED = "submitted"
+
+
+# What an evaluation says about a member is personnel information, so the
+# answers, figures and reasons are encrypted. The JSON columns had no size limit
+# and ciphertext is a third longer, which TEXT's 64 KB could cut short: a length
+# this large makes MySQL pick MEDIUMTEXT.
+_MEDIUMTEXT = 16_777_215
 
 
 class EvaluationTemplate(Base):
@@ -340,7 +348,9 @@ class Evaluation(Base):
     includes_officer_sections: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
-    data_snapshot: Mapped[Optional[dict[str, Any]]] = mapped_column(JSON, nullable=True)
+    data_snapshot: Mapped[Optional[dict[str, Any]]] = mapped_column(
+        EncryptedJSON(_MEDIUMTEXT), nullable=True
+    )
     snapshot_taken_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
@@ -502,7 +512,9 @@ class EvaluationPart(Base):
     author_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    content: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False)
+    content: Mapped[dict[str, Any]] = mapped_column(
+        EncryptedJSON(_MEDIUMTEXT), nullable=False
+    )
     status: Mapped[str] = mapped_column(
         String(16),
         nullable=False,
@@ -559,7 +571,7 @@ class EvaluationSignature(Base):
     )
     signed_name: Mapped[str] = mapped_column(String(200), nullable=False)
     disposition: Mapped[str] = mapped_column(String(20), nullable=False)
-    comment: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    comment: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     # The sign path always writes True; the "0" default only means a row
     # written any other way never claims an intent nobody confirmed.
     intent_confirmed: Mapped[bool] = mapped_column(
@@ -604,7 +616,7 @@ class EvaluationAmendment(Base):
     )
     from_revision: Mapped[int] = mapped_column(Integer, nullable=False)
     to_revision: Mapped[int] = mapped_column(Integer, nullable=False)
-    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str] = mapped_column(EncryptedText, nullable=False)
     amended_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -651,7 +663,7 @@ class EvaluationDeletionRecord(Base):
     was_finalized: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default="0"
     )
-    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    reason: Mapped[str] = mapped_column(EncryptedText, nullable=False)
     deleted_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

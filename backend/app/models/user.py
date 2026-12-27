@@ -108,6 +108,7 @@ from sqlalchemy.orm import (
     mapped_column,
     relationship,
     synonym,
+    validates,
 )
 from sqlalchemy.sql import ColumnElement, and_, func
 
@@ -120,6 +121,7 @@ from app.core.encrypted_types import (
 )
 from app.core.permissions import position_mirrors_rank
 from app.core.utils import generate_uuid
+from app.utils.link_tokens import link_token_hash
 from app.utils.member_badge import generate_badge_code
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.membership import (
@@ -438,7 +440,7 @@ class User(Base):
 
     # Referral data preserved from prospect record on transfer
     referral_source: Mapped[Optional[str]] = mapped_column(String(255))
-    interest_reason: Mapped[Optional[str]] = mapped_column(Text)
+    interest_reason: Mapped[Optional[str]] = mapped_column(EncryptedText)
     referred_by_user_id: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -581,7 +583,7 @@ class User(Base):
         DateTime(timezone=True)
     )  # When status last changed (used for drop-date tracking)
     status_change_reason: Mapped[Optional[str]] = mapped_column(
-        Text
+        EncryptedText
     )  # Reason for the last status change
     archived_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True)
@@ -692,8 +694,13 @@ class User(Base):
     )
     # Unguessable token for the member's personal read-only ICS calendar feed
     # (subscribed from Google/Apple Calendar, which can't do cookie auth).
+    # Stored encrypted and looked up only by its hash, so a database read does
+    # not yield a working feed address; the validator keeps the two in step.
     calendar_feed_token: Mapped[Optional[str]] = mapped_column(
-        String(64), index=True, nullable=True
+        EncryptedText, nullable=True
+    )
+    calendar_feed_token_hash: Mapped[Optional[str]] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
     )
 
     # Timestamps
@@ -785,6 +792,13 @@ class User(Base):
             else self.locked_until.replace(tzinfo=timezone.utc)
         )
         return bool(datetime.now(timezone.utc) < locked)
+
+    @validates("calendar_feed_token")
+    def _sync_calendar_feed_token_hash(
+        self, _key: str, token: str | None
+    ) -> str | None:
+        self.calendar_feed_token_hash = link_token_hash(token) if token else None
+        return token
 
     def __repr__(self):
         return f"<User(id={self.id}, username={self.username})>"
@@ -1178,7 +1192,7 @@ class Prospect(Base):
     status: Mapped[Optional[str]] = mapped_column(
         String(50), default="applied"
     )  # applied, interviewing, accepted, rejected, withdrawn
-    notes: Mapped[Optional[str]] = mapped_column(Text)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText)
     referred_by: Mapped[Optional[str]] = mapped_column(String(255))  # Who referred them
 
     # Timestamps
@@ -1347,7 +1361,7 @@ class MemberServicePeriod(Base):
     counts_toward_service: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default="1"
     )
-    notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    notes: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

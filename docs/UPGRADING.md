@@ -192,6 +192,23 @@ still the way to do it. If you run `alembic downgrade` instead:
   the notes. The audit log keeps them. A payment that was handled from
   **Awaiting confirmation** also comes back as **Needs review**.
 
+### Evaluations, notes about people and private links are encrypted (2026-12-27)
+
+Migrations `e839afc3b079` and `87d438b7c5da` encrypt what was still plain text:
+performance evaluations, notes and reasons kept about members and applicants, a
+trainee's comments on a shift report, and the links that approve a request, open
+a calendar feed or sign a guest in without an account.
+
+- **`ENCRYPTION_KEY` must be set**, as it already must be for the backend to
+  start. Each migration checks before changing anything.
+- **Stop the application while it upgrades**, as Docker Compose does. Links
+  already sent keep working afterwards.
+- **Backups taken before the upgrade still hold the plain text.** Take a new one
+  once the upgrade has finished, and remove the old ones when you no longer need
+  them to go back.
+- **Going back** needs the same key. `alembic downgrade 82a1258150fe` decrypts
+  everything first and stops, changing nothing, if the key is wrong.
+
 ### Critical security alerts are emailed as they are raised (2026-12-23)
 
 Nothing blocks a restart. No migration.
