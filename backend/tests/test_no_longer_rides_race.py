@@ -146,6 +146,28 @@ async def test_an_entry_made_while_the_shift_reopens_is_seen(ended_shift):
     assert "no longer ride" in str(error)
 
 
+async def test_a_shift_ended_while_it_is_being_extended_counts_as_over(ended_shift):
+    """The edit's snapshot still shows the shift running."""
+    editor, other, (org_id, member_id, shift_id) = ended_shift
+    now = datetime.now(timezone.utc)
+    running = await other.get(Shift, shift_id)
+    running.end_time = now + timedelta(hours=1)
+    await other.commit()
+    await editor.rollback()
+    await editor.execute(select(Shift.end_time).where(Shift.id == shift_id))
+
+    ended = await other.get(Shift, shift_id)
+    ended.end_time = now - timedelta(hours=1)
+    await other.commit()
+    await _recorded_on_the_ended_shift(other, org_id, member_id, shift_id)
+
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id, org_id, {"end_time": now + timedelta(hours=2)}
+    )
+    assert shift is None
+    assert "no longer ride" in str(error)
+
+
 async def test_an_ended_shift_can_be_corrected_with_them_on_it(ended_shift):
     editor, _, (org_id, member_id, shift_id) = ended_shift
     await _recorded_on_the_ended_shift(editor, org_id, member_id, shift_id)

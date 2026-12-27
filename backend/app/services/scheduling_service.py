@@ -3686,9 +3686,11 @@ class SchedulingService:
             old_officer_id = shift.shift_officer_id
             old_when = (shift.shift_date, shift.start_time, shift.end_time)
             training_positions = getattr(shift, "training_positions", None)
+            # Locked, so a shift another request has just ended counts as over
+            # even when this transaction's snapshot still shows it running.
             was_over = not {"shift_date", "start_time", "end_time"}.isdisjoint(
                 update_data
-            ) and await self._shift_is_over(shift, organization_id)
+            ) and await self._shift_is_over(shift, organization_id, locked=True)
             crew_aboard = (
                 await self._crew_aboard(shift, organization_id)
                 if training_positions
