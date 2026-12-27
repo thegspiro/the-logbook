@@ -6742,7 +6742,7 @@ class SchedulingService:
         if enforce_position_eligibility:
             candidate = await self._read_seating_candidate(organization_id, user_id)
             past_record = roster_record and await self._shift_is_over(
-                shift, organization_id
+                shift, organization_id, locked=True
             )
             # Before the custom-seat override below, which covers what a member
             # is qualified for; this member is not on the crew at all.
@@ -9721,8 +9721,15 @@ class SchedulingService:
     # Shift Swap Request Management
     # ============================================
 
-    async def _shift_is_over(self, shift: Shift, organization_id: UUID | str) -> bool:
-        """Whether a shift has ended, as the open-shift list judges it."""
+    async def _shift_is_over(
+        self, shift: Shift, organization_id: UUID | str, *, locked: bool = False
+    ) -> bool:
+        """Whether a shift has ended, as the open-shift list judges it.
+
+        ``locked`` is for a caller that holds the shift's row: a plain read
+        answers from the transaction's snapshot, which predates the lock, and
+        would miss an extension committed while this request waited for it.
+        """
         settings = (
             await self.db.execute(
                 select(Organization.settings).where(
@@ -9730,12 +9737,13 @@ class SchedulingService:
                 )
             )
         ).scalar_one_or_none()
-        still_on = await self.db.execute(
-            select(Shift.id).where(
-                Shift.id == str(shift.id),
-                shift_not_over_criteria(settings or {}, datetime.now(timezone.utc)),
-            )
+        query = select(Shift.id).where(
+            Shift.id == str(shift.id),
+            shift_not_over_criteria(settings or {}, datetime.now(timezone.utc)),
         )
+        if locked:
+            query = query.with_for_update()
+        still_on = await self.db.execute(query)
         return still_on.first() is None
 
     async def create_swap_request(

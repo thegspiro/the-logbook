@@ -50,6 +50,7 @@ import { DIRECTORY_INTEGRATIONS } from '../modules/membership/constants/googleAc
 import { NFC_ID_CARDS_INTEGRATION } from '../modules/membership/constants/idCards';
 import { useMemberGoogleAccount } from '../modules/membership/hooks/useMemberGoogleAccount';
 import { useConnectedIntegrations } from '../hooks/useConnectedIntegrations';
+import { useEnabledModules } from '../hooks/useEnabledModules';
 import { useTimezone } from '../hooks/useTimezone';
 import { useAuthStore } from '../stores/authStore';
 import { statusDialogFor, type MemberStatusDialog } from '../utils/memberStatusDialog';
@@ -231,6 +232,8 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   const { rankOptions, formatRank } = useRanks();
   const tz = useTimezone();
   const { user: currentUser, checkPermission } = useAuthStore();
+  const modules = useEnabledModules();
+  const electionsEnabled = !modules.isLoading && modules.isModuleOn('elections');
   const isSelf = currentUser?.id === userId;
 
   const [user, setUser] = useState<
@@ -1301,7 +1304,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
             canManageMembers
             canManageTraining={checkPermission('training.manage')}
           />
-          {checkPermission('elections.manage') && (
+          {electionsEnabled && checkPermission('elections.manage') && (
             <VotingEligibilitySection
               userId={user.id}
               memberName={memberDisplayName}

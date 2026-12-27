@@ -16,6 +16,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 from sqlalchemy import select
 
+from app.api.dependencies import user_has_permission
 from app.api.v1.endpoints import member_status as endpoints
 from app.api.v1.endpoints.users import get_member_audit_history
 from app.models.audit import AuditLog
@@ -274,6 +275,32 @@ class TestConfirming:
         assert event["note"] == "Voted at the annual meeting"
         assert event["granted_on"] == voted.isoformat()
         assert await _waiting(db_session, officer) == {}
+
+    async def test_an_officer_whose_own_move_takes_their_rank_keeps_the_date(
+        self, db_session
+    ):
+        """The administrative class holds no rank, and the rank was what let
+        them set when the wait began."""
+        desk = _tier("administrative", 20, 3, confirm=True)
+        org, _ = await _seed(db_session, tiers=[SENIOR, desk])
+        chief = await _member(db_session, org, "senior", 25, rank="fire_chief")
+        await db_session.refresh(chief, ["positions", "stored_rank_permissions"])
+        assert user_has_permission(chief, "elections.manage")
+        keeper = await _member(db_session, org, "active", 5)
+        await db_session.refresh(keeper, ["positions"])
+        await _grant(db_session, keeper, "*")
+        granted = _years_ago(1)
+
+        await endpoints.confirm_tier_advancement(
+            **_confirm(chief, granted, "administrative"),
+            db=db_session,
+            current_user=chief,
+        )
+
+        await db_session.refresh(chief)
+        assert (chief.member_class, chief.rank) == ("administrative", None)
+        since = chief.member_class_since.replace(tzinfo=timezone.utc)
+        assert since.date() == granted
 
     async def test_a_past_date_does_not_shorten_a_voting_wait_by_itself(
         self, db_session
