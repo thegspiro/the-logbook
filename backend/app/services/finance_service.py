@@ -1164,6 +1164,18 @@ def _short_label(name: str, limit: int = 40) -> str:
     return name if len(name) <= limit else name[: limit - 3] + "..."
 
 
+def _stamp_submitted(entity: PurchaseRequest | CheckRequest) -> None:
+    """Record when a purchase or check request was first submitted.
+
+    Every way out of draft passes through ``_hold_for_cover`` or a
+    ``_route_*`` method, and ``approve_cover`` routes a request already
+    stamped, so the first time is kept. ``reviews_entity`` opens a request to
+    its approvers only once this is set.
+    """
+    if entity.submitted_at is None:
+        entity.submitted_at = datetime.now(timezone.utc)
+
+
 def _refuse_expense_report_category(applies_to, budget_category_id) -> None:
     """An expense report is routed on its total alone, because its lines can
     each charge a different budget line (``_request_chain`` passes it no
@@ -5846,6 +5858,7 @@ class FinanceService:
         so the existing step machinery never sees a request whose cover line
         has not agreed to be used.
         """
+        _stamp_submitted(entity)
         entity.status = (
             PurchaseRequestStatus.PENDING_APPROVAL
             if entity_type == ApprovalEntityType.PURCHASE_REQUEST
@@ -7573,6 +7586,7 @@ class FinanceService:
 
     async def _route_purchase_request(self, pr: PurchaseRequest, org_id: str) -> None:
         """Submit a purchase request into its approval chain."""
+        _stamp_submitted(pr)
         pr.status = PurchaseRequestStatus.SUBMITTED
 
         chain = await self._request_chain(
@@ -9550,6 +9564,7 @@ class FinanceService:
 
     async def _route_check_request(self, cr: CheckRequest, org_id: str) -> None:
         """Submit a check request into its approval chain."""
+        _stamp_submitted(cr)
         cr.status = CheckRequestStatus.SUBMITTED
 
         chain = await self._request_chain(
