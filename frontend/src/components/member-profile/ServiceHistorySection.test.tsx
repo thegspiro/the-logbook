@@ -256,6 +256,54 @@ describe('ServiceHistorySection', () => {
     );
   });
 
+  it('follows a new hire date entered after the old one was cleared', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-01-01" />);
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.type(screen.getByLabelText(/^Notes/), 'Joined as a cadet');
+
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, hire_date: null, periods: [] });
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="" />);
+    expect(await screen.findByText(/Saving sets the hire date to/)).toBeInTheDocument();
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, hire_date: '2010-02-01' });
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-02-01" />);
+    expect(await screen.findByDisplayValue('2010-02-01')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
+
+    await waitFor(() =>
+      expect(mockReplaceServicePeriods).toHaveBeenCalledWith(
+        'u1',
+        [expect.objectContaining({ start_date: null, notes: 'Joined as a cadet' })],
+        'r1',
+        '2010-02-01'
+      )
+    );
+  });
+
+  it('sends the original start when it is typed back after the hire date moved', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-01-01" />);
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+    await user.clear(screen.getByLabelText('Start'));
+    await user.type(screen.getByLabelText('Start'), '2010-02-01');
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, hire_date: '2010-03-01' });
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-03-01" />);
+    await screen.findByText(/changes the hire date from 3\/1\/2010/);
+    await user.clear(screen.getByLabelText('Start'));
+    await user.type(screen.getByLabelText('Start'), '2010-01-01');
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
+
+    // Not null, which would keep the date the form says is being replaced.
+    await waitFor(() =>
+      expect(mockReplaceServicePeriods).toHaveBeenCalledWith(
+        'u1',
+        [expect.objectContaining({ start_date: '2010-01-01' })],
+        'r1',
+        '2010-01-01'
+      )
+    );
+  });
+
   it('keeps the hire date a typed start was drafted against when the page reloads', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-01-01" />);
