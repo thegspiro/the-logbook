@@ -17,6 +17,11 @@
  * request stays pending and may still be decided while the answer is awaited.
  * The questions and answers are shown from the decision log.
  *
+ * The Chief may decide their own training request and the President their own
+ * business-meeting request (owner decision 2026-12-26). The server offers it
+ * (`can_decide` on a request the viewer may also withdraw), and the form then
+ * only approves: turning yourself down is withdrawing.
+ *
  * One page serves both workflows (`workflow`): a training session's request
  * at `/attendance-waivers/:id`, a business meeting's at
  * `/meetings/waiver-requests/:id`, the paths the deciders' emails link to.
@@ -145,6 +150,9 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
     if (status) void refreshAttention(workflow.key);
   }, [status, asked, moved, refreshAttention, workflow.key]);
 
+  // Only the member can withdraw, so a decider who also can is deciding their own.
+  const excusesSelf = request?.can_decide === true && request.can_withdraw;
+
   // A refusal can mean the request moved on under us (another approver
   // decided it first); the server's current copy replaces ours.
   const reload = async () => {
@@ -160,26 +168,30 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
     if (!request) return;
     const trimmed = note.trim();
     const found: Partial<Record<DecisionField, string>> = {};
-    if (!choice) found.choice = 'Choose approve or deny.';
-    if (choice === 'deny' && !trimmed) found.note = 'Tell the member why the request is denied.';
+    const chosen = excusesSelf ? 'approve' : choice;
+    if (!chosen) found.choice = 'Choose approve or deny.';
+    if (chosen === 'deny' && !trimmed) found.note = 'Tell the member why the request is denied.';
     if (Object.keys(found).length > 0) {
       decision.setErrors(found);
       setDecisionFocus((n) => n + 1);
       return;
     }
     decision.clear();
-    const approving = choice === 'approve';
+    const approving = chosen === 'approve';
     const who = request.member_name ?? 'the member';
+    const their = excusesSelf ? 'your' : 'their';
     const lastOne =
       request.cap != null && request.cap_remaining === 1
-        ? ` This uses ${request.cap === 1 ? 'their only waiver' : `the last of their ${request.cap} waivers`} ${capPeriodWords(request.cap_period, request.session_date)}.`
+        ? ` This uses ${request.cap === 1 ? `${their} only waiver` : `the last of ${their} ${request.cap} waivers`} ${capPeriodWords(request.cap_period, request.session_date)}.`
         : '';
     const confirmed = await confirm({
-      title: approving ? 'Approve this request?' : 'Deny this request?',
-      message: approving
-        ? `${who} will be excused from ${request.event_title}, and it will no longer count toward their attendance requirement.${lastOne} No other decider can change this; if the session moves, ${who} is asked to confirm and it is decided again.`
-        : `${request.event_title} will still count toward ${who}'s attendance requirement, and they cannot ask again for it. Only the Chief can overturn a denial.`,
-      confirmLabel: approving ? 'Approve' : 'Deny',
+      title: excusesSelf ? 'Excuse yourself?' : approving ? 'Approve this request?' : 'Deny this request?',
+      message: excusesSelf
+        ? `You will be excused from ${request.event_title}, and it will no longer count toward your attendance requirement.${lastOne} The history shows that you approved your own request.`
+        : approving
+          ? `${who} will be excused from ${request.event_title}, and it will no longer count toward their attendance requirement.${lastOne} No other decider can change this; if the session moves, ${who} is asked to confirm and it is decided again.`
+          : `${request.event_title} will still count toward ${who}'s attendance requirement, and they cannot ask again for it. Only the Chief can overturn a denial.`,
+      confirmLabel: excusesSelf ? 'Excuse myself' : approving ? 'Approve' : 'Deny',
       cancelLabel: 'Go back',
       variant: approving ? 'info' : 'danger',
     });
@@ -191,7 +203,7 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
         : await service.deny(request.id, trimmed);
       setRequest(updated);
       setNote('');
-      toast.success(approving ? 'Request approved' : 'Request denied');
+      toast.success(excusesSelf ? 'You are excused' : approving ? 'Request approved' : 'Request denied');
     } catch (err: unknown) {
       decision.setFromApiError(err, 'The decision could not be recorded. Try again.');
       setDecisionFocus((n) => n + 1);
@@ -521,14 +533,31 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
 
         {request.can_decide && (
           <form className="card space-y-4 p-6" onSubmit={(e) => void handleDecide(e)} noValidate>
-            <h2 className="text-theme-text-primary text-lg font-semibold">Decide</h2>
+            <div>
+              <h2 className="text-theme-text-primary text-lg font-semibold">
+                {excusesSelf ? 'Excuse yourself' : 'Decide'}
+              </h2>
+              {excusesSelf && (
+                <p className="text-theme-text-secondary mt-1 text-sm">
+                  As {workflow.selfExcusingOffice} you can approve your own request to be excused from a{' '}
+                  {workflow.sessionNoun}. The history shows that you approved it yourself.
+                </p>
+              )}
+            </div>
             <ErrorSummary
               items={decision.summary}
               formError={decision.formError}
               focusKey={decisionFocus}
               title="Fix these before deciding"
             />
-            {atCap && (
+            {atCap && excusesSelf && (
+              <div className="alert-warning rounded-lg p-4 text-sm" role="status">
+                You have used {request.cap === 1 ? 'your only waiver' : `all ${request.cap} of your waivers`}{' '}
+                {capPeriodWords(request.cap_period, request.session_date)}. Approving this would go past the
+                department’s limit and will be refused.
+              </div>
+            )}
+            {atCap && !excusesSelf && (
               <div className="alert-warning rounded-lg p-4 text-sm" role="status">
                 {request.member_name ?? 'The member'} has used{' '}
                 {request.cap === 1 ? 'their only waiver' : `all ${request.cap} waivers`}{' '}
@@ -536,47 +565,49 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
                 department’s limit and will be refused. You can deny it; a Chief can still approve a denial on override.
               </div>
             )}
-            <fieldset aria-describedby={decision.errors.choice ? 'waiver-decision-choice-error' : undefined}>
-              <legend className="form-label">Decision</legend>
-              <div className="flex flex-wrap gap-3">
-                {(
-                  [
-                    { value: 'approve', label: 'Approve' },
-                    { value: 'deny', label: 'Deny' },
-                  ] as const
-                ).map((option) => (
-                  <label
-                    key={option.value}
-                    className="border-theme-surface-border hover:bg-theme-surface-hover flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4"
-                  >
-                    <input
-                      type="radio"
-                      name="waiver-decision"
-                      id={`waiver-decision-${option.value}`}
-                      value={option.value}
-                      checked={choice === option.value}
-                      onChange={() => setChoice(option.value)}
-                      disabled={busy}
-                    />
-                    <span className="text-theme-text-primary text-sm font-medium">{option.label}</span>
-                  </label>
-                ))}
-              </div>
-              {decision.errors.choice && (
-                <p id="waiver-decision-choice-error" className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>
-                  {decision.errors.choice}
-                </p>
-              )}
-            </fieldset>
+            {!excusesSelf && (
+              <fieldset aria-describedby={decision.errors.choice ? 'waiver-decision-choice-error' : undefined}>
+                <legend className="form-label">Decision</legend>
+                <div className="flex flex-wrap gap-3">
+                  {(
+                    [
+                      { value: 'approve', label: 'Approve' },
+                      { value: 'deny', label: 'Deny' },
+                    ] as const
+                  ).map((option) => (
+                    <label
+                      key={option.value}
+                      className="border-theme-surface-border hover:bg-theme-surface-hover flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-4"
+                    >
+                      <input
+                        type="radio"
+                        name="waiver-decision"
+                        id={`waiver-decision-${option.value}`}
+                        value={option.value}
+                        checked={choice === option.value}
+                        onChange={() => setChoice(option.value)}
+                        disabled={busy}
+                      />
+                      <span className="text-theme-text-primary text-sm font-medium">{option.label}</span>
+                    </label>
+                  ))}
+                </div>
+                {decision.errors.choice && (
+                  <p id="waiver-decision-choice-error" className={`mt-1 text-sm ${FIELD_ERROR_CLASS}`}>
+                    {decision.errors.choice}
+                  </p>
+                )}
+              </fieldset>
+            )}
             <FormField
               id={DECISION_FIELDS.note.id}
-              label={DECISION_FIELDS.note.label}
-              required={choice === 'deny'}
-              optional={choice !== 'deny'}
+              label={excusesSelf ? 'Note for the record' : DECISION_FIELDS.note.label}
+              required={!excusesSelf && choice === 'deny'}
+              optional={excusesSelf || choice !== 'deny'}
               error={decision.errors.note}
               maxLength={WAIVER_TEXT_MAX_LENGTH}
               count={note.length}
-              hint="The member sees this note with the decision."
+              hint={excusesSelf ? 'Kept in the request’s history.' : 'The member sees this note with the decision.'}
             >
               {(field) => (
                 <textarea
@@ -590,7 +621,7 @@ const AttendanceWaiverDecision: React.FC<{ id: string; workflow: AttendanceWaive
               )}
             </FormField>
             <button type="submit" disabled={busy} className="btn-primary text-sm font-medium disabled:opacity-50">
-              {busy ? 'Saving...' : 'Record decision'}
+              {busy ? 'Saving...' : excusesSelf ? 'Excuse myself' : 'Record decision'}
             </button>
           </form>
         )}

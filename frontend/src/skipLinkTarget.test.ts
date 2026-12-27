@@ -397,6 +397,9 @@ const REPLACING_SHELLS: Record<string, string> = {
   'components/layout/AppLayout.tsx': 'the shell every route behind sign-in renders through',
   'components/ErrorBoundary.tsx':
     'the top-level fallback — an error boundary unmounts the tree it caught, AppLayout included',
+  'components/NoSignalScreen.tsx':
+    'shown by the ProtectedRoute around AppLayout, in place of it — the nested ones never get to show ' +
+    'a second, which NoSignalScreen.test.tsx checks',
 };
 
 describe('skip link target', () => {

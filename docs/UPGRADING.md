@@ -2294,6 +2294,24 @@ every authentication and public endpoint at once.
 Newest first. Nothing here blocks a restart — these are changes an operator
 should not have to discover by being surprised.
 
+### One backup a month is kept for a year (2026-12-26)
+
+Nothing blocks a restart. Pruning used to delete every backup older than
+`BACKUP_RETENTION_DAYS`. It now leaves the first backup of each month in place
+for the twelve months before this one.
+
+- **Restart the backup service** to pick it up: `docker compose up -d
+--force-recreate backup`, with your usual `-f` files. A running one keeps
+  the old rule.
+- **Allow disk space for up to 12 more archives.** Each is a full copy of the
+  database and uploads. `BACKUP_RETENTION_MONTHS` in `.env` changes the number,
+  and `0` restores the old behaviour. A Compose file you maintain by hand needs
+  that name added under the `backup` service before `.env` can change it; the
+  default of 12 applies without it.
+- **Keep replaced keys for at least 13 months**, and expect deleted member data
+  to stay in the monthly backups that long. See
+  [How long backups are kept](./BACKUP.md#how-long-backups-are-kept).
+
 ### Stock keys, payments over approval and scheduled sends (2026-12-22)
 
 Nothing blocks a restart (#5578). Migration `a1d7e40c95b2` adds columns to
@@ -5127,7 +5145,8 @@ changes nothing.
 - **Older backups still hold the plain values.** Encrypting the live database
   does not reach dumps taken before the upgrade. They keep the plain-text
   phone numbers and addresses for as long as you retain them
-  (`BACKUP_RETENTION_DAYS`, 30 by default, and however long your offsite copy
+  (`BACKUP_RETENTION_DAYS`, 30 by default; `BACKUP_RETENTION_MONTHS`, 12 by
+  default, for one backup a month; and however long your offsite copy
   keeps them). Expire or re-encrypt them on the schedule your data-protection
   policy calls for.
 - **No longer searchable in SQL.** Nothing in the application filtered or sorted

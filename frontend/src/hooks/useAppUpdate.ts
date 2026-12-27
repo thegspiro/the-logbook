@@ -134,7 +134,10 @@ export function useAppUpdate(): AppUpdateState {
   useEffect(() => {
     if (location.pathname === prevPathRef.current) return;
     prevPathRef.current = location.pathname;
-    if (updateAvailable && !updateBlocked) {
+    // Not on the way into a knowledge test: the reload would count as the
+    // member leaving it. The navigation out of the test applies the update.
+    const intoTest = location.pathname.startsWith('/training/knowledge-tests/attempts/');
+    if (updateAvailable && !updateBlocked && !intoTest) {
       void applyUpdate();
     }
   }, [location.pathname, updateAvailable, updateBlocked, applyUpdate]);
