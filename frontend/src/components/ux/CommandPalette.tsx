@@ -16,6 +16,7 @@ import {
   Users,
   GraduationCap,
   Package,
+  Shirt,
   Clock,
   Settings,
   FileText,
@@ -125,6 +126,16 @@ const COMMANDS: CommandItem[] = [
     // Denied. A member's own kit is reachable under 'My Issued Gear'.
     permission: 'inventory.manage',
     keywords: ['equipment', 'supplies'],
+  },
+  {
+    id: 'quartermaster',
+    requiresModule: 'inventory',
+    label: 'Quartermaster',
+    path: '/inventory/admin/quartermaster',
+    icon: Shirt,
+    section: 'Navigation',
+    permission: 'inventory.manage',
+    keywords: ['hand out', 'issue gear', 'returns', 'loans', 'gear requests'],
   },
   {
     id: 'store',

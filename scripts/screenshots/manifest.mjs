@@ -35126,13 +35126,11 @@ export const SHOTS = [
     doc: "05-inventory.md",
     line: 871,
     anchor:
-      "Quartermaster (inventory.manage) at /inventory/admin: the Waiting for action queue",
-    alt: "The top of Inventory Administration: Waiting for action with a Pending return row for Nadia Belhaj's Firefighting Gloves and its Review action, and the Return Requests card under Requests & Approvals carrying its count of one",
-    route: "/inventory/admin",
-    expect: "Pending return",
-    // Tall enough to reach Requests & Approvals, where the Return Requests
-    // card carries its count.
-    viewport: { width: 1440, height: 2000 },
+      "Quartermaster (inventory.manage) at /inventory/admin/quartermaster: the Coming back list",
+    alt: "The Quartermaster's Desk: the Coming back list with Nadia Belhaj's Firefighting Gloves and its Review action, and the Requests & Returns tab carrying its count of one",
+    route: "/inventory/admin/quartermaster",
+    expect: "Coming back",
+    viewport: { width: 1440, height: 1200 },
     fullPage: false,
   },
   {

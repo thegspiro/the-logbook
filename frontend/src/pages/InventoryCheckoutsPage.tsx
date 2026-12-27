@@ -18,7 +18,6 @@ import { useTimezone } from '../hooks/useTimezone';
 import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
 import { formatNumber, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
 import { formatLoanDate } from '../modules/inventory/utils/loanDate';
-import { OperationsPageHeader } from '../components/operations/OperationsPageHeader';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
 import { LoadErrorAlert } from '../modules/inventory/components/LoadErrorAlert';
 import { useTablist } from '../hooks/useTablist';
@@ -179,25 +178,29 @@ export const InventoryCheckoutsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen">
-      <div className="mx-auto max-w-7xl">
-        <OperationsPageHeader
-          adminHeader
-          underHub="/inventory/admin"
-          icon={Package}
-          title="Temporary Loans"
-          subtitle="Manage serialized gear expected back by a date"
-          actions={
-            <button
-              onClick={() => {
-                void fetchCheckouts();
-              }}
-              className="btn-secondary flex shrink-0 items-center space-x-2 px-3 sm:px-4"
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden="true" />
-              <span className="sr-only sm:not-sr-only">Refresh</span>
-            </button>
-          }
-        />
+      <div className="py-6 sm:py-8">
+        {/* The Quartermaster header above carries the page's h1. */}
+        <div className="split-row mb-6 gap-3 sm:items-center">
+          <div className="split-row-main flex items-center gap-3">
+            <div className="shrink-0 rounded-lg bg-purple-600 p-2">
+              <Clock className="h-5 w-5 text-white" aria-hidden="true" />
+            </div>
+            <div>
+              <h2 className="text-theme-text-primary text-xl font-bold">Temporary Loans</h2>
+              <p className="text-theme-text-muted text-sm">Gear expected back by a date</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              void fetchCheckouts();
+            }}
+            className="split-row-aside btn-secondary btn-md shrink-0 self-start sm:self-auto"
+            aria-label="Refresh"
+          >
+            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </div>
 
         {/* Error */}
         {error && <LoadErrorAlert message={error} onRetry={() => void fetchCheckouts()} className="mb-6" />}

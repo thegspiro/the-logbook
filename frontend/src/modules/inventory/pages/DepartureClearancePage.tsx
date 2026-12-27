@@ -39,10 +39,7 @@ import {
  * Written out because the URL cannot supply it: `/inventory/admin/clearances`
  * is not a page, so a generated trail ends on a plain-text "Clearances" crumb.
  */
-const CLEARANCE_TRAIL = [
-  { label: 'Inventory', path: '/inventory' },
-  { label: 'Inventory Administration', path: '/inventory/admin' },
-];
+const CLEARANCE_TRAIL = [{ label: 'Quartermaster', path: '/inventory/admin/quartermaster' }];
 
 const DISPOSITION_HINTS: Record<ClearanceResolveDisposition, string> = {
   returned: 'Handed back in usable condition. The return is recorded on the item.',

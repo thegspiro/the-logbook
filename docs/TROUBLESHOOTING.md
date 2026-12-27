@@ -2109,7 +2109,7 @@ plain `curl` line in a crontab is refused.
 
 #### Equipment Request: The Member Was Not Told It Was Decided
 
-**Symptoms**: A quartermaster approved, declined or issued a member's request on **Inventory Administration → Gear Requests**, but the member says nothing arrived.
+**Symptoms**: A quartermaster approved, declined or issued a member's request on **Quartermaster → Requests & Returns → Gear Requests**, but the member says nothing arrived.
 
 Since 2026-09-28 each decision sends the member a bell entry linking to **My Issued Gear**, a web push if push is configured, and an email (never a text). The request's status and the quartermaster's note are always visible on **My Issued Gear → My Requests**, whatever else fails.
 
