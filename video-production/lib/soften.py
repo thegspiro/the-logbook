@@ -20,7 +20,7 @@ EASE_S = 0.09
 PAUSE_MARKS = set(".,;:!?…—\"')”")
 
 QUIET_DB = -42.0  # below the loudest moment of the piece
-PAUSE_S = 0.06
+PAUSE_S = 0.1  # longer than the voice stays closed on a "d"
 # Kokoro's word times are only good to about a fifth of a second, so they say
 # where to look and the levels say where the pop is.
 SEARCH_S = 0.3

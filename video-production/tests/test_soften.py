@@ -95,6 +95,15 @@ def test_a_word_that_ends_the_piece_is_softened():
     assert drop_db(audio, out, POP) == pytest.approx(8, abs=1)
 
 
+def test_a_silent_close_is_not_taken_for_the_pause():
+    word = WORD.copy()
+    word[int(0.4 * RATE) : int(0.46 * RATE)] = 0
+    audio = np.concatenate([word, PAUSE])
+    tokens = [token("card", "kˈɑɹd", 0.4), token(".", ".", 0.4)]
+    out = soften.soften_final_d(audio, tokens, RATE)
+    assert drop_db(audio, out, POP) == pytest.approx(8, abs=1)
+
+
 def test_a_d_inside_the_word_is_left_alone():
     # "included": the middle "d" opens into a vowel, and the last one is soft.
     audio = np.concatenate(
