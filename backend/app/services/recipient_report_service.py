@@ -138,6 +138,8 @@ SUBJECT_SAFE_CATEGORIES: frozenset[str] = frozenset(
         "shift_swap",
         "shift_swap_cancelled",
         "shift_validation",
+        # Three fixed lines, none of which says why.
+        "staffing_clearance",
         "storefront_admin",
         "weather_alert",
     }

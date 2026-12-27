@@ -833,7 +833,10 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         seats = MagicMock()
         duty = "00000000-0000-0000-0000-0000000000a1"
         outreach = "00000000-0000-0000-0000-0000000000a2"
-        seats.all.return_value = [(duty, False), (outreach, True)]
+        seats.all.return_value = [
+            (duty, False, date(2026, 12, 1)),
+            (outreach, True, date(2026, 12, 2)),
+        ]
         db = AsyncMock()
         db.execute.side_effect = [claims, seats]
         end_claim = AsyncMock()

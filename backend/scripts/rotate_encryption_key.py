@@ -132,6 +132,7 @@ _PLAIN_COLUMNS = [
         ],
     ),
     ("member_leaves_of_absence", "id", ["reason"]),
+    ("staffing_holds", "id", ["note", "end_note"]),
     ("training_waivers", "id", ["reason"]),
     ("attendance_waiver_requests", "id", ["reason"]),
     ("leave_requests", "id", ["reason"]),

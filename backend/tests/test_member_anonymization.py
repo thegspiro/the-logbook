@@ -34,6 +34,7 @@ from app.models.membership_pipeline import (
     StepProgressStatus,
 )
 from app.models.notification import PushSubscription
+from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.training import (
     SubmissionStatus,
     TrainingRecord,
@@ -135,6 +136,16 @@ class TestAnonymizeMember:
                 start_date=date(2026, 1, 1),
             )
         )
+        db_session.add(
+            StaffingHold(
+                organization_id=org.id,
+                user_id=user.id,
+                reason=HoldReason.OFFICER_DECISION,
+                state=HoldState.ENDED,
+                note="Back injury",
+                end_note="Doctor cleared the back injury",
+            )
+        )
         await db_session.flush()
         original_email = user.email
 
@@ -190,6 +201,14 @@ class TestAnonymizeMember:
         assert leave.reason is None
         assert leave.leave_type == LeaveType.MEDICAL  # operational fact kept
         assert leave.start_date == date(2026, 1, 1)
+
+        hold = (
+            await db_session.execute(
+                select(StaffingHold).where(StaffingHold.user_id == user.id)
+            )
+        ).scalar_one()
+        assert (hold.note, hold.end_note) == (None, None)
+        assert hold.reason is HoldReason.OFFICER_DECISION  # what happened is kept
 
     async def test_clears_the_preferred_name_the_display_name_prefers(self, db_session):
         """A scrub that leaves `preferred_name` keeps naming the member.
