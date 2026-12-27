@@ -202,6 +202,8 @@ describe('MemberProfilePage assigned inventory', () => {
     getUserWithRoles.mockResolvedValue(targetUser);
     checkContactInfoEnabled.mockReset();
     checkContactInfoEnabled.mockResolvedValue({ enabled: true, show_email: true, show_phone: true, show_mobile: true });
+    getServiceHistory.mockReset();
+    getServiceHistory.mockResolvedValue(RETURNED_HISTORY);
     getEnabledModules.mockResolvedValue({ enabled_modules: ['inventory'] });
     getUserInventory.mockResolvedValue({
       permanent_assignments: [
