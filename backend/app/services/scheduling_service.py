@@ -3361,12 +3361,18 @@ class SchedulingService:
         eligibility = ShiftEligibilityService(self.db)
         # The seat may be on the apparatus and not on the shift itself (see
         # _sync_officer_assignment), which the shift-level answer leaves out.
-        # Both are asked of the shift's own day.
+        # Both are asked of the shift's own day. A shift that is over records
+        # who worked it, which a member who has since stopped riding may have.
         if member is not None:
+            past_record = await self._shift_is_over(shift, organization_id, locked=True)
             for shift_id in (str(shift.id), None):
                 if self._seat_in(
                     await eligibility.get_eligible_positions(
-                        member, str(organization_id), shift_id, as_of=shift.shift_date
+                        member,
+                        str(organization_id),
+                        shift_id,
+                        as_of=shift.shift_date,
+                        past_record=past_record,
                     ),
                     position,
                 ):

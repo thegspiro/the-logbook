@@ -209,3 +209,46 @@ async def test_an_edit_holds_no_crew_lock_while_it_waits_for_the_shift(ended_shi
         updated, error = await waiting
     assert error is None
     assert updated.notes == "Hydrants"
+
+
+async def _name_officer(session, org_id, member_id, shift_id, **changes):
+    shift = await session.get(Shift, shift_id)
+    shift.positions = [
+        {"position": "officer", "required": True},
+        {"position": "firefighter", "required": True},
+    ]
+    for key, value in changes.items():
+        setattr(shift, key, value)
+    await session.commit()
+    return await SchedulingService(session).update_shift(
+        shift_id, org_id, {"shift_officer_id": member_id}
+    )
+
+
+async def test_an_ended_shift_can_name_an_officer_who_no_longer_rides(ended_shift):
+    editor, other, (org_id, member_id, shift_id) = ended_shift
+    shift, error = await _name_officer(editor, org_id, member_id, shift_id)
+    assert error is None
+    assert str(shift.shift_officer_id) == str(member_id)
+    seat = await other.scalar(
+        select(ShiftAssignment.position).where(
+            ShiftAssignment.shift_id == shift_id,
+            ShiftAssignment.user_id == member_id,
+        )
+    )
+    assert seat == "officer"
+
+
+async def test_a_shift_still_on_cannot_name_an_officer_who_no_longer_rides(
+    ended_shift,
+):
+    editor, _, (org_id, member_id, shift_id) = ended_shift
+    shift, error = await _name_officer(
+        editor,
+        org_id,
+        member_id,
+        shift_id,
+        end_time=datetime.now(timezone.utc) + timedelta(hours=2),
+    )
+    assert shift is None
+    assert "cannot be named shift officer" in error
