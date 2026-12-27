@@ -129,7 +129,8 @@ describe('EvaluationsPage', () => {
     // An officer page: the admin title shows under the strip at every width,
     // as on every administration page (owner decision, 2026-12-14).
     expect(screen.getByRole('heading', { level: 1, name: 'Templates & periods' })).not.toHaveClass('sm:sr-only');
-    expect(screen.getByText('Administration', { selector: 'p' })).toBeInTheDocument();
+    // Only the trail says it: no line above the title repeats the word.
+    expect(screen.queryByText('Administration', { selector: 'p' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Where evaluations happen/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Email Templates' })).toHaveAttribute(
       'href',

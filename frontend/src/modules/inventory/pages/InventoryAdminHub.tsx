@@ -8,7 +8,7 @@
  *
  * This is the hub's Overview: the record-level "Waiting for action" queue, the
  * setup prompt and the three supply lines, with Headline Metrics beside it at
- * `?tab=settings`. Everything else is reached through the area cards and page
+ * `?tab=settings`. Everything else is reached through the area tabs and page
  * strip `InventoryAdminLayout` draws above it — the same header the hub's other
  * pages are drawn inside, so the officer is never sent off to a page that has
  * forgotten where it came from.

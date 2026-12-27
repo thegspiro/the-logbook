@@ -17,41 +17,24 @@ import { DataWhitelistTab } from '../components/DataWhitelistTab';
 import { SkeletonText } from '../../../components/ux';
 import { useFirstLoadHold } from '../../../hooks/useFirstLoadHold';
 import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import AdminPageTabs from '../../../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../../../components/admin/adminTabPanel';
 
 type TabType = 'config' | 'keys' | 'logs' | 'stats' | 'whitelist';
+
+const TABS: AdminHubCardTab<TabType>[] = [
+  { id: 'config', label: 'Configuration', description: 'Who may call the portal, and how often', icon: Settings },
+  { id: 'keys', label: 'API Keys', description: 'Create and revoke the keys websites use', icon: Key },
+  { id: 'logs', label: 'Access Logs', description: 'Every request made to the portal', icon: FileText },
+  { id: 'stats', label: 'Statistics', description: 'How much the portal is used, and by what', icon: BarChart3 },
+  { id: 'whitelist', label: 'Data Control', description: 'Which fields the portal may share', icon: Shield },
+];
 
 const PublicPortalAdmin: React.FC = () => {
   const [activeTab, setActiveTab] = useState<TabType>('config');
   const { config, loading, refetch, toggleEnabled } = usePortalConfig();
   const { confirm } = useConfirm();
-
-  const tabs = [
-    {
-      id: 'config' as TabType,
-      label: 'Configuration',
-      icon: Settings,
-    },
-    {
-      id: 'keys' as TabType,
-      label: 'API Keys',
-      icon: Key,
-    },
-    {
-      id: 'logs' as TabType,
-      label: 'Access Logs',
-      icon: FileText,
-    },
-    {
-      id: 'stats' as TabType,
-      label: 'Statistics',
-      icon: BarChart3,
-    },
-    {
-      id: 'whitelist' as TabType,
-      label: 'Data Control',
-      icon: Shield,
-    },
-  ];
 
   const handleToggleEnabled = async () => {
     if (!config) return;
@@ -87,7 +70,7 @@ const PublicPortalAdmin: React.FC = () => {
     <div className="mx-auto max-w-7xl">
       {/* Header. No band or padding of its own: AppLayout supplies the page
           gutter, and the header matches every other admin page. */}
-      <div className="pb-6">
+      <div className="pb-3">
         <AdminPageHeader
           title="Public Portal"
           description="Manage public API access for external websites"
@@ -166,42 +149,17 @@ const PublicPortalAdmin: React.FC = () => {
         )}
       </div>
 
-      {/* Tabs */}
-      {/* Six tabs overflow a 390px phone — "Access Logs" ran to 428px.
-              The marker declares the strip scrollable rather than broken; its
-              buttons are focusable, so it needs no tabIndex of its own. */}
-      <div
-        className={`border-theme-surface-border hscroll flex space-x-1 border-b ${holdClass}`}
-        data-mobile-scroll-region
-        aria-label="Public portal sections"
-      >
-        {tabs.map((tab) => {
-          const Icon = tab.icon;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              aria-current={activeTab === tab.id ? 'true' : undefined}
-              className={`flex items-center space-x-2 border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
-                activeTab === tab.id
-                  ? // The theme-aware token, not a raw blue: `text-blue-600`
-                    // is 4.06:1 on the high-contrast theme's black ground,
-                    // below the AA floor, in the mode somebody turns on
-                    // precisely because they need contrast.
-                    'text-theme-accent-blue border-blue-500'
-                  : 'text-theme-text-muted hover:text-theme-text-secondary hover:border-theme-surface-border border-transparent'
-              }`}
-            >
-              <Icon className="h-4 w-4" />
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
-      </div>
+      <AdminPageTabs<TabType>
+        tabs={TABS}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        label="Public portal sections"
+        idPrefix="public-portal"
+        className={holdClass}
+      />
 
       {/* Tab Content */}
-      <div className={`py-6 ${holdClass}`}>
+      <div {...adminTabPanelProps('public-portal', activeTab)} className={`py-6 ${holdClass}`}>
         {activeTab === 'config' && <ConfigurationTab />}
         {activeTab === 'keys' && <APIKeysTab />}
         {activeTab === 'logs' && <AccessLogsTab />}
