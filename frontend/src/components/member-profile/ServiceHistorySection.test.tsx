@@ -127,7 +127,8 @@ describe('ServiceHistorySection', () => {
             notes: null,
           },
         ],
-        'r1'
+        'r1',
+        '2010-01-01'
       )
     );
     expect(await screen.findByRole('button', { name: 'Edit service history' })).toBeInTheDocument();
@@ -163,7 +164,8 @@ describe('ServiceHistorySection', () => {
             notes: null,
           },
         ],
-        'r1'
+        'r1',
+        '2010-01-01'
       )
     );
   });
@@ -179,7 +181,8 @@ describe('ServiceHistorySection', () => {
     expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith(
       'u1',
       [expect.objectContaining({ start_date: null, notes: 'Joined as a cadet' })],
-      'r1'
+      'r1',
+      '2010-01-01'
     );
 
     await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
@@ -190,7 +193,8 @@ describe('ServiceHistorySection', () => {
     expect(mockReplaceServicePeriods).toHaveBeenLastCalledWith(
       'u1',
       [expect.objectContaining({ start_date: '2009-06-01' })],
-      'r1'
+      'r1',
+      '2010-01-01'
     );
   });
 
@@ -232,6 +236,26 @@ describe('ServiceHistorySection', () => {
     expect(screen.getByLabelText(/^Notes/)).toHaveValue('Joined as a cadet');
   });
 
+  it('sends the date it shows when the hire date is cleared elsewhere on the page', async () => {
+    const user = userEvent.setup();
+    const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="2010-01-01" />);
+    await user.click(await screen.findByRole('button', { name: 'Edit service history' }));
+
+    mockGetServiceHistory.mockResolvedValue({ ...IMPLIED, hire_date: null, periods: [] });
+    rerender(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="" />);
+    expect(await screen.findByText(/Saving sets the hire date to .*2010/)).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Save history' }));
+
+    await waitFor(() =>
+      expect(mockReplaceServicePeriods).toHaveBeenCalledWith(
+        'u1',
+        [expect.objectContaining({ start_date: '2010-01-01' })],
+        'r1',
+        null
+      )
+    );
+  });
+
   it('saves against the history the edits began from, not one loaded since', async () => {
     const user = userEvent.setup();
     const { rerender } = render(<ServiceHistorySection userId="u1" canEdit tz="UTC" refreshKey="active" />);
@@ -242,7 +266,9 @@ describe('ServiceHistorySection', () => {
     await waitFor(() => expect(mockGetServiceHistory).toHaveBeenCalledTimes(2));
     await user.click(await screen.findByRole('button', { name: 'Save history' }));
 
-    await waitFor(() => expect(mockReplaceServicePeriods).toHaveBeenCalledWith('u1', expect.any(Array), 'r1'));
+    await waitFor(() =>
+      expect(mockReplaceServicePeriods).toHaveBeenCalledWith('u1', expect.any(Array), 'r1', '2010-01-01')
+    );
   });
 
   it('refuses a stint with no start before sending anything', async () => {

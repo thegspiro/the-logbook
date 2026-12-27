@@ -904,6 +904,53 @@ class TestReplacePeriods:
             with pytest.raises(ValueError, match="changed after you opened it"):
                 await svc.replace_periods(member, [stale], None, today=TODAY)
 
+    async def test_a_second_correction_of_the_first_start_is_refused(self, db_session):
+        """The start is the member's hire date, which the revision leaves out,
+        so the second officer's date replaced the first's without a word."""
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        svc = MemberServiceHistoryService(db_session)
+        [only] = await svc.replace_periods(member, [{}], None, today=TODAY)
+        await db_session.flush()
+        read = {
+            "revision": history_revision([only]),
+            "hire_date_read": date(2010, 1, 1),
+            "today": TODAY,
+        }
+
+        await svc.replace_periods(
+            member, [{"id": only.id, "start_date": date(2010, 2, 1)}], None, **read
+        )
+        await db_session.flush()
+        with pytest.raises(ValueError, match="changed after you opened it"):
+            await svc.replace_periods(
+                member, [{"id": only.id, "start_date": date(2010, 3, 1)}], None, **read
+            )
+
+    async def test_an_untouched_first_start_follows_a_corrected_hire_date(
+        self, db_session
+    ):
+        org = await _org(db_session)
+        member = await _user(db_session, org, hire_date=date(2010, 1, 1))
+        svc = MemberServiceHistoryService(db_session)
+        [only] = await svc.replace_periods(member, [{}], None, today=TODAY)
+        await db_session.flush()
+        member.hire_date = date(2010, 2, 1)
+
+        await svc.replace_periods(
+            member,
+            [{"id": only.id, "notes": "Joined as a cadet"}],
+            None,
+            today=TODAY,
+            revision=history_revision([only]),
+            hire_date_read=date(2010, 1, 1),
+        )
+
+        assert (member.hire_date, only.notes) == (
+            date(2010, 2, 1),
+            "Joined as a cadet",
+        )
+
 
 def _caller(org, user_id=None, username="officer"):
     # An administrator, with positions and a rank as the loaded current user
@@ -969,7 +1016,7 @@ class TestEndpoints:
         with pytest.raises(HTTPException) as exc:
             await ep.replace_service_periods(
                 outsider.id,
-                ServiceHistoryReplace(periods=[], revision=""),
+                ServiceHistoryReplace(periods=[], revision="", hire_date=None),
                 db=db_session,
                 current_user=_caller(org),
             )
@@ -996,6 +1043,7 @@ class TestEndpoints:
                     ServicePeriodItem(start_date=date(2020, 1, 1)),
                 ],
                 revision=history_revision([]),
+                hire_date=date(2010, 1, 1),
             ),
             db=db_session,
             current_user=_caller(org, officer.id),
@@ -1018,6 +1066,7 @@ class TestEndpoints:
                 ServiceHistoryReplace(
                     periods=[ServicePeriodItem(start_date=date(2011, 1, 1))] * 2,
                     revision=history_revision([]),
+                    hire_date=date(2010, 1, 1),
                 ),
                 db=db_session,
                 current_user=_caller(org),
@@ -1039,7 +1088,11 @@ class TestEndpoints:
         async def save(revision, *periods):
             return await ep.replace_service_periods(
                 member.id,
-                ServiceHistoryReplace(periods=list(periods), revision=revision),
+                ServiceHistoryReplace(
+                    periods=list(periods),
+                    revision=revision,
+                    hire_date=date(2010, 1, 1),
+                ),
                 db=db_session,
                 current_user=officer,
             )
