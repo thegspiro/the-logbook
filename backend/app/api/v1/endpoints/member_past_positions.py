@@ -18,7 +18,13 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission, user_has_permission
+from app.api.dependencies import (
+    get_current_user,
+    get_request_enabled_modules,
+    require_module,
+    require_permission,
+    user_has_permission,
+)
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import ensure_found, handle_service_errors
@@ -33,10 +39,22 @@ from app.services.member_position_term_service import (
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 from app.utils.partial_dates import partial_date_text
 
-router = APIRouter()
-
 # Member managers keep the roster; the historian keeps the department's past.
 _EDITORS = ("members.manage", "history.manage")
+
+
+async def _history_on_for_the_historian(
+    current_user: User = Depends(get_current_user),
+    enabled: frozenset[str] | None = Depends(get_request_enabled_modules),
+) -> None:
+    """The historian's right belongs to the History module, so it counts only
+    while the department has that on. This router sits under /users, outside
+    the module's own gate. Managing members does not depend on History."""
+    if not user_has_permission(current_user, "members.manage"):
+        await require_module("history")(enabled)
+
+
+router = APIRouter(dependencies=[Depends(_history_on_for_the_historian)])
 
 
 async def _locked_member(db: AsyncSession, user_id: str, current_user: User) -> User:

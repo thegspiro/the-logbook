@@ -14,9 +14,11 @@ from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints.member_past_positions import (
     _EDITORS,
+    _history_on_for_the_historian,
     add_past_position,
     list_past_position_options,
     remove_past_position,
+    router,
     update_past_position,
 )
 from app.api.v1.endpoints.users import get_member_audit_history
@@ -113,6 +115,35 @@ def test_the_historian_position_may_edit_them():
     assert set(_EDITORS) & set(DEFAULT_POSITIONS["historian"]["permissions"]) == {
         "history.manage"
     }
+
+
+class TestWhileHistoryIsSwitchedOff:
+    async def _editor(self, dept, permission: str) -> User:
+        user = await _user(dept["db"], dept["org"], "editor")
+        position = await _position(dept["db"], dept["org"], "Editor")
+        position.permissions = [permission]
+        user.positions.append(position)
+        await dept["db"].flush()
+        return user
+
+    async def test_the_historian_may_not_edit(self, dept):
+        historian = await self._editor(dept, "history.manage")
+        with pytest.raises(HTTPException) as refused:
+            await _history_on_for_the_historian(historian, frozenset({"training"}))
+        assert refused.value.status_code == 403
+        assert "History module is not enabled" in str(refused.value.detail)
+
+        await _history_on_for_the_historian(historian, frozenset({"history"}))
+
+    async def test_a_member_manager_still_may(self, dept):
+        manager = await self._editor(dept, "members.manage")
+        await _history_on_for_the_historian(manager, frozenset({"training"}))
+
+    def test_every_route_checks(self):
+        assert router.routes
+        for route in router.routes:
+            calls = [d.call for d in route.dependant.dependencies]
+            assert _history_on_for_the_historian in calls, route.path
 
 
 class TestAdding:
