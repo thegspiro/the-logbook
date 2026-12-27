@@ -34,6 +34,9 @@ vi.mock('../components/member-profile/ServiceHistorySection', () => ({ ServiceHi
 vi.mock('../components/member-profile/SupervisorSection', () => ({ SupervisorSection: () => null }));
 vi.mock('../components/member-profile/QualificationsSection', () => ({ QualificationsSection: () => null }));
 vi.mock('../components/member-profile/MemberStatusControls', () => ({ MemberStatusControls: () => null }));
+vi.mock('../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ isLoading: false, isModuleOn: () => true, enabledModules: null }),
+}));
 vi.mock('../hooks/useConnectedIntegrations', () => ({
   useConnectedIntegrations: () => ({ isConnected: () => false, loading: false }),
 }));

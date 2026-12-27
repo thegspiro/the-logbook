@@ -377,6 +377,7 @@ def history_revision(periods: Iterable[MemberServicePeriod]) -> str:
     The save replaces the whole list, so one made from an older list would
     delete a stint recorded since. The hire date itself is not part of it: a
     stint starting on it follows a correction, which costs the editor nothing.
+    ``replace_periods`` checks it separately when the save would change it.
     """
     rows = sorted(
         [
@@ -722,6 +723,7 @@ class MemberServiceHistoryService:
         today: Optional[date] = None,
         *,
         revision: Optional[str] = None,
+        hire_date_read: Optional[date] = None,
     ) -> List[MemberServicePeriod]:
         """Replace the member's whole stint list with ``items``, atomically.
 
@@ -738,7 +740,9 @@ class MemberServiceHistoryService:
         one, and a stored stint not listed is deleted. An empty list removes
         the recorded history, and service falls back to ``hire_date``.
         ``revision`` is the ``history_revision`` the list was edited from; a
-        history changed since is refused.
+        history changed since is refused. ``hire_date_read``, read along with
+        it, is the hire date the editor was shown: a save that would move a
+        hire date changed since is refused too.
         Does not commit.
         """
         today = today or await resolve_org_today(self.db, member.organization_id)
@@ -782,7 +786,17 @@ class MemberServiceHistoryService:
             kept.append(period)
 
         self._validate(member, kept, today)
+        previous_hire_date = member.hire_date
         self._anchor_first_stint(member, kept)
+        # The first stint's start is stored on the member, so the revision
+        # cannot see it change. A list that leaves the hire date alone is fine
+        # whatever it was read with.
+        if (
+            revision is not None
+            and member.hire_date != previous_hire_date
+            and previous_hire_date != hire_date_read
+        ):
+            raise ValueError(STALE_HISTORY_MESSAGE)
 
         kept_ids = {str(p.id) for p in kept if p.id}
         for period in existing:

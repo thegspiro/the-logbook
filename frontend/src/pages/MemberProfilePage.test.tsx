@@ -1879,13 +1879,15 @@ describe('MemberProfilePage election eligibility card', () => {
     expect(screen.queryByTestId('election-eligibility-card')).not.toBeInTheDocument();
   });
 
-  it('does not show it when the Elections module is off', async () => {
+  it('does not show either card when the Elections module is off', async () => {
+    grantedPermissions = ['elections.manage'];
     getEnabledModules.mockResolvedValue({ configured: true, enabled_modules: ['training'] });
     renderPage();
 
     await screen.findByRole('heading', { level: 1 });
     await waitFor(() => expect(getEnabledModules).toHaveBeenCalled());
     expect(screen.queryByTestId('election-eligibility-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('voting-eligibility-section')).not.toBeInTheDocument();
   });
 
   it('shows a secretary both cards on their own profile', async () => {
