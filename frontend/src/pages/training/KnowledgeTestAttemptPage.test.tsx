@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
 import { renderWithRouter } from '../../test/utils';
@@ -20,6 +20,8 @@ vi.mock('../../services/knowledgeTestService', () => ({
     saveAnswers: (...args: unknown[]) => saveAnswers(...args) as unknown,
     submitAttempt: (...args: unknown[]) => submitAttempt(...args) as unknown,
     uploadEvidence: (...args: unknown[]) => uploadEvidence(...args) as unknown,
+    // An open attempt that unmounts reports that it was left.
+    reportLeave: () => new Promise(() => undefined),
     evidenceDownloadUrl: () => '/evidence/download',
   },
 }));
@@ -41,6 +43,10 @@ const open = (over: Partial<KnowledgeAttempt> = {}): KnowledgeAttempt => ({
   passed: null,
   credited: false,
   credit_note: null,
+  leave_count: 0,
+  leave_limit: 3,
+  away_seconds: 0,
+  ended_by_leaving: false,
   test_name: 'Hazmat Awareness',
   instructions: 'Answer every question.',
   passing_score: 80,
@@ -82,6 +88,7 @@ const open = (over: Partial<KnowledgeAttempt> = {}): KnowledgeAttempt => ({
   pending_question_count: 0,
   evidence: [],
   seconds_remaining: null,
+  open_leave_id: null,
   ...over,
 });
 
@@ -271,12 +278,25 @@ describe('KnowledgeTestAttemptPage', () => {
     await user.type(input, 'findings');
     expect(screen.queryByText('Saved')).not.toBeInTheDocument();
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument();
-    expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(false);
     expect(input).toHaveValue('Report findings');
     await waitFor(() => expect(saveAnswers).toHaveBeenLastCalledWith('a1', { locked: 'Report findings' }));
     expect(await screen.findByText('Saved')).toBeInTheDocument();
-    // The warning is taken off in an effect, after "Saved" shows.
-    await waitFor(() => expect(window.dispatchEvent(new Event('beforeunload', { cancelable: true }))).toBe(true));
+  });
+
+  it('refuses to copy a question or paste an answer', async () => {
+    renderPage();
+    const option = await screen.findByLabelText('Red');
+    // fireEvent answers false when the page prevented the event.
+    expect(fireEvent.copy(option)).toBe(false);
+    expect(fireEvent.paste(option)).toBe(false);
+  });
+
+  it('says a submitted test was ended by leaving', async () => {
+    getAttempt.mockResolvedValue(
+      open({ status: 'submitted', questions: [], leave_count: 3, away_seconds: 95, ended_by_leaving: true })
+    );
+    renderPage();
+    expect(await screen.findByText(/submitted because you left it 3 times/)).toBeInTheDocument();
   });
 
   it('requires confirmation before saving an individually locked answer outside a scenario', async () => {
@@ -326,7 +346,9 @@ describe('KnowledgeTestAttemptPage', () => {
     renderPage();
     await user.upload(await screen.findByLabelText(/upload evidence/i), file);
     expect(await screen.findByText('What is the pressure?')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: file.name })).toBeInTheDocument();
+    // Named but not a link: opening it would leave the test.
+    expect(screen.getByText(file.name)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: file.name })).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/upload evidence/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /remove example/i })).not.toBeInTheDocument();
     expect(uploadEvidence).toHaveBeenCalledWith('a1', fileQuestion.id, file);

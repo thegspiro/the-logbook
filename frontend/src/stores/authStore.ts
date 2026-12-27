@@ -25,6 +25,8 @@ import { purgeLocalMemberData, releaseHeldWorkFor } from '../utils/purgeLocalMem
 import { allowDraftSaves, blockDraftSaves } from '../utils/shiftReportDrafts';
 import type { PurgeOptions, PurgeResult } from '../utils/purgeLocalMemberData';
 import { clearQueuedReports } from '../services/errorReporting';
+import { BACKGROUND_REQUEST_CONFIG } from '../utils/backgroundRequest';
+import { SESSION_CHECK_BUSY_WAIT_MS } from '../constants/config';
 import { invalidateRanksCache } from '../hooks/ranksCache';
 // Safe to import here: the scheduling store reaches only the API services and
 // shared utils, none of which import this store, so there is no cycle.
@@ -269,6 +271,11 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   } else if (fresh) {
     void resyncDevicePushSubscription();
   }
+  // A refresh of the member this tab already shows is not a boundary, and their
+  // page stays mounted through it: clearing the stores would empty that page (an
+  // evaluation in progress, say) with nothing to load it again. `previous` alone
+  // cannot tell, as another tab may have rewritten it.
+  const sameMemberRefresh = !fresh && previous === userId && useAuthStore.getState().user?.id === userId;
   // SEC: every sign-in runs through here — password, MFA, registration and
   // the OAuth callback — which is the only place that covers the boundary
   // logout misses. A session that expires and is replaced by another member
@@ -277,12 +284,14 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   // department's call types, signup window, roster and templates. Costs a
   // refetch when the member is unchanged, which is what a page load does
   // anyway.
-  useSchedulingStore.getState().resetSettings();
-  runSessionResets();
-  // The unread badge too: logout clears it, and this boundary is the one
-  // logout misses, where the new member's first poll failing would leave the
-  // previous member's count on screen.
-  useNotificationCountStore.getState().clear();
+  if (!sameMemberRefresh) {
+    useSchedulingStore.getState().resetSettings();
+    runSessionResets();
+    // The unread badge too: logout clears it, and this boundary is the one
+    // logout misses, where the new member's first poll failing would leave the
+    // previous member's count on screen.
+    useNotificationCountStore.getState().clear();
+  }
   // Only at a sign-in or a change of member: loadUser also runs this to
   // refresh the member already signed in (after a profile save, say), and
   // that must not take the notice the save just raised.
@@ -294,11 +303,41 @@ const claimDeviceForMember = async (userId: string | undefined): Promise<void> =
   writeDeviceMember(userId);
 };
 
+export type SessionCheckBlock = 'no-signal' | 'server' | 'busy';
+
+/**
+ * Why a failed sign-in check says nothing about the session, or null when the
+ * server refused it. Any other 4xx is an answer and will not change on retry.
+ */
+function sessionCheckBlockFor(status: number | undefined): SessionCheckBlock | null {
+  if (status === undefined) return 'no-signal';
+  if (status === 429) return 'busy';
+  return status >= 500 || status === 408 ? 'server' : null;
+}
+
 interface AuthState {
   user: CurrentUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   error: string | null;
+
+  /**
+   * Set when the startup sign-in check got no usable answer, so the session is
+   * neither confirmed nor refused: `no-signal` when nothing answered, `server`
+   * when the server answered with a fault, `busy` when it is limiting requests.
+   * With nobody loaded, `ProtectedRoute` shows `NoSignalScreen`; a member
+   * already on screen keeps their page. `useSessionCheckRetry` checks again in
+   * both cases. Left set while a retry is running.
+   */
+  sessionCheckBlocked: SessionCheckBlock | null;
+  /** Epoch ms before which the check must not run again: a rate limit counts refused requests too. */
+  sessionCheckRetryAt: number;
+  /**
+   * When a person last asked for the check that got no answer (epoch ms), kept
+   * once a background check opens the app: `useIdleTimer` counts from here, so
+   * an app that opened with nobody there still signs out on time.
+   */
+  unattendedSince: number | null;
 
   // Brute-force tracking (client-side defense-in-depth), per account typed
   loginLockouts: Record<string, LoginLockout>;
@@ -347,7 +386,11 @@ interface AuthState {
    * drops whatever the caller wanted to say on the sign-in screen.
    */
   endSessionLocally: (options?: PurgeOptions) => Promise<PurgeResult | null>;
-  loadUser: () => Promise<void>;
+  /**
+   * `background` is for a check nobody asked for (`useSessionCheckRetry`): it
+   * does not count as activity, so it cannot hold an unattended session open.
+   */
+  loadUser: (options?: { background?: boolean }) => Promise<void>;
   clearError: () => void;
   clearLogoutPurgeNotice: () => void;
   checkPermission: (permission: string) => boolean;
@@ -403,6 +446,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   isAuthenticated: false,
   isLoading: false,
   error: null,
+  sessionCheckBlocked: null,
+  sessionCheckRetryAt: 0,
+  unattendedSince: null,
   loginLockouts: initialLockouts,
   mfaRequired: false,
   mfaToken: null,
@@ -480,7 +526,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         // account boundary, so the previous holder's offline work goes now.
         await claimDeviceForMember(normalizedUser.id);
         allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true });
+        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
       } else {
         await get().loadUser();
       }
@@ -561,7 +607,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         };
         await claimDeviceForMember(normalizedUser.id);
         allowDraftSaves();
-        set({ user: normalizedUser, isAuthenticated: true });
+        set({ user: normalizedUser, isAuthenticated: true, sessionCheckBlocked: null, unattendedSince: null });
       } else {
         await get().loadUser();
       }
@@ -683,12 +729,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: null,
       isAuthenticated: false,
       error: null,
+      sessionCheckBlocked: null,
+      unattendedSince: null,
     });
     if (resetFailure) throw resetFailure.error;
     return purge.unsyncedDiscarded > 0 ? purge : null;
   },
 
-  loadUser: async () => {
+  loadUser: async (options) => {
+    const background = options?.background === true;
+    const askedAt = Date.now();
     // SEC: We no longer store tokens in localStorage. The httpOnly cookie
     // is the sole auth credential. Check for a lightweight session flag
     // to decide whether to attempt an API call on page load.
@@ -704,14 +754,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     if (!hasSession && !legacyToken) {
-      set({ user: null, isAuthenticated: false, isLoading: false });
+      set({ user: null, isAuthenticated: false, isLoading: false, sessionCheckBlocked: null });
       return;
     }
 
     set({ isLoading: true });
 
     try {
-      const user = await authService.getCurrentUser();
+      const user = await (background
+        ? authService.getCurrentUser(BACKGROUND_REQUEST_CONFIG)
+        : authService.getCurrentUser());
       // Ensure new taxonomy fields have safe defaults for backward compatibility
       const normalizedUser: CurrentUser = {
         ...user,
@@ -728,6 +780,9 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: normalizedUser,
         isAuthenticated: true,
         isLoading: false,
+        sessionCheckBlocked: null,
+        // A member already on screen has an idle timer running.
+        unattendedSince: background && !get().user ? get().unattendedSince : null,
       });
     } catch (err: unknown) {
       // 401/403 are expected when the session has expired or user is not
@@ -739,7 +794,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const appError = toAppError(err);
       const isConfirmedAuthFailure = appError.status === 401 || appError.status === 403;
 
-      // Clear session state regardless of error type
+      // No answer about the session, so it is kept and checked again later
+      // (owner decision 2026-12-26). Two cases still end it: a sign-in, whose
+      // own screen reports the failure, and a refresh that failed on the way
+      // here, after which handleExpiredSession has already cleared the flag.
+      const blocked = sessionCheckBlockFor(appError.status);
+      if (blocked && !signInPending && localStorage.getItem('has_session')) {
+        console.error('Sign-in check got no answer:', appError.message);
+        // A member already on screen stays there: loadUser also runs after a
+        // profile save, and a dropped connection must not take their page.
+        const retryAfter = appError.details?.retryAfter;
+        const wait =
+          blocked !== 'busy' ? 0 : typeof retryAfter === 'number' ? retryAfter * 1_000 : SESSION_CHECK_BUSY_WAIT_MS;
+        set({
+          isLoading: false,
+          sessionCheckBlocked: blocked,
+          sessionCheckRetryAt: Date.now() + wait,
+          ...(background ? {} : { unattendedSince: askedAt }),
+        });
+        return;
+      }
+
       localStorage.removeItem('has_session');
       localStorage.removeItem('access_token');
       localStorage.removeItem('refresh_token');
@@ -750,6 +825,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         user: null,
         isAuthenticated: false,
         isLoading: false,
+        sessionCheckBlocked: null,
       });
 
       if (!isConfirmedAuthFailure) {

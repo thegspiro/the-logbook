@@ -268,7 +268,8 @@ CHIEF_POSITION_SLUGS: list[str] = position_slugs_for_offices("chief")
 
 # Every spelling of the President. Like the Chief, the President may decide any
 # member's attendance waiver request, and each decides the other's own
-# (owner decision, 2026-11-13).
+# (owner decision, 2026-11-13). The President may also decide their own for a
+# business meeting, and the Chief theirs for training (2026-12-26).
 PRESIDENT_POSITION_SLUGS: list[str] = position_slugs_for_offices("president")
 
 # Every spelling of the Secretary: the business-meeting waiver routing falls

@@ -1499,7 +1499,9 @@ and `docs/UPGRADING.md`.
   This applies to the voting check, the attendance dashboard and the
   evaluation's business-meeting figure.
 - **Secretary's grant** — `POST /meetings/{id}/attendance-waiver` reads
-  `user_id` and `reason` from a JSON body. _(2026-12-05, #4939, MM8-5)_ The
+  `user_id` and `reason` from a JSON body. An officer who names themselves gets
+  a 403, except a holder of the President's office _(owner decision,
+  2026-12-26)_. _(2026-12-05, #4939, MM8-5)_ The
   reason may be medical, so reading another member's is audited:
   `GET /meetings/{id}/attendance-waivers` and
   `GET /elections/{id}/attendance/{user_id}/meetings` write

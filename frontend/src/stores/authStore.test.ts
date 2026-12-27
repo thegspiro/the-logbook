@@ -832,9 +832,135 @@ describe('authStore', () => {
 
       expect(mockPurgeLocalMemberData).not.toHaveBeenCalled();
     });
+
+    // Owner decision 2026-12-26: opening the app in a dead spot keeps the
+    // member signed in. Only the server can end the session.
+    describe('when the check gets no answer', () => {
+      const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`), { response: { status } });
+
+      beforeEach(() => {
+        localStorage.setItem('has_session', '1');
+        useAuthStore.setState({ user: null, isAuthenticated: false, sessionCheckBlocked: null });
+      });
+
+      it.each([
+        ['no connection', new Error('Network Error'), 'no-signal'],
+        ['a server fault', httpError(500), 'server'],
+        ['a gateway timeout', httpError(504), 'server'],
+        ['a rate limit', httpError(429), 'busy'],
+      ])('keeps the session after %s', async (_name, error, reason) => {
+        mockGetCurrentUser.mockRejectedValue(error);
+        await act(async () => {
+          await getState().loadUser();
+        });
+        expect(localStorage.getItem('has_session')).toBe('1');
+        expect(getState().sessionCheckBlocked).toBe(reason);
+        expect(getState().isAuthenticated).toBe(false);
+        expect(getState().isLoading).toBe(false);
+      });
+
+      it.each([401, 403, 404])('ends the session when the server answers %i', async (status) => {
+        useAuthStore.setState({ sessionCheckBlocked: 'no-signal' });
+        mockGetCurrentUser.mockRejectedValue(httpError(status));
+        await act(async () => {
+          await getState().loadUser();
+        });
+        expect(localStorage.getItem('has_session')).toBeNull();
+        expect(getState().sessionCheckBlocked).toBeNull();
+      });
+
+      it('signs the member back in once a check gets through', async () => {
+        useAuthStore.setState({ sessionCheckBlocked: 'no-signal' });
+        mockGetCurrentUser.mockResolvedValue(fakeUser);
+        await act(async () => {
+          await getState().loadUser();
+        });
+        expect(getState().isAuthenticated).toBe(true);
+        expect(getState().sessionCheckBlocked).toBeNull();
+      });
+
+      it('leaves a member who is already on screen where they are', async () => {
+        useAuthStore.setState({ user: fakeUser, isAuthenticated: true });
+        mockGetCurrentUser.mockRejectedValue(new Error('Network Error'));
+        await act(async () => {
+          await getState().loadUser();
+        });
+        expect(getState().user).toEqual(fakeUser);
+        expect(getState().isAuthenticated).toBe(true);
+        // Still recorded, so the profile is fetched again once there is signal.
+        expect(getState().sessionCheckBlocked).toBe('no-signal');
+      });
+
+      it('does not bring back a session that a failed refresh already ended', async () => {
+        mockGetCurrentUser.mockImplementation(() => {
+          localStorage.removeItem('has_session');
+          return Promise.reject(new Error('Network Error'));
+        });
+        await act(async () => {
+          await getState().loadUser();
+        });
+        expect(localStorage.getItem('has_session')).toBeNull();
+        expect(getState().sessionCheckBlocked).toBeNull();
+      });
+
+      it('still fails a sign-in that could not load the member', async () => {
+        markSignInPending();
+        mockGetCurrentUser.mockRejectedValue(new Error('Network Error'));
+        await act(async () => {
+          await getState().loadUser();
+        });
+        expect(localStorage.getItem('has_session')).toBeNull();
+        expect(getState().sessionCheckBlocked).toBeNull();
+        // Consumed by a sign-in that works, so no later test starts mid-sign-in.
+        localStorage.setItem('has_session', '1');
+        mockGetCurrentUser.mockResolvedValue(fakeUser);
+        await act(async () => {
+          await getState().loadUser();
+        });
+      });
+    });
   });
 
   // ---- checkPermission ----
+
+  describe('what a refresh does to the page already open', () => {
+    const answer = (id: string) => ({ id, username: 'user', permissions: [], roles: [], positions: [] });
+
+    const refresh = async (shown: string | null, deviceMember: string, answered: string) => {
+      const reset = vi.fn();
+      const unregister = registerSessionReset(reset);
+      localStorage.setItem('has_session', '1');
+      localStorage.setItem('device_member_id', deviceMember);
+      useAuthStore.setState({ user: shown ? (answer(shown) as never) : null });
+      useSchedulingStore.setState({ settingsLoaded: true });
+      useNotificationCountStore.getState().setUnreadCount(3);
+      mockGetCurrentUser.mockResolvedValue(answer(answered));
+      try {
+        await useAuthStore.getState().loadUser();
+      } finally {
+        unregister();
+      }
+      return reset;
+    };
+
+    it('keeps its data when the same member is still signed in', async () => {
+      const reset = await refresh('u1', 'u1', 'u1');
+      expect(reset).not.toHaveBeenCalled();
+      expect(useSchedulingStore.getState().settingsLoaded).toBe(true);
+      expect(useNotificationCountStore.getState().unreadCount).toBe(3);
+    });
+
+    it.each([
+      ['another member is signed in', 'u1', 'u1', 'u2'],
+      ['another tab has already recorded the new member', 'u1', 'u2', 'u2'],
+      ['nobody was loaded in this tab', null, 'u1', 'u1'],
+    ])('clears it when %s', async (_name, shown, deviceMember, answered) => {
+      const reset = await refresh(shown, deviceMember, answered);
+      expect(reset).toHaveBeenCalledTimes(1);
+      expect(useSchedulingStore.getState().settingsLoaded).toBe(false);
+      expect(useNotificationCountStore.getState().unreadCount).toBe(0);
+    });
+  });
 
   describe('checkPermission', () => {
     it('returns false when user is null', () => {

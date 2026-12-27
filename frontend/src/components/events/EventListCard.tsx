@@ -125,7 +125,13 @@ const EventListCardBase: React.FC<EventListCardProps> = ({
   // Open seats on the event's volunteer signup sheet, as the server counted
   // them: absent unless a member can still sign up.
   const seatsOpen = event.volunteer_seats_open ?? 0;
-  const rsvpAvailable = !event.is_cancelled && !event.is_draft && !rsvpClosed && (canAnswerGoing || canAnswerNotGoing);
+  // A private meeting seen from outside its audience takes no answer at all.
+  const rsvpAvailable =
+    !event.is_cancelled &&
+    !event.is_draft &&
+    !rsvpClosed &&
+    !event.user_outside_audience &&
+    (canAnswerGoing || canAnswerNotGoing);
   const showRsvpPair = rsvpAvailable && (!event.user_rsvp_status || isChangingRsvp);
 
   const stripMeta = ((): string | null => {
