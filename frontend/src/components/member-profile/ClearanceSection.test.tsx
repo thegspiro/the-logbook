@@ -160,8 +160,7 @@ describe('ClearanceSection', () => {
       await user.click(screen.getByRole('button', { name: 'Mark not cleared and email them' }));
       await waitFor(() =>
         expect(failure).toHaveBeenCalledWith(
-          'Marked not cleared. The email to Sam Rider did not go out, so please tell them yourself.',
-          { duration: 10_000 }
+          'Marked not cleared. The email to Sam Rider did not go out, so please tell them yourself.'
         )
       );
       expect(success).not.toHaveBeenCalled();

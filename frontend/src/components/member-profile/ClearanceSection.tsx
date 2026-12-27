@@ -66,9 +66,7 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
       toast.success(`${done} ${memberName} was emailed.`);
     } else {
       // Never silent: the officer has to pass it on when the email could not.
-      toast.error(`${done} The email to ${memberName} did not go out, so please tell them yourself.`, {
-        duration: 10_000,
-      });
+      toast.error(`${done} The email to ${memberName} did not go out, so please tell them yourself.`);
     }
   };
 
