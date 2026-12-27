@@ -37,6 +37,7 @@ from app.models.finance import (
     PurchaseRequestStatus,
 )
 from app.services.finance_report_service import FinanceReportService
+from app.utils.csv_export import UTF8_BOM
 from tests.test_finance_budget_owners import _client, _position, _user, _year
 
 pytestmark = [pytest.mark.integration]
@@ -300,7 +301,7 @@ class TestBudgetVsActual:
         assert resp.status_code == 200, resp.text
         assert resp.headers["content-type"].startswith("text/csv")
         assert "budget-vs-actual" in resp.headers["content-disposition"]
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert rows[0][:3] == ["Budget line", "Station", "Original budget"]
         assert rows[-1][0] == "Total"
         assert rows[-1][5] == "265.00"
@@ -354,7 +355,7 @@ class TestAmendmentLog:
             )
 
         assert resp.status_code == 200, resp.text
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert rows[0][0] == "Entered"
         assert [r[9] for r in rows[1:]] == ["confirmed", "pending"]
         # Entered at 18:00 UTC on March 14: still March 14 in New York.
@@ -455,7 +456,7 @@ class TestPaymentsRegister:
             )
 
         assert resp.status_code == 200, resp.text
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert rows[1][1] == "Check voided"
         assert rows[-1][-2:] == ["Total", "-40.00"]
 
