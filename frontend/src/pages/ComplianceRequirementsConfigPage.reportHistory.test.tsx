@@ -45,7 +45,7 @@ async function openReportHistory() {
   const user = userEvent.setup();
   renderWithRouter(<ComplianceRequirementsConfigPage />);
   await screen.findByRole('heading', { level: 1, name: 'Compliance Settings' });
-  await user.click(screen.getByRole('button', { name: 'Report History' }));
+  await user.click(screen.getByRole('tab', { name: 'Report History' }));
   return user;
 }
 

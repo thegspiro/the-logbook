@@ -9,7 +9,7 @@
  * - Manual report generation and history
  */
 
-import type { ChangeEvent, ReactElement } from 'react';
+import type { ChangeEvent } from 'react';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams } from 'react-router';
 import {
@@ -62,7 +62,9 @@ import type {
 import type { MemberEmailPolicy } from '../services/communicationsServices';
 import { useOverlaySurface } from '../hooks/useOverlaySurface';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
-import { TrainingSectionStrip } from '../components/training/TrainingPageHeader';
+import AdminPageTabs from '../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../components/admin/adminTabPanel';
 import { LoadFailedNotice } from '../components/training/LoadFailedNotice';
 
 /** The lists a profile's stored ids are named from. */
@@ -854,11 +856,31 @@ export default function ComplianceRequirementsConfigPage() {
 
   const scheduleRecipientCount = splitList(reportEmailRecipients).length;
 
-  const tabs: { id: ActiveTab; label: string; icon: ReactElement }[] = [
-    { id: 'thresholds', label: 'Thresholds', icon: <BarChart3 className="h-4 w-4" /> },
-    { id: 'profiles', label: 'Profiles', icon: <Users className="h-4 w-4" /> },
-    { id: 'schedule', label: 'Auto Reports', icon: <Clock className="h-4 w-4" /> },
-    { id: 'reports', label: 'Report History', icon: <FileText className="h-4 w-4" /> },
+  const tabs: AdminHubCardTab<ActiveTab>[] = [
+    {
+      id: 'thresholds',
+      label: 'Thresholds',
+      description: 'The percentages that make a member compliant or at risk',
+      icon: BarChart3,
+    },
+    {
+      id: 'profiles',
+      label: 'Profiles',
+      description: 'Which requirements apply to which members',
+      icon: Users,
+    },
+    {
+      id: 'schedule',
+      label: 'Auto Reports',
+      description: 'When compliance reports are made, and who is emailed them',
+      icon: Clock,
+    },
+    {
+      id: 'reports',
+      label: 'Report History',
+      description: 'Every compliance report made so far, and a way to make one now',
+      icon: FileText,
+    },
   ];
 
   // The header and the section tabs need no data, so they are drawn while it
@@ -872,31 +894,16 @@ export default function ComplianceRequirementsConfigPage() {
         title="Compliance Settings"
         description="Define what makes members compliant, configure profiles, and schedule reports"
         underHub="/training/admin"
-        belowTrail={<TrainingSectionStrip />}
-        className="mb-6"
+        className="mb-3"
       />
 
-      {/* Tabs */}
-      {/* Scrolls sideways on a phone: four labelled tabs do not fit 320px. */}
-      <div
-        className="segmented-group hscroll flex gap-1"
-        aria-label="Compliance configuration sections"
-        data-mobile-scroll-region
-      >
-        {tabs.map((tab: { id: ActiveTab; label: string; icon: ReactElement }) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            aria-pressed={activeTab === tab.id}
-            className={`touch-target-phone flex shrink-0 items-center gap-2 rounded-md px-4 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-              activeTab === tab.id ? 'bg-red-800 text-white' : 'text-theme-text-secondary hover:bg-theme-surface-hover'
-            }`}
-          >
-            {tab.icon}
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <AdminPageTabs<ActiveTab>
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={setActiveTab}
+        label="Compliance configuration sections"
+        idPrefix="compliance-config"
+      />
     </>
   );
 
@@ -904,8 +911,10 @@ export default function ComplianceRequirementsConfigPage() {
     return (
       <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
         {pageTop}
-        <div className="flex min-h-[400px] items-center justify-center" role="status" aria-live="polite">
-          <RefreshCw className="text-theme-text-secondary h-8 w-8 animate-spin" />
+        <div {...adminTabPanelProps('compliance-config', activeTab)}>
+          <div className="flex min-h-[400px] items-center justify-center" role="status" aria-live="polite">
+            <RefreshCw className="text-theme-text-secondary h-8 w-8 animate-spin" />
+          </div>
         </div>
       </div>
     );
@@ -915,86 +924,87 @@ export default function ComplianceRequirementsConfigPage() {
     <div className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
       {pageTop}
 
-      {/* Thresholds, Profiles and Auto Reports all edit the config and save it
+      <div {...adminTabPanelProps('compliance-config', activeTab)} className="space-y-6">
+        {/* Thresholds, Profiles and Auto Reports all edit the config and save it
           whole, so none of them is drawn over a config that was never read.
           Report History reads its own list and stays usable. */}
-      {configLoadFailed && activeTab !== 'reports' && (
-        <LoadFailedNotice message="Failed to load compliance configuration" onRetry={() => void retryLoadConfig()} />
-      )}
+        {configLoadFailed && activeTab !== 'reports' && (
+          <LoadFailedNotice message="Failed to load compliance configuration" onRetry={() => void retryLoadConfig()} />
+        )}
 
-      {/* Tab Content */}
-      {activeTab === 'thresholds' && !configLoadFailed && (
-        <div className="card space-y-6 p-6">
-          <div className="flex items-center gap-2">
-            <Settings className="text-theme-text-secondary h-5 w-5" />
-            <h2 className="text-theme-text-primary text-lg font-semibold">Compliance Thresholds</h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div>
-              <label className={labelClass} htmlFor="compliance-threshold-type">
-                Threshold Type
-              </label>
-              <select
-                id="compliance-threshold-type"
-                className={selectClass}
-                value={thresholdType}
-                onChange={(e: ChangeEvent<HTMLSelectElement>) => setThresholdType(e.target.value)}
-              >
-                <option value="percentage">Percentage Based</option>
-                <option value="all_required">All Requirements Must Be Met</option>
-              </select>
-              <p className="text-theme-text-secondary mt-1 text-xs">
-                {thresholdType === 'percentage'
-                  ? 'Members are compliant when they meet the configured percentage of their requirements'
-                  : 'Members must meet 100% of their assigned requirements to be compliant'}
-              </p>
+        {/* Tab Content */}
+        {activeTab === 'thresholds' && !configLoadFailed && (
+          <div className="card space-y-6 p-6">
+            <div className="flex items-center gap-2">
+              <Settings className="text-theme-text-secondary h-5 w-5" />
+              <h2 className="text-theme-text-primary text-lg font-semibold">Compliance Thresholds</h2>
             </div>
 
-            {thresholdType === 'percentage' && (
-              <>
-                <div>
-                  <label className={labelClass} htmlFor="compliance-compliant-threshold">
-                    Compliant Threshold (%)
-                  </label>
-                  <input
-                    id="compliance-compliant-threshold"
-                    type="number"
-                    className={inputClass}
-                    min={0}
-                    max={100}
-                    value={compliantThreshold}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setCompliantThreshold(Number(e.target.value))}
-                  />
-                  <p className="text-theme-text-secondary mt-1 text-xs">
-                    Members at or above this percentage are marked{' '}
-                    <span className="font-medium text-green-800 dark:text-green-400">compliant</span>
-                  </p>
-                </div>
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div>
+                <label className={labelClass} htmlFor="compliance-threshold-type">
+                  Threshold Type
+                </label>
+                <select
+                  id="compliance-threshold-type"
+                  className={selectClass}
+                  value={thresholdType}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => setThresholdType(e.target.value)}
+                >
+                  <option value="percentage">Percentage Based</option>
+                  <option value="all_required">All Requirements Must Be Met</option>
+                </select>
+                <p className="text-theme-text-secondary mt-1 text-xs">
+                  {thresholdType === 'percentage'
+                    ? 'Members are compliant when they meet the configured percentage of their requirements'
+                    : 'Members must meet 100% of their assigned requirements to be compliant'}
+                </p>
+              </div>
 
-                <div>
-                  <label className={labelClass} htmlFor="compliance-at-risk-threshold">
-                    At-Risk Threshold (%)
-                  </label>
-                  <input
-                    id="compliance-at-risk-threshold"
-                    type="number"
-                    className={inputClass}
-                    min={0}
-                    max={100}
-                    value={atRiskThreshold}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setAtRiskThreshold(Number(e.target.value))}
-                  />
-                  <p className="text-theme-text-secondary mt-1 text-xs">
-                    Members between this and the compliant threshold are{' '}
-                    <span className="font-medium text-amber-800 dark:text-amber-400">at risk</span>. Below this ={' '}
-                    <span className="font-medium text-red-800 dark:text-red-400">non-compliant</span>
-                  </p>
-                </div>
-              </>
-            )}
+              {thresholdType === 'percentage' && (
+                <>
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-compliant-threshold">
+                      Compliant Threshold (%)
+                    </label>
+                    <input
+                      id="compliance-compliant-threshold"
+                      type="number"
+                      className={inputClass}
+                      min={0}
+                      max={100}
+                      value={compliantThreshold}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setCompliantThreshold(Number(e.target.value))}
+                    />
+                    <p className="text-theme-text-secondary mt-1 text-xs">
+                      Members at or above this percentage are marked{' '}
+                      <span className="font-medium text-green-800 dark:text-green-400">compliant</span>
+                    </p>
+                  </div>
 
-            {/* Stored but not yet consulted. `compliance_configs.grace_period_days`
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-at-risk-threshold">
+                      At-Risk Threshold (%)
+                    </label>
+                    <input
+                      id="compliance-at-risk-threshold"
+                      type="number"
+                      className={inputClass}
+                      min={0}
+                      max={100}
+                      value={atRiskThreshold}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setAtRiskThreshold(Number(e.target.value))}
+                    />
+                    <p className="text-theme-text-secondary mt-1 text-xs">
+                      Members between this and the compliant threshold are{' '}
+                      <span className="font-medium text-amber-800 dark:text-amber-400">at risk</span>. Below this ={' '}
+                      <span className="font-medium text-red-800 dark:text-red-400">non-compliant</span>
+                    </p>
+                  </div>
+                </>
+              )}
+
+              {/* Stored but not yet consulted. `compliance_configs.grace_period_days`
                 has no reader anywhere in the backend — its siblings on this
                 screen (`at_risk_threshold`, `include_current_month`) are read
                 by the compliance calculation and this one is not. Labelled
@@ -1002,459 +1012,428 @@ export default function ComplianceRequirementsConfigPage() {
                 and is told nothing believes late work is being forgiven, which
                 is the failure CLAUDE.md pitfall #19 describes. Delete this
                 notice in the change that makes the calculation read it. */}
-            <div>
-              <label className={labelClass} htmlFor="grace-period-days">
-                Grace Period (days)
-              </label>
-              <input
-                id="grace-period-days"
-                type="number"
-                className={inputClass}
-                min={0}
-                max={365}
-                value={gracePeriodDays}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => setGracePeriodDays(Number(e.target.value))}
-                aria-describedby="grace-period-days-help"
-              />
-              <p id="grace-period-days-help" className="text-theme-text-secondary mt-1 text-xs">
-                Days after a requirement deadline before marking non-compliant.
-              </p>
-              <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-500">
-                Not in effect yet — this value is saved but no compliance calculation reads it, so a deadline is not
-                extended by it.
-              </p>
-            </div>
-
-            <div className="md:col-span-2">
-              <label className={labelClass}>Evaluation Period</label>
-              <label className="mobile-touch-target mt-1 flex items-start justify-start gap-2">
-                <input
-                  type="checkbox"
-                  className={`${checkboxClass} mt-0.5`}
-                  checked={includeCurrentMonth}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setIncludeCurrentMonth(e.target.checked)}
-                />
-                <span className="text-theme-text-primary text-sm">
-                  Count the current (in-progress) month in compliance calculations
-                </span>
-              </label>
-              <p className="text-theme-text-secondary mt-1 text-xs">
-                {includeCurrentMonth
-                  ? 'Dashboards include the current month, so members must complete this month’s training to show as compliant.'
-                  : 'Calculations stop at the end of last month. Members are measured against where they stood when this month began — useful when drills are held late in the month.'}{' '}
-                This is the department-wide default; individual requirements can override it.
-              </p>
-            </div>
-
-            <fieldset className="md:col-span-2">
-              <legend className={labelClass}>Training done in an excluded month</legend>
-              <p className="text-theme-text-secondary mt-1 text-xs">
-                Applies whenever the current month is left out, by the setting above or by a single requirement.
-                Anything dated after today never counts.
-              </p>
-              <div className="mt-2 space-y-1">
-                {EXCLUDED_MONTH_OPTIONS.map((option) => (
-                  <label key={option.label} className="mobile-touch-target flex items-start justify-start gap-2">
-                    <input
-                      type="radio"
-                      name="count-excluded-month"
-                      value={option.value ? 'count' : 'wait'}
-                      className="mt-1"
-                      checked={countExcludedMonth === option.value}
-                      onChange={() => setCountExcludedMonth(option.value)}
-                    />
-                    <span className="text-sm">
-                      <span className="text-theme-text-primary font-medium">{option.label}</span>
-                      <span className="text-theme-text-secondary block text-xs">{option.description}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-
-            <fieldset className="md:col-span-2">
-              <legend className={labelClass}>Months on leave</legend>
-              <p className="text-theme-text-secondary mt-1 text-xs">
-                How a month that a leave of absence or training waiver covers reduces an hours, shift or call target.
-                Training done during leave always counts. Shift and call targets are rounded down to whole shifts and
-                calls.
-              </p>
-              <div className="mt-2 space-y-1">
-                {LEAVE_MONTH_RULE_OPTIONS.map((option) => (
-                  <label key={option.value} className="mobile-touch-target flex items-start justify-start gap-2">
-                    <input
-                      type="radio"
-                      name="leave-month-rule"
-                      value={option.value}
-                      className="mt-1"
-                      checked={leaveMonthRule === option.value}
-                      onChange={() => setLeaveMonthRule(option.value)}
-                    />
-                    <span className="text-sm">
-                      <span className="text-theme-text-primary font-medium">{option.label}</span>
-                      <span className="text-theme-text-secondary block text-xs">{option.description}</span>
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-
-          {/* Threshold preview */}
-          <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
-            <h3 className="text-theme-text-secondary mb-3 text-sm font-medium">Status Preview</h3>
-            <div className="flex flex-wrap items-center gap-4">
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full bg-green-500" />
-                <span className="text-theme-text-primary text-sm">
-                  Compliant: {thresholdType === 'all_required' ? '100%' : `≥ ${compliantThreshold}%`}
-                </span>
-              </div>
-              {thresholdType === 'percentage' && (
-                <div className="flex items-center gap-2">
-                  <div className="h-3 w-3 rounded-full bg-yellow-500" />
-                  <span className="text-theme-text-primary text-sm">
-                    {atRiskThreshold < compliantThreshold
-                      ? `At Risk: ≥ ${atRiskThreshold}% and < ${compliantThreshold}%`
-                      : `At Risk: none, because both thresholds are ${compliantThreshold}%`}
-                  </span>
-                </div>
-              )}
-              <div className="flex items-center gap-2">
-                <div className="h-3 w-3 rounded-full bg-red-500" />
-                <span className="text-theme-text-primary text-sm">
-                  Non-Compliant: {thresholdType === 'all_required' ? '< 100%' : `< ${atRiskThreshold}%`}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* Notification settings */}
-          <div className="border-theme-surface-border border-t pt-4">
-            <h3 className="text-theme-text-primary mb-3 text-sm font-semibold">Notifications</h3>
-            {/* Read by the daily compliance_member_notices task (CMP2-1,
-                backend/app/services/compliance_member_notices.py). Each setting
-                stands on its own; both send email only. */}
-            <p className="text-theme-text-secondary mb-3 text-xs">
-              Sent by email once a day. Each member is judged the way the Training dashboard judges them. A member who
-              has turned off training reminders in their own email settings is not sent these.
-            </p>
-            <div className="space-y-3">
-              <label className="mobile-touch-target flex items-center justify-start gap-2">
-                <input
-                  type="checkbox"
-                  className={checkboxClass}
-                  checked={notifyNonCompliant}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setNotifyNonCompliant(e.target.checked)}
-                />
-                <span className="text-theme-text-primary text-sm">Notify members when they become non-compliant</span>
-              </label>
-
               <div>
-                <label className={labelClass} htmlFor="compliance-reminder-days-before-deadline">
-                  Reminder Days Before Deadline
+                <label className={labelClass} htmlFor="grace-period-days">
+                  Grace Period (days)
                 </label>
                 <input
-                  id="compliance-reminder-days-before-deadline"
-                  type="text"
+                  id="grace-period-days"
+                  type="number"
                   className={inputClass}
-                  value={notifyDaysBefore}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setNotifyDaysBefore(e.target.value)}
-                  placeholder="30, 14, 7"
+                  min={0}
+                  max={365}
+                  value={gracePeriodDays}
+                  onChange={(e: ChangeEvent<HTMLInputElement>) => setGracePeriodDays(Number(e.target.value))}
+                  aria-describedby="grace-period-days-help"
                 />
+                <p id="grace-period-days-help" className="text-theme-text-secondary mt-1 text-xs">
+                  Days after a requirement deadline before marking non-compliant.
+                </p>
+                <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-500">
+                  Not in effect yet — this value is saved but no compliance calculation reads it, so a deadline is not
+                  extended by it.
+                </p>
+              </div>
+
+              <div className="md:col-span-2">
+                <label className={labelClass}>Evaluation Period</label>
+                <label className="mobile-touch-target mt-1 flex items-start justify-start gap-2">
+                  <input
+                    type="checkbox"
+                    className={`${checkboxClass} mt-0.5`}
+                    checked={includeCurrentMonth}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setIncludeCurrentMonth(e.target.checked)}
+                  />
+                  <span className="text-theme-text-primary text-sm">
+                    Count the current (in-progress) month in compliance calculations
+                  </span>
+                </label>
                 <p className="text-theme-text-secondary mt-1 text-xs">
-                  Comma-separated list of days before a requirement deadline to email a member who has not yet met it.
-                  Leave empty to send no reminders.
+                  {includeCurrentMonth
+                    ? 'Dashboards include the current month, so members must complete this month’s training to show as compliant.'
+                    : 'Calculations stop at the end of last month. Members are measured against where they stood when this month began — useful when drills are held late in the month.'}{' '}
+                  This is the department-wide default; individual requirements can override it.
                 </p>
               </div>
-            </div>
-          </div>
 
-          <div className="border-theme-surface-border border-t pt-4">
-            <h3 className="text-theme-text-primary mb-3 text-sm font-semibold">Monthly training emails</h3>
-            <MonthlyEmailsSettings
-              value={monthlyEmails}
-              onChange={setMonthlyEmails}
-              canEditRequired={canEditRequiredEmails}
-              canPreviewNamedReports={canPreviewNamedReports}
-              requiredKinds={requiredEmailKinds}
-              onRequiredChange={handleRequiredEmailChange}
-              positions={positions
-                .filter((position) => Boolean(position.slug))
-                .map((position) => ({
-                  key: position.slug ?? '',
-                  label: position.name,
-                  holders: position.holders,
-                  offices: position.offices,
-                }))}
-              escalatingRequirements={requirements
-                .filter((req) => typeof req.escalate_after_days === 'number')
-                .map((req) => ({ name: req.name, days: req.escalate_after_days ?? 0 }))}
-            />
-          </div>
-
-          <div className="flex justify-end">
-            <button
-              onClick={() => void handleSaveConfig()}
-              disabled={isSaving}
-              className="flex min-h-11 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
-            >
-              <Save className="h-4 w-4" />
-              {isSaving ? 'Saving...' : 'Save Configuration'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'profiles' && !configLoadFailed && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Users className="text-theme-text-secondary h-5 w-5" />
-              <h2 className="text-theme-text-primary text-lg font-semibold">Compliance Profiles</h2>
-            </div>
-            {!showProfileForm && config && (
-              <button
-                onClick={() => {
-                  resetProfileForm();
-                  setShowProfileForm(true);
-                }}
-                className="flex items-center gap-2 rounded-lg bg-red-800 px-3 py-2 text-sm font-medium text-white hover:bg-red-900"
-              >
-                <Plus className="h-4 w-4" />
-                Add Profile
-              </button>
-            )}
-          </div>
-
-          {failedLists.length > 0 && (
-            <LoadFailedNotice
-              message={`The ${joinWithAnd(
-                NAMED_LISTS.filter((l) => failedLists.includes(l)).map((l) => NAMED_LIST_LABELS[l])
-              )} could not be loaded, so some names and choices are missing below.`}
-              onRetry={retryFailedLists}
-            />
-          )}
-
-          {!config && (
-            <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20">
-              <div className="flex items-center gap-2">
-                <AlertTriangle className="h-5 w-5 text-yellow-700 dark:text-yellow-600" />
-                <p className="text-sm text-yellow-800 dark:text-yellow-200">
-                  Save the compliance thresholds first before creating profiles.
+              <fieldset className="md:col-span-2">
+                <legend className={labelClass}>Training done in an excluded month</legend>
+                <p className="text-theme-text-secondary mt-1 text-xs">
+                  Applies whenever the current month is left out, by the setting above or by a single requirement.
+                  Anything dated after today never counts.
                 </p>
+                <div className="mt-2 space-y-1">
+                  {EXCLUDED_MONTH_OPTIONS.map((option) => (
+                    <label key={option.label} className="mobile-touch-target flex items-start justify-start gap-2">
+                      <input
+                        type="radio"
+                        name="count-excluded-month"
+                        value={option.value ? 'count' : 'wait'}
+                        className="mt-1"
+                        checked={countExcludedMonth === option.value}
+                        onChange={() => setCountExcludedMonth(option.value)}
+                      />
+                      <span className="text-sm">
+                        <span className="text-theme-text-primary font-medium">{option.label}</span>
+                        <span className="text-theme-text-secondary block text-xs">{option.description}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+
+              <fieldset className="md:col-span-2">
+                <legend className={labelClass}>Months on leave</legend>
+                <p className="text-theme-text-secondary mt-1 text-xs">
+                  How a month that a leave of absence or training waiver covers reduces an hours, shift or call target.
+                  Training done during leave always counts. Shift and call targets are rounded down to whole shifts and
+                  calls.
+                </p>
+                <div className="mt-2 space-y-1">
+                  {LEAVE_MONTH_RULE_OPTIONS.map((option) => (
+                    <label key={option.value} className="mobile-touch-target flex items-start justify-start gap-2">
+                      <input
+                        type="radio"
+                        name="leave-month-rule"
+                        value={option.value}
+                        className="mt-1"
+                        checked={leaveMonthRule === option.value}
+                        onChange={() => setLeaveMonthRule(option.value)}
+                      />
+                      <span className="text-sm">
+                        <span className="text-theme-text-primary font-medium">{option.label}</span>
+                        <span className="text-theme-text-secondary block text-xs">{option.description}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
+
+            {/* Threshold preview */}
+            <div className="rounded-lg bg-gray-50 p-4 dark:bg-gray-800">
+              <h3 className="text-theme-text-secondary mb-3 text-sm font-medium">Status Preview</h3>
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="flex items-center gap-2">
+                  <div className="h-3 w-3 rounded-full bg-green-500" />
+                  <span className="text-theme-text-primary text-sm">
+                    Compliant: {thresholdType === 'all_required' ? '100%' : `≥ ${compliantThreshold}%`}
+                  </span>
+                </div>
+                {thresholdType === 'percentage' && (
+                  <div className="flex items-center gap-2">
+                    <div className="h-3 w-3 rounded-full bg-yellow-500" />
+                    <span className="text-theme-text-primary text-sm">
+                      {atRiskThreshold < compliantThreshold
+                        ? `At Risk: ≥ ${atRiskThreshold}% and < ${compliantThreshold}%`
+                        : `At Risk: none, because both thresholds are ${compliantThreshold}%`}
+                    </span>
+                  </div>
+                )}
+                <div className="flex items-center gap-2">
+                  <div className="h-3 w-3 rounded-full bg-red-500" />
+                  <span className="text-theme-text-primary text-sm">
+                    Non-Compliant: {thresholdType === 'all_required' ? '< 100%' : `< ${atRiskThreshold}%`}
+                  </span>
+                </div>
               </div>
             </div>
-          )}
 
-          <p className="text-theme-text-secondary text-sm">
-            Profiles let you define different compliance rules for different member groups. Assign specific training
-            requirements as mandatory or optional for each group.
-          </p>
+            {/* Notification settings */}
+            <div className="border-theme-surface-border border-t pt-4">
+              <h3 className="text-theme-text-primary mb-3 text-sm font-semibold">Notifications</h3>
+              {/* Read by the daily compliance_member_notices task (CMP2-1,
+                backend/app/services/compliance_member_notices.py). Each setting
+                stands on its own; both send email only. */}
+              <p className="text-theme-text-secondary mb-3 text-xs">
+                Sent by email once a day. Each member is judged the way the Training dashboard judges them. A member who
+                has turned off training reminders in their own email settings is not sent these.
+              </p>
+              <div className="space-y-3">
+                <label className="mobile-touch-target flex items-center justify-start gap-2">
+                  <input
+                    type="checkbox"
+                    className={checkboxClass}
+                    checked={notifyNonCompliant}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setNotifyNonCompliant(e.target.checked)}
+                  />
+                  <span className="text-theme-text-primary text-sm">Notify members when they become non-compliant</span>
+                </label>
 
-          {/* Profile Form */}
-          {showProfileForm && (
-            <div className="card border-blue-200 p-6 dark:border-blue-800">
-              <h3 className="text-theme-text-primary mb-4 text-base font-semibold">
-                {editingProfileId ? 'Edit Profile' : 'New Profile'}
-              </h3>
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label className={labelClass} htmlFor="compliance-profile-name">
-                    Profile Name
+                  <label className={labelClass} htmlFor="compliance-reminder-days-before-deadline">
+                    Reminder Days Before Deadline
                   </label>
                   <input
-                    id="compliance-profile-name"
+                    id="compliance-reminder-days-before-deadline"
                     type="text"
                     className={inputClass}
-                    value={profileName}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileName(e.target.value)}
-                    placeholder="e.g., Active Firefighter"
-                  />
-                </div>
-                <div>
-                  <label className={labelClass} htmlFor="compliance-priority">
-                    Priority
-                  </label>
-                  <input
-                    id="compliance-priority"
-                    type="number"
-                    className={inputClass}
-                    value={profilePriorityText}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setProfilePriorityText(e.target.value)}
-                    min={0}
+                    value={notifyDaysBefore}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setNotifyDaysBefore(e.target.value)}
+                    placeholder="30, 14, 7"
                   />
                   <p className="text-theme-text-secondary mt-1 text-xs">
-                    Higher = evaluated first when a member matches multiple profiles
+                    Comma-separated list of days before a requirement deadline to email a member who has not yet met it.
+                    Leave empty to send no reminders.
                   </p>
-                  {formTies.length > 0 && (
-                    <p className="mt-1 text-xs text-amber-800 dark:text-amber-300" role="status">
-                      {formTies
-                        .map((p: ComplianceProfile) => `'${p.name}' (created ${formatDate(p.createdAt, tz)})`)
-                        .join(', ')}{' '}
-                      also has priority {profilePriority}. A member who matches both is graded by the profile created
-                      first; give one a higher number to choose.
-                    </p>
-                  )}
                 </div>
-                <div className="md:col-span-2">
-                  <label className={labelClass} htmlFor="compliance-description">
-                    Description
-                  </label>
-                  <input
-                    id="compliance-description"
-                    type="text"
-                    className={inputClass}
-                    value={profileDescription}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileDescription(e.target.value)}
-                    placeholder="Description of this compliance profile"
-                  />
-                </div>
+              </div>
+            </div>
 
-                {/* Membership Types */}
-                <div className="md:col-span-2">
-                  <label className={labelClass}>Applies to Membership Types</label>
-                  <div className="flex flex-wrap gap-2">
-                    {MEMBERSHIP_TYPES.map((type: string) => (
-                      <button
-                        key={type}
-                        onClick={() => toggleMembershipType(type)}
-                        className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                          profileMembershipTypes.includes(type)
-                            ? 'bg-red-800 text-white'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300'
-                        }`}
-                      >
-                        {membershipTypeLabel(type)}
-                      </button>
-                    ))}
+            <div className="border-theme-surface-border border-t pt-4">
+              <h3 className="text-theme-text-primary mb-3 text-sm font-semibold">Monthly training emails</h3>
+              <MonthlyEmailsSettings
+                value={monthlyEmails}
+                onChange={setMonthlyEmails}
+                canEditRequired={canEditRequiredEmails}
+                canPreviewNamedReports={canPreviewNamedReports}
+                requiredKinds={requiredEmailKinds}
+                onRequiredChange={handleRequiredEmailChange}
+                positions={positions
+                  .filter((position) => Boolean(position.slug))
+                  .map((position) => ({
+                    key: position.slug ?? '',
+                    label: position.name,
+                    holders: position.holders,
+                    offices: position.offices,
+                  }))}
+                escalatingRequirements={requirements
+                  .filter((req) => typeof req.escalate_after_days === 'number')
+                  .map((req) => ({ name: req.name, days: req.escalate_after_days ?? 0 }))}
+              />
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => void handleSaveConfig()}
+                disabled={isSaving}
+                className="flex min-h-11 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" />
+                {isSaving ? 'Saving...' : 'Save Configuration'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'profiles' && !configLoadFailed && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Users className="text-theme-text-secondary h-5 w-5" />
+                <h2 className="text-theme-text-primary text-lg font-semibold">Compliance Profiles</h2>
+              </div>
+              {!showProfileForm && config && (
+                <button
+                  onClick={() => {
+                    resetProfileForm();
+                    setShowProfileForm(true);
+                  }}
+                  className="flex items-center gap-2 rounded-lg bg-red-800 px-3 py-2 text-sm font-medium text-white hover:bg-red-900"
+                >
+                  <Plus className="h-4 w-4" />
+                  Add Profile
+                </button>
+              )}
+            </div>
+
+            {failedLists.length > 0 && (
+              <LoadFailedNotice
+                message={`The ${joinWithAnd(
+                  NAMED_LISTS.filter((l) => failedLists.includes(l)).map((l) => NAMED_LIST_LABELS[l])
+                )} could not be loaded, so some names and choices are missing below.`}
+                onRetry={retryFailedLists}
+              />
+            )}
+
+            {!config && (
+              <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4 dark:border-yellow-800 dark:bg-yellow-900/20">
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="h-5 w-5 text-yellow-700 dark:text-yellow-600" />
+                  <p className="text-sm text-yellow-800 dark:text-yellow-200">
+                    Save the compliance thresholds first before creating profiles.
+                  </p>
+                </div>
+              </div>
+            )}
+
+            <p className="text-theme-text-secondary text-sm">
+              Profiles let you define different compliance rules for different member groups. Assign specific training
+              requirements as mandatory or optional for each group.
+            </p>
+
+            {/* Profile Form */}
+            {showProfileForm && (
+              <div className="card border-blue-200 p-6 dark:border-blue-800">
+                <h3 className="text-theme-text-primary mb-4 text-base font-semibold">
+                  {editingProfileId ? 'Edit Profile' : 'New Profile'}
+                </h3>
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-profile-name">
+                      Profile Name
+                    </label>
+                    <input
+                      id="compliance-profile-name"
+                      type="text"
+                      className={inputClass}
+                      value={profileName}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileName(e.target.value)}
+                      placeholder="e.g., Active Firefighter"
+                    />
                   </div>
-                  <p className="text-theme-text-secondary mt-1 text-xs">Leave empty to apply to all membership types</p>
-                </div>
-
-                {/* Positions */}
-                <div className="md:col-span-2">
-                  <span className={labelClass} id="compliance-positions-label">
-                    Applies to Members Holding a Position
-                  </span>
-                  <p className="text-theme-text-secondary mb-2 text-xs">
-                    Leave empty to apply regardless of position. When membership types are also selected, a member must
-                    match both — e.g. Life members who hold a &ldquo;Non-Operational&rdquo; position.
-                  </p>
-                  {selectablePositions.length === 0 ? (
-                    <p className="text-theme-text-secondary text-sm italic">
-                      {failedLists.includes('positions') ? 'Positions could not be loaded.' : 'No positions found.'}
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-priority">
+                      Priority
+                    </label>
+                    <input
+                      id="compliance-priority"
+                      type="number"
+                      className={inputClass}
+                      value={profilePriorityText}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setProfilePriorityText(e.target.value)}
+                      min={0}
+                    />
+                    <p className="text-theme-text-secondary mt-1 text-xs">
+                      Higher = evaluated first when a member matches multiple profiles
                     </p>
-                  ) : (
-                    <div
-                      className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2"
-                      role="group"
-                      aria-labelledby="compliance-positions-label"
-                    >
-                      {selectablePositions.map((position: AvailablePosition) => (
-                        <label
-                          key={position.id}
-                          className="hover:bg-theme-surface-hover mobile-touch-target flex items-start justify-start gap-2 rounded px-1 py-3"
+                    {formTies.length > 0 && (
+                      <p className="mt-1 text-xs text-amber-800 dark:text-amber-300" role="status">
+                        {formTies
+                          .map((p: ComplianceProfile) => `'${p.name}' (created ${formatDate(p.createdAt, tz)})`)
+                          .join(', ')}{' '}
+                        also has priority {profilePriority}. A member who matches both is graded by the profile created
+                        first; give one a higher number to choose.
+                      </p>
+                    )}
+                  </div>
+                  <div className="md:col-span-2">
+                    <label className={labelClass} htmlFor="compliance-description">
+                      Description
+                    </label>
+                    <input
+                      id="compliance-description"
+                      type="text"
+                      className={inputClass}
+                      value={profileDescription}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileDescription(e.target.value)}
+                      placeholder="Description of this compliance profile"
+                    />
+                  </div>
+
+                  {/* Membership Types */}
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>Applies to Membership Types</label>
+                    <div className="flex flex-wrap gap-2">
+                      {MEMBERSHIP_TYPES.map((type: string) => (
+                        <button
+                          key={type}
+                          onClick={() => toggleMembershipType(type)}
+                          className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                            profileMembershipTypes.includes(type)
+                              ? 'bg-red-800 text-white'
+                              : 'bg-gray-100 text-gray-700 hover:bg-gray-200 dark:bg-gray-700 dark:text-gray-300'
+                          }`}
                         >
-                          <input
-                            type="checkbox"
-                            className={`${checkboxClass} mt-0.5`}
-                            checked={profilePositionIds.includes(position.id)}
-                            onChange={() => toggleRequirement(position.id, profilePositionIds, setProfilePositionIds)}
-                          />
-                          <span className="text-theme-text-primary text-sm">{position.name}</span>
-                        </label>
+                          {membershipTypeLabel(type)}
+                        </button>
                       ))}
                     </div>
-                  )}
-                </div>
-
-                {/* Threshold Overrides */}
-                <div>
-                  <label className={labelClass} htmlFor="compliance-compliant-threshold-override">
-                    Compliant Threshold Override (%)
-                  </label>
-                  <input
-                    id="compliance-compliant-threshold-override"
-                    type="number"
-                    className={inputClass}
-                    value={profileCompliantOverride}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileCompliantOverride(e.target.value)}
-                    placeholder="Use org default"
-                    min={0}
-                    max={100}
-                  />
-                </div>
-                <div>
-                  <label className={labelClass} htmlFor="compliance-at-risk-threshold-override">
-                    At-Risk Threshold Override (%)
-                  </label>
-                  <input
-                    id="compliance-at-risk-threshold-override"
-                    type="number"
-                    className={inputClass}
-                    value={profileAtRiskOverride}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileAtRiskOverride(e.target.value)}
-                    placeholder="Use org default"
-                    min={0}
-                    max={100}
-                  />
-                </div>
-
-                {/* Required Requirements */}
-                <div className="md:col-span-2">
-                  <label className={labelClass}>Required Training Requirements</label>
-                  <p className="text-theme-text-secondary mb-2 text-xs">
-                    Members MUST complete these to be considered compliant
-                  </p>
-                  {profileRequiredUnset && (
-                    <p className="text-theme-text-secondary mb-2 text-xs italic">
-                      No required list is set: this profile grades every requirement that applies to the member, except
-                      the optional ones below. Ticking a requirement here sets the list.
+                    <p className="text-theme-text-secondary mt-1 text-xs">
+                      Leave empty to apply to all membership types
                     </p>
-                  )}
-                  {requirements.length === 0 ? (
-                    <p className="text-theme-text-secondary text-sm italic">
-                      {failedLists.includes('requirements')
-                        ? 'Training requirements could not be loaded.'
-                        : 'No training requirements found. Create training requirements first.'}
-                    </p>
-                  ) : (
-                    <div className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2">
-                      {requirements.map((req: AvailableRequirement) => (
-                        <label
-                          key={req.id}
-                          className="hover:bg-theme-surface-hover mobile-touch-target flex items-start justify-start gap-2 rounded px-1 py-3"
-                        >
-                          <input
-                            type="checkbox"
-                            className={`${checkboxClass} mt-0.5`}
-                            checked={profileRequiredReqs.includes(req.id)}
-                            onChange={() => toggleRequired(req.id)}
-                          />
-                          <span className="text-theme-text-primary text-sm">{req.name}</span>
-                          <span className="text-theme-text-secondary mt-0.5 text-xs">
-                            ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type}
-                            {req.source ? ` · ${req.source}` : ''})
-                          </span>
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                  </div>
 
-                {/* Optional Requirements */}
-                <div className="md:col-span-2">
-                  <label className={labelClass}>Optional Requirements</label>
-                  <p className="text-theme-text-secondary mb-2 text-xs">
-                    Shown to these members, and to officers, on the member&apos;s training page, marked Optional. They
-                    never count toward compliance standing or percentage, and no reminders are sent for them.
-                  </p>
-                  {requirements.length > 0 && (
-                    <div className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2">
-                      {requirements
-                        .filter((req: AvailableRequirement) => !profileRequiredReqs.includes(req.id))
-                        .map((req: AvailableRequirement) => (
+                  {/* Positions */}
+                  <div className="md:col-span-2">
+                    <span className={labelClass} id="compliance-positions-label">
+                      Applies to Members Holding a Position
+                    </span>
+                    <p className="text-theme-text-secondary mb-2 text-xs">
+                      Leave empty to apply regardless of position. When membership types are also selected, a member
+                      must match both — e.g. Life members who hold a &ldquo;Non-Operational&rdquo; position.
+                    </p>
+                    {selectablePositions.length === 0 ? (
+                      <p className="text-theme-text-secondary text-sm italic">
+                        {failedLists.includes('positions') ? 'Positions could not be loaded.' : 'No positions found.'}
+                      </p>
+                    ) : (
+                      <div
+                        className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2"
+                        role="group"
+                        aria-labelledby="compliance-positions-label"
+                      >
+                        {selectablePositions.map((position: AvailablePosition) => (
+                          <label
+                            key={position.id}
+                            className="hover:bg-theme-surface-hover mobile-touch-target flex items-start justify-start gap-2 rounded px-1 py-3"
+                          >
+                            <input
+                              type="checkbox"
+                              className={`${checkboxClass} mt-0.5`}
+                              checked={profilePositionIds.includes(position.id)}
+                              onChange={() => toggleRequirement(position.id, profilePositionIds, setProfilePositionIds)}
+                            />
+                            <span className="text-theme-text-primary text-sm">{position.name}</span>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Threshold Overrides */}
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-compliant-threshold-override">
+                      Compliant Threshold Override (%)
+                    </label>
+                    <input
+                      id="compliance-compliant-threshold-override"
+                      type="number"
+                      className={inputClass}
+                      value={profileCompliantOverride}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileCompliantOverride(e.target.value)}
+                      placeholder="Use org default"
+                      min={0}
+                      max={100}
+                    />
+                  </div>
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-at-risk-threshold-override">
+                      At-Risk Threshold Override (%)
+                    </label>
+                    <input
+                      id="compliance-at-risk-threshold-override"
+                      type="number"
+                      className={inputClass}
+                      value={profileAtRiskOverride}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setProfileAtRiskOverride(e.target.value)}
+                      placeholder="Use org default"
+                      min={0}
+                      max={100}
+                    />
+                  </div>
+
+                  {/* Required Requirements */}
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>Required Training Requirements</label>
+                    <p className="text-theme-text-secondary mb-2 text-xs">
+                      Members MUST complete these to be considered compliant
+                    </p>
+                    {profileRequiredUnset && (
+                      <p className="text-theme-text-secondary mb-2 text-xs italic">
+                        No required list is set: this profile grades every requirement that applies to the member,
+                        except the optional ones below. Ticking a requirement here sets the list.
+                      </p>
+                    )}
+                    {requirements.length === 0 ? (
+                      <p className="text-theme-text-secondary text-sm italic">
+                        {failedLists.includes('requirements')
+                          ? 'Training requirements could not be loaded.'
+                          : 'No training requirements found. Create training requirements first.'}
+                      </p>
+                    ) : (
+                      <div className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2">
+                        {requirements.map((req: AvailableRequirement) => (
                           <label
                             key={req.id}
                             className="hover:bg-theme-surface-hover mobile-touch-target flex items-start justify-start gap-2 rounded px-1 py-3"
@@ -1462,623 +1441,664 @@ export default function ComplianceRequirementsConfigPage() {
                             <input
                               type="checkbox"
                               className={`${checkboxClass} mt-0.5`}
-                              checked={profileOptionalReqs.includes(req.id)}
-                              onChange={() => toggleRequirement(req.id, profileOptionalReqs, setProfileOptionalReqs)}
+                              checked={profileRequiredReqs.includes(req.id)}
+                              onChange={() => toggleRequired(req.id)}
                             />
                             <span className="text-theme-text-primary text-sm">{req.name}</span>
-                            <span className="text-theme-text-secondary text-xs">
-                              ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type})
+                            <span className="text-theme-text-secondary mt-0.5 text-xs">
+                              ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type}
+                              {req.source ? ` · ${req.source}` : ''})
                             </span>
                           </label>
                         ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Optional Requirements */}
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>Optional Requirements</label>
+                    <p className="text-theme-text-secondary mb-2 text-xs">
+                      Shown to these members, and to officers, on the member&apos;s training page, marked Optional. They
+                      never count toward compliance standing or percentage, and no reminders are sent for them.
+                    </p>
+                    {requirements.length > 0 && (
+                      <div className="border-theme-surface-border max-h-48 space-y-1 overflow-y-auto rounded border p-2">
+                        {requirements
+                          .filter((req: AvailableRequirement) => !profileRequiredReqs.includes(req.id))
+                          .map((req: AvailableRequirement) => (
+                            <label
+                              key={req.id}
+                              className="hover:bg-theme-surface-hover mobile-touch-target flex items-start justify-start gap-2 rounded px-1 py-3"
+                            >
+                              <input
+                                type="checkbox"
+                                className={`${checkboxClass} mt-0.5`}
+                                checked={profileOptionalReqs.includes(req.id)}
+                                onChange={() => toggleRequirement(req.id, profileOptionalReqs, setProfileOptionalReqs)}
+                              />
+                              <span className="text-theme-text-primary text-sm">{req.name}</span>
+                              <span className="text-theme-text-secondary text-xs">
+                                ({REQUIREMENT_TYPE_LABELS[req.requirement_type] ?? req.requirement_type})
+                              </span>
+                            </label>
+                          ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Admin Hours Requirements */}
+                  <div className="md:col-span-2">
+                    <label className={labelClass}>Required Admin Hours</label>
+                    <p className="text-theme-text-secondary mb-2 text-xs">
+                      Members matching this profile must log this many approved admin hours in each period. Only
+                      approved entries count — pending and rejected hours do not.
+                    </p>
+                    <div className="space-y-2">
+                      {/* Existing rows render even with zero active categories, or a
+                        profile whose categories were all deactivated could never
+                        have its stale requirements removed. */}
+                      {profileHoursReqs.map((req: AdminHoursRequirementItem, index: number) => (
+                        <div key={index} className="flex flex-wrap items-center gap-2">
+                          <select
+                            className="form-input w-auto min-w-44 flex-1"
+                            value={req.category_id}
+                            onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                              updateHoursReq(index, { category_id: e.target.value })
+                            }
+                            aria-label="Admin hours category"
+                          >
+                            <option value="">Select category...</option>
+                            {activeAdminHoursCategories.map((cat: AdminHoursCategory) => (
+                              <option key={cat.id} value={cat.id}>
+                                {cat.name}
+                              </option>
+                            ))}
+                            {req.category_id &&
+                              !activeAdminHoursCategories.some((c: AdminHoursCategory) => c.id === req.category_id) && (
+                                <option value={req.category_id}>
+                                  {getAdminHoursCategoryName(req.category_id)}
+                                  {adminHoursCategories.some((c) => c.id === req.category_id) ? ' (inactive)' : ''}
+                                </option>
+                              )}
+                          </select>
+                          <input
+                            type="number"
+                            className="form-input w-24"
+                            min={0.5}
+                            step={0.5}
+                            value={req.required_hours || ''}
+                            onChange={(e: ChangeEvent<HTMLInputElement>) =>
+                              updateHoursReq(index, { required_hours: Number(e.target.value) })
+                            }
+                            placeholder="Hours"
+                            aria-label="Required hours"
+                          />
+                          <select
+                            className="form-input w-auto"
+                            value={req.frequency}
+                            onChange={(e: ChangeEvent<HTMLSelectElement>) =>
+                              updateHoursReq(index, { frequency: e.target.value })
+                            }
+                            aria-label="Frequency"
+                          >
+                            <option value="annual">Per year</option>
+                            <option value="quarterly">Per quarter</option>
+                          </select>
+                          <button
+                            onClick={() =>
+                              setProfileHoursReqs((prev: AdminHoursRequirementItem[]) =>
+                                prev.filter((_: AdminHoursRequirementItem, i: number) => i !== index)
+                              )
+                            }
+                            className="rounded p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
+                            title="Remove hours requirement"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      ))}
+                      {activeAdminHoursCategories.length > 0 ? (
+                        <button
+                          onClick={() =>
+                            setProfileHoursReqs((prev: AdminHoursRequirementItem[]) => [
+                              ...prev,
+                              { category_id: '', required_hours: 0, frequency: 'annual' },
+                            ])
+                          }
+                          className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
+                        >
+                          <Plus className="h-4 w-4" />
+                          Add hours requirement
+                        </button>
+                      ) : (
+                        <p className="text-theme-text-secondary text-sm italic">
+                          {failedLists.includes('categories')
+                            ? 'Admin hours categories could not be loaded'
+                            : 'No active admin hours categories. Create categories under Admin Hours → Manage to add requirements'}
+                          {profileHoursReqs.length > 0 ? '; existing ones can still be removed above' : ''}.
+                        </p>
+                      )}
                     </div>
+                  </div>
+
+                  {/* Event Attendance Requirements */}
+                  <div className="md:col-span-2">
+                    <p className={labelClass}>Required Event Attendance</p>
+                    <p className="text-theme-text-secondary mb-2 text-xs">
+                      Members matching this profile must check in to this many events of the chosen types or categories
+                      in each period, for example 3 community outreach events a year. Shown to members beside their
+                      admin hours; it does not change their training compliance percentage.
+                    </p>
+                    <EventCountRequirementsEditor
+                      value={profileEventReqs}
+                      onChange={setProfileEventReqs}
+                      categories={eventCategories}
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-4 flex justify-end gap-2">
+                  <button
+                    onClick={resetProfileForm}
+                    className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 text-sm"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={() => void handleSaveProfile()}
+                    disabled={isSaving}
+                    className="flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
+                  >
+                    <Save className="h-4 w-4" />
+                    {isSaving ? 'Saving...' : editingProfileId ? 'Update Profile' : 'Create Profile'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Existing Profiles */}
+            {config?.profiles.map((profile: ComplianceProfile) => (
+              <article key={profile.id} className="card p-4" aria-labelledby={`compliance-profile-${profile.id}-name`}>
+                <div className="flex items-start justify-between">
+                  <div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3
+                        id={`compliance-profile-${profile.id}-name`}
+                        className="text-theme-text-primary font-semibold"
+                      >
+                        {profile.name}
+                      </h3>
+                      {!profile.isActive && (
+                        <span className="rounded bg-gray-200 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-400">
+                          Inactive
+                        </span>
+                      )}
+                      <span className="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900 dark:text-blue-300">
+                        Priority: {profile.priority}
+                      </span>
+                    </div>
+                    {profile.isActive && profilesTiedAt(profile.priority, profile.id).length > 0 && (
+                      <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
+                        Same priority as{' '}
+                        {profilesTiedAt(profile.priority, profile.id)
+                          .map((p: ComplianceProfile) => `'${p.name}'`)
+                          .join(', ')}
+                        . A member who matches both is graded by the profile created first.
+                      </p>
+                    )}
+                    {profile.description && (
+                      <p className="text-theme-text-secondary mt-1 text-sm">{profile.description}</p>
+                    )}
+                  </div>
+                  <div className="flex gap-1">
+                    <button
+                      onClick={() => startEditProfile(profile)}
+                      className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover"
+                      title="Edit"
+                    >
+                      <Settings className="h-4 w-4" />
+                    </button>
+                    <button
+                      onClick={() => void handleDeleteProfile(profile)}
+                      className="btn-icon text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
+                      title="Delete"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="text-theme-text-secondary mt-3 flex flex-wrap gap-4 text-xs">
+                  {profile.membershipTypes && profile.membershipTypes.length > 0 && (
+                    <span>Types: {profile.membershipTypes.map(membershipTypeLabel).join(', ')}</span>
+                  )}
+                  {profile.roleIds && profile.roleIds.length > 0 && (
+                    <span>Positions: {profile.roleIds.map(getPositionName).join(', ')}</span>
+                  )}
+                  {profile.compliantThresholdOverride != null && (
+                    <span>Compliant: ≥{profile.compliantThresholdOverride}%</span>
+                  )}
+                  {profile.requiredRequirementIds && profile.requiredRequirementIds.length > 0 && (
+                    <span>Required: {countOf(profile.requiredRequirementIds.length, 'requirement')}</span>
+                  )}
+                  {profile.requiredRequirementIds == null && <span>Required: all except optional</span>}
+                  {profile.optionalRequirementIds && profile.optionalRequirementIds.length > 0 && (
+                    <span>Optional: {countOf(profile.optionalRequirementIds.length, 'requirement')}</span>
                   )}
                 </div>
 
-                {/* Admin Hours Requirements */}
-                <div className="md:col-span-2">
-                  <label className={labelClass}>Required Admin Hours</label>
-                  <p className="text-theme-text-secondary mb-2 text-xs">
-                    Members matching this profile must log this many approved admin hours in each period. Only approved
-                    entries count — pending and rejected hours do not.
+                {/* Show requirement names */}
+                {profile.requiredRequirementIds && profile.requiredRequirementIds.length > 0 && (
+                  <div className="mt-2">
+                    <span className="text-theme-text-secondary text-xs font-medium">Required:</span>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {profile.requiredRequirementIds.map((id: string) => (
+                        <span
+                          key={id}
+                          className="rounded bg-red-50 px-2 py-0.5 text-xs text-red-700 dark:bg-red-900/20 dark:text-red-300"
+                        >
+                          {getRequirementName(id)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {profile.optionalRequirementIds && profile.optionalRequirementIds.length > 0 && (
+                  <div className="mt-2">
+                    <span className="text-theme-text-secondary text-xs font-medium">Optional:</span>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {profile.optionalRequirementIds.map((id: string) => (
+                        <span
+                          key={id}
+                          className="bg-theme-surface-hover text-theme-text-secondary rounded px-2 py-0.5 text-xs"
+                        >
+                          {getRequirementName(id)}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Show admin hours requirements */}
+                {profile.adminHoursRequirements && profile.adminHoursRequirements.length > 0 && (
+                  <div className="mt-2">
+                    <span className="text-theme-text-secondary text-xs font-medium">Required Admin Hours:</span>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {profile.adminHoursRequirements.map((req: AdminHoursRequirementItem) => (
+                        <span
+                          key={req.category_id}
+                          className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
+                        >
+                          {getAdminHoursCategoryName(req.category_id)}: {req.required_hours}h /{' '}
+                          {req.frequency === 'quarterly' ? 'quarter' : 'year'}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {profile.eventCountRequirements && profile.eventCountRequirements.length > 0 && (
+                  <div className="mt-2">
+                    <span className="text-theme-text-secondary text-xs font-medium">Required Event Attendance:</span>
+                    <div className="mt-1 flex flex-wrap gap-1">
+                      {profile.eventCountRequirements.map((req: EventCountRequirementItem) => (
+                        <span
+                          key={req.id ?? req.name}
+                          className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900/20 dark:text-green-300"
+                        >
+                          {req.name}: {describeEventCount(req)}
+                          {req.quarterly_reminders ? ', quarterly reminders' : ''}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </article>
+            ))}
+
+            {config && config.profiles.length === 0 && !showProfileForm && (
+              <div className="border-theme-surface-border rounded-lg border border-dashed p-8 text-center">
+                <Users className="text-theme-text-secondary mx-auto mb-3 h-10 w-10 opacity-50" />
+                <p className="text-theme-text-secondary text-sm">
+                  No compliance profiles configured yet. Create a profile to define which requirements apply to
+                  different member groups.
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'schedule' && !configLoadFailed && (
+          <div className="card space-y-6 p-6">
+            <div className="flex items-center gap-2">
+              <Clock className="text-theme-text-secondary h-5 w-5" />
+              <h2 className="text-theme-text-primary text-lg font-semibold">Automated Report Scheduling</h2>
+            </div>
+
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div>
+                <label className={labelClass} htmlFor="compliance-report-frequency">
+                  Report Frequency
+                </label>
+                <select
+                  id="compliance-report-frequency"
+                  className={selectClass}
+                  value={autoReportFrequency}
+                  onChange={(e: ChangeEvent<HTMLSelectElement>) => setAutoReportFrequency(e.target.value)}
+                >
+                  {REPORT_FREQUENCIES.map((f: { value: string; label: string }) => (
+                    <option key={f.value} value={f.value}>
+                      {f.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-theme-text-secondary mt-1 text-xs">
+                  Reports are automatically generated, stored, and emailed
+                </p>
+              </div>
+
+              {autoReportFrequency !== 'none' && (
+                <>
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-day-of-month-to-generate">
+                      Day of Month to Generate
+                    </label>
+                    <input
+                      id="compliance-day-of-month-to-generate"
+                      type="number"
+                      className={inputClass}
+                      min={1}
+                      max={28}
+                      value={reportDayOfMonth}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setReportDayOfMonth(Number(e.target.value))}
+                    />
+                    <p className="text-theme-text-secondary mt-1 text-xs">
+                      Each report covers the whole month, quarter or year that just ended. If that day is missed, it is
+                      made later the same month.
+                    </p>
+                  </div>
+
+                  <div className="md:col-span-2">
+                    <label className={labelClass} htmlFor="compliance-email-recipients">
+                      Email Recipients
+                    </label>
+                    <input
+                      id="compliance-email-recipients"
+                      type="text"
+                      className={inputClass}
+                      value={reportEmailRecipients}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setReportEmailRecipients(e.target.value)}
+                      placeholder="chief@dept.com, training@dept.com"
+                    />
+                    <p className="text-theme-text-secondary mt-1 text-xs">
+                      Comma-separated email addresses. Reports are automatically emailed when generated.
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+
+            {autoReportFrequency !== 'none' && (
+              <div className="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
+                <div className="flex items-start gap-2">
+                  <Mail className="mt-0.5 h-4 w-4 text-blue-600" />
+                  <div className="text-sm text-blue-800 dark:text-blue-200">
+                    <p className="font-medium">Schedule Summary</p>
+                    <p className="mt-1">
+                      A {autoReportFrequency} compliance report will be automatically generated on day{' '}
+                      {reportDayOfMonth} of {SCHEDULE_WHEN[autoReportFrequency] ?? 'each period'}
+                      {scheduleRecipientCount > 0
+                        ? ` and emailed to ${countOf(scheduleRecipientCount, 'recipient')}`
+                        : ''}
+                      . All reports are also stored in the Report History tab.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => void handleSaveConfig()}
+                disabled={isSaving}
+                className="flex min-h-11 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
+              >
+                <Save className="h-4 w-4" />
+                {isSaving ? 'Saving...' : 'Save Schedule'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {activeTab === 'reports' && (
+          <div className="space-y-6">
+            {/* Generate Report */}
+            <div className="card p-6">
+              <div className="flex items-center gap-2">
+                <FileText className="text-theme-text-secondary h-5 w-5" />
+                <h2 className="text-theme-text-primary text-lg font-semibold">Generate Report</h2>
+              </div>
+
+              <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
+                <div>
+                  <label className={labelClass} htmlFor="compliance-report-type">
+                    Report Type
+                  </label>
+                  <select
+                    id="compliance-report-type"
+                    className={selectClass}
+                    value={reportType}
+                    onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportType(e.target.value)}
+                  >
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="yearly">Yearly</option>
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass} htmlFor="compliance-year">
+                    Year
+                  </label>
+                  <input
+                    id="compliance-year"
+                    type="number"
+                    className={inputClass}
+                    value={reportYear}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setReportYear(Number(e.target.value))}
+                    min={2020}
+                    max={2100}
+                  />
+                </div>
+                {reportType === 'quarterly' && (
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-quarter">
+                      Quarter
+                    </label>
+                    <select
+                      id="compliance-quarter"
+                      className={selectClass}
+                      value={reportQuarter}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportQuarter(Number(e.target.value))}
+                    >
+                      <option value={1}>Q1 (January to March)</option>
+                      <option value={2}>Q2 (April to June)</option>
+                      <option value={3}>Q3 (July to September)</option>
+                      <option value={4}>Q4 (October to December)</option>
+                    </select>
+                  </div>
+                )}
+                {reportType === 'monthly' && (
+                  <div>
+                    <label className={labelClass} htmlFor="compliance-month">
+                      Month
+                    </label>
+                    <select
+                      id="compliance-month"
+                      className={selectClass}
+                      value={reportMonth}
+                      onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportMonth(Number(e.target.value))}
+                    >
+                      {Array.from({ length: 12 }, (_: unknown, i: number) => (
+                        <option key={i + 1} value={i + 1}>
+                          {formatDateCustom(new Date(2024, i), { month: 'long' })}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+                <div>
+                  <label className="mobile-touch-target flex items-center justify-start gap-2 pt-7">
+                    <input
+                      type="checkbox"
+                      className={checkboxClass}
+                      checked={reportSendEmail}
+                      onChange={(e: ChangeEvent<HTMLInputElement>) => setReportSendEmail(e.target.checked)}
+                    />
+                    <span className="text-theme-text-primary text-sm">Email report</span>
+                  </label>
+                </div>
+              </div>
+
+              {reportSendEmail && (
+                <div className="mt-3">
+                  <label className={labelClass} htmlFor="compliance-additional-recipients-optional">
+                    Additional Recipients (optional)
+                  </label>
+                  <input
+                    id="compliance-additional-recipients-optional"
+                    type="text"
+                    className={inputClass}
+                    value={reportAdditionalRecipients}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => setReportAdditionalRecipients(e.target.value)}
+                    placeholder="extra@dept.com"
+                  />
+                </div>
+              )}
+
+              <div className="mt-4 flex justify-end">
+                <button
+                  onClick={() => void handleGenerateReport()}
+                  disabled={isGenerating}
+                  className="flex min-h-11 items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
+                >
+                  {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
+                  {isGenerating ? 'Generating...' : 'Generate Report'}
+                </button>
+              </div>
+            </div>
+
+            {/* Report History */}
+            <div className="card p-6">
+              <div className="flex items-center justify-between">
+                <h2 className="text-theme-text-primary text-lg font-semibold">
+                  {reportsLoadFailed ? 'Report History' : `Report History (${reportsTotal})`}
+                </h2>
+                <button
+                  onClick={() => void loadReports()}
+                  className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover"
+                  title="Refresh"
+                >
+                  <RefreshCw className="h-4 w-4" />
+                </button>
+              </div>
+
+              {reportsLoadFailed ? (
+                <LoadFailedNotice
+                  className="mt-4"
+                  message="Failed to load reports"
+                  onRetry={() => void loadReports()}
+                />
+              ) : reports.length === 0 ? (
+                <div className="border-theme-surface-border mt-4 rounded-lg border border-dashed p-8 text-center">
+                  <FileText className="text-theme-text-secondary mx-auto mb-3 h-10 w-10 opacity-50" />
+                  <p className="text-theme-text-secondary text-sm">
+                    No reports generated yet. Use the form above to generate your first report.
                   </p>
-                  <div className="space-y-2">
-                    {/* Existing rows render even with zero active categories, or a
-                        profile whose categories were all deactivated could never
-                        have its stale requirements removed. */}
-                    {profileHoursReqs.map((req: AdminHoursRequirementItem, index: number) => (
-                      <div key={index} className="flex flex-wrap items-center gap-2">
-                        <select
-                          className="form-input w-auto min-w-44 flex-1"
-                          value={req.category_id}
-                          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                            updateHoursReq(index, { category_id: e.target.value })
-                          }
-                          aria-label="Admin hours category"
+                </div>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  {reports.map((report: ComplianceReportSummary) => (
+                    <div
+                      key={report.id}
+                      className="border-theme-surface-border flex items-center justify-between rounded-lg border p-4"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div
+                          className={`rounded-full p-2 ${
+                            report.status === 'completed'
+                              ? 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-600'
+                              : report.status === 'failed'
+                                ? 'bg-red-100 text-red-600 dark:bg-red-900/20'
+                                : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-600'
+                          }`}
                         >
-                          <option value="">Select category...</option>
-                          {activeAdminHoursCategories.map((cat: AdminHoursCategory) => (
-                            <option key={cat.id} value={cat.id}>
-                              {cat.name}
-                            </option>
-                          ))}
-                          {req.category_id &&
-                            !activeAdminHoursCategories.some((c: AdminHoursCategory) => c.id === req.category_id) && (
-                              <option value={req.category_id}>
-                                {getAdminHoursCategoryName(req.category_id)}
-                                {adminHoursCategories.some((c) => c.id === req.category_id) ? ' (inactive)' : ''}
-                              </option>
+                          {report.status === 'completed' ? (
+                            <CheckCircle className="h-4 w-4" />
+                          ) : report.status === 'failed' ? (
+                            <AlertTriangle className="h-4 w-4" />
+                          ) : (
+                            <Clock className="h-4 w-4" />
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-theme-text-primary font-medium">
+                            {report.periodLabel}
+                            <span className="text-theme-text-secondary ml-2 text-xs font-normal">
+                              {REPORT_TYPE_LABELS[report.reportType] ?? report.reportType}
+                            </span>
+                          </p>
+                          <p className="text-theme-text-secondary text-xs">
+                            Generated {formatDate(report.generatedAt, tz)}
+                            {report.generationDurationMs != null &&
+                              ` · ${(report.generationDurationMs / 1000).toFixed(1)}s`}
+                            {report.emailedTo && report.emailedTo.length > 0 && (
+                              <span className="ml-2">· Emailed to {countOf(report.emailedTo.length, 'recipient')}</span>
                             )}
-                        </select>
-                        <input
-                          type="number"
-                          className="form-input w-24"
-                          min={0.5}
-                          step={0.5}
-                          value={req.required_hours || ''}
-                          onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                            updateHoursReq(index, { required_hours: Number(e.target.value) })
-                          }
-                          placeholder="Hours"
-                          aria-label="Required hours"
-                        />
-                        <select
-                          className="form-input w-auto"
-                          value={req.frequency}
-                          onChange={(e: ChangeEvent<HTMLSelectElement>) =>
-                            updateHoursReq(index, { frequency: e.target.value })
-                          }
-                          aria-label="Frequency"
-                        >
-                          <option value="annual">Per year</option>
-                          <option value="quarterly">Per quarter</option>
-                        </select>
+                          </p>
+                          {report.summary && (
+                            <p className="text-theme-text-secondary mt-1 text-xs">
+                              Compliance:{' '}
+                              {report.summary.overall_compliance_pct === null
+                                ? 'N/A'
+                                : `${report.summary.overall_compliance_pct.toFixed(1)}%`}{' '}
+                              · {report.summary.fully_compliant_members}/
+                              {report.summary.graded_members ?? report.summary.total_members} members compliant
+                            </p>
+                          )}
+                          {report.errorMessage && (
+                            <p className="mt-1 text-xs text-red-800 dark:text-red-400">Error: {report.errorMessage}</p>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-1">
                         <button
-                          onClick={() =>
-                            setProfileHoursReqs((prev: AdminHoursRequirementItem[]) =>
-                              prev.filter((_: AdminHoursRequirementItem, i: number) => i !== index)
-                            )
-                          }
+                          onClick={() => {
+                            setEmailModalReportId(report.id);
+                            setEmailRecipients('');
+                          }}
+                          className="text-theme-text-secondary hover:bg-theme-surface-hover rounded p-2"
+                          title="Email report"
+                        >
+                          <Send className="h-4 w-4" />
+                        </button>
+                        <button
+                          onClick={() => void handleDeleteReport(report.id)}
                           className="rounded p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                          title="Remove hours requirement"
+                          title="Delete report"
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
                       </div>
-                    ))}
-                    {activeAdminHoursCategories.length > 0 ? (
-                      <button
-                        onClick={() =>
-                          setProfileHoursReqs((prev: AdminHoursRequirementItem[]) => [
-                            ...prev,
-                            { category_id: '', required_hours: 0, frequency: 'annual' },
-                          ])
-                        }
-                        className="flex items-center gap-1 text-sm font-medium text-blue-600 hover:text-blue-700"
-                      >
-                        <Plus className="h-4 w-4" />
-                        Add hours requirement
-                      </button>
-                    ) : (
-                      <p className="text-theme-text-secondary text-sm italic">
-                        {failedLists.includes('categories')
-                          ? 'Admin hours categories could not be loaded'
-                          : 'No active admin hours categories. Create categories under Admin Hours → Manage to add requirements'}
-                        {profileHoursReqs.length > 0 ? '; existing ones can still be removed above' : ''}.
-                      </p>
-                    )}
-                  </div>
-                </div>
-
-                {/* Event Attendance Requirements */}
-                <div className="md:col-span-2">
-                  <p className={labelClass}>Required Event Attendance</p>
-                  <p className="text-theme-text-secondary mb-2 text-xs">
-                    Members matching this profile must check in to this many events of the chosen types or categories in
-                    each period, for example 3 community outreach events a year. Shown to members beside their admin
-                    hours; it does not change their training compliance percentage.
-                  </p>
-                  <EventCountRequirementsEditor
-                    value={profileEventReqs}
-                    onChange={setProfileEventReqs}
-                    categories={eventCategories}
-                  />
-                </div>
-              </div>
-
-              <div className="mt-4 flex justify-end gap-2">
-                <button
-                  onClick={resetProfileForm}
-                  className="border-theme-surface-border text-theme-text-secondary hover:bg-theme-surface-hover rounded-lg border px-4 py-2 text-sm"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => void handleSaveProfile()}
-                  disabled={isSaving}
-                  className="flex items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
-                >
-                  <Save className="h-4 w-4" />
-                  {isSaving ? 'Saving...' : editingProfileId ? 'Update Profile' : 'Create Profile'}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Existing Profiles */}
-          {config?.profiles.map((profile: ComplianceProfile) => (
-            <article key={profile.id} className="card p-4" aria-labelledby={`compliance-profile-${profile.id}-name`}>
-              <div className="flex items-start justify-between">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 id={`compliance-profile-${profile.id}-name`} className="text-theme-text-primary font-semibold">
-                      {profile.name}
-                    </h3>
-                    {!profile.isActive && (
-                      <span className="rounded bg-gray-200 px-2 py-0.5 text-xs text-gray-600 dark:bg-gray-700 dark:text-gray-400">
-                        Inactive
-                      </span>
-                    )}
-                    <span className="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900 dark:text-blue-300">
-                      Priority: {profile.priority}
-                    </span>
-                  </div>
-                  {profile.isActive && profilesTiedAt(profile.priority, profile.id).length > 0 && (
-                    <p className="mt-1 text-xs text-amber-800 dark:text-amber-300">
-                      Same priority as{' '}
-                      {profilesTiedAt(profile.priority, profile.id)
-                        .map((p: ComplianceProfile) => `'${p.name}'`)
-                        .join(', ')}
-                      . A member who matches both is graded by the profile created first.
-                    </p>
-                  )}
-                  {profile.description && (
-                    <p className="text-theme-text-secondary mt-1 text-sm">{profile.description}</p>
-                  )}
-                </div>
-                <div className="flex gap-1">
-                  <button
-                    onClick={() => startEditProfile(profile)}
-                    className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover"
-                    title="Edit"
-                  >
-                    <Settings className="h-4 w-4" />
-                  </button>
-                  <button
-                    onClick={() => void handleDeleteProfile(profile)}
-                    className="btn-icon text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20"
-                    title="Delete"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-              </div>
-
-              <div className="text-theme-text-secondary mt-3 flex flex-wrap gap-4 text-xs">
-                {profile.membershipTypes && profile.membershipTypes.length > 0 && (
-                  <span>Types: {profile.membershipTypes.map(membershipTypeLabel).join(', ')}</span>
-                )}
-                {profile.roleIds && profile.roleIds.length > 0 && (
-                  <span>Positions: {profile.roleIds.map(getPositionName).join(', ')}</span>
-                )}
-                {profile.compliantThresholdOverride != null && (
-                  <span>Compliant: ≥{profile.compliantThresholdOverride}%</span>
-                )}
-                {profile.requiredRequirementIds && profile.requiredRequirementIds.length > 0 && (
-                  <span>Required: {countOf(profile.requiredRequirementIds.length, 'requirement')}</span>
-                )}
-                {profile.requiredRequirementIds == null && <span>Required: all except optional</span>}
-                {profile.optionalRequirementIds && profile.optionalRequirementIds.length > 0 && (
-                  <span>Optional: {countOf(profile.optionalRequirementIds.length, 'requirement')}</span>
-                )}
-              </div>
-
-              {/* Show requirement names */}
-              {profile.requiredRequirementIds && profile.requiredRequirementIds.length > 0 && (
-                <div className="mt-2">
-                  <span className="text-theme-text-secondary text-xs font-medium">Required:</span>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {profile.requiredRequirementIds.map((id: string) => (
-                      <span
-                        key={id}
-                        className="rounded bg-red-50 px-2 py-0.5 text-xs text-red-700 dark:bg-red-900/20 dark:text-red-300"
-                      >
-                        {getRequirementName(id)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {profile.optionalRequirementIds && profile.optionalRequirementIds.length > 0 && (
-                <div className="mt-2">
-                  <span className="text-theme-text-secondary text-xs font-medium">Optional:</span>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {profile.optionalRequirementIds.map((id: string) => (
-                      <span
-                        key={id}
-                        className="bg-theme-surface-hover text-theme-text-secondary rounded px-2 py-0.5 text-xs"
-                      >
-                        {getRequirementName(id)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Show admin hours requirements */}
-              {profile.adminHoursRequirements && profile.adminHoursRequirements.length > 0 && (
-                <div className="mt-2">
-                  <span className="text-theme-text-secondary text-xs font-medium">Required Admin Hours:</span>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {profile.adminHoursRequirements.map((req: AdminHoursRequirementItem) => (
-                      <span
-                        key={req.category_id}
-                        className="rounded bg-blue-50 px-2 py-0.5 text-xs text-blue-700 dark:bg-blue-900/20 dark:text-blue-300"
-                      >
-                        {getAdminHoursCategoryName(req.category_id)}: {req.required_hours}h /{' '}
-                        {req.frequency === 'quarterly' ? 'quarter' : 'year'}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {profile.eventCountRequirements && profile.eventCountRequirements.length > 0 && (
-                <div className="mt-2">
-                  <span className="text-theme-text-secondary text-xs font-medium">Required Event Attendance:</span>
-                  <div className="mt-1 flex flex-wrap gap-1">
-                    {profile.eventCountRequirements.map((req: EventCountRequirementItem) => (
-                      <span
-                        key={req.id ?? req.name}
-                        className="rounded bg-green-50 px-2 py-0.5 text-xs text-green-800 dark:bg-green-900/20 dark:text-green-300"
-                      >
-                        {req.name}: {describeEventCount(req)}
-                        {req.quarterly_reminders ? ', quarterly reminders' : ''}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </article>
-          ))}
-
-          {config && config.profiles.length === 0 && !showProfileForm && (
-            <div className="border-theme-surface-border rounded-lg border border-dashed p-8 text-center">
-              <Users className="text-theme-text-secondary mx-auto mb-3 h-10 w-10 opacity-50" />
-              <p className="text-theme-text-secondary text-sm">
-                No compliance profiles configured yet. Create a profile to define which requirements apply to different
-                member groups.
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {activeTab === 'schedule' && !configLoadFailed && (
-        <div className="card space-y-6 p-6">
-          <div className="flex items-center gap-2">
-            <Clock className="text-theme-text-secondary h-5 w-5" />
-            <h2 className="text-theme-text-primary text-lg font-semibold">Automated Report Scheduling</h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div>
-              <label className={labelClass} htmlFor="compliance-report-frequency">
-                Report Frequency
-              </label>
-              <select
-                id="compliance-report-frequency"
-                className={selectClass}
-                value={autoReportFrequency}
-                onChange={(e: ChangeEvent<HTMLSelectElement>) => setAutoReportFrequency(e.target.value)}
-              >
-                {REPORT_FREQUENCIES.map((f: { value: string; label: string }) => (
-                  <option key={f.value} value={f.value}>
-                    {f.label}
-                  </option>
-                ))}
-              </select>
-              <p className="text-theme-text-secondary mt-1 text-xs">
-                Reports are automatically generated, stored, and emailed
-              </p>
-            </div>
-
-            {autoReportFrequency !== 'none' && (
-              <>
-                <div>
-                  <label className={labelClass} htmlFor="compliance-day-of-month-to-generate">
-                    Day of Month to Generate
-                  </label>
-                  <input
-                    id="compliance-day-of-month-to-generate"
-                    type="number"
-                    className={inputClass}
-                    min={1}
-                    max={28}
-                    value={reportDayOfMonth}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setReportDayOfMonth(Number(e.target.value))}
-                  />
-                  <p className="text-theme-text-secondary mt-1 text-xs">
-                    Each report covers the whole month, quarter or year that just ended. If that day is missed, it is
-                    made later the same month.
-                  </p>
-                </div>
-
-                <div className="md:col-span-2">
-                  <label className={labelClass} htmlFor="compliance-email-recipients">
-                    Email Recipients
-                  </label>
-                  <input
-                    id="compliance-email-recipients"
-                    type="text"
-                    className={inputClass}
-                    value={reportEmailRecipients}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setReportEmailRecipients(e.target.value)}
-                    placeholder="chief@dept.com, training@dept.com"
-                  />
-                  <p className="text-theme-text-secondary mt-1 text-xs">
-                    Comma-separated email addresses. Reports are automatically emailed when generated.
-                  </p>
-                </div>
-              </>
-            )}
-          </div>
-
-          {autoReportFrequency !== 'none' && (
-            <div className="rounded-lg bg-blue-50 p-4 dark:bg-blue-900/20">
-              <div className="flex items-start gap-2">
-                <Mail className="mt-0.5 h-4 w-4 text-blue-600" />
-                <div className="text-sm text-blue-800 dark:text-blue-200">
-                  <p className="font-medium">Schedule Summary</p>
-                  <p className="mt-1">
-                    A {autoReportFrequency} compliance report will be automatically generated on day {reportDayOfMonth}{' '}
-                    of {SCHEDULE_WHEN[autoReportFrequency] ?? 'each period'}
-                    {scheduleRecipientCount > 0
-                      ? ` and emailed to ${countOf(scheduleRecipientCount, 'recipient')}`
-                      : ''}
-                    . All reports are also stored in the Report History tab.
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="flex justify-end">
-            <button
-              onClick={() => void handleSaveConfig()}
-              disabled={isSaving}
-              className="flex min-h-11 items-center gap-2 rounded-lg bg-red-800 px-4 py-2 text-sm font-medium text-white hover:bg-red-900 disabled:opacity-50"
-            >
-              <Save className="h-4 w-4" />
-              {isSaving ? 'Saving...' : 'Save Schedule'}
-            </button>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'reports' && (
-        <div className="space-y-6">
-          {/* Generate Report */}
-          <div className="card p-6">
-            <div className="flex items-center gap-2">
-              <FileText className="text-theme-text-secondary h-5 w-5" />
-              <h2 className="text-theme-text-primary text-lg font-semibold">Generate Report</h2>
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-4">
-              <div>
-                <label className={labelClass} htmlFor="compliance-report-type">
-                  Report Type
-                </label>
-                <select
-                  id="compliance-report-type"
-                  className={selectClass}
-                  value={reportType}
-                  onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportType(e.target.value)}
-                >
-                  <option value="monthly">Monthly</option>
-                  <option value="quarterly">Quarterly</option>
-                  <option value="yearly">Yearly</option>
-                </select>
-              </div>
-              <div>
-                <label className={labelClass} htmlFor="compliance-year">
-                  Year
-                </label>
-                <input
-                  id="compliance-year"
-                  type="number"
-                  className={inputClass}
-                  value={reportYear}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setReportYear(Number(e.target.value))}
-                  min={2020}
-                  max={2100}
-                />
-              </div>
-              {reportType === 'quarterly' && (
-                <div>
-                  <label className={labelClass} htmlFor="compliance-quarter">
-                    Quarter
-                  </label>
-                  <select
-                    id="compliance-quarter"
-                    className={selectClass}
-                    value={reportQuarter}
-                    onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportQuarter(Number(e.target.value))}
-                  >
-                    <option value={1}>Q1 (January to March)</option>
-                    <option value={2}>Q2 (April to June)</option>
-                    <option value={3}>Q3 (July to September)</option>
-                    <option value={4}>Q4 (October to December)</option>
-                  </select>
-                </div>
-              )}
-              {reportType === 'monthly' && (
-                <div>
-                  <label className={labelClass} htmlFor="compliance-month">
-                    Month
-                  </label>
-                  <select
-                    id="compliance-month"
-                    className={selectClass}
-                    value={reportMonth}
-                    onChange={(e: ChangeEvent<HTMLSelectElement>) => setReportMonth(Number(e.target.value))}
-                  >
-                    {Array.from({ length: 12 }, (_: unknown, i: number) => (
-                      <option key={i + 1} value={i + 1}>
-                        {formatDateCustom(new Date(2024, i), { month: 'long' })}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div>
-                <label className="mobile-touch-target flex items-center justify-start gap-2 pt-7">
-                  <input
-                    type="checkbox"
-                    className={checkboxClass}
-                    checked={reportSendEmail}
-                    onChange={(e: ChangeEvent<HTMLInputElement>) => setReportSendEmail(e.target.checked)}
-                  />
-                  <span className="text-theme-text-primary text-sm">Email report</span>
-                </label>
-              </div>
-            </div>
-
-            {reportSendEmail && (
-              <div className="mt-3">
-                <label className={labelClass} htmlFor="compliance-additional-recipients-optional">
-                  Additional Recipients (optional)
-                </label>
-                <input
-                  id="compliance-additional-recipients-optional"
-                  type="text"
-                  className={inputClass}
-                  value={reportAdditionalRecipients}
-                  onChange={(e: ChangeEvent<HTMLInputElement>) => setReportAdditionalRecipients(e.target.value)}
-                  placeholder="extra@dept.com"
-                />
-              </div>
-            )}
-
-            <div className="mt-4 flex justify-end">
-              <button
-                onClick={() => void handleGenerateReport()}
-                disabled={isGenerating}
-                className="flex min-h-11 items-center gap-2 rounded-lg bg-green-700 px-4 py-2 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
-              >
-                {isGenerating ? <RefreshCw className="h-4 w-4 animate-spin" /> : <BarChart3 className="h-4 w-4" />}
-                {isGenerating ? 'Generating...' : 'Generate Report'}
-              </button>
-            </div>
-          </div>
-
-          {/* Report History */}
-          <div className="card p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="text-theme-text-primary text-lg font-semibold">
-                {reportsLoadFailed ? 'Report History' : `Report History (${reportsTotal})`}
-              </h2>
-              <button
-                onClick={() => void loadReports()}
-                className="btn-icon text-theme-text-secondary hover:bg-theme-surface-hover"
-                title="Refresh"
-              >
-                <RefreshCw className="h-4 w-4" />
-              </button>
-            </div>
-
-            {reportsLoadFailed ? (
-              <LoadFailedNotice className="mt-4" message="Failed to load reports" onRetry={() => void loadReports()} />
-            ) : reports.length === 0 ? (
-              <div className="border-theme-surface-border mt-4 rounded-lg border border-dashed p-8 text-center">
-                <FileText className="text-theme-text-secondary mx-auto mb-3 h-10 w-10 opacity-50" />
-                <p className="text-theme-text-secondary text-sm">
-                  No reports generated yet. Use the form above to generate your first report.
-                </p>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-3">
-                {reports.map((report: ComplianceReportSummary) => (
-                  <div
-                    key={report.id}
-                    className="border-theme-surface-border flex items-center justify-between rounded-lg border p-4"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`rounded-full p-2 ${
-                          report.status === 'completed'
-                            ? 'bg-green-100 text-green-700 dark:bg-green-900/20 dark:text-green-600'
-                            : report.status === 'failed'
-                              ? 'bg-red-100 text-red-600 dark:bg-red-900/20'
-                              : 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/20 dark:text-yellow-600'
-                        }`}
-                      >
-                        {report.status === 'completed' ? (
-                          <CheckCircle className="h-4 w-4" />
-                        ) : report.status === 'failed' ? (
-                          <AlertTriangle className="h-4 w-4" />
-                        ) : (
-                          <Clock className="h-4 w-4" />
-                        )}
-                      </div>
-                      <div>
-                        <p className="text-theme-text-primary font-medium">
-                          {report.periodLabel}
-                          <span className="text-theme-text-secondary ml-2 text-xs font-normal">
-                            {REPORT_TYPE_LABELS[report.reportType] ?? report.reportType}
-                          </span>
-                        </p>
-                        <p className="text-theme-text-secondary text-xs">
-                          Generated {formatDate(report.generatedAt, tz)}
-                          {report.generationDurationMs != null &&
-                            ` · ${(report.generationDurationMs / 1000).toFixed(1)}s`}
-                          {report.emailedTo && report.emailedTo.length > 0 && (
-                            <span className="ml-2">· Emailed to {countOf(report.emailedTo.length, 'recipient')}</span>
-                          )}
-                        </p>
-                        {report.summary && (
-                          <p className="text-theme-text-secondary mt-1 text-xs">
-                            Compliance:{' '}
-                            {report.summary.overall_compliance_pct === null
-                              ? 'N/A'
-                              : `${report.summary.overall_compliance_pct.toFixed(1)}%`}{' '}
-                            · {report.summary.fully_compliant_members}/
-                            {report.summary.graded_members ?? report.summary.total_members} members compliant
-                          </p>
-                        )}
-                        {report.errorMessage && (
-                          <p className="mt-1 text-xs text-red-800 dark:text-red-400">Error: {report.errorMessage}</p>
-                        )}
-                      </div>
                     </div>
-                    <div className="flex gap-1">
-                      <button
-                        onClick={() => {
-                          setEmailModalReportId(report.id);
-                          setEmailRecipients('');
-                        }}
-                        className="text-theme-text-secondary hover:bg-theme-surface-hover rounded p-2"
-                        title="Email report"
-                      >
-                        <Send className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => void handleDeleteReport(report.id)}
-                        className="rounded p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20"
-                        title="Delete report"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Email Modal */}
       {emailModalReportId && (

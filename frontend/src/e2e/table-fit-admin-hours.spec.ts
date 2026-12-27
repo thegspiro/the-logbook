@@ -49,7 +49,7 @@ test.describe('Admin hours entries table fits its card', () => {
         route.fulfill(json({ entries, total: entries.length, skip: 0, limit: 25 }))
       );
       await page.goto('/admin-hours/manage');
-      await page.getByRole('button', { name: 'All Entries', exact: true }).click();
+      await page.getByRole('tab', { name: 'All Entries', exact: true }).click();
 
       const table = page
         .getByRole('table')

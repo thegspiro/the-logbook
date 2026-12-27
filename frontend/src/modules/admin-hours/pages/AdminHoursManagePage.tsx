@@ -6,6 +6,7 @@
  * tab component.
  */
 
+import { BarChart3, ClipboardCheck, List, ListChecks, Tags, Timer } from 'lucide-react';
 import React, { useEffect, useState, useCallback } from 'react';
 import { useSearchParams } from 'react-router';
 import { useAdminHoursStore } from '../store/adminHoursStore';
@@ -17,19 +18,30 @@ import SummaryTab from '../components/SummaryTab';
 import ReviewRulesTab from '../components/ReviewRulesTab';
 import toast from 'react-hot-toast';
 import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import AdminPageTabs from '../../../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../../../components/admin/adminTabPanel';
 
 type TabKey = 'categories' | 'active' | 'pending' | 'all' | 'summary' | 'rules';
 
-const TAB_LABELS: Record<TabKey, string> = {
-  categories: 'Categories',
-  active: 'Active Sessions',
-  pending: 'Pending Review',
-  all: 'All Entries',
-  summary: 'Summary',
-  rules: 'Review Rules',
-};
-
-const TAB_KEYS: readonly TabKey[] = ['categories', 'active', 'pending', 'all', 'summary', 'rules'] as const;
+const TABS: AdminHubCardTab<TabKey>[] = [
+  {
+    id: 'categories',
+    label: 'Categories',
+    description: 'The kinds of work members log hours against, and their QR codes',
+    icon: Tags,
+  },
+  { id: 'active', label: 'Active Sessions', description: 'Members clocked in right now', icon: Timer },
+  { id: 'pending', label: 'Pending Review', description: 'Hours waiting for approval', icon: ClipboardCheck },
+  { id: 'all', label: 'All Entries', description: 'Every entry, with filters and an export', icon: List },
+  { id: 'summary', label: 'Summary', description: 'Total hours by category', icon: BarChart3 },
+  {
+    id: 'rules',
+    label: 'Review Rules',
+    description: 'Which entries are approved automatically and who reviews the rest',
+    icon: ListChecks,
+  },
+];
 
 const AdminHoursManagePage: React.FC = () => {
   const activeSessions = useAdminHoursStore((s) => s.activeSessions);
@@ -82,56 +94,37 @@ const AdminHoursManagePage: React.FC = () => {
     }
   }, [error, clearError]);
 
+  const tabs = TABS.map((tab) => {
+    if (tab.id === 'active') return { ...tab, count: activeSessions.length, countLabel: 'in progress' };
+    if (tab.id === 'pending') return { ...tab, count: pendingCount };
+    return tab;
+  });
+
   return (
     <div className="mx-auto max-w-6xl p-6">
       <AdminPageHeader
         title="Admin Hours"
         description="Manage categories, review entries, and view summaries"
+        className="mb-3"
+      />
+
+      <AdminPageTabs<TabKey>
+        tabs={tabs}
+        activeTab={activeTab}
+        onTabChange={selectTab}
+        label="Admin hours sections"
+        idPrefix="admin-hours"
         className="mb-6"
       />
 
-      {/* Tabs */}
-      {/* Five tabs need ~395px; under that the row scrolls sideways rather
-          than squeezing the labels. */}
-      <div
-        className="bg-theme-surface hscroll mb-6 flex gap-1 rounded-lg p-1"
-        data-mobile-scroll-region
-        role="group"
-        aria-label="Admin hours sections"
-      >
-        {TAB_KEYS.map((tab) => (
-          <button
-            key={tab}
-            onClick={() => selectTab(tab)}
-            aria-pressed={activeTab === tab}
-            className={`relative flex-1 rounded-md px-4 py-2 text-sm font-medium transition ${
-              activeTab === tab
-                ? 'bg-red-800 text-white'
-                : 'text-theme-text-secondary hover:text-theme-text-primary hover:bg-theme-surface-hover'
-            }`}
-          >
-            {TAB_LABELS[tab]}
-            {tab === 'active' && activeSessions.length > 0 && (
-              <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-red-900 px-1.5 py-0.5 text-xs leading-none font-bold text-white">
-                {activeSessions.length}
-              </span>
-            )}
-            {tab === 'pending' && pendingCount > 0 && (
-              <span className="ml-1.5 inline-flex items-center justify-center rounded-full bg-red-800 px-1.5 py-0.5 text-xs leading-none font-bold text-white">
-                {pendingCount}
-              </span>
-            )}
-          </button>
-        ))}
+      <div {...adminTabPanelProps('admin-hours', activeTab)}>
+        {activeTab === 'categories' && <CategoriesTab onDataReload={loadData} />}
+        {activeTab === 'active' && <ActiveSessionsTab />}
+        {activeTab === 'pending' && <PendingReviewTab />}
+        {activeTab === 'all' && <AllEntriesTab />}
+        {activeTab === 'summary' && <SummaryTab onNavigate={selectTab} />}
+        {activeTab === 'rules' && <ReviewRulesTab />}
       </div>
-
-      {/* Active Tab Content */}
-      {activeTab === 'categories' && <CategoriesTab onDataReload={loadData} />}
-      {activeTab === 'active' && <ActiveSessionsTab />}
-      {activeTab === 'pending' && <PendingReviewTab />}
-      {activeTab === 'all' && <AllEntriesTab />}
-      {activeTab === 'summary' && <SummaryTab onNavigate={selectTab} />}
-      {activeTab === 'rules' && <ReviewRulesTab />}
     </div>
   );
 };

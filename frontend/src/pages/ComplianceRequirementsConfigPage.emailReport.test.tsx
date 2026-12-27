@@ -91,7 +91,7 @@ const report: ComplianceReportSummary = {
 async function openEmailDialog() {
   window.history.pushState({}, '', '/training/compliance-config');
   renderWithRouter(<ComplianceRequirementsConfigPage />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Report History' }));
+  await userEvent.click(await screen.findByRole('tab', { name: 'Report History' }));
   await userEvent.click(await screen.findByTitle('Email report'));
   await userEvent.type(await screen.findByLabelText('Recipients'), 'chief@dept.com');
 }

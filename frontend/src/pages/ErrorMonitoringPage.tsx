@@ -11,7 +11,6 @@ import { contextText, errorAction, errorPage } from '../utils/errorContext';
 import toast from 'react-hot-toast';
 
 import { useConfirm } from '../contexts/ConfirmContext';
-import { StatGrid } from '@/components/ux/StatGrid';
 /**
  * Where the error was raised. Rows written before the `source` context key
  * existed carry neither marker, so they fall back to "Client".
@@ -189,28 +188,19 @@ const ErrorMonitoringPage: React.FC = () => {
       <AdminPageHeader
         title="Error Monitor"
         description="Errors members have run into, and how to resolve them"
-        className="mb-6"
+        stats={
+          stats
+            ? [
+                { key: 'total', label: 'Total Errors', value: stats.total },
+                ...Object.entries(stats.byType)
+                  .sort(([, a], [, b]) => b - a)
+                  .slice(0, 3)
+                  .map(([type, count]) => ({ key: type, label: type, value: count })),
+              ]
+            : undefined
+        }
+        className="mb-4"
       />
-
-      {/* Statistics Cards */}
-      {stats && (
-        <StatGrid columns={4} gap={4} className="mb-6">
-          <div className="bg-theme-surface rounded-lg p-6 shadow-md backdrop-blur-xs">
-            <div className="text-theme-text-muted mb-1 text-sm font-medium">Total Errors</div>
-            <div className="text-theme-text-primary text-3xl font-bold">{stats.total}</div>
-          </div>
-
-          {Object.entries(stats.byType)
-            .sort(([, a], [, b]) => b - a)
-            .slice(0, 3)
-            .map(([type, count]) => (
-              <div key={type} className="bg-theme-surface rounded-lg p-6 shadow-md backdrop-blur-xs">
-                <div className="text-theme-text-muted mb-1 truncate text-sm font-medium">{type}</div>
-                <div className="text-3xl font-bold text-red-600">{count}</div>
-              </div>
-            ))}
-        </StatGrid>
-      )}
 
       {/* Actions Bar */}
       <div className="bg-theme-surface mb-6 flex flex-wrap items-center justify-between gap-4 rounded-lg p-4 shadow-md backdrop-blur-xs">

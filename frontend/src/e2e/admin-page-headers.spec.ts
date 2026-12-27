@@ -5,9 +5,9 @@ import { json, signIn, openNavigation, TEST_USER } from './helpers';
 const RECORD_ID = '8f14e45f-ceea-467a-9f6b-1a2b3c4d5e6f';
 
 /**
- * Every page in the Administration menu draws the shared admin header: an
- * "Administration" eyebrow, one <h1> carrying the page's menu name, and the
- * header controls beside it. The unit tests prove the component; this proves
+ * Every page in the Administration menu draws the shared admin header: a trail
+ * opening at "Administration", one <h1> carrying the page's menu name close
+ * beneath it, and the header controls beside it. The unit tests prove the component; this proves
  * each page actually renders it, in a browser, under its real route.
  */
 
@@ -245,9 +245,6 @@ async function expectAdminHeader(page: Page, path: string, title: string) {
   const h1 = page.locator('h1:visible');
   await expect(h1.first()).toHaveText(title, { timeout: 15_000 });
   await expect(h1).toHaveCount(1);
-  // The eyebrow sits directly above the title in the same header block.
-  const header = h1.first().locator('xpath=..');
-  await expect(header.getByText('Administration', { exact: true })).toBeVisible();
   // The trail opens the page. Any other navigation drawn above the title -- a
   // module's section strip -- comes after it, as on every admin page.
   const navsBeforeTitle = await page.evaluate(() => {
@@ -280,10 +277,30 @@ async function expectAdminHeader(page: Page, path: string, title: string) {
   expect(Math.abs(titleLeft - gutter.left), `${path} header inset`).toBeLessThanOrEqual(2);
   const trailTop = (await trail.boundingBox())?.y ?? -1;
   expect(Math.abs(trailTop - gutter.top), `${path} trail top`).toBeLessThanOrEqual(2);
+  await expectOneTabStyle(page, path);
   await expectPhoneActions(page, path);
   if (shotDir) {
     await page.screenshot({ path: `${shotDir}/${path.replace(/\//g, '_').replace(/^_/, '')}.png` });
   }
+}
+
+/**
+ * Section tabs directly under the header sit in the shared card, with the line
+ * that says what the open one is for (owner decision, 2026-12-26). Every tab
+ * that has room is on screen: from sm up the row wraps rather than scrolling.
+ */
+async function expectOneTabStyle(page: Page, path: string) {
+  const line = page.getByTestId('admin-hub-hint').first();
+  if ((await line.count()) === 0) return;
+  await expect(line, `${path} describes its open section`).toHaveText(/^[^:]+: \S/);
+  if ((page.viewportSize()?.width ?? 0) < 640) return;
+  const hidden = await line.evaluate((el) => {
+    const card = el.parentElement?.getBoundingClientRect();
+    return [...(el.parentElement?.querySelectorAll('[data-hub-hint]') ?? [])]
+      .filter((tab) => card && tab.getBoundingClientRect().right > card.right + 1)
+      .map((tab) => tab.getAttribute('data-hub-label'));
+  });
+  expect(hidden, `${path} tabs past the card's edge`).toEqual([]);
 }
 
 /**

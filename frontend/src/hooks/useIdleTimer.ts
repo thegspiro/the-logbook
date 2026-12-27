@@ -277,6 +277,8 @@ export function useIdleTimer() {
 
     // Add activity listeners. Real input also reaches the server, throttled.
     const handler = () => {
+      // Before the heartbeat below, which has to count.
+      if (useAuthStore.getState().unattendedSince !== null) useAuthStore.setState({ unattendedSince: null });
       resetTimers();
       const now = Date.now();
       if (now - lastSharedRef.current >= SHARE_ACTIVITY_INTERVAL_MS) {
