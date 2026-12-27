@@ -1,4 +1,4 @@
-"""A shift can be extended while an officer's roster entry waits for its row.
+"""An ended shift that is extended, and the members on it who no longer ride.
 
 Two real sessions, because the savepoint-based ``db_session`` never commits
 and cannot show what one transaction's snapshot hides from another.
@@ -11,7 +11,7 @@ import pytest
 from sqlalchemy import select
 
 from app.core.database import database_manager
-from app.models.training import Shift
+from app.models.training import Shift, ShiftAssignment
 from app.models.user import Organization, User, UserStatus
 from app.services.scheduling_service import SchedulingService, SignupActor
 
@@ -81,3 +81,79 @@ async def test_a_shift_extended_meanwhile_is_not_a_past_roster(ended_shift):
     )
     assert assignment is None
     assert error == SchedulingService.NO_LONGER_RIDES
+
+
+async def _recorded_on_the_ended_shift(session, org_id, member_id, shift_id):
+    _, error = await SchedulingService(session).create_assignment(
+        org_id,
+        shift_id,
+        {"user_id": member_id, "position": "firefighter"},
+        member_id,
+        actor=SignupActor.MANAGER,
+    )
+    assert error is None
+
+
+async def _stored_end(session, shift_id):
+    await session.rollback()
+    return (
+        await session.execute(select(Shift.end_time).where(Shift.id == shift_id))
+    ).scalar_one()
+
+
+async def test_an_ended_shift_cannot_reopen_with_a_member_who_no_longer_rides(
+    ended_shift,
+):
+    editor, other, (org_id, member_id, shift_id) = ended_shift
+    await _recorded_on_the_ended_shift(editor, org_id, member_id, shift_id)
+    before = await _stored_end(other, shift_id)
+    later = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(hours=2)
+
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id, org_id, {"end_time": later}
+    )
+    assert shift is None
+    assert error == (
+        "This shift is over, and these members on it no longer ride: Pat Doe. "
+        "Remove them first, then change the time."
+    )
+    assert await _stored_end(other, shift_id) == before
+
+    # With them taken off, the same edit goes through.
+    await editor.execute(
+        ShiftAssignment.__table__.delete().where(ShiftAssignment.shift_id == shift_id)
+    )
+    await editor.commit()
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id, org_id, {"end_time": later}
+    )
+    assert error is None
+    assert shift is not None
+
+
+async def test_an_entry_made_while_the_shift_reopens_is_seen(ended_shift):
+    """The edit's snapshot is older than the entry; the crew is still found."""
+    editor, assigner, (org_id, member_id, shift_id) = ended_shift
+    await editor.execute(select(ShiftAssignment.id))
+    await _recorded_on_the_ended_shift(assigner, org_id, member_id, shift_id)
+
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id,
+        org_id,
+        {"end_time": datetime.now(timezone.utc) + timedelta(hours=2)},
+    )
+    assert shift is None
+    assert "no longer ride" in str(error)
+
+
+async def test_an_ended_shift_can_be_corrected_with_them_on_it(ended_shift):
+    editor, _, (org_id, member_id, shift_id) = ended_shift
+    await _recorded_on_the_ended_shift(editor, org_id, member_id, shift_id)
+
+    shift, error = await SchedulingService(editor).update_shift(
+        shift_id,
+        org_id,
+        {"end_time": datetime.now(timezone.utc) - timedelta(minutes=30)},
+    )
+    assert error is None
+    assert shift is not None

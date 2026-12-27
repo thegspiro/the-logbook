@@ -2183,6 +2183,8 @@ While it is ticked:
 - The member stays operational. Their status, rank and ballots do not change.
 - They cannot sign up for shifts, even a shift open to all members. An officer
   who tries to assign them is refused, as for anyone not eligible for the seat.
+  An officer can still record them on a shift that is over, if they worked it.
+  That shift cannot then be moved back into the future until they are removed.
 - They are excused from training if their membership tier is set to excuse
   members who don't ride. The Life tier is, unless your department changed it.
   See [Membership Tiers](#membership-tiers).

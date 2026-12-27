@@ -3482,6 +3482,50 @@ class SchedulingService:
             )
         return None
 
+    async def _refuse_reopening_with_non_riders(
+        self, shift: Shift, organization_id: UUID | str
+    ) -> Optional[str]:
+        """Refuse putting an ended shift back on while it lists a non-rider.
+
+        An officer may record a member who no longer rides on a shift that is
+        over. Moving that shift's end into the future would leave the member
+        on a live crew, which every other path refuses.
+
+        Called with the edit applied and not yet committed; the caller rolls
+        back on a refusal.
+        """
+        # The UPDATE takes the shift's row, which an assignment also locks, so
+        # an entry made meanwhile is committed before the crew is read. The
+        # read is a locking one because a plain read would answer from this
+        # transaction's older snapshot.
+        await self.db.flush()
+        if await self._shift_is_over(shift, organization_id, locked=True):
+            return None
+        result = await self.db.execute(
+            select(User)
+            .join(ShiftAssignment, ShiftAssignment.user_id == User.id)
+            .where(
+                ShiftAssignment.shift_id == str(shift.id),
+                ShiftAssignment.organization_id == str(organization_id),
+                ShiftAssignment.assignment_status.notin_(
+                    self.INACTIVE_ASSIGNMENT_STATUSES
+                ),
+            )
+            .order_by(User.id)
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        blocked = sorted(
+            {m.full_name for m in result.scalars().all() if self._is_off_the_crew(m)}
+        )
+        if not blocked:
+            return None
+        return list_within_detail_limit(
+            "This shift is over, and these members on it no longer ride: ",
+            blocked,
+            ". Remove them first, then change the time.",
+        )
+
     async def _reclear_crew_for_date_change(
         self,
         shift: Shift,
@@ -3642,6 +3686,9 @@ class SchedulingService:
             old_officer_id = shift.shift_officer_id
             old_when = (shift.shift_date, shift.start_time, shift.end_time)
             training_positions = getattr(shift, "training_positions", None)
+            was_over = not {"shift_date", "start_time", "end_time"}.isdisjoint(
+                update_data
+            ) and await self._shift_is_over(shift, organization_id)
             crew_aboard = (
                 await self._crew_aboard(shift, organization_id)
                 if training_positions
@@ -3691,6 +3738,14 @@ class SchedulingService:
                         "Take a crew seat off the shift, or change its training "
                         "seats first."
                     )
+
+            if was_over:
+                reopen_error = await self._refuse_reopening_with_non_riders(
+                    shift, organization_id
+                )
+                if reopen_error:
+                    await self.db.rollback()
+                    return None, reopen_error
 
             # Auto-assign new shift officer to apparatus "officer" position
             new_officer_id = shift.shift_officer_id
