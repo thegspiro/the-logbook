@@ -76,6 +76,34 @@ job-by-job the same way). Nothing to push. Re-checking next firing; will
 retry arming auto-merge once `CI Success` itself reports and the state is
 `clean`.
 
+**Watchdog tend (2026-12-27, ~04:42 UTC):** head is still `0cae963a`
+(unchanged since the ~02:42 tend above). GitHub's `CI` run for this SHA
+(run id `52046435521`, created 2026-12-27T02:47:16Z) still reports overall
+`queued` nearly two hours later, but is progressing: `AWS CDK App`,
+`Gitleaks` and `Build docs site` now show `completed`/`success` (all three
+started ~04:38-04:40Z, i.e. ~1h51m after the run was created), and
+`Backend Unit Tests` started at 04:40:14Z and is `in_progress`.
+`Backend Lint`, `Migration Chain`, `Docs Link Check`, both `Frontend Tests`
+shards, `Changed Areas`, `Generate SBOM`, `Claude review` and
+`Trivy dependency scan` are still `queued` behind it. `mergeable: true`,
+`mergeable_state: blocked` (not `clean`) — consistent with CI not yet
+finished, not a conflict. `ccr/review_threads` returns `[]`; the only PR
+comments remain the Codex review summary (completed, no findings) and the
+maintainer's own explanation of the earlier superseded-commit CI event —
+nothing new to address. Confirmed this is the same repo-wide queue backlog
+as the ~02:42 tend, not a problem with this PR specifically: `gh api
+.../actions/runs?status=queued` returns 66 queued runs across many
+branches, and `.../actions/runs?status=in_progress` shows 4 `CI` runs
+(none on this PR) that have been `in_progress` since 21:28-22:14 UTC
+yesterday — 6+ hours — and are still working through their own jobs
+job-by-job. Nothing in the diff to fix, no merge conflict, no review
+thread to resolve. `ListAgents` again reported no reachable agents, so the
+dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not
+running on this machine at check-in time; this tend ran from a fresh
+session fired by the "Security Session Running" 30-minute routine. Not
+arming auto-merge yet — CI has not finished and `mergeable_state` is not
+`clean`. No new feature started, per Step 0. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
