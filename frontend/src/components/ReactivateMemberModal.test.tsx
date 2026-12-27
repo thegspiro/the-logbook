@@ -31,6 +31,7 @@ const MEMBER = { id: 'u9', name: 'Pat Returner' };
 const UNRECORDED: ServiceHistory = {
   user_id: 'u9',
   hire_date: '2015-09-24',
+  revision: 'r1',
   periods: [
     {
       id: null,

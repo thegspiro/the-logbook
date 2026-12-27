@@ -3592,7 +3592,8 @@ class SchedulingService:
             return None
         # The edit has to hold the shift's lock first, which saving it takes.
         # Then a locking read: a member seated while this waited for that lock
-        # is not in this transaction's snapshot.
+        # is not in this transaction's snapshot. Shared, as seating a member
+        # reads their seats, or the two could each wait for the other.
         await self.db.flush()
         crew = (
             await self.db.execute(
@@ -3604,7 +3605,7 @@ class SchedulingService:
                         self.INACTIVE_ASSIGNMENT_STATUSES
                     ),
                 )
-                .with_for_update()
+                .with_for_update(read=True)
             )
         ).all()
         if not crew:

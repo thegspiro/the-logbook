@@ -71,7 +71,7 @@ export const PropertyReturnPreview: React.FC<PropertyReturnPreviewProps> = ({ us
       <button
         type="button"
         onClick={handleOpen}
-        className="text-theme-text-secondary mt-3 inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
+        className="text-theme-text-secondary touch:min-h-11 mt-3 inline-flex items-center gap-1.5 text-sm font-medium hover:underline"
       >
         <ClipboardList className="h-4 w-4" aria-hidden="true" />
         Preview property return
