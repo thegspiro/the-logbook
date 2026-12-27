@@ -4418,12 +4418,21 @@ STATUS_LINK_TYPES: frozenset = frozenset(
 # Emails whose content is built by the sender that owns them. Scheduled by
 # hand there is nothing to build it from, so the email would go out with an
 # empty link or an empty list; the scheduler refuses them.
-NEVER_SCHEDULED_TYPES: frozenset = STATUS_LINK_TYPES | {
-    # The daily digest's member list is built by its own scheduled task.
-    EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
-    # The member, item and link come from the request being announced.
-    EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
-}
+#
+# SEC (ADV3-1): the credential emails are here for a second reason. A request
+# to schedule one carries its own variable values, so a settings officer could
+# send a genuine password-reset or ballot email whose link was theirs, while
+# editing those templates needs full control and a fresh step-up.
+NEVER_SCHEDULED_TYPES: frozenset = (
+    ALWAYS_SENT_TYPES
+    | STATUS_LINK_TYPES
+    | {
+        # The daily digest's member list is built by its own scheduled task.
+        EmailTemplateType.MEDICAL_CLEARANCE_DIGEST,
+        # The member, item and link come from the request being announced.
+        EmailTemplateType.INVENTORY_REQUEST_SUBMITTED,
+    }
+)
 
 
 _STATUS_URL_VARIABLE = re.compile(r"\{\{\s*status_url\s*\}\}")
@@ -5807,6 +5816,15 @@ class EmailTemplateService:
         | _program_templates.RAW_HTML_VARIABLES
         | _screening_templates.RAW_HTML_VARIABLES
     )
+
+    @classmethod
+    def markup_variables_in(cls, context: Dict[str, Any]) -> List[str]:
+        """The names in *context* whose values are inserted without escaping.
+
+        Only application code may supply those, so a context that arrived in
+        a request must name none of them.
+        """
+        return sorted(cls._RAW_HTML_VARIABLES & {str(name) for name in context})
 
     def _replace_variables(
         self, text: str, context: Dict[str, Any], escape_html: bool = True

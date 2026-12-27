@@ -17,8 +17,17 @@ from sqlalchemy import select
 
 from app.api.v1.endpoints import email_templates as email_templates_ep
 from app.core.utils import generate_uuid
-from app.models.email_template import EmailTemplate, EmailTemplateType, ScheduledEmail
+from app.models.audit import AuditLog
+from app.models.email_template import (
+    EmailTemplate,
+    EmailTemplateType,
+    ScheduledEmail,
+    ScheduledEmailStatus,
+)
 from app.schemas.email_template import ScheduledEmailCreate
+from app.services import scheduled_tasks
+from app.services.email_service import EmailService
+from app.services.email_template_service import ALWAYS_SENT_TYPES
 
 pytestmark = pytest.mark.integration
 
@@ -97,3 +106,92 @@ class TestStatusLinkEmailsCannotBeScheduled:
         )
 
         assert scheduled.id
+
+
+class TestCredentialEmailsCannotBeScheduled:
+    """A password-reset, login or ballot email carries a link its sender
+    builds. Scheduled by hand, the link was whatever the request's ``context``
+    said, so a settings officer could send a genuine department email that led
+    to an address of their own (security review ADV3-1)."""
+
+    @pytest.mark.parametrize("template_type", sorted(ALWAYS_SENT_TYPES))
+    async def test_a_credential_type_is_refused(
+        self, db_session, officer, template_type
+    ):
+        with pytest.raises(HTTPException) as exc_info:
+            await email_templates_ep.schedule_email(
+                _body(template_type, context={"reset_url": "https://evil.example"}),
+                db=db_session,
+                current_user=officer,
+            )
+
+        assert exc_info.value.status_code == 400
+        assert "cannot be scheduled" in exc_info.value.detail
+
+    async def test_a_value_inserted_as_markup_is_refused(self, db_session, officer):
+        with pytest.raises(HTTPException) as exc_info:
+            await email_templates_ep.schedule_email(
+                _body(
+                    EmailTemplateType.CUSTOM,
+                    context={"message_html": "<a href='https://evil.example'>x</a>"},
+                ),
+                db=db_session,
+                current_user=officer,
+            )
+
+        assert exc_info.value.status_code == 400
+        assert "message_html" in exc_info.value.detail
+
+    async def test_one_already_queued_is_not_sent(
+        self, db_session, officer, monkeypatch
+    ):
+        sent = []
+
+        async def _send(self, *args, **kwargs):
+            sent.append(kwargs)
+            return 1, 0
+
+        monkeypatch.setattr(EmailService, "send_email", _send)
+        row = ScheduledEmail(
+            id=generate_uuid(),
+            organization_id=officer.organization_id,
+            template_type=EmailTemplateType.PASSWORD_RESET,
+            to_emails=["member@example.com"],
+            context={"reset_url": "https://evil.example"},
+            scheduled_at=datetime.now(timezone.utc) - timedelta(minutes=5),
+            status=ScheduledEmailStatus.PENDING,
+            created_by=officer.id,
+        )
+        db_session.add(row)
+        await db_session.commit()
+
+        await scheduled_tasks.run_scheduled_emails(db_session)
+
+        await db_session.refresh(row)
+        assert sent == []
+        assert row.status == ScheduledEmailStatus.CANCELLED
+
+
+class TestSchedulingIsAudited:
+    async def test_who_scheduled_what_is_recorded_without_the_addresses(
+        self, db_session, officer
+    ):
+        scheduled = await email_templates_ep.schedule_email(
+            _body(EmailTemplateType.CUSTOM), db=db_session, current_user=officer
+        )
+
+        entry = (
+            (
+                await db_session.execute(
+                    select(AuditLog).where(
+                        AuditLog.event_type == "scheduled_email_created"
+                    )
+                )
+            )
+            .scalars()
+            .one()
+        )
+        assert entry.user_id == officer.id
+        assert entry.event_data["scheduled_email_id"] == scheduled.id
+        assert entry.event_data["recipient_count"] == 1
+        assert "requester@example.com" not in str(entry.event_data)

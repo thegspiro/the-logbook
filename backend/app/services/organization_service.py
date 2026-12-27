@@ -565,6 +565,7 @@ class OrganizationService:
         settings_update: Dict[str, Any],
         may_configure_delegated_email: bool = False,
         confirm_delegated_email_change: Optional[Callable[[], Awaitable[None]]] = None,
+        may_change_mail_account: bool = False,
     ) -> OrganizationSettings:
         """
         Update organization settings
@@ -581,6 +582,9 @@ class OrganizationService:
                 endpoints pass the step-up check (USR-12). Required whenever
                 ``may_configure_delegated_email`` is true: without it such a
                 change is refused, again so a new caller fails closed.
+            may_change_mail_account: The caller holds
+                ``system.manage_mail_server``, so may change which server or
+                account sends the department's email. Defaults to refusing.
 
         Returns:
             Updated OrganizationSettings
@@ -695,13 +699,22 @@ class OrganizationService:
             identity_changed = connection_identity(
                 stored_section.get("platform"), stored_section
             ) != connection_identity(email_section.get("platform"), email_section)
+            # SEC (ADV3-2): password-reset and ballot links travel through this
+            # server, so an officer who could point it at one of their own
+            # could collect the IT Manager's reset link and take over that
+            # account. Judged whether or not email is switched on: a server
+            # saved while it is off would take effect at the next switch-on.
+            if identity_changed and not may_change_mail_account:
+                raise PermissionError(
+                    "Only the IT Manager can change the mail server or account "
+                    "that sends the department's email"
+                )
             # SEC: a delegated service-account key can send as any user in the
             # department's Workspace domain, so choosing it, changing the
             # address it sends as, or replacing the key needs an organization
             # administrator, not just settings.manage (owner decision,
             # 2026-10-25). Saving an unchanged form — a new From name, turning
-            # email off — stays open to settings.manage, and so does switching
-            # away from it, which narrows what the stored credential can do.
+            # email off — stays open to settings.manage.
             fresh_key = email_submitted_secrets.get("google_service_account_key")
             if uses_google_service_account(email_section) and (
                 identity_changed or (fresh_key and fresh_key != REDACTED_SECRET)
