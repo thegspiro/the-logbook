@@ -1635,13 +1635,7 @@ class ElectionService:
             is_type_rules,
             type_rules_reason,
         )
-        from app.utils.membership import (
-            MemberStatus,
-            member_standing,
-            status_for_tier,
-            voter_type_decided_by_class,
-            voter_type_key,
-        )
+        from app.utils.membership import voter_type_key
         from app.utils.org_timezone import resolve_org_today
 
         tier_svc = MembershipTierService(self.db)
@@ -1664,12 +1658,11 @@ class ElectionService:
         # Version 1: the waiting period for the member's type. The start date
         # is only looked up when their type has a timed wait: "never" and "no
         # rule" need none.
-        ranks_as = await self._ranks_as_for_org(organization_id)
         type_key = voter_type_key(
             getattr(user, "member_class", None),
             getattr(user, "member_status", None),
             getattr(user, "membership_type", None),
-            ranks_as,
+            await self._ranks_as_for_org(organization_id),
         )
         waiting_periods = rules.get("waiting_periods")
         waived = bool(getattr(user, "voting_wait_waived", False))
@@ -1680,30 +1673,6 @@ class ElectionService:
         wait_reason = wait_ineligibility_reason(outcome)
         if wait_reason:
             return wait_reason
-
-        # An administrative or social life member may vote on Life items, so
-        # the Life wait binds them too, as it does under version 2, where the
-        # row for the status and the row for the class must both pass. Judged
-        # by class alone they would vote where an operational life member in
-        # the same standing is refused.
-        if (
-            type_key
-            and voter_type_decided_by_class(type_key)
-            and status_for_tier(member_standing(user), ranks_as) == MemberStatus.LIFE
-        ):
-            life = evaluate_wait(
-                waiting_periods, MemberStatus.LIFE, None, waived, today
-            )
-            if life.state == "eligible" and life.months is not None:
-                start = await tier_svc.get_wait_start(
-                    user, organization_id, by_class=False, counted_from="type"
-                )
-                life = evaluate_wait(
-                    waiting_periods, MemberStatus.LIFE, start, waived, today
-                )
-            life_reason = wait_ineligibility_reason(life)
-            if life_reason:
-                return life_reason
 
         return await attendance_reason(
             tier_svc, str(user.id), organization_id, rules.get("attendance")
