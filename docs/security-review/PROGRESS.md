@@ -310,6 +310,70 @@ capacity queue. Not arming auto-merge yet — CI has not finished and
 `mergeable_state` is not `clean`. No new feature started, per Step 0.
 Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~12:42 UTC):** head is still `4c409bda` (the
+~11:46 tend's own commit, unchanged since). GitHub's `CI` run for this SHA
+(run id `52103766548`, created 2026-12-27T11:46:55Z) reports overall
+`queued` about an hour later; all 8 of its jobs (`Frontend Tests (1/2)`,
+`Frontend Tests (2/2)`, `Changed Areas`, `Backend Unit Tests`, `Migration
+Chain`, `Backend Lint`, `Docs Link Check`, `AWS CDK App`) still show
+`status: queued`, none started — a reset from the jobs that had finished on
+the prior head, the same way every tend's own push resets the run. The
+three separate non-`CI` workflows on this head (`Secret Scan`/Gitleaks,
+`Supply Chain`/SBOM+Trivy, `Claude PR Review`) all show `completed`/
+`success`, as at every prior tend. `mergeable: true`, `mergeable_state:
+blocked` (not `clean`) — consistent with CI not yet finished, not a
+conflict. `ccr/review_threads` returns `[]`; `gh api
+.../issues/5837/comments` still shows only the same two comments as every
+prior tend (the Codex review summary and the maintainer's
+2026-12-26T20:58:00Z explanation) — nothing new. The repo-wide backlog
+reversed direction since the last tend rather than continuing to ease:
+`gh api .../actions/runs?status=queued` now returns **54** real queued runs
+(excluding the same abandoned `Secret Scan` run from 2026-10-12 still
+listed), up from 29 at the ~11:46 tend — roughly double — while
+`.../actions/runs?status=in_progress` shows **3**. The oldest *live* queued
+run has changed, though: it is now `CI` on `claude/project-thread-wa098a`
+(created 2026-12-27T04:27:55Z, waiting **~8.2 hours**), not the
+`2tz90b-admin-edit-parity` run named at the last several tends — meaning
+GitHub did eventually drain that older run (or its PR merged/closed) and
+a fresh batch of pushes across many unrelated `claude/project-thread-*`
+branches backed the queue up again, consistent with the already-flagged
+"repo-wide CI capacity" diagnosis rather than a new or different cause.
+This is a size fluctuation of an already-reported condition, not a new
+problem in kind, so this check-in does not send a fresh notification.
+
+Also noted in passing, and explicitly **not** this rotation's to act on:
+this session's own local environment setup hit `alembic upgrade head`
+failing with "Multiple head revisions are present" against a freshly
+built database, and `cd backend && alembic heads` against the current
+`origin/main` confirms two live heads (`e7a42c91d5b6`, `7e4c1b93d5af`).
+Two separate, already-open PRs target exactly this —
+`#5862` (`automation/rejoin-heads-7e4c1b-e7a42c`) and `#5861`
+(`claude/project-thread-5yobpj`, "Rejoin migration heads after #5832 and
+#5835") — both `mergeable_state: blocked` same as everything else right
+now. Neither has a `claude/security-review-` head, so Step 0's PR scan
+correctly does not pick either up; recorded here only because it is the
+likely root cause of this session's own `SessionStart` hook failure, for
+whichever session next needs to make sense of that message. PR #5837's own
+`Migration Chain` job has not run yet this head (still `queued`, see
+above), so whether it collides with the split heads is untested, not
+confirmed clean.
+
+`ListAgents` again reported no reachable agents, so the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. The other two
+`claude/security-review-*` branches ahead of `main`
+(`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) remain their already-explained
+dead ends — PRs #5551 and #5719, re-confirmed `state: closed`,
+`merged: false`. `gh api .../pulls -f state=open -f per_page=100` found
+exactly one open PR with a `claude/security-review-` head — this one.
+Nothing in this PR's diff to fix, no merge conflict, no review thread to
+resolve, and no code or docs push here can shorten a GitHub Actions
+capacity queue. Not arming auto-merge yet — CI has not finished and
+`mergeable_state` is not `clean`. No new feature started, per Step 0.
+Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
