@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from unittest.mock import MagicMock
 from uuid import UUID, uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import HTTPException
@@ -101,7 +102,8 @@ class TestTheSetting:
 
 def _years_ago(years: int) -> date:
     # The 1st to the 28th exist in every month, so no leap-day special case.
-    today = datetime.now(timezone.utc).date()
+    # The department's day, which is still yesterday's for part of the UTC one.
+    today = datetime.now(ZoneInfo("America/New_York")).date()
     return today.replace(year=today.year - years, day=min(today.day, 28))
 
 
