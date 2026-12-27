@@ -15,7 +15,8 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router';
+import { useParams, useNavigate, useLocation, Link } from 'react-router';
+import { rosterReturnPath } from './members/rosterReturn';
 import {
   userService,
   organizationService,
@@ -142,6 +143,7 @@ export const MemberProfilePage: React.FC = () => {
 
 const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user: currentUser, checkPermission } = useAuthStore();
   const tz = useTimezone();
 
@@ -840,7 +842,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
         {/* Header */}
         <div className="mb-6">
           <button
-            onClick={() => void navigate('/members')}
+            onClick={() => void navigate(rosterReturnPath(location.state))}
             className="text-theme-text-muted hover:text-theme-text-secondary touch-target-phone mb-4 flex items-center gap-1 text-sm"
           >
             &larr; Back to Members

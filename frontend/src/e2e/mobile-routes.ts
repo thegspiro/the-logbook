@@ -629,6 +629,13 @@ export const ALL_ROUTES: RouteCheck[] = [
       },
     ],
   },
+  {
+    path: '/events/admin?tab=settings&section=attendance&page=meeting_waivers',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['events.manage', 'meetings.manage'],
+    expectText: 'Positions copied on waiver decisions',
+  },
   // Both crashed the Events hub on a malformed response; see the Training
   // block above.
   {
