@@ -744,9 +744,42 @@ class TestOffices:
         await _undo(db_session, officer, member)
         (person,) = await _records(db_session, org_id)
         assert _spans(person) == [(HIRED, period["end_date"], False)]
-        # Service the Historian ended that very day still ends the office.
         assert _titles(person.service_periods[0]) == {
-            "Treasurer": (date(2020, 2, 3), left if exact else None)
+            "Treasurer": (date(2020, 2, 3), None)
+        }
+
+    @pytest.mark.parametrize("closed_service", [True, False])
+    async def test_undoing_a_drop_keeps_an_office_end_the_historian_wrote(
+        self, db_session, dept, closed_service
+    ):
+        """Even on the day of the drop, for an office still on the roster."""
+        org_id, officer, member = dept
+        left = date.today()
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2021, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        (person,) = await _records(db_session, org_id)
+        period = _period_values(person.service_periods[0])
+        if closed_service:
+            period.update(is_ongoing=False, end_date=date(left.year, 1, 1))
+            period["end_precision"] = DatePrecision.YEAR
+        for title in period["titles"]:
+            if title["held_from_date"] == date(2020, 2, 3):
+                title.update(held_to_date=left, held_to_precision=DatePrecision.DAY)
+        await HistoryService(db_session).replace_periods(
+            person, [period], edit_kind="minor", edit_note=None, actor_id=officer.id
+        )
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0])["Secretary"][1] == left
+
+        await _undo(db_session, officer, member)
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left),
+            "Secretary": (date(2021, 2, 3), None),
         }
 
     async def test_an_office_entered_later_does_not_end_the_historians_own_title(
@@ -875,7 +908,10 @@ class TestOffices:
         finally:
             event.remove(engine, "before_cursor_execute", record)
         assert "FROM users" in statements[0]
+        # The closed stints, then the one still running: both as they are once
+        # the member's row is held, not as they were before the wait for it.
         assert "FROM member_service_periods" in statements[1]
+        assert "FROM member_service_periods" in statements[2]
 
     async def test_starting_from_the_member_list_brings_service_and_offices(
         self, db_session, dept

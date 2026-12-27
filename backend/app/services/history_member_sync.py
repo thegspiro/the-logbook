@@ -196,7 +196,16 @@ class HistoryMemberSync:
             member, [_stint_values(s, e) for s, e in stints], NOTE_LEFT, actor_id
         )
         person.departure_revision_number = person.revision_number
-        person.departure_closed_on = stints[-1][1] if stints else None
+        left_on = stints[-1][1] if stints else None
+        person.departure_closed_on = left_on
+        if left_on is not None:
+            person.departure_closed_offices = {
+                office["id"]: left_on.isoformat()
+                for held, office in await self._office_titles(
+                    member, [_period_values(p) for p in person.service_periods]
+                )
+                if office["ended_on"] is None and held["held_to_date"] == left_on
+            }
         await self.db.flush()
         return str(person.id)
 
@@ -251,14 +260,13 @@ class HistoryMemberSync:
             await self.history.delete_person(person)
             return
         dropped_on = person.departure_closed_on
-        if dropped_on is None:
-            # The Historian had already written this service down, so the drop
-            # changed nothing here.
-            return
+        ended = person.departure_closed_offices or {}
         person.departure_closed_on = None
+        person.departure_closed_offices = None
         periods = [_period_values(p) for p in person.service_periods]
-        reopened = await self._reopen_offices(member, periods, dropped_on)
-        for period in reversed(periods):
+        reopened = await self._reopen_offices(member, periods, ended)
+        # None where the Historian had already written the service down.
+        for period in reversed(periods) if dropped_on is not None else ():
             # Only the end the drop wrote, to the day. A date the Historian
             # corrected since is theirs.
             if (
@@ -350,9 +358,10 @@ class HistoryMemberSync:
         member: User,
         periods: list[dict[str, Any]],
         left_on: date,
-    ) -> bool:
-        """End the offices copied while they were still held."""
-        closed = False
+    ) -> dict[str, str]:
+        """End the offices copied while they were still held. Returns the end
+        written for each, as ``departure_closed_offices`` keeps them."""
+        closed: dict[str, str] = {}
         for held, office in await self._office_titles(member, periods):
             if held["held_to_date"] is not None:
                 continue
@@ -367,21 +376,22 @@ class HistoryMemberSync:
                     held_to_precision=precision,
                     held_to_circa=office["ended_circa"],
                 )
-                closed = True
+                closed[office["id"]] = ended.isoformat()
         return closed
 
     async def _reopen_offices(
         self,
         member: User,
         periods: list[dict[str, Any]],
-        dropped_on: date,
+        ended: dict[str, str],
     ) -> bool:
         """Take back the ends the drop gave offices the member still holds."""
         reopened = False
         for held, office in await self._office_titles(member, periods):
             if (
                 office["ended_on"] is None
-                and held["held_to_date"] == dropped_on
+                and held["held_to_date"] is not None
+                and held["held_to_date"].isoformat() == ended.get(office["id"])
                 and held["held_to_precision"] == DatePrecision.DAY
             ):
                 held.update(held_to_date=None, held_to_circa=False)
@@ -400,6 +410,9 @@ class HistoryMemberSync:
             )
             .order_by(MemberServicePeriod.start_date.desc())
             .limit(1)
+            # A plain read would miss a stint begun while the member's row was
+            # waited for, which the locking read of the closed ones sees.
+            .with_for_update()
         )
         return started or member.hire_date
 
@@ -535,6 +548,7 @@ class HistoryMemberSync:
     ) -> None:
         # Undo drop may only take back an end this departure wrote.
         person.departure_closed_on = None
+        person.departure_closed_offices = None
         periods = [_period_values(p) for p in person.service_periods]
         current = _open_period(periods, start)
         if current is not None:
@@ -556,20 +570,18 @@ class HistoryMemberSync:
         elif any(_covers(period, end) for period in periods):
             # The Historian has already written this service down, but an office
             # copied while it was held may still be open.
-            if await self._close_offices(member, periods, end):
-                if not any(
-                    period["end_date"] == end
-                    and period["end_precision"] == DatePrecision.DAY
-                    for period in periods
-                ):
-                    # Undo drop would otherwise reopen the Historian's period.
-                    person.departure_closed_on = end
+            person.departure_closed_offices = await self._close_offices(
+                member, periods, end
+            )
+            if person.departure_closed_offices:
                 await self._save(person, periods, NOTE_LEFT, actor_id)
             return
         else:
             periods.append(_stint_values(start, end))
         person.departure_closed_on = end
-        await self._close_offices(member, periods, end)
+        person.departure_closed_offices = await self._close_offices(
+            member, periods, end
+        )
         await self._save(person, periods, NOTE_LEFT, actor_id)
 
     async def _save(

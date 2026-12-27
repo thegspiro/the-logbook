@@ -382,6 +382,11 @@ class HistoricalMember(Base):
     # NULL when it changed none. Undoing the drop reopens only that period, not
     # one the Historian had already ended on the same day.
     departure_closed_on: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    # The offices that departure ended, as {position term id: ISO date}, so
+    # that undoing the drop gives back those and no others.
+    departure_closed_offices: Mapped[Optional[dict[str, str]]] = mapped_column(
+        JSON, nullable=True
+    )
 
     created_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
