@@ -113,7 +113,12 @@ WANT=$(sha256 "$HERE/requirements.txt")
 if [ ! -x "$VENV/bin/python" ] || [ "$(cat "$STAMP" 2>/dev/null || true)" != "$WANT" ]; then
     printf '==> Installing Python requirements into %s\n' "$VENV"
     NARRATOR=
-    for candidate in ${VIDEO_PYTHON:-python3.12 python3.11 python3}; do
+    if [ -n "${VIDEO_PYTHON:-}" ]; then
+        set -- "$VIDEO_PYTHON"
+    else
+        set -- python3.12 python3.11 python3
+    fi
+    for candidate in "$@"; do
         if "$candidate" -c 'import sys; sys.exit(sys.version_info[:2] not in ((3, 11), (3, 12)))' 2>/dev/null; then
             NARRATOR=$candidate
             break
@@ -157,6 +162,9 @@ fetch() {
 }
 case $VOICE_PATH in
     *.pt)
+        # requirements.txt leaves Kokoro out where its torch has no build.
+        "$PY" -c 'import importlib.util, sys; sys.exit(importlib.util.find_spec("kokoro") is None)' ||
+            die "Kokoro voices do not run on an Intel Mac: use another machine, or VOICE=en_US-ljspeech-high"
         KOKORO="hexgrad/Kokoro-82M/resolve/$KOKORO_REVISION"
         fetch "$KOKORO/kokoro-v1_0.pth" "$KOKORO_MODEL_SHA"
         fetch "$KOKORO/config.json" "$KOKORO_CONFIG_SHA"

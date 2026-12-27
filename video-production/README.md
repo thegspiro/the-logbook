@@ -29,7 +29,8 @@ gitignored and created only on a machine that runs the tool.
 - A Chromium that the root Playwright can drive: either `npx playwright install
 chromium`, or point `PLAYWRIGHT_CHROMIUM_PATH` at an existing one.
 - Python 3.11 or 3.12 (Kokoro, the voice, does not install on 3.13; set
-  `VIDEO_PYTHON` if `make-short.sh` does not find yours), `ffmpeg` built with `libx264`, `curl`, and `sha256sum`
+  `VIDEO_PYTHON` if `make-short.sh` does not find yours; an Intel Mac can only
+  use the [Piper voices](#piper-voices)), `ffmpeg` built with `libx264`, `curl`, and `sha256sum`
   or `shasum`.
 - The Inter font installed for the overlays (falls back to DejaVu Sans).
 - For the videos that run backend code, a Python with the backend's packages

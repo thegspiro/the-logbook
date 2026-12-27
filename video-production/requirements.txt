@@ -3,13 +3,14 @@
 #
 # The extra index has the CPU build of torch; PyPI's brings gigabytes of CUDA.
 --extra-index-url https://download.pytorch.org/whl/cpu
-kokoro==0.9.4
-misaki[en]==0.9.4
+# torch has no build for an Intel Mac, so Kokoro is left out there; Piper is not.
+kokoro==0.9.4 ; sys_platform != "darwin" or platform_machine == "arm64"
+misaki[en]==0.9.4 ; sys_platform != "darwin" or platform_machine == "arm64"
 # curated-transformers, which misaki's spaCy extra loads, needs torch.jit.script;
 # 2.16 no longer has it.
-torch==2.8.0
+torch==2.8.0 ; sys_platform != "darwin" or platform_machine == "arm64"
 # misaki downloads this English model at run time if it is not already here.
-en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85
+en_core_web_sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl#sha256=1932429db727d4bff3deed6b34cfc05df17794f4a52eeb26cf8928f7c1a0fb85 ; sys_platform != "darwin" or platform_machine == "arm64"
 piper-tts==1.8.0
 faster-whisper==1.2.1
 numpy==2.3.5
