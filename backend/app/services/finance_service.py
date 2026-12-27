@@ -1549,7 +1549,8 @@ class FinanceService:
         its hold would stay), and budget amendments still awaiting a second
         officer. An approved request's amount here is what is left to pay.
         Drafts are not open items: they moved no money, and once the year is locked
-        nothing submits them.
+        nothing submits them; their owner or the finance office can still
+        cancel one.
 
         ``for_lock``: read the blocking items with NOWAIT locking reads, for
         ``lock_fiscal_year`` holding the year's row. A closing year still takes
@@ -7841,7 +7842,11 @@ class FinanceService:
         pr: PurchaseRequest | None = result.scalar_one_or_none()
         if not pr:
             _raise_not_found("Purchase request", requester_id)
-        await self.require_year_accepts(pr.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if pr.status != PurchaseRequestStatus.DRAFT:
+            await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status in (PurchaseRequestStatus.PAID,):
             raise ValueError("Paid requests cannot be cancelled")
         if pr.status == PurchaseRequestStatus.REIMBURSED:
@@ -8375,7 +8380,11 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if er.status != ExpenseReportStatus.DRAFT:
+            await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status == ExpenseReportStatus.PAID:
             raise ValueError("Paid reports cannot be cancelled")
         if er.status in (ExpenseReportStatus.DENIED, ExpenseReportStatus.CANCELLED):
@@ -9582,7 +9591,11 @@ class FinanceService:
         )
         if not cr:
             _raise_not_found("Check request", requester_id)
-        await self.require_year_accepts(cr.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if cr.status != CheckRequestStatus.DRAFT:
+            await self.require_year_accepts(cr.fiscal_year_id, org_id)
         if cr.status == CheckRequestStatus.ISSUED:
             raise ValueError("An issued check is voided, not cancelled")
         if cr.status in (
