@@ -25,7 +25,7 @@ import { purgeLocalMemberData, releaseHeldWorkFor } from '../utils/purgeLocalMem
 import { allowDraftSaves, blockDraftSaves } from '../utils/shiftReportDrafts';
 import type { PurgeOptions, PurgeResult } from '../utils/purgeLocalMemberData';
 import { clearQueuedReports } from '../services/errorReporting';
-import { BACKGROUND_REQUEST_CONFIG } from '../utils/backgroundRequest';
+import { BACKGROUND_REQUEST_CONFIG, setUnattended } from '../utils/backgroundRequest';
 import { SESSION_CHECK_BUSY_WAIT_MS } from '../constants/config';
 import { invalidateRanksCache } from '../hooks/ranksCache';
 // Safe to import here: the scheduling store reaches only the API services and
@@ -886,3 +886,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 // a refresh of /auth/me and a sign-out all move it.
 setPasswordChangePending(!!useAuthStore.getState().user?.must_change_password);
 useAuthStore.subscribe((state) => setPasswordChangePending(!!state.user?.must_change_password));
+
+// Subscribed here, ahead of any component, so the first page an unattended app
+// opens already sends its requests as background ones.
+useAuthStore.subscribe((s) => setUnattended(s.unattendedSince !== null && s.user !== null));

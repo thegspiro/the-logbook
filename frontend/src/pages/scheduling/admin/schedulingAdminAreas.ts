@@ -1,7 +1,7 @@
 /**
  * Scheduling Administration's navigation: seven areas, each a short list of
  * destinations, drawn the way Training and Inventory Administration draw their
- * own (area cards above a strip of the area's pages).
+ * own (area tabs above a strip of the area's pages).
  *
  * The destinations are the hub's existing cards (`schedulingHubCards.ts`), so
  * a destination carries the gate of the route it opens and the registry's

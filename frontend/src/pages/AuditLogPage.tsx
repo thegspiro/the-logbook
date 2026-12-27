@@ -22,10 +22,9 @@ import { formatDateTime, getTodayLocalDate } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
 import { saveBlob } from '../utils/saveBlob';
 import { useAuthStore } from '../stores/authStore';
-import { Pagination, EmptyState, SkeletonText } from '../components/ux';
+import { Pagination, EmptyState } from '../components/ux';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from '../constants/config';
-import { StatGrid } from '@/components/ux/StatGrid';
 
 const SEVERITY_BADGE: Record<AuditSeverity, string> = {
   info: 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30',
@@ -201,7 +200,18 @@ const AuditLogPage: React.FC = () => {
       <AdminPageHeader
         title="Audit Log"
         description="A tamper-evident record of administrative and security events in your organization."
-        className="mb-6"
+        stats={
+          // Drawn while they load, with the figures' space held.
+          stats || loading
+            ? [
+                { key: 'total', label: 'Total events', value: stats?.total },
+                { key: 'critical', label: 'Critical', value: stats ? (stats.by_severity.critical ?? 0) : undefined },
+                { key: 'warning', label: 'Warnings', value: stats ? (stats.by_severity.warning ?? 0) : undefined },
+                { key: 'info', label: 'Info', value: stats ? (stats.by_severity.info ?? 0) : undefined },
+              ]
+            : undefined
+        }
+        className="mb-4"
         actions={
           <>
             {canExport && (
@@ -226,37 +236,6 @@ const AuditLogPage: React.FC = () => {
           </>
         }
       />
-
-      {/* Stats. Drawn while they load, placeholders where the figures go:
-          appearing with them pushed the filters and the log ~190px down. */}
-      {(stats || loading) && (
-        <StatGrid columns={4} className="mb-6">
-          <div className="card p-4">
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Total events</p>
-            <p className="text-theme-text-primary mt-1 text-2xl font-bold sm:text-3xl">
-              {stats ? stats.total : <SkeletonText className="w-10" />}
-            </p>
-          </div>
-          <div className="card p-4">
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Critical</p>
-            <p className="mt-1 text-2xl font-bold text-red-700 sm:text-3xl dark:text-red-400">
-              {stats ? (stats.by_severity.critical ?? 0) : <SkeletonText className="w-10" />}
-            </p>
-          </div>
-          <div className="card p-4">
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Warnings</p>
-            <p className="mt-1 text-2xl font-bold text-amber-700 sm:text-3xl dark:text-amber-400">
-              {stats ? (stats.by_severity.warning ?? 0) : <SkeletonText className="w-10" />}
-            </p>
-          </div>
-          <div className="card p-4">
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Info</p>
-            <p className="mt-1 text-2xl font-bold text-blue-700 sm:text-3xl dark:text-blue-400">
-              {stats ? (stats.by_severity.info ?? 0) : <SkeletonText className="w-10" />}
-            </p>
-          </div>
-        </StatGrid>
-      )}
 
       {/* Filters */}
       <form

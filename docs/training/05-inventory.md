@@ -3476,7 +3476,7 @@ The page is laid out like **Training Administration**. From top to bottom:
    expired read fine here and empty on the low-stock list its **Review
    items** link opens.
 
-3. **Seven area cards.** Select one to see its pages in the strip below it. A
+3. **Seven area tabs.** Select one to see its pages in the strip below it. A
    red number on a card or a page is work waiting there.
 4. **The page strip**, and a line naming the page you are on and what it is
    for. A page marked with an arrow (↗) opens on its own, without this header:
@@ -3484,7 +3484,7 @@ The page is laid out like **Training Administration**. From top to bottom:
    EMS Supplies and the store's own console.
 
 The header stays at the top of every administration page, so you move between
-pages with the area cards and the strip rather than going back to the hub.
+pages with the area tabs and the strip rather than going back to the hub.
 
 **The pages that open on their own use the administration header too**
 _(2026-12-14)_. **Inventory Items** when it opens outside Inventory
@@ -3493,8 +3493,7 @@ Away by NFC** and **Shelf Audit** are open only to officers. Each now opens,
 top to bottom, with a trail that starts **⌂ › Administration › Inventory**
 (Storage Areas, Import and Temporary Loans continue **› Inventory
 Administration**, and Put Away and Shelf Audit add **› Storage Areas**), the
-Inventory sections row, the small
-**ADMINISTRATION** label, and the title with its buttons. The title no longer
+Inventory sections row, and the title with its buttons. The title no longer
 has an icon beside it. Member pages such as **My Issued Gear** keep the
 Inventory header. See
 [Every administration page has the same header](./08-admin-reports.md#breadcrumbs).
