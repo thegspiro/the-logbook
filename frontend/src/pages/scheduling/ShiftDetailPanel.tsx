@@ -435,6 +435,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   const [assignRole, setAssignRole] = useState('');
   const [memberSearch, setMemberSearch] = useState('');
   const [unavailableIds, setUnavailableIds] = useState<Set<string>>(new Set());
+  // Members not cleared for a crew seat who may still take a training seat, so
+  // whether they can be picked depends on the seat being filled.
+  const [trainingSeatOnlyIds, setTrainingSeatOnlyIds] = useState<Set<string>>(new Set());
   // Members whose leave request covering this date is still undecided. They
   // stay assignable (it may be denied); the picker says so.
   const [leaveRequestedIds, setLeaveRequestedIds] = useState<Set<string>>(new Set());
@@ -600,9 +603,9 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
   // opening the form on multiple shifts doesn't re-download the user list.
   // Only the shift-scoped unavailable set is fetched here.
   useEffect(() => {
-    if (!showAssignForm && !isEditing) return;
+    if (!showAssignForm && !showBulkAssign && !isEditing) return;
     void loadMembers();
-    if (!showAssignForm) return;
+    if (!showAssignForm && !showBulkAssign) return;
     const loadUnavailable = async () => {
       setPendingFlag('loadingMembers', true);
       try {
@@ -624,7 +627,16 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
       }
     };
     void loadLeaveRequested();
-  }, [showAssignForm, isEditing, shift.id, setPendingFlag, loadMembers]);
+    const loadTrainingSeatOnly = async () => {
+      try {
+        setTrainingSeatOnlyIds(new Set(await schedulingService.getTrainingSeatOnlyMembers(shift.id)));
+      } catch {
+        // Non-critical — the server still refuses a crew seat they may not take.
+        setTrainingSeatOnlyIds(new Set());
+      }
+    };
+    void loadTrainingSeatOnly();
+  }, [showAssignForm, showBulkAssign, isEditing, shift.id, setPendingFlag, loadMembers]);
 
   // Load apparatus list when editing
   useEffect(() => {
@@ -648,12 +660,20 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
     void loadPrograms();
   }, [showAssignForm, trainingPrograms.length]);
 
+  const canFill = useCallback(
+    (memberId: string, position: string) =>
+      !unavailableIds.has(memberId) &&
+      (!trainingSeatOnlyIds.has(memberId) ||
+        trainingSeats.some((seat) => seat.seat.toLowerCase() === position.toLowerCase())),
+    [unavailableIds, trainingSeatOnlyIds, trainingSeats]
+  );
+
   const filteredMembers = useMemo(() => {
-    const available = memberOptions.filter((m) => !unavailableIds.has(m.id));
+    const available = memberOptions.filter((m) => canFill(m.id, assignForm.position));
     if (!memberSearch) return available;
     const q = memberSearch.toLowerCase();
     return available.filter((m) => m.label.toLowerCase().includes(q));
-  }, [memberSearch, memberOptions, unavailableIds]);
+  }, [memberSearch, memberOptions, canFill, assignForm.position]);
 
   const refreshAssignments = async () => {
     // `unavailable-members` requires `scheduling.assign`, and only the assign
@@ -3052,7 +3072,14 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                           <select
                             id="assign-position"
                             value={assignForm.position}
-                            onChange={(e) => setAssignForm((p) => ({ ...p, position: e.target.value }))}
+                            onChange={(e) => {
+                              const position = e.target.value;
+                              setAssignForm((p) => ({
+                                ...p,
+                                position,
+                                user_id: canFill(p.user_id, position) ? p.user_id : '',
+                              }));
+                            }}
                             className={inputCls}
                           >
                             {positionOptions.map(([val, label]) => {
@@ -3240,7 +3267,7 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                               >
                                 <option value="">— skip —</option>
                                 {memberOptions
-                                  .filter((m) => !unavailableIds.has(m.id))
+                                  .filter((m) => canFill(m.id, pos))
                                   .map((m) => (
                                     <option key={m.id} value={m.id}>
                                       {m.label}
@@ -3552,10 +3579,15 @@ export const ShiftDetailPanel: React.FC<ShiftDetailPanelProps> = ({ shift: initi
                                   label: 'Time off',
                                   cls: 'bg-theme-surface-hover text-theme-text-secondary border-theme-surface-border',
                                 }
-                              : {
-                                  label: 'Available',
-                                  cls: 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border',
-                                };
+                              : entry.status === 'not_cleared'
+                                ? {
+                                    label: 'Not cleared to staff',
+                                    cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20',
+                                  }
+                                : {
+                                    label: 'Available',
+                                    cls: 'bg-theme-surface-hover text-theme-text-muted border-theme-surface-border',
+                                  };
                       const canFillIn = entry.status === 'available' && canAssignNow && !shift.is_finalized;
                       return (
                         <div

@@ -6,6 +6,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field, field_validator
 
 from app.models.staffing_hold import HoldReason, HoldState
+from app.schemas.base import UTCResponseBase
 from app.services.staffing_clearance_service import ClearanceReason
 
 NOTE_MAX_LENGTH = 2000
@@ -30,7 +31,7 @@ class ClearanceHoldEnd(BaseModel):
     note: Optional[str] = Field(default=None, max_length=NOTE_MAX_LENGTH)
 
 
-class ClearanceHoldResponse(BaseModel):
+class ClearanceHoldResponse(UTCResponseBase):
     id: str
     reason: HoldReason
     state: HoldState

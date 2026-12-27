@@ -80,15 +80,18 @@ async def send_not_cleared(
     reason: ClearanceReason,
     note: str,
     released: Sequence[date],
+    clearance: Clearance,
 ) -> bool:
-    """Tell the member they are not cleared. Returns whether the email went."""
+    """Tell the member they are not cleared. Returns whether the email went.
+
+    ``clearance`` is everything that holds them now: another reason can stop
+    the training seats this one alone would leave open.
+    """
     parts = [
         _paragraph(f"{officer_name} marked you as not cleared to staff."),
         _quoted("Reason", REASON_LABELS[reason]),
         _quoted(f"What {officer_name} wrote", note),
-        _paragraph(
-            _MEANS_IN_TRAINING if reason is ClearanceReason.IN_TRAINING else _MEANS
-        ),
+        _paragraph(_MEANS if clearance.stops_training_seat else _MEANS_IN_TRAINING),
     ]
     if released:
         days = ", ".join(_day(day) for day in released)

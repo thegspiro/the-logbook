@@ -133,15 +133,22 @@ class StaffingClearanceService:
         return answers
 
     async def held_on(
-        self, organization_id: str, day: date, *, training_seats: bool
+        self,
+        organization_id: str,
+        day: date,
+        *,
+        training_seats: bool,
+        user_ids: Optional[Iterable[str]] = None,
+        lock: bool = False,
     ) -> set[str]:
-        """Members a hold keeps off every seat of a shift on *day*.
+        """Members a hold keeps out of a seat on *day*.
 
-        ``training_seats`` says the shift has one, which a member still in
-        training may take. Leave is not read here: the caller, the assign
-        picker, already leaves those members out.
+        ``training_seats`` asks about a training seat, which a member still in
+        training may take, rather than a crew seat. Leave is not read here:
+        the callers handle it themselves. ``user_ids`` limits the answer to
+        those members, and ``lock`` is as in ``on_day``.
         """
-        rows = await self.db.execute(
+        query = (
             select(StaffingHold, User)
             .join(User, User.id == StaffingHold.user_id)
             .where(
@@ -150,6 +157,11 @@ class StaffingClearanceService:
                 User.organization_id == str(organization_id),
             )
         )
+        if user_ids is not None:
+            query = query.where(StaffingHold.user_id.in_(sorted(user_ids)))
+        if lock:
+            query = query.with_for_update(read=True)
+        rows = await self.db.execute(query)
         holds: Dict[str, List[StaffingHold]] = {}
         for hold, user in rows.all():
             if self._applies(user):
@@ -177,14 +189,30 @@ class StaffingClearanceService:
         last = max(leaves, key=lambda leave: leave.end_date or date.max)
         return last.start_date, last.end_date
 
-    async def is_in_effect(self, organization_id: str, hold_id: str) -> bool:
+    async def lock_if_in_effect(
+        self, organization_id: str, user_id: str, hold_id: str
+    ) -> bool:
+        """Whether the hold still stands, and keep it so until this
+        transaction ends.
+
+        ``end_hold`` takes the member's row lock first, so holding it here
+        makes an officer clearing the member wait for whatever the caller is
+        about to do on the strength of the answer.
+        """
+        try:
+            await self._locked_member(organization_id, user_id)
+        except LookupError:
+            return False
         return (
             await self.db.scalar(
-                select(StaffingHold.id).where(
+                select(StaffingHold.id)
+                .where(
                     StaffingHold.id == str(hold_id),
                     StaffingHold.organization_id == str(organization_id),
+                    StaffingHold.user_id == str(user_id),
                     StaffingHold.state == HoldState.IN_EFFECT,
                 )
+                .with_for_update()
             )
             is not None
         )

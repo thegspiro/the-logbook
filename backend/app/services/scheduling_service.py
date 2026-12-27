@@ -3405,6 +3405,19 @@ class SchedulingService:
         )
         return f"they are not eligible for the {seat} seat"
 
+    async def signup_clearance_refusal(
+        self, organization_id: UUID | str, shift: Shift, user_id: Any, position: Any
+    ) -> Optional[str]:
+        """What a member signing up is told when their clearance is what keeps
+        them out of the seat, or None when it is something else."""
+        return await self._clearance_refusal(
+            organization_id,
+            shift,
+            user_id,
+            training_seat=self.training_seat_on_shift(shift, position) is not None,
+            self_service=True,
+        )
+
     async def _clearance_refusal(
         self,
         organization_id: UUID | str,
@@ -3551,6 +3564,74 @@ class SchedulingService:
                 "qualified for it: " + " ".join(blocked)
             )
         return None
+
+    async def _refuse_moving_uncleared_crew(
+        self,
+        shift: Shift,
+        organization_id: UUID | str,
+        previous_date: Optional[date],
+        previous_start: Optional[datetime],
+    ) -> Optional[str]:
+        """Refuse a move that would seat a member who is not cleared to staff.
+
+        Marking a member not cleared releases only seats on shifts that have
+        not started, so one under way keeps them. Moving that shift to another
+        day, or to a start still ahead, would put them on a shift they may not
+        take. Leave is not read: the roster marks a member on leave instead.
+
+        Called as ``_reclear_crew_for_date_change`` is.
+        """
+        day = shift.shift_date
+        if day is None or shift.is_outreach:
+            return None
+        start = _as_utc(shift.start_time)
+        restarted = start != _as_utc(previous_start) and (
+            start is not None and start > datetime.now(timezone.utc)
+        )
+        if day == previous_date and not restarted:
+            return None
+        crew = (
+            await self.db.execute(
+                select(ShiftAssignment.position, User)
+                .join(User, User.id == ShiftAssignment.user_id)
+                .where(
+                    ShiftAssignment.shift_id == str(shift.id),
+                    ShiftAssignment.organization_id == str(organization_id),
+                    ShiftAssignment.assignment_status.notin_(
+                        self.INACTIVE_ASSIGNMENT_STATUSES
+                    ),
+                )
+            )
+        ).all()
+        if not crew:
+            return None
+        await self._lock_members_for_seating(
+            organization_id, [member.id for _, member in crew]
+        )
+        clearance = StaffingClearanceService(self.db)
+        stopped = {
+            training: await clearance.held_on(
+                str(organization_id),
+                day,
+                training_seats=training,
+                user_ids=[str(member.id) for _, member in crew],
+                lock=True,
+            )
+            for training in (False, True)
+        }
+        blocked = [
+            member.full_name
+            for position, member in crew
+            if str(member.id)
+            in stopped[self.training_seat_on_shift(shift, position) is not None]
+        ]
+        if not blocked:
+            return None
+        return list_within_detail_limit(
+            "These members are not cleared to staff the shift at its new time: ",
+            blocked,
+            ". Remove them first, then move the shift.",
+        )
 
     async def _reclear_crew_for_date_change(
         self,
@@ -3774,6 +3855,8 @@ class SchedulingService:
             # is not refused for the officer seat they no longer hold.
             reclear_error = await self._reclear_crew_for_date_change(
                 shift, organization_id, old_when[0]
+            ) or await self._refuse_moving_uncleared_crew(
+                shift, organization_id, old_when[0], old_when[1]
             )
             if reclear_error:
                 await self.db.rollback()
@@ -12365,6 +12448,7 @@ class SchedulingService:
         For each active member of the shift's platoon, reports whether they are
         ``assigned`` to this shift, ``on_leave`` (an active leave of absence on
         the shift date), ``time_off`` (approved scheduling time off that day),
+        ``not_cleared`` (a hold keeps them out of a crew seat that day),
         or ``available`` (in the platoon but not assigned — a candidate to fill
         in or be held over). Returns an empty list for shifts not tied to a
         platoon.
@@ -12434,6 +12518,16 @@ class SchedulingService:
             ).all()
         }
 
+        # Only that they are not cleared: whoever reads the roster may not be
+        # someone who may see why.
+        not_cleared = (
+            await StaffingClearanceService(self.db).held_on(
+                str(org_id), shift.shift_date, training_seats=False, user_ids=member_ids
+            )
+            if not shift.is_outreach
+            else set()
+        )
+
         roster = []
         for m in members:
             uid = str(m.id)
@@ -12441,6 +12535,8 @@ class SchedulingService:
                 status = "assigned"
             elif uid in on_leave:
                 status = "on_leave"
+            elif uid in not_cleared:
+                status = "not_cleared"
             elif uid in time_off:
                 status = "time_off"
             else:
@@ -12454,8 +12550,14 @@ class SchedulingService:
                 }
             )
         # Surface assigned first, then available, then away; alpha within.
-        order = {"assigned": 0, "available": 1, "on_leave": 2, "time_off": 3}
-        roster.sort(key=lambda r: (order.get(r["status"], 3), r["user_name"]))
+        order = {
+            "assigned": 0,
+            "available": 1,
+            "not_cleared": 2,
+            "on_leave": 3,
+            "time_off": 4,
+        }
+        roster.sort(key=lambda r: (order.get(r["status"], 4), r["user_name"]))
         return roster
 
     async def cancel_member_assignments_in_range(
@@ -12895,6 +12997,31 @@ class SchedulingService:
                     unavailable.add(str(uid))
 
         return sorted(unavailable)
+
+    async def get_training_seat_only_user_ids(
+        self, organization_id: UUID | str, shift_id: UUID
+    ) -> List[str]:
+        """Members who may take this shift's training seats but no crew seat.
+
+        ``get_unavailable_user_ids`` leaves them in when the shift has a
+        training seat, so the picker needs to know which seats to offer them.
+        """
+        shift = await self.get_shift_by_id(shift_id, organization_id)
+        if (
+            not shift
+            or not shift.shift_date
+            or shift.is_outreach
+            or not self._training_tokens(shift)
+        ):
+            return []
+        clearance = StaffingClearanceService(self.db)
+        crew, training = [
+            await clearance.held_on(
+                str(organization_id), shift.shift_date, training_seats=training_seats
+            )
+            for training_seats in (False, True)
+        ]
+        return sorted(crew - training)
 
     async def get_leave_requested_user_ids(
         self, organization_id: UUID | str, shift_id: UUID

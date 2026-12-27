@@ -15,17 +15,19 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.api.dependencies import get_current_user
 from app.api.v1.endpoints import staffing_clearance as endpoints
 from app.core.database import get_db
 from app.models.audit import AuditLog
 from app.models.notification import NotificationLog
+from app.models.staffing_hold import HoldState, StaffingHold
 from app.models.training import AssignmentStatus, Shift, ShiftAssignment
 from app.models.user import MemberLeaveOfAbsence, Position, User
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
 from app.services.email_service import EmailService
+from app.services.scheduling_service import SchedulingService
 
 pytestmark = pytest.mark.integration
 
@@ -57,7 +59,9 @@ class _Bench:
             f"{self.url(name)}/holds", json={"reason": reason, "note": note}
         )
 
-    async def shift(self, *, hours=72, outreach=False, training=False, member="alice"):
+    async def shift(
+        self, *, hours=72, outreach=False, training=False, flagged=False, member="alice"
+    ):
         start = datetime.now(timezone.utc).replace(microsecond=0) + timedelta(
             hours=hours
         )
@@ -67,6 +71,7 @@ class _Bench:
             start_time=start,
             end_time=start + timedelta(hours=8),
             positions=[{"position": "firefighter", "required": True}],
+            training_positions=[{"position": "firefighter"}] if training else None,
             is_outreach=outreach,
         )
         self.db.add(shift)
@@ -75,8 +80,8 @@ class _Bench:
             organization_id=self.org_id,
             shift_id=shift.id,
             user_id=self.ids[member],
-            position="firefighter",
-            is_training=training,
+            position="training:firefighter" if training else "firefighter",
+            is_training=flagged,
             assignment_status=AssignmentStatus.ASSIGNED,
         )
         self.db.add(seat)
@@ -285,6 +290,17 @@ class TestTheMemberIsTold:
         assert bench.names["chief"] in mail["html"]
         assert shift.shift_date.strftime("%B %d, %Y") in mail["html"]
 
+    async def test_training_seats_are_promised_only_when_nothing_else_stops_them(
+        self, bench
+    ):
+        await bench.place(reason="in_training", note="Recruit school")
+        assert "ride in a training seat" in _to_member(bench)[-1]["html"]
+        placed = await bench.place(name="bob", reason="officer_decision")
+        assert placed.status_code == 201
+        await bench.place(name="bob", reason="in_training", note="Recruit school")
+        (last,) = [m for m in bench.sent if m["to"] == [bench.emails["bob"]]][-1:]
+        assert "training seat" not in last["html"]
+
     async def test_it_cannot_be_switched_off(self, bench):
         assert EMAIL_POLICIES[EmailKind.STAFFING_CLEARANCE].required is True
         alice = bench.users["alice"]
@@ -305,7 +321,8 @@ class TestTheMemberIsTold:
         assert answer.json()["email_sent"] is False
         assert answer.json()["clearance"]["cleared"] is False
 
-    async def test_the_note_is_in_no_bell_and_no_audit_entry(self, bench):
+    async def test_neither_note_nor_reason_reaches_a_bell_or_the_audit_log(self, bench):
+        await bench.shift()
         placed = await bench.place()
         hold = placed.json()["clearance"]["holds"][0]["id"]
         await bench.client.post(
@@ -323,7 +340,11 @@ class TestTheMemberIsTold:
             await bench.db.scalars(
                 select(AuditLog).where(
                     AuditLog.event_type.in_(
-                        ["member_not_cleared", "member_clearance_confirmed"]
+                        [
+                            "member_not_cleared",
+                            "member_clearance_confirmed",
+                            "member_future_shifts_released",
+                        ]
                     )
                 )
             )
@@ -332,11 +353,13 @@ class TestTheMemberIsTold:
         assert {a.event_type for a in mine} == {
             "member_not_cleared",
             "member_clearance_confirmed",
+            "member_future_shifts_released",
         }
         for text_ in [f"{b.subject} {b.message}" for b in bells] + [
             str(a.event_data) for a in mine
         ]:
             assert "surgery" not in text_
+            assert "compliance" not in text_
 
 
 class TestTheirShifts:
@@ -358,6 +381,32 @@ class TestTheirShifts:
         left = await bench.seats()
         assert crew not in left
         assert training in left
+
+    async def test_a_crew_seat_marked_as_training_is_still_a_crew_seat(self, bench):
+        _, flagged = await bench.shift(flagged=True)
+        await bench.place(reason="in_training")
+        assert flagged not in await bench.seats()
+
+    async def test_a_seat_is_kept_once_another_officer_has_cleared_them(
+        self, bench, monkeypatch
+    ):
+        """The other officer's clearance lands while this release waits for the
+        shift, so the hold has to be read after the shift is locked."""
+        _, seat = await bench.shift()
+        read_shift = SchedulingService.get_shift_by_id
+
+        async def cleared_meanwhile(self, *args, **kwargs):
+            await bench.db.execute(
+                update(StaffingHold)
+                .where(StaffingHold.user_id == bench.ids["alice"])
+                .values(state=HoldState.ENDED, open_key=None)
+            )
+            return await read_shift(self, *args, **kwargs)
+
+        monkeypatch.setattr(SchedulingService, "get_shift_by_id", cleared_meanwhile)
+        answer = await bench.place()
+        assert answer.json()["shifts_released"] == 0
+        assert seat in await bench.seats()
 
     async def test_any_other_reason_takes_training_seats_too(self, bench):
         _, training = await bench.shift(training=True)

@@ -223,20 +223,20 @@ async def mark_member_not_cleared(
     hold_id = str(hold.id)
     username = current_user.username
     await db.commit()
-    await _audit(
-        db, current_user, "member_not_cleared", user_id, hold_id, request.reason.value
-    )
+    await _audit(db, current_user, "member_not_cleared", user_id, hold_id)
 
     async def still_held(_outreach: bool) -> bool:
-        # Each release commits, so this reads what is saved now: another
-        # officer may have cleared the member while the seats were released.
-        return await service.is_in_effect(org_id, hold_id)
+        # Each release commits, so another officer may clear the member
+        # between two of them. Asked under the seat's shift lock, and locks
+        # the member, so nobody can clear them before that seat is released.
+        return await service.lock_if_in_effect(org_id, str(user_id), hold_id)
 
     released = await release_future_shift_commitments(
         db,
         organization_id=org_id,
         user_id=str(user_id),
-        reason=f"not_cleared:{request.reason.value}",
+        # Not which reason: this goes in the audit log (see ``_audit``).
+        reason="not_cleared",
         performed_by_id=viewer.id,
         performed_by_username=username,
         crew_only=True,
@@ -244,6 +244,9 @@ async def mark_member_not_cleared(
         still_forbidden=still_held,
     )
     member = await _member(db, org_id, user_id)
+    clearance = await service.on_day(
+        org_id, member, await resolve_org_today(db, org_id)
+    )
     email_sent = await send_not_cleared(
         db,
         member,
@@ -251,6 +254,7 @@ async def mark_member_not_cleared(
         ClearanceReason(request.reason.value),
         request.note,
         released.released_days,
+        clearance,
     )
     return ClearanceChangeResponse(
         clearance=await _response(db, await _member(db, org_id, user_id), viewer),
@@ -292,9 +296,7 @@ async def confirm_reason_resolved(
     reason = ClearanceReason(hold.reason.value)
     end_note = hold.end_note
     await db.commit()
-    await _audit(
-        db, current_user, "member_clearance_confirmed", user_id, hold_id, reason.value
-    )
+    await _audit(db, current_user, "member_clearance_confirmed", user_id, hold_id)
     member = await _member(db, org_id, user_id)
     today = await resolve_org_today(db, org_id)
     clearance = await service.on_day(org_id, member, today)
@@ -320,9 +322,13 @@ async def _audit(
     event_type: str,
     user_id: UUID,
     hold_id: UUID | str,
-    reason: str,
 ) -> None:
-    """Record the change. Never the note, which can be medical."""
+    """Record the change, but neither the note nor the reason.
+
+    ``audit.view`` is held by roles, such as treasurer, that may learn only
+    that a member is not cleared (owner decision 2026-12-27). ``hold_id``
+    leads whoever may know the reason to it.
+    """
     await log_audit_event(
         db=db,
         event_type=event_type,
@@ -331,7 +337,6 @@ async def _audit(
         event_data={
             "target_user_id": str(user_id),
             "hold_id": str(hold_id),
-            "reason": reason,
         },
         user_id=str(officer.id),
         username=officer.username,

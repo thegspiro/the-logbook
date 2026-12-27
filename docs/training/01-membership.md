@@ -2724,7 +2724,8 @@ can change their own clearance.
 They are taken off every shift that has not started, and those seats open
 again. Outreach seats stay, and a member who is still in training keeps their
 training seats. Standing shifts are kept but seat nobody until the member is
-cleared.
+cleared. A shift already under way keeps its crew, but it can't be moved to a
+later time or another day until the member is taken off it.
 
 **To clear a member:** select **This is resolved** under the reason, add a
 message if you like, and confirm. When it was the only reason, the member is
@@ -2739,8 +2740,10 @@ email to … did not go out, so please tell them yourself."_
 who can manage members see the reason, the message and the history. Everyone
 else sees only **Not cleared to staff**. An officer assigning a shift is told
 _"Member is not cleared to staff on this date"_, without the reason, and the
-assign list leaves the member out. Each change is recorded in the audit log
-without the message.
+assign list leaves the member out, or offers them only for a training seat when
+that is all they may take. The platoon roster on a shift marks them **Not
+cleared to staff**. Each change is recorded in the audit log without the reason
+or the message.
 
 ---
 

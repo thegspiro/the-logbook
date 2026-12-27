@@ -851,8 +851,8 @@ class PlatoonRosterEntry(BaseModel):
     user_id: UUID
     user_name: str
     # "assigned" (on the shift), "on_leave" (a leave of absence that date),
-    # "time_off" (approved scheduling time off that date, 2026-12-01), or
-    # "available" (in the platoon, not assigned, could fill in).
+    # "time_off" (approved scheduling time off that date, 2026-12-01),
+    # "not_cleared" (not cleared to take a crew seat that date), or "available" (in the platoon, not assigned, could fill in).
     status: str
 
     model_config = _response_config

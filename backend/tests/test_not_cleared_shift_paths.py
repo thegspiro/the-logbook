@@ -11,11 +11,14 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 
+from app.api.v1.endpoints.scheduling import _sign_up_for_shift
 from app.models.staffing_hold import HoldReason
 from app.models.training import Shift, ShiftAssignment
 from app.models.user import MemberLeaveOfAbsence, User
+from app.schemas.scheduling import ShiftSignupRequest
 from app.services.scheduling_service import SchedulingService, SignupActor
 from app.services.shift_eligibility_service import ShiftEligibilityService
 from app.services.staffing_clearance_service import (
@@ -158,6 +161,104 @@ class TestTakingASeat:
         )
         assert error == NOT_CLEARED
 
+    async def test_the_signup_screen_says_it_is_their_clearance(self, db_session, dept):
+        """Not that their rank or qualifications fall short, which would send
+        them to a scheduling admin who can do nothing about it."""
+        org_id, chief, alice, _ = dept
+        shift = await _shift(db_session, org_id, training=[{"position": "firefighter"}])
+        await _hold(db_session, org_id, alice, chief, HoldReason.IN_TRAINING)
+        with pytest.raises(HTTPException) as refused:
+            await _sign_up_for_shift(
+                SchedulingService(db_session),
+                db_session,
+                uuid.UUID(shift.id),
+                ShiftSignupRequest(position="firefighter"),
+                alice,
+            )
+        assert refused.value.detail == NOT_CLEARED_SELF
+
+
+class TestMovingAShift:
+    """A shift under way keeps its crew when a hold is placed, so moving it
+    must not carry them onto one they may not take."""
+
+    async def _under_way(self, db, org_id, member, by, **kw):
+        shift = await _shift(db, org_id, days=0, **kw)
+        shift.start_time -= timedelta(minutes=5)
+        _, error = await _seat(db, org_id, shift, member, by)
+        assert error is None
+        return shift
+
+    async def _move(self, db, org_id, shift, by: timedelta):
+        start = shift.start_time + by
+        return await SchedulingService(db).update_shift(
+            uuid.UUID(shift.id),
+            uuid.UUID(org_id),
+            {
+                "shift_date": start.date(),
+                "start_time": start,
+                "end_time": start + timedelta(hours=8),
+            },
+        )
+
+    @pytest.mark.parametrize("by", [timedelta(days=4), timedelta(minutes=30)])
+    async def test_an_uncleared_member_stops_a_move_ahead(self, db_session, dept, by):
+        org_id, chief, alice, _ = dept
+        shift = await self._under_way(db_session, org_id, alice, chief)
+        await _hold(db_session, org_id, alice, chief)
+        await db_session.commit()
+        name = alice.full_name
+        moved, error = await self._move(db_session, org_id, shift, by)
+        assert moved is None
+        assert "not cleared to staff" in error
+        assert name in error
+
+    async def test_correcting_when_it_started_is_allowed(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await self._under_way(db_session, org_id, alice, chief)
+        await _hold(db_session, org_id, alice, chief)
+        start = shift.start_time - timedelta(minutes=1)
+        _, error = await SchedulingService(db_session).update_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), {"start_time": start}
+        )
+        assert error is None
+
+    async def test_a_cleared_crew_moves(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await self._under_way(db_session, org_id, alice, chief)
+        _, error = await self._move(db_session, org_id, shift, timedelta(days=4))
+        assert error is None
+
+    async def test_an_outreach_sheet_moves(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        sheet = await _shift(db_session, org_id, outreach=True)
+        db_session.add(
+            ShiftAssignment(
+                organization_id=org_id,
+                shift_id=sheet.id,
+                user_id=alice.id,
+                position="volunteer",
+            )
+        )
+        await _hold(db_session, org_id, alice, chief)
+        _, error = await self._move(db_session, org_id, sheet, timedelta(days=4))
+        assert error is None
+
+
+class TestThePlatoonRoster:
+    async def test_a_held_member_is_not_offered_as_available(self, db_session, dept):
+        org_id, chief, alice, bob = dept
+        for member in (alice, bob):
+            member.platoon = "A"
+        shift = await _shift(db_session, org_id)
+        shift.platoon = "A"
+        await _hold(db_session, org_id, alice, chief)
+        roster = await SchedulingService(db_session).get_platoon_roster_for_shift(shift)
+        assert {row["user_id"]: row["status"] for row in roster} == {
+            str(alice.id): "not_cleared",
+            str(bob.id): "available",
+        }
+
 
 class TestWhatStaysOpen:
     async def test_an_outreach_sheet_takes_them(self, db_session, dept):
@@ -260,3 +361,20 @@ class TestTheAssignPicker:
         await _hold(db_session, org_id, alice, chief, HoldReason.IN_TRAINING)
         assert await self._left_out(db_session, org_id, plain) == {str(alice.id)}
         assert await self._left_out(db_session, org_id, training) == set()
+
+    async def test_it_says_who_may_take_only_the_training_seat(self, db_session, dept):
+        org_id, chief, alice, bob = dept
+        plain = await _shift(db_session, org_id)
+        training = await _shift(
+            db_session, org_id, training=[{"position": "firefighter"}]
+        )
+        await _hold(db_session, org_id, alice, chief, HoldReason.IN_TRAINING)
+        await _hold(db_session, org_id, bob, chief)
+        service = SchedulingService(db_session)
+        for shift, expected in ((plain, []), (training, [str(alice.id)])):
+            assert (
+                await service.get_training_seat_only_user_ids(
+                    org_id, uuid.UUID(shift.id)
+                )
+                == expected
+            )

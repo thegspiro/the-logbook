@@ -3153,6 +3153,9 @@ async def get_unavailable_members(
     ``leave_requested_user_ids`` names members with an undecided leave request
     covering the shift date. They can still be assigned; the picker says so.
 
+    ``training_seat_only_user_ids`` names members who may take the shift's
+    training seats but none of its crew seats.
+
     **Permissions required:** scheduling.assign, or scheduling.assign_outreach
     when the shift is a community outreach signup sheet.
     """
@@ -3172,7 +3175,14 @@ async def get_unavailable_members(
     requested = await service.get_leave_requested_user_ids(
         current_user.organization_id, shift_id
     )
-    return {"unavailable_user_ids": user_ids, "leave_requested_user_ids": requested}
+    training_only = await service.get_training_seat_only_user_ids(
+        current_user.organization_id, shift_id
+    )
+    return {
+        "unavailable_user_ids": user_ids,
+        "leave_requested_user_ids": requested,
+        "training_seat_only_user_ids": training_only,
+    }
 
 
 def _curated_refusal(exc: CodedValueError) -> CodedHTTPException:
@@ -4631,6 +4641,14 @@ async def _sign_up_for_shift(
         organization_id=current_user.organization_id,
         shift_id=str(shift_id),
     )
+    if position_value not in eligible:
+        # Before the qualification messages: they would send the member to a
+        # scheduling admin about a rank that is not what stops them.
+        not_cleared = await service.signup_clearance_refusal(
+            current_user.organization_id, shift, current_user.id, position_value
+        )
+        if not_cleared:
+            raise HTTPException(status_code=403, detail=not_cleared)
     if not eligible:
         # Name the two things an admin can actually change. The bare
         # "not eligible" this used to return sent members to a scheduling

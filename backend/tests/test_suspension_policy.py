@@ -834,14 +834,23 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         duty = "00000000-0000-0000-0000-0000000000a1"
         outreach = "00000000-0000-0000-0000-0000000000a2"
         seats.all.return_value = [
-            (duty, False, date(2026, 12, 1)),
-            (outreach, True, date(2026, 12, 2)),
+            (
+                seat,
+                "firefighter",
+                SimpleNamespace(id=f"s-{seat}", is_outreach=sheet, shift_date=day),
+            )
+            for seat, sheet, day in (
+                (duty, False, date(2026, 12, 1)),
+                (outreach, True, date(2026, 12, 2)),
+            )
         ]
         db = AsyncMock()
         db.execute.side_effect = [claims, seats]
         end_claim = AsyncMock()
         delete = AsyncMock(return_value=(True, None))
+        lock_shift = AsyncMock()
         monkeypatch.setattr(service.StandingShiftService, "end_claim", end_claim)
+        monkeypatch.setattr(service.SchedulingService, "get_shift_by_id", lock_shift)
         monkeypatch.setattr(service.SchedulingService, "delete_assignment", delete)
         monkeypatch.setattr(service, "log_audit_event", AsyncMock())
 
@@ -866,6 +875,10 @@ class TestReleasingOneMemberUnderAChangingPolicy:
         assert [str(c.args[0]) for c in delete.await_args_list] == [outreach]
         assert summary.standing_claims_ended == 1
         assert summary.assignments_released == 1
+        assert [c.kwargs["for_update"] for c in lock_shift.await_args_list] == [
+            True,
+            True,
+        ]
 
 
 class TestTheReleaseLockOrder:

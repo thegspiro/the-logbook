@@ -81,11 +81,12 @@ async def release_future_shift_commitments(
     outreach seats are events, which they may still attend, and standing
     claims stay, because a claim seats nobody while the member is not cleared
     and picks up again once they are. ``keep_training_seats`` leaves a recruit
-    the seats they ride in to train.
+    the training seats a shift lists. A crew seat marked as training is still
+    a crew seat, and seating them there is refused too.
 
     ``still_forbidden``, given whether the commitment is an outreach seat,
-    is asked again before each seat is released, and once before the
-    standing claims, which are ended together without a commit between. Each release commits, which
+    is asked again before each seat is released, with that seat's shift
+    locked, and once before the standing claims, which are ended together without a commit between. Each release commits, which
     ends any lock the caller took, so a caller whose reason can lapse
     meanwhile (a settings save, a reinstatement) re-checks it here and the
     commitment is kept when it answers False.
@@ -138,9 +139,9 @@ async def release_future_shift_commitments(
         await db.commit()
 
     scheduling = SchedulingService(db)
-    assignment_ids = (
+    rows = (
         await db.execute(
-            select(ShiftAssignment.id, Shift.is_outreach, Shift.shift_date)
+            select(ShiftAssignment.id, ShiftAssignment.position, Shift)
             .join(Shift, Shift.id == ShiftAssignment.shift_id)
             .where(
                 ShiftAssignment.user_id == user_id,
@@ -149,11 +150,6 @@ async def release_future_shift_commitments(
                 Shift.start_time > cutoff,
                 *((Shift.is_outreach.is_(True),) if outreach_only else ()),
                 *((Shift.is_outreach.is_(False),) if crew_only else ()),
-                *(
-                    (ShiftAssignment.is_training.is_(False),)
-                    if keep_training_seats
-                    else ()
-                ),
                 ShiftAssignment.assignment_status.notin_(
                     SchedulingService.INACTIVE_ASSIGNMENT_STATUSES
                 ),
@@ -161,9 +157,23 @@ async def release_future_shift_commitments(
             .order_by(Shift.shift_date, Shift.start_time)
         )
     ).all()
-    for assignment_id, is_outreach, shift_date in assignment_ids:
-        if still_forbidden is not None and not await still_forbidden(bool(is_outreach)):
-            continue
+    # Read before the first release, whose commit expires the shifts.
+    seats = [
+        (assignment_id, str(shift.id), bool(shift.is_outreach), shift.shift_date)
+        for assignment_id, position, shift in rows
+        if not (
+            keep_training_seats
+            and SchedulingService.training_seat_on_shift(shift, position) is not None
+        )
+    ]
+    for assignment_id, shift_id, is_outreach, shift_date in seats:
+        if still_forbidden is not None:
+            # The shift first, then the member the check locks: the order
+            # seating a member takes the two in, so they cannot deadlock.
+            await scheduling.get_shift_by_id(shift_id, organization_id, for_update=True)
+            if not await still_forbidden(is_outreach):
+                await db.commit()
+                continue
         ok, error = await scheduling.delete_assignment(
             UUID(str(assignment_id)), organization_id
         )
