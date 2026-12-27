@@ -23,6 +23,10 @@
 #
 # If both are lost, every encrypted backup is unrecoverable. That is the point.
 #
+# Once the keys are in place it runs a backup in the running backup service, so
+# the first encrypted archive exists now and the application's "Backups are not
+# encrypted" notice clears. The keys are kept whether or not that backup works.
+#
 # Options:
 #   --keys-dir DIR            where to write the keys (default: BACKUP_KEYS_DIR,
 #                             else ./backup-keys beside this script's parent)
@@ -36,6 +40,7 @@
 #                             keys stay readable only with the old keys, which
 #                             are kept beside the new ones as *.old.<date>.
 #   --yes                     skip the "have you saved it" confirmation
+#   --no-backup               do not run a backup once the keys are in place
 # ============================================
 
 set -euo pipefail
@@ -48,6 +53,7 @@ DRILL_ONLY=false
 PRIVATE_KEY_OUT=""
 FORCE=false
 ASSUME_YES=false
+RUN_BACKUP=true
 
 die() {
     echo "✗ $*" >&2
@@ -62,6 +68,7 @@ while [[ $# -gt 0 ]]; do
         --private-key-out) PRIVATE_KEY_OUT="${2:?--private-key-out needs a file}"; shift 2 ;;
         --force) FORCE=true; shift ;;
         --yes) ASSUME_YES=true; shift ;;
+        --no-backup) RUN_BACKUP=false; shift ;;
         -h|--help) sed -n '2,/^set -euo/{/^#/p;}' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
         *) die "Unknown option: $1" ;;
     esac
@@ -183,4 +190,38 @@ done
 mv "$DRILL_FILE" "$LIVE_DRILL_FILE"
 [[ "$DRILL_ONLY" == "true" ]] || mv "$CERT_FILE" "$LIVE_CERT_FILE"
 
-echo "✓ Done. Backups from the next run on are encrypted; plaintext archives already on disk are encrypted then."
+echo "✓ Keys are in place. Backups from the next run on are encrypted; plaintext archives already on disk are encrypted then."
+
+# Prints the id of the running backup service that reads the key just made.
+# Several installs can share a host, and a service started without the keys
+# folder would write another plaintext archive, so the key itself is compared.
+find_backup_service() {
+    local id
+    for id in $(docker ps -q --filter label=com.docker.compose.service=backup 2>/dev/null); do
+        if docker exec "$id" cat /keys/backup-drill.key 2>/dev/null | cmp -s - "$LIVE_DRILL_FILE"; then
+            printf '%s' "$id"
+            return 0
+        fi
+    done
+    return 1
+}
+
+if [[ "$RUN_BACKUP" == "true" ]]; then
+    echo
+    if ! command -v docker >/dev/null 2>&1; then
+        echo "No backup was run: docker is not available here. The next scheduled backup will be encrypted."
+    elif ! service="$(find_backup_service)"; then
+        echo "No backup was run: no running backup service can read the new keys in $KEYS_DIR."
+        echo "If you use the backup service, restart it and run a backup:"
+        echo "  docker compose up -d --force-recreate backup"
+        echo "  docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh"
+    else
+        echo "Running an encrypted backup now. This can take several minutes; the keys are already saved."
+        if docker exec -e RUN_ONCE=1 "$service" bash /scripts/backup-sidecar.sh; then
+            echo "✓ Encrypted backup finished. Reload The Logbook and the \"Backups are not encrypted\" notice is gone."
+        else
+            echo "✗ The keys are in place, but this backup failed. Fix the error above, then run:" >&2
+            echo "  docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh" >&2
+        fi
+    fi
+fi

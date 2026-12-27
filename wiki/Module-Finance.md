@@ -26,7 +26,7 @@ Once on, a **Finance** group appears in the navigation. Its entries follow what
 the viewer may open, so a member with no finance role sees only **My Purchase
 Requests**, **My Expense Reports** and **My Check Requests**. Finance
 officers' pages are drawn inside **Finance Administration** _(2026-12-22)_,
-whose area cards (Overview, Budgets, Approvals, Dues, Reports, Settings) open
+whose area tabs (Overview, Budgets, Approvals, Dues, Reports, Settings) open
 each page and show only what the viewer's permissions allow. They replaced the
 **Quick Links** on the Finance dashboard (`/finance`).
 

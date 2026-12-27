@@ -141,9 +141,9 @@ export interface PageHeaderProps {
    */
   titleInStrip?: boolean | undefined;
   /**
-   * Draw the title the way every Administration page does — the
-   * "Administration" eyebrow, a 2xl heading, no icon, the trail ending at the
-   * parent — while keeping this group's section strip above it. For the
+   * Draw the title the way every Administration page does — a
+   * 2xl heading, no icon, the trail starting at Administration and ending at
+   * the parent — while keeping this group's section strip above it. For the
    * officer-only settings screens inside a section group (Election, Minutes and
    * Facility Settings), so they read as the admin pages they are rather than as
    * one more member-facing section page. `title` must then be a string.
@@ -261,32 +261,6 @@ export const SectionPageHeader: React.FC<SectionPageHeaderProps> = ({
       </div>
     </div>
   );
-};
-
-interface SectionStripProps {
-  sections: SectionNavItem[];
-  stripLabel: string;
-  accent?: SectionAccent;
-  /**
-   * The row to mark, when the URL cannot say: a strip of `?tab=` links into a
-   * hub, drawn on a page that is not the hub. Defaults to the longest prefix of
-   * the current path, as the full header does.
-   */
-  activePath?: string | undefined;
-}
-
-/**
- * The strip alone, for a page whose title row is drawn by something else — an
- * administration hub, which keeps the admin header every hub shares but still
- * sits inside its module, so the module's sections stay one tap away.
- */
-export const SectionStrip: React.FC<SectionStripProps> = ({ sections, stripLabel, accent = 'red', activePath }) => {
-  const { pathname } = useLocation();
-  const checkPermission = useSectionPermission();
-  const items = visibleSectionNavItems(sections, checkPermission);
-  const active = activePath ? items.find((item) => item.path === activePath) : activeSection(items, pathname);
-  // No margin of its own: the admin header's column spaces it with a gap.
-  return <SectionNav items={items} active={active} label={stripLabel} accent={accent} className="" />;
 };
 
 export default SectionPageHeader;

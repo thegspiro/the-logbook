@@ -4,7 +4,7 @@
  * The same shape Inventory Administration uses (`InventoryAdminLayout`): the
  * pages are their own routes and keep their own URLs, so the routes in
  * `SCHEDULING_ADMIN_SHELL_PATHS` wrap their element in this — the shared
- * `AdminHubFrame` header, metrics row and area cards on each, and the page
+ * `AdminHubFrame` header, metrics row and area tabs on each, and the page
  * beneath them.
  *
  * It wraps inside each route's `ProtectedRoute`, never around it, so every page

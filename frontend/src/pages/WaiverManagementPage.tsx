@@ -14,6 +14,7 @@
  */
 
 import React, { useEffect, useState, useMemo } from 'react';
+import { History, Plus, ShieldCheck } from 'lucide-react';
 import { Link } from 'react-router';
 import { useSearchParams } from 'react-router';
 import { memberStatusService, trainingService, userService } from '../services/api';
@@ -30,10 +31,19 @@ import { UserStatus } from '../constants/enums';
 import { useConfirm } from '../contexts/ConfirmContext';
 import toast from 'react-hot-toast';
 import AdminPageHeader from '../components/admin/AdminPageHeader';
+import AdminPageTabs from '../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../components/admin/adminTabPanel';
 import { EditLeaveDialog, type EditableLeave } from '../components/members/EditLeaveDialog';
 import { FORMER_MEMBER_LABEL } from '../utils/memberName';
 
 type WaiverTab = 'active' | 'create' | 'history';
+
+const TABS: AdminHubCardTab<WaiverTab>[] = [
+  { id: 'active', label: 'Active Waivers', description: 'Who is excused today', icon: ShieldCheck },
+  { id: 'create', label: 'Create Waiver', description: 'Excuse a member for a period, or permanently', icon: Plus },
+  { id: 'history', label: 'All Waivers', description: 'Past, current and future waivers', icon: History },
+];
 
 const WAIVER_TYPES = [
   { value: 'leave_of_absence', label: 'Leave of Absence' },
@@ -166,12 +176,6 @@ export const WaiverManagementPage: React.FC = () => {
   // History filter
   const [historyFilter, setHistoryFilter] = useState<'all' | 'active' | 'inactive' | 'future'>('all');
   const [memberFilter, setMemberFilter] = useState('');
-
-  const tabs: { id: WaiverTab; label: string }[] = [
-    { id: 'active', label: 'Active Waivers' },
-    { id: 'create', label: 'Create Waiver' },
-    { id: 'history', label: 'All Waivers' },
-  ];
 
   useEffect(() => {
     void fetchData();
@@ -437,6 +441,9 @@ export const WaiverManagementPage: React.FC = () => {
       </button>
     );
 
+  const tabs = TABS.map((tab) =>
+    tab.id === 'active' ? { ...tab, count: activeWaivers.length, countLabel: 'members excused' } : tab
+  );
   // Active members sorted by name for the member picker
   const activeMembers = useMemo(() => {
     return members
@@ -463,24 +470,28 @@ export const WaiverManagementPage: React.FC = () => {
       <div data-page-main className="mx-auto max-w-7xl">
         <AdminPageHeader
           title="Waivers"
-          description="Excuse members from training, meeting and shift requirements"
-          className="mb-6"
+          description={
+            <>
+              Excuse members from training, meeting and shift requirements. Members&rsquo; requests for leave are
+              decided under{' '}
+              <Link
+                to="/members/leave-requests"
+                className="font-medium text-blue-700 hover:underline dark:text-blue-300"
+              >
+                Leave Requests
+              </Link>
+              ; the reminder before a leave ends and who decides requests are set in{' '}
+              <Link
+                to="/members/admin/settings/leave"
+                className="font-medium text-blue-700 hover:underline dark:text-blue-300"
+              >
+                Members Settings
+              </Link>
+              .
+            </>
+          }
+          className="mb-3"
         />
-        <p className="text-theme-text-secondary mb-4 text-sm">
-          Members&rsquo; requests for leave are decided under{' '}
-          <Link to="/members/leave-requests" className="font-medium text-blue-700 hover:underline dark:text-blue-300">
-            Leave Requests
-          </Link>
-          ; the reminder before a leave ends and who decides requests are set in{' '}
-          <Link
-            to="/members/admin/settings/leave"
-            className="font-medium text-blue-700 hover:underline dark:text-blue-300"
-          >
-            Members Settings
-          </Link>
-          .
-        </p>
-
         {error && (
           <div
             role="alert"
@@ -503,32 +514,16 @@ export const WaiverManagementPage: React.FC = () => {
           </p>
         )}
 
-        <div className="border-theme-surface-border border-b">
-          <nav className="flex space-x-1 overflow-x-auto" aria-label="Waiver tabs" data-mobile-scroll-region>
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => handleTabChange(tab.id)}
-                className={`border-b-2 px-4 py-3 text-sm font-medium whitespace-nowrap transition-colors focus:outline-hidden ${
-                  activeTab === tab.id
-                    ? 'text-theme-text-primary border-red-500'
-                    : 'text-theme-text-muted hover:text-theme-text-primary hover:border-theme-surface-border border-transparent'
-                }`}
-              >
-                {tab.label}
-                {tab.id === 'active' && activeWaivers.length > 0 && (
-                  <span className="ml-2 rounded-full bg-green-500/20 px-2 py-0.5 text-xs text-green-800 dark:text-green-400">
-                    {activeWaivers.length}
-                  </span>
-                )}
-              </button>
-            ))}
-          </nav>
-        </div>
+        <AdminPageTabs<WaiverTab>
+          tabs={tabs}
+          activeTab={activeTab}
+          onTabChange={handleTabChange}
+          label="Waiver sections"
+          idPrefix="waivers"
+        />
       </div>
 
-      {/* Tab Content */}
-      <div className="mx-auto max-w-7xl py-6">
+      <div {...adminTabPanelProps('waivers', activeTab)} className="mx-auto max-w-7xl py-6">
         {/* Active Waivers Tab */}
         {activeTab === 'active' && (
           <div>

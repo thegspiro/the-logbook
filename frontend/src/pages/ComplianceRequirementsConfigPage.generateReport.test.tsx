@@ -90,7 +90,7 @@ const generated: ComplianceReportDetail = {
 async function renderReportsTab() {
   window.history.pushState({}, '', '/training/compliance-config');
   renderWithRouter(<ComplianceRequirementsConfigPage />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Report History' }));
+  await userEvent.click(await screen.findByRole('tab', { name: 'Report History' }));
 }
 
 async function pressGenerate() {
