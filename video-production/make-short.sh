@@ -10,7 +10,9 @@
 # renders 16:9 only, with a YouTube chapter list and an .srt beside it.
 #
 # Environment:
-#   VOICE                     Piper voice from voices.txt (default en_US-ljspeech-high)
+#   VOICE                     a voice from voices.txt (default af_heart)
+#   VIDEO_PYTHON              the Python 3.11 or 3.12 that narrates (default: found
+#                             for you; the Kokoro package does not install on 3.13)
 #   PLAYWRIGHT_CHROMIUM_PATH  a Chromium to use instead of Playwright's own download
 #   PLAYWRIGHT_BASE_URL       a running frontend (default http://localhost:3000,
 #                             started for you if nothing is listening)
@@ -22,6 +24,9 @@ set -eu
 
 HERE=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 REPO=$(dirname -- "$HERE")
+KOKORO_REVISION=f3ff3571791e39611d31c381e3a41a3af07b4987
+KOKORO_MODEL_SHA=496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4
+KOKORO_CONFIG_SHA=5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f
 PIPER_REVISION=e9ab671f2a0e50a701b34361136ba3e6a3a9eb0c
 
 die() {
@@ -107,7 +112,16 @@ STAMP="$VENV/.requirements.sha256"
 WANT=$(sha256 "$HERE/requirements.txt")
 if [ ! -x "$VENV/bin/python" ] || [ "$(cat "$STAMP" 2>/dev/null || true)" != "$WANT" ]; then
     printf '==> Installing Python requirements into %s\n' "$VENV"
-    python3 -m venv "$VENV"
+    NARRATOR=
+    for candidate in ${VIDEO_PYTHON:-python3.12 python3.11 python3}; do
+        if "$candidate" -c 'import sys; sys.exit(sys.version_info[:2] not in ((3, 11), (3, 12)))' 2>/dev/null; then
+            NARRATOR=$candidate
+            break
+        fi
+    done
+    [ -n "$NARRATOR" ] || die "Python 3.11 or 3.12 is required for the narration; install one, or name it in VIDEO_PYTHON"
+    # --clear: a folder made by another Python version cannot be upgraded.
+    "$NARRATOR" -m venv --clear "$VENV"
     "$VENV/bin/python" -m pip install --quiet --upgrade pip
     "$VENV/bin/python" -m pip install --quiet -r "$HERE/requirements.txt"
     printf '%s\n' "$WANT" >"$STAMP"
@@ -115,7 +129,7 @@ fi
 PY="$VENV/bin/python"
 
 # --- Voice ----------------------------------------------------------------
-VOICE=${VOICE:-en_US-ljspeech-high}
+VOICE=${VOICE:-af_heart}
 ENTRY=$(grep -v '^#' "$HERE/voices.txt" | awk -v v="$VOICE" '$1 == v { print $2, $3, $4 }')
 [ -n "$ENTRY" ] || die "voice $VOICE is not in voices.txt"
 # shellcheck disable=SC2086  # deliberate split into the three fields
@@ -126,13 +140,13 @@ CONFIG_SHA=$3
 VOICES="$HERE/build/voices"
 mkdir -p "$VOICES"
 fetch() {
-    file=$1
+    url=$1
     expected=$2
+    file=$(basename -- "$url")
     dest="$VOICES/$file"
     if [ ! -f "$dest" ] || [ "$(sha256 "$dest")" != "$expected" ]; then
         printf '==> Downloading %s\n' "$file"
-        curl -fsSL -o "$dest.part" \
-            "https://huggingface.co/rhasspy/piper-voices/resolve/$PIPER_REVISION/$VOICE_PATH/$file"
+        curl -fsSL -o "$dest.part" "https://huggingface.co/$url"
         actual=$(sha256 "$dest.part")
         if [ "$actual" != "$expected" ]; then
             rm -f "$dest.part"
@@ -141,14 +155,27 @@ fetch() {
         mv "$dest.part" "$dest"
     fi
 }
-fetch "$VOICE.onnx" "$VOICE_SHA"
-fetch "$VOICE.onnx.json" "$CONFIG_SHA"
+case $VOICE_PATH in
+    *.pt)
+        KOKORO="hexgrad/Kokoro-82M/resolve/$KOKORO_REVISION"
+        fetch "$KOKORO/kokoro-v1_0.pth" "$KOKORO_MODEL_SHA"
+        fetch "$KOKORO/config.json" "$KOKORO_CONFIG_SHA"
+        fetch "$KOKORO/$VOICE_PATH" "$VOICE_SHA"
+        VOICE_FILE="$VOICES/$VOICE.pt"
+        ;;
+    *)
+        PIPER="rhasspy/piper-voices/resolve/$PIPER_REVISION/$VOICE_PATH"
+        fetch "$PIPER/$VOICE.onnx" "$VOICE_SHA"
+        fetch "$PIPER/$VOICE.onnx.json" "$CONFIG_SHA"
+        VOICE_FILE="$VOICES/$VOICE.onnx"
+        ;;
+esac
 
 # --- Stages ---------------------------------------------------------------
 mkdir -p "$BUILD"
 
 printf '==> Narration\n'
-"$PY" -I "$HERE/lib/narrate.py" "$SHORT_DIR" "$BUILD" "$VOICES/$VOICE.onnx"
+"$PY" -I "$HERE/lib/narrate.py" "$SHORT_DIR" "$BUILD" "$VOICE_FILE"
 
 printf '==> Screen capture\n'
 (cd "$REPO/frontend" && npx --no-install playwright test \

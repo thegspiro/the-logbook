@@ -1,0 +1,22 @@
+{
+  "911": { "soundsLike": "nine one one", "phonemes": "nˈIn wˈʌn wˈʌn" },
+  "Avery": { "soundsLike": "AY-ver-ee", "phonemes": "ˈAvəɹi" },
+  "Castillo": { "soundsLike": "kass-TEE-yo", "phonemes": "kæstˈijO" },
+  "ESC/POS": { "soundsLike": "escape poss", "phonemes": "ɪskˈAp pˈɑs" },
+  "EVOC": { "soundsLike": "EE-vock", "phonemes": "ˈivˌɑk" },
+  "Nadia": { "soundsLike": "NAH-dee-uh", "phonemes": "nˈɑdiə" },
+  "Nakamura": { "soundsLike": "nah-kah-MOOR-uh", "phonemes": "nˌɑkəmˈʊɹə" },
+  "Nandakumar": { "soundsLike": "nun-duh-koo-MAR", "phonemes": "nˌʌndəkumˈɑɹ" },
+  "Okafor": { "soundsLike": "OH-kuh-for", "phonemes": "ˈOkəfɔɹ" },
+  "Ortega": { "soundsLike": "or-TAY-guh", "phonemes": "ɔɹtˈAɡə" },
+  "PO": { "soundsLike": "P, O", "phonemes": "pˌiˈO" },
+  "Priya": { "soundsLike": "PREE-yuh", "phonemes": "pɹˈijə" },
+  "recertification": {
+    "soundsLike": "ree-sur-tif-ih-KAY-shun",
+    "phonemes": "ɹˌisˌɜɹTɪfɪkˈAʃən"
+  },
+  "Redis": { "soundsLike": "RED-iss", "phonemes": "ɹˈɛdɪs" },
+  "Reyes": { "soundsLike": "RAY-ess", "phonemes": "ɹˈAəs" },
+  "Twilio": { "soundsLike": "TWIL-ee-oh", "phonemes": "twˈɪliˌO" },
+  "Unraid": { "soundsLike": "UN-raid", "phonemes": "ˈʌnɹˌAd" }
+}
