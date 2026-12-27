@@ -38,7 +38,8 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body || '',
     icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    // Android draws only this image's transparency, in one colour.
+    badge: '/notification-badge.png',
     // Collapses repeat notifications of the same kind rather than stacking
     // twelve "shift reminder" banners on the lock screen.
     tag: payload.tag || 'logbook',
