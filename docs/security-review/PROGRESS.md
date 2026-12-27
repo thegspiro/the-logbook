@@ -532,6 +532,78 @@ this PR's own branch no longer depends on it — not re-flagging to the
 owner this tend, since nothing material changed beyond what the ~14:42
 tend already reported. Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~20:46 UTC):** head is still `a09c3ed3`
+(unchanged since the ~15:47 tend above) — the first gap of this size in
+this PR's tend history; the prior cadence was roughly hourly, and this
+check-in found no intervening commit on this branch across the ~5 hours
+since. No cause could be confirmed from here (this tend cannot see why an
+earlier firing of the "Security Session Running" routine did or did not
+push), so it is recorded as a fact rather than diagnosed.
+
+The CI run on this head (id `52132799150`, created 2026-12-27T15:48:59Z)
+is still `queued` overall nearly five hours later, but has kept
+progressing job-by-job since the ~15:47 tend: `Migration Chain` and
+`Backend Unit Tests` now both show `completed`/`success` — confirmed this
+is the split-migration-heads fix actually landing, not a flake:
+`#5861` (the maintainer's own rejoin fix, noted open at the ~14:42 and
+~15:47 tends) is now `state: closed`, `merged: true`; `#5862` (the
+duplicate automated PR for the same rejoin) is `closed`, `merged: false`,
+as expected once its twin landed. `Backend Integration Tests (MySQL 8.0
+2/3)`, `Backend API Contract Tests (MySQL 8.0)` and `Backend Type Check`
+also now show `completed`/`success`. `Backend Integration Tests (MySQL
+8.0 1/3, 3/3)`, `Backend Security Scan`, `Docker Image Build & Container
+Tests` and `Build and publish image` remain `queued`, unstarted since
+17:30–17:31Z — 18 of 23 check runs are green, 5 still waiting on a
+runner. The three non-`CI` workflows (`Secret Scan`/Gitleaks, `Supply
+Chain`/SBOM+Trivy, `Claude PR Review`) remain `completed`/`success`, as at
+every prior tend. `mergeable: true`, `mergeable_state: blocked` —
+consistent with CI not yet finished, not a conflict. `ccr/review_threads`
+returns `[]`; `gh api .../issues/5837/comments` shows the same three
+comments as the ~15:47 tend (the Codex review summary and two of the
+maintainer's own explanations of superseded-commit `CI Success` failure
+events) — nothing new to address.
+
+Repo-wide, `gh api .../actions/runs?status=queued` returns **72** real
+queued runs, `.../actions/runs?status=in_progress` shows **2** — in the
+same range as every tend since the ~06:43 one first flagged this as a
+repo-wide GitHub Actions capacity condition, not materially better or
+worse. Nothing in this PR's diff to fix, no merge conflict, no review
+thread to resolve, and no stale superseded run was found on this branch
+to cancel (this head's own `CI`/`Docs Site` runs, ids `52132799150` and
+`52132799099`, are its only live runs).
+
+**`gh api .../pulls -f state=open -f per_page=100` filtered to
+`claude/security-review-` heads now returns two results, not one:** this
+PR, and **#5874** (`claude/security-review-dec27`, "Limit the mail server
+to the IT Manager and stop scheduling password emails", opened
+2026-12-27T18:21:38Z). Checked whether this is a second rotation PR
+violating the "one PR at a time" rule above: it is not — its commits
+carry `Claude-Session: .../session_01AAxg2kp7oRcPBh6WyvyiVk`, not this
+rotation's session, its PR body is "Requested by Gabriel" from a project
+thread (an owner-directed ad hoc review of insider abuse of mail-server
+settings and scheduled email, unrelated to the Feature 1–39 checklist
+rotation this file tracks), and its diff touches no file under
+`docs/security-review/` or this file. Two sibling PRs from the same
+ad hoc thread (**#5875**, **#5876**) also exist but don't match the
+branch-name heuristic. None of the three is this rotation's to tend;
+recorded here only so a future Step 0 check does not mistake the
+heuristic's second match for a second rotation PR. The other two
+`claude/security-review-*` branches ahead of `main`
+(`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) remain their already-explained
+dead ends — PRs #5551 and #5719, re-confirmed `state: closed`,
+`merged: false`.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge yet —
+CI has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. Nothing new to flag to the owner: the PR is healthy
+and converging (5 jobs left, all previously-seen causes resolved), and
+the repo-wide backlog is unchanged in degree from what was already
+reported. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
