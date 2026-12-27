@@ -17,6 +17,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import bindparam, select, text
+from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints import events as ep
 from app.core.event_audience import (
@@ -1905,7 +1906,6 @@ class TestSeatRequestMailStaysWithTheAudience:
         from app.services import apparatus_seat_request_notices as notices
 
         event = await _restricted_event(db_session, department)
-        from sqlalchemy.orm import selectinload
 
         loaded = (
             await db_session.execute(
@@ -3692,9 +3692,11 @@ class TestResponsesCarryTheAudience:
         )
 
         assert error is None
-        assert [audience_fields(e).get("audience_position_ids") for e in events] == [
-            [department.board]
-        ] * len(events)
+        with as_viewer(
+            _caller(department.org_id, department.people["manager"], ["events.manage"])
+        ):
+            reported = [audience_fields(e).get("audience_position_ids") for e in events]
+        assert reported == [[department.board]] * len(events)
 
     async def test_an_edit_that_admits_from_the_waitlist_reports_its_audience(
         self, db_session, department
@@ -3727,7 +3729,33 @@ class TestResponsesCarryTheAudience:
             department.people["manager"],
         )
 
-        assert audience_fields(event)["audience_position_ids"] == [department.board]
+        with as_viewer(
+            _caller(department.org_id, department.people["manager"], ["events.manage"])
+        ):
+            reported = audience_fields(event)
+        assert reported["audience_position_ids"] == [department.board]
+
+    async def test_it_is_built_after_the_signed_in_row_expired(
+        self, db_session, department
+    ):
+        """A failed notice rolls the session back before the response, and
+        reading an expired member's positions then is a server error."""
+        from app.models.user import User
+
+        caller = await db_session.scalar(
+            select(User)
+            .where(User.id == department.people["organizer"])
+            .options(selectinload(User.positions))
+        )
+        event, *_ = await EventService(db_session).get_event(
+            uuid.UUID(department.restricted_id), department.org_id
+        )
+
+        with as_viewer(caller):
+            db_session.expire(caller)
+            response = ep._build_event_response(event)
+
+        assert [str(i) for i in response.audience_position_ids] == [department.board]
 
 
 class TestAudienceEditsMoveSeats:
@@ -4183,7 +4211,6 @@ class TestAudienceEditsMoveSeats:
         assert (await self._statuses(db_session, department))["trustee"] == "waitlisted"
 
     async def _give_the_outsider_the_board_seat(self, db_session, department):
-        from sqlalchemy.orm import selectinload
 
         from app.models.user import Position, User
 
@@ -4199,7 +4226,6 @@ class TestAudienceEditsMoveSeats:
         await EventService(db_session).settle_seats_after_position_changes()
 
     async def _take_the_trustees_board_seat(self, db_session, department):
-        from sqlalchemy.orm import selectinload
 
         from app.models.user import User
 
@@ -4236,7 +4262,6 @@ class TestAudienceEditsMoveSeats:
     async def test_a_position_change_locks_nothing_at_its_flush(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User
@@ -4281,7 +4306,6 @@ class TestAudienceEditsMoveSeats:
     async def test_settling_locks_the_meeting_before_its_answers(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User
@@ -4414,7 +4438,6 @@ class TestAudienceEditsMoveSeats:
     async def test_swapping_one_invited_position_for_another_is_still_settled(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
         from app.models.user import Position, User
@@ -4457,7 +4480,6 @@ class TestAudienceEditsMoveSeats:
     async def test_taking_up_a_position_finds_meetings_invited_since(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
         from app.models.user import Position, User
@@ -4540,7 +4562,6 @@ class TestAudienceEditsMoveSeats:
     async def test_a_position_for_a_member_already_counted_moves_nobody(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User
@@ -4611,7 +4632,6 @@ class TestAudienceEditsMoveSeats:
         self, db_session, department
     ):
         from sqlalchemy import delete
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
         from app.models.user import User
@@ -4688,7 +4708,6 @@ class TestAudienceEditsMoveSeats:
     async def test_a_returning_seat_at_a_meeting_that_has_ended_stays(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User
