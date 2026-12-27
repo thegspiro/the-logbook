@@ -698,6 +698,45 @@ healthy, with no conflict and no new review feedback, and the repo-wide
 backlog is easing rather than worsening — not re-notifying on an
 already-reported, improving condition. Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~23:42 UTC):** head is still `b1d0d684` (the
+~22:42 tend's own commit, unchanged since — no push from any other session
+in between). That head's `CI` run (id `52183722464`, created
+2026-12-27T22:49:49Z) still reports all 13 check-runs `queued`, none
+started, ~53 minutes after creation — still slower than most prior heads,
+consistent with the repo-wide backlog rather than anything specific to
+this PR. `mergeable: true`, `mergeable_state: blocked` — still reads as CI
+not finished, not a conflict. `ccr/review_threads` returns `[]`; `gh api
+.../issues/5837/comments` shows the same 3 comments as every tend since
+~15:47 — nothing new.
+
+Repo-wide, `.../actions/runs?status=queued` returns **64** (up from 54 at
+the ~22:42 tend), `status=in_progress` shows **0** at the instant checked
+— a single-sample read, not distinguishable from a brief lull, per the
+~09:44 tend's own caveat. The oldest live queued `CI` run is now on
+`claude/review-last-small-fixes`, created 2026-12-27T14:40:42Z — about 9
+hours old — an older run than the ~22:42 tend's oldest, consistent with
+the backlog still not draining from its oldest end even as it fluctuates.
+`gh api .../pulls?state=open&per_page=100` filtered to
+`claude/security-review-` heads returns the same two results as every
+tend since ~20:50: this PR, and **#5874** (re-confirmed unrelated — its
+body is still "Requested by Gabriel", and its changed-files list is still
+entirely outside `docs/security-review/`). The two dead-end branches
+(`-apparatus-nfc-p29`, `-apparatus-p29`) remain closed, unmerged.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. The backlog has now run **9+ hours** past its oldest
+unstarted run without clearing, which is longer than any single prior tend
+has observed it stand at the oldest end — but it was already flagged to
+the owner at the ~06:43 tend as a multi-hour, non-worsening capacity
+condition, and the total queued count is still fluctuating rather than
+climbing without bound, so this is read as a continuation of that same
+already-reported condition rather than a new one, and this tend does not
+repeat the notification on its own. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
