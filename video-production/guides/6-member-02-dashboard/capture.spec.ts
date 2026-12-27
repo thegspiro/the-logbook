@@ -1,6 +1,7 @@
 import { test, type Locator, type Page, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { NO_WORK } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap, zoneDay, zoned } from '../../lib/recorder';
 
 /**
@@ -15,7 +16,7 @@ import { SCALE, ZONE, centre, prepare, recordShots, settle, tap, zoneDay, zoned 
  * department message awaiting acknowledgement, own shifts including a full
  * 24-hour one, open shifts of which one the member is not cleared for, a drill
  * to answer, three event notifications that fold into one row, a recruit
- * program in progress, this month's hours and issued gear. No real sign-in
+ * program in progress, this month's hours and gear to return. No real sign-in
  * happens and the code typed is not a real one.
  */
 
@@ -211,6 +212,7 @@ const EVENTS = [
 
 async function mockDashboard(page: Page) {
   const messages = MESSAGES.map((m) => ({ ...m }));
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NO_WORK));
   await page.route('**/api/v1/messages/inbox**', (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path.endsWith('/unread-count')) return json(route, { unread_count: messages.filter((m) => !m.is_read).length });
@@ -444,7 +446,7 @@ test('capture 6-member-02-dashboard', async ({ page }) => {
       await centre(page, seen(main.getByText(/^My Hours/)));
     });
     await shot('gear', async () => {
-      await centre(page, seen(main.getByText('My Issued Gear')));
+      await centre(page, seen(main.getByRole('heading', { name: 'Gear to Return' })));
     });
     await shot('outro', async () => {
       await toTop();

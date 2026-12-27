@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { NO_WORK } from '../../lib/dashboardWork';
 import {
   SCALE,
   ZONE,
@@ -684,6 +685,9 @@ async function mockMaintenance(page: Page) {
   await page.route('**/api/v1/users/me/email-choices**', (route) =>
     json(route, { email_notifications: true, choices: [], always_sent: [] })
   );
+
+  // The owner's work list is not this chapter's subject, so it is empty.
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NO_WORK));
 
   // ── The dashboard's personal reads, answered as for an account with no
   // shifts, events, training, gear or hours of its own. ──

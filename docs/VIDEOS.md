@@ -242,7 +242,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8eq-who-tapped-a-card-vertical.mp4`: Who Tapped a Card
 - [ ] `8er-undecided-requests-close-vertical.mp4`: When Nobody Decides a Waiver
 - [ ] `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record
-- [ ] `8et-requests-from-the-chief-vertical.mp4`: When the Chief Asks to Be Excused
+- [ ] `8et-requests-from-the-chief-vertical.mp4`: When the President Asks to Be Excused
 - [ ] `8eu-pausing-a-pattern-vertical.mp4`: Pause a Shift Pattern
 - [ ] `8ev-finding-the-requests-you-decide-vertical.mp4`: Find the Requests You Decide
 - [ ] `8ew-who-runs-attendance-vertical.mp4`: Run Your Own Event's Attendance
@@ -1299,7 +1299,7 @@ YouTube link; an empty one is still to upload.
 - `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record
   - Placed in [02-training.md](../docs/training/02-training.md) › Removing an Attachment _(2026-11-21)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Attachments
-- `8et-requests-from-the-chief-vertical.mp4`: When the Chief Asks to Be Excused
+- `8et-requests-from-the-chief-vertical.mp4`: When the President Asks to Be Excused
   - Placed in [02-training.md](../docs/training/02-training.md) › Requests from the Chief or the President _(2026-11-13)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Requests from the Chief or the President _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features
