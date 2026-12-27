@@ -374,6 +374,61 @@ capacity queue. Not arming auto-merge yet — CI has not finished and
 `mergeable_state` is not `clean`. No new feature started, per Step 0.
 Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~13:42 UTC):** head is unchanged at
+`3b202839` (this tend's predecessor's own commit, ~54 minutes old at
+check-in). This head's `CI` run (id `52110967708`, created
+2026-12-27T12:49:06Z) was still fully `queued` with none of its 8 jobs
+started — but one concrete cause for part of that wait was found and
+fixed this tend: the *previous* head's `CI` run (id `52103766548`, for
+`4c409bda`, created 2026-12-27T11:46:55Z) was still sitting `queued` too,
+an hour after this branch moved past that commit — a stale, superseded
+run that could never produce a useful result and was occupying a runner
+slot for nothing. Cancelled it via `gh api -X POST
+.../actions/runs/52103766548/cancel`; the repo-wide queued total dropped
+from 35 to 34 immediately after (confirming the cancel actually freed a
+slot rather than no-opping). This is this PR's own branch and its own
+superseded run, so cancelling it is this rotation's "fixing CI" to do,
+unlike the unrelated branches' stale runs left alone below. The three
+non-`CI` workflows on the current head (`Secret Scan`/Gitleaks,
+`Supply Chain`/SBOM+Trivy, `Claude PR Review`) remain `completed`/
+`success`. `mergeable: true`, `mergeable_state: blocked` — still CI, not a
+conflict. `ccr/review_threads` returns `[]`; the same two
+`issues/5837/comments` as every prior tend — nothing new.
+
+Repo-wide, `gh api .../actions/runs?status=queued` returns **34** real
+queued runs after the cancel above (excluding the same abandoned
+`Secret Scan` orphan from 2026-10-12, run id `38321072923`, still listed
+and still not this rotation's to touch — it belongs to a branch this PR
+has no connection to), down from 54 at the ~12:42 tend; `in_progress`
+shows **3**. The oldest *live* queued run is now `CI` on
+`claude/project-thread-xp2f4u` (run id `52062965444`, created
+2026-12-27T05:29:32Z, waiting **~8.2 hours**) — confirmed *not* stale
+(its branch's current PR #5845 head still matches the run's commit
+`c650c7c1`), so that one is a genuine long wait, not a cancel candidate.
+A quick scan of the other ~30 queued runs found several more stale
+superseded ones on *other* branches (e.g. the `2tz90b-*` family's old
+pre-force-push commits), but those are other PRs' own history and not
+this rotation's to clean up unilaterally; left alone. Net read: the
+backlog is a real, already-flagged GitHub Actions capacity condition, not
+a new problem, and this tend's one in-scope action (the stale cancel
+above) is a small, safe mitigation rather than a fix for the underlying
+capacity — no fresh notification sent, consistent with "size fluctuation
+of an already-reported condition."
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. The split-migration-heads
+issue noted at the ~12:42 tend (`#5862`, `#5861`) is unchanged and still
+not this rotation's to act on. The other two `claude/security-review-*`
+branches remain their already-explained dead ends (PRs #5551, #5719,
+closed/unmerged). `gh api .../pulls -f state=open -f per_page=100` found
+exactly one open PR with a `claude/security-review-` head — this one.
+Nothing in this PR's diff to fix, no merge conflict, no review thread to
+resolve. Not arming auto-merge yet — CI has not finished and
+`mergeable_state` is not `clean`. No new feature started, per Step 0.
+Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
