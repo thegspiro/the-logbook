@@ -2646,21 +2646,14 @@ two no longer differ by rounding.
 <!-- /video -->
 
 Training Administration opens the same way as the other administration pages:
-a header, **four headline figures**, a **Needs attention** list, then the
-areas and their tabs. The header also has a **Create Session** button, which
+its name, the **headline figures** and a red **needs attention** button on one
+line, then the areas and their pages as tabs. It also has a **Create Session** button, which
 opens **Records → Sessions**.
 
-**The Training sections strip sits above it** _(2026-12-08)_. The row of
-Training links that every other Training page shows (**My Training**,
-**Submit Training**, **Course Library**, **Programs**, **Skills Testing** where
-your department uses it, **Knowledge Tests**, and **Waiver Requests** when you
-decide them) now also sits above the Training Administration header and above
-**Compliance Settings**. **Course Library** sends a training officer to the
-**Curriculum → Course Library** tab here, and the strip keeps **Course
-Library** marked while you are on that tab, so you can get back to any other
-Training page in one tap.
-
-![Course Library marked in the Training sections strip above Training Administration and its headline figures](./images/02-201-admin-training-strip.png)
+_(2026-12-26)_ The row of Training links that other Training pages show is no
+longer drawn above Training Administration or **Compliance Settings**. Those
+pages are under **Training** in the menu. **Course Library** still sends a
+training officer to the **Curriculum → Course Library** tab here.
 
 The areas are:
 

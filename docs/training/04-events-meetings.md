@@ -3491,7 +3491,7 @@ The **Events Administration** entry in the sidebar's Administration section
 opens **Events Administration**. On the Events page, the **⋯** menu links to
 **Event Settings** and the **Create Event** button opens the creation tab;
 both are pages of Events Administration, which is laid out
-like Training, Scheduling and Inventory Administration: four area cards, and
+like Training, Scheduling and Inventory Administration: four area tabs, and
 under them a strip of the chosen area's pages with a line naming the open one.
 
 | Area                   | Pages                                                                                              |
@@ -3501,20 +3501,19 @@ under them a strip of the chosen area's pages with a line naming the open one.
 | **Check-ins**          | **QR Code Analytics** (needs **analytics.view**), **Card Check-ins**                               |
 | **Settings**           | **Settings**                                                                                       |
 
-An area card and the page under it carry a red count when the **Needs
+An area tab and the page under it carry a red count when the **Needs
 attention** list has items there.
 
-**The Events strip stays at the top** _(2026-11-26)_. Every Events page,
-Events Administration included, now opens with the same row of Events
-sections, **Events**, **Attendance Requests**, **Event Templates**,
+**The Events strip** _(2026-11-26)_. Every Events page opens with the same row
+of Events sections, **Events**, **Attendance Requests**, **Event Templates**,
 **Attendance Trends** and **CRR Activities** (each shown to those who can open
-it), so a manager is one tap from any of them. On Events Administration the
-row sits between the trail and the administration header. Opening one
-outreach request keeps a lighter form of the header: the trail ends on the
-request, the Events row and the **Events Administration** title are there,
-and the **Community Outreach** page row has **Outreach Requests** selected.
-The headline numbers and area cards are left off so the request starts on a
-phone's first screen. An event's own pages (edit, monitoring, analytics, QR
+it), so a manager is one tap from any of them. _(2026-12-26)_ Events
+Administration no longer draws that row, so its own tabs start higher on the
+page; the same pages are under **Events** in the menu. Opening one outreach
+request keeps a lighter form of the administration header: the trail ends on
+the request, and the **Community Outreach** page row has **Outreach Requests**
+selected. The headline numbers and area tabs are left off so the request starts
+on a phone's first screen. An event's own pages (edit, monitoring, analytics, QR
 code) keep the header while loading and after a failed load, where before
 they showed only the trail. The trail for **Event Templates** and
 **Attendance Trends** no longer passes through Events Administration, and
@@ -3525,7 +3524,7 @@ _(2026-12-14)_. **Event Templates**, **Attendance Trends**, **Youth Firesetter
 Cases**, and an event's **Edit**, **Check-In Monitoring** and analytics pages
 are open only to officers. Each now opens, top to bottom, with a trail that
 starts **⌂ › Administration › Events** (an event's own pages add the event's
-name), the row of Events sections, the small **ADMINISTRATION** label, and the
+name), the row of Events sections, and the
 page title with its buttons. The title no longer has an icon beside it.
 Member pages in the section (the events list, an event's page, **Attendance
 Requests**, **CRR Activities**) keep the Events header. See
@@ -3535,10 +3534,10 @@ Requests**, **CRR Activities**) keep the Events header. See
 
 ![A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status](./images/04-121-outreach-request-header.png)
 
-**The top of the page.** Like every administration page, it opens with four
-headline numbers and a **Needs attention** list. The built-in numbers are
-**Upcoming**, **RSVPs this week** and **Check-ins logged**; the fourth is
-always the count the **Needs attention** list is about. Choosing the numbers,
+**The top of the page.** Like every administration page, it opens with its
+headline numbers on one line, ending in a red **needs attention** button. The built-in numbers are
+**Upcoming**, **RSVPs this week** and **Check-ins logged**; the button
+carries the count of the list it opens. Choosing the numbers,
 and who may see the list, is covered in
 [Administration & Reports → Administration Hubs](./08-admin-reports.md#administration-hubs).
 

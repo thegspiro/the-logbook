@@ -901,18 +901,26 @@ The **Members**, **Training**, **Events**, **Inventory**, **Scheduling** and
 _(2026-12-22)_ **Finance** administration pages, and the **Department Store** admin page, all open the
 same way:
 
-1. A header naming the module.
-2. A row of **headline metrics**.
-3. A **Needs attention** list: the things someone has to act on.
-4. The module's sections, shown as cards, underneath.
+1. The module's name, with the **headline metrics** on one line under it.
+2. A red **needs attention** button at the end of that line, when there is
+   something to act on. Select it to open the list, and again to close it.
+3. The module's areas, as a row of tabs. The pages of the open area are in a
+   second row.
+4. One line under the tabs that says what the open page is for.
+
+_(2026-12-26)_ Before, the metrics were four large boxes, the list was always
+open and the areas were cards, so the page itself often started below the first
+screen. The same tabs and line are now on every administration page that has
+sections, such as **Forms**, **ID Cards**, **Medical Screening** and
+**Organization Settings**.
 
 ### Choosing the metrics
 
 <!-- video: 04-chief-18-admin-numbers.mp4 -->
 <!-- /video -->
 
-The metrics row shows four numbers. Three are the department's choice. **The
-fourth is always the count the Needs attention list is about**, so a page can
+There are four numbers. Three are the department's choice. **The
+fourth is always the count behind the needs attention button**, so a page can
 never hide the number its own list is measuring.
 
 | Page      | Built-in three                                   |
@@ -936,25 +944,28 @@ approvals**; **Dues collection**, **Encumbered** and **Remaining** can be chosen
 instead, under **Overview > Headline Metrics**. The budget figures are for the
 active fiscal year.
 
-On a phone the metrics row shows the two metrics set for **phone**, and leaves
-out the attention count when the list above already shows it.
+On a phone the line shows the two metrics set for **phone**, and the needs
+attention button.
 
 ![Members metrics settings at department scope: three chooseable slots with one cleared for a swap, the applies-to-everyone switch, and slot four shown as fixed](./images/19-39-admin-metrics-settings.png)
 
 > **What if a metric says "unknown"?** A number that cannot be worked out shows
 > as unknown. The rest of the page still works.
 
-### Sections are cards
+### Sections are tabs
 
-Each section is a card that says what it holds (for example "Payments that need
-matching by hand"), not just a name. A card with a red count uses the same
-numbers as the **Needs attention** list, so the two never disagree. Training's
-many pages are grouped into seven areas: Overview, Records, Curriculum,
-Evaluations, Program Management, Compliance Reporting, and Settings & Data.
+On a computer, point at any tab to read what it holds (for example "Payments to
+match by hand") on the line under the tabs, before you open it. Move the mouse
+away and the line describes the open page again. The Tab and arrow keys do the
+same. A tab with a red count uses the same numbers as the needs attention list,
+so the two never disagree. Training's many pages are grouped into seven areas:
+Overview, Records, Curriculum, Evaluations, Program Management, Compliance
+Reporting, and Settings & Data.
 
-On a phone the cards become one row of chips that scrolls sideways, with the
-chosen section's description under it. A fade and a round arrow on an edge mean
-there is more that way; tap the arrow to move along.
+On a computer every tab is on screen, on two lines when there are many. On a
+phone each row scrolls sideways. A fade and a round arrow on an edge mean there
+is more that way; tap the arrow to move along. The line describes the page that
+is open.
 
 Pages that appear only as a tab inside a hub do not repeat a back link, a second
 large title or (on Members) a second **Add Member** button. Screen readers still
@@ -1059,9 +1070,10 @@ bottom:
 1. A trail that starts **⌂ > Administration**, for example
    "⌂ > Administration > Members > Members Administration" on **Edit Member**.
    **Administration** is plain text: there is no page by that name to open.
-2. The small **ADMINISTRATION** label.
-3. The page title, with any description beneath it and the page's buttons on
-   the right.
+2. The page title, with any description and headline numbers beneath it and the
+   page's buttons on the right.
+3. The page's sections as tabs, when it has more than one, with a line saying
+   what the open one is for.
 
 A page about one record names it in the title, for example **Edit Member:**
 _name_, **Departure clearance — _name_**, an integration's name, or a
@@ -1081,7 +1093,7 @@ Event Templates, Attendance Trends, an event's edit and check-in monitoring
 pages, Storage Areas, Training Cohorts, training credit approval, the skills
 test and evaluation template builders, and the Finance dashboard, budgets,
 approvals, reports and dues. Each now shows the same trail starting **⌂ >
-Administration**, the **ADMINISTRATION** label and the title. Pages in an area
+Administration** and the title. Pages in an area
 with a row of sections keep that row, between the trail and the label. Pages
 that members also use keep their area's own header: attendance requests, CRR
 activities, purchase, expense and check requests, equipment checklists, and

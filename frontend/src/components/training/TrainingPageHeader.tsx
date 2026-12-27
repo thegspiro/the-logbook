@@ -2,7 +2,7 @@ import React from 'react';
 import { offersSkillsTesting, usePracticalSkillsMethod } from '../../stores/practicalSkillsStore';
 import { trainingNavItems } from '../layout/trainingNavigation';
 import { useWaiverAttentionAnswer, WaiverAttentionKey } from '../../hooks/useWaiverAttention';
-import { SectionPageHeader, SectionStrip } from '../layout/SectionPageHeader';
+import { SectionPageHeader } from '../layout/SectionPageHeader';
 import type { PageHeaderProps } from '../layout/SectionPageHeader';
 
 /**
@@ -21,15 +21,6 @@ function useTrainingSections() {
 
 export const TrainingPageHeader: React.FC<PageHeaderProps> = (props) => (
   <SectionPageHeader {...props} sections={useTrainingSections()} stripLabel="Training sections" />
-);
-
-/**
- * The strip alone, above the admin header that Training Administration and
- * Compliance Settings draw, so an officer there is one tap from the sections —
- * Course Library sends an officer into the hub, which had no way back.
- */
-export const TrainingSectionStrip: React.FC<{ activePath?: string | undefined }> = ({ activePath }) => (
-  <SectionStrip sections={useTrainingSections()} stripLabel="Training sections" activePath={activePath} />
 );
 
 export default TrainingPageHeader;

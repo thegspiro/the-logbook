@@ -131,7 +131,8 @@ describe('ReviewSubmissionsPage', () => {
       const user = userEvent.setup();
       renderWithRouter(<TrainingAdminPage />);
 
-      expect(await screen.findByText('1 training submission awaiting approval')).toBeInTheDocument();
+      await user.click(await screen.findByRole('button', { name: '1 needs attention' }));
+      expect(screen.getByText('1 training submission awaiting approval')).toBeInTheDocument();
       const submissionsTab = screen.getByRole('tab', { name: /Submissions to Review/ });
       expect(submissionsTab).toHaveTextContent('1 need attention');
       expect(await screen.findByText('1 pending')).toBeInTheDocument();

@@ -64,7 +64,7 @@ Destination ids are unique across the hub, so a link is resolved by its
 `&tab=` first. Links that name the `setup` and `skills-testing` section ids, or
 carry only a flat `?tab=`, open the area that holds that destination. A bare
 `?page=setup` opens Curriculum and `?page=skills-testing` opens Evaluations. A
-red count on an area card or destination is the number of open items in the
+red count on an area tab or destination is the number of open items in the
 hub's Needs Attention queue that link to it.
 
 ### Legacy Redirects

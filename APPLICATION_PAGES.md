@@ -190,7 +190,7 @@ Complete reference of all pages in the application, organized by module.
 
 ### Members Admin Hub (`/members/admin`)
 
-Requires `members.manage` permission. Drawn with the same two-level navigation as Training, Events, Scheduling and Inventory Administration: area cards above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in membersAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
+Requires `members.manage` permission. Drawn with the same two-level navigation as Training, Events, Scheduling and Inventory Administration: area tabs above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in membersAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
 
 | Area         | `?tab=`          | Label                 | Additional Permission |
 | ------------ | ---------------- | --------------------- | --------------------- |
@@ -375,7 +375,7 @@ Set per event on **Edit Event → Check-In Settings**. Both default to off.
 
 ### Events Admin Hub (`/events/admin`)
 
-Requires `events.manage` permission. Drawn with the same two-level navigation as Training, Scheduling and Inventory Administration: area cards above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in eventsAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
+Requires `events.manage` permission. Drawn with the same two-level navigation as Training, Scheduling and Inventory Administration: area tabs above a strip of the chosen area's pages (the shared AdminHubAreaNav, with the areas declared in eventsAdminTabs). The URL is `?tab=<page>`; the area is derived from the page, so a link never names it.
 
 | Area               | `?tab=`            | Label                                                   |
 | ------------------ | ------------------ | ------------------------------------------------------- |
@@ -658,7 +658,7 @@ Administration** (labelled **Inventory Admin** until 2026-12-17, #5430). The lau
 PPE, uniforms and EMS supplies, which share one catalog partitioned by
 `InventoryCategory.item_type`.
 
-Navigation matches Training Administration _(2026-10-24)_: seven **area cards**
+Navigation matches Training Administration _(2026-10-24)_: seven **area tabs**
 — Overview, Catalog, Issuance & Members, Requests & Approvals, Readiness &
 Compliance, Department Store, Setup & Tools — above a strip of the chosen
 area's pages and a line naming the open page. Unlike Training, each page keeps
@@ -669,7 +669,7 @@ own gate and URL. A page outside that list (the kiosk, the NFC scanning tools,
 Storage Areas, Print Labels, Import, Temporary Loans, EMS Supplies, the store console) still
 sits in the strip, marked as opening its own page. A viewer who passes a page's
 gate but not the hub's gets that page with a breadcrumb trail and no header.
-Area cards and pages are badged with the work waiting in them.
+Area tabs and pages are badged with the work waiting in them.
 
 The Overview body, top to bottom: a **Needs attention** queue of record-level
 work (each row links to the record itself, not to a list); then a
@@ -852,7 +852,7 @@ section had no scheduling entry at all. That row is gone.
 > `/scheduling/qualifications` and `/scheduling/settings` no longer resolve.
 
 Navigation matches Training and Inventory Administration _(2026-10-25)_:
-seven **area cards** — Overview, Planning, On the Shift, Close-Out & History,
+seven **area tabs** — Overview, Planning, On the Shift, Close-Out & History,
 People & Eligibility, Reports, Settings — above a strip of the chosen area's
 pages and a line naming the open page, with a red **Create Shift** in the
 header (it opens the Create Shift dialog on `/scheduling` via
@@ -1512,7 +1512,7 @@ switched on under Settings → Modules.
 | `/finance/approvals/:token`                | Tokenized Approval Landing   | Token-based                                                              |
 
 > **Finance Administration** _(2026-12-22)_. Eleven of these pages are drawn
-> inside one administration header with area cards: `/finance`, Budgets, Budget
+> inside one administration header with area tabs: `/finance`, Budgets, Budget
 > Requests (review), Budget Amendments, Approvals, Dues, Finance Reports and the
 > four settings pages. Paths and permissions are unchanged. It shows for a holder
 > of `finance.view`, `manage`, `approve`, `budget_review` or

@@ -39,10 +39,10 @@ interface BreadcrumbsProps {
    * are on.
    *
    * For a page whose own heading already names it in larger type directly
-   * below. `AdminHubFrame` is the case: its header reads eyebrow
-   * "Administration", then an `<h1>` of "Inventory Administration" — a crumb
-   * saying "Inventory Administration" immediately above that is a third
-   * near-identical line, and a screen reader announces the name twice.
+   * below. `AdminPageHeader` is the case: its `<h1>` reads "Inventory
+   * Administration", and a crumb
+   * saying "Inventory Administration" immediately above that is a second
+   * identical line, and a screen reader announces the name twice.
    *
    * Generated trails only. A caller passing `items` has written the crumbs it
    * wants shown, and silently deleting the last of them would be a different

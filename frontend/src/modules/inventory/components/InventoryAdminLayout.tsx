@@ -4,7 +4,7 @@
  * Training Administration renders its pages inside one route, so its header is
  * simply the page. Inventory's pages are their own routes and keep their own
  * URLs, so the routes in `INVENTORY_ADMIN_SHELL_PATHS` wrap their element in
- * this instead: the same `AdminHubFrame` header, metrics row and area cards on
+ * this instead: the same `AdminHubFrame` header, metrics row and area tabs on
  * each, and the page beneath them.
  *
  * It wraps inside each route's `ProtectedRoute`, never around it, so every page
