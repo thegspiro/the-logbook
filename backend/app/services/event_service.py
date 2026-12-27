@@ -290,7 +290,7 @@ CANCELLED_SHEET_REASON = "The outreach event this covered was cancelled."
 DELETED_SHEET_REASON = "The outreach event this covered was deleted."
 
 OUTSIDE_AUDIENCE_RSVP = (
-    "Only the members this private meeting is for can say they are coming. "
+    "Only the members this private meeting is for can answer its RSVP. "
     "Add yourself to its audience first."
 )
 AUDIENCE_CHANGE_REFUSAL = (
@@ -4679,6 +4679,17 @@ class EventService:
         if event.is_draft:
             return None, "Cannot RSVP to an unpublished event"
 
+        # Only the audience answers a private meeting's RSVP, whatever the
+        # answer. An events manager sees the meeting without being in it: a
+        # Going from them would read as a seat nobody counts (rsvp_holds_seat),
+        # and a Not Going or Maybe as a reply from someone who was never
+        # asked, counted in the totals beside the audience's. Read with
+        # locking reads under the event lock, the way the seat count reads
+        # it, so the two agree.
+        audience = await EventAudienceService(self.db).member_ids(event, locking=True)
+        if audience is not None and str(user_id) not in audience:
+            return None, OUTSIDE_AUDIENCE_RSVP
+
         # A suspended member may still say they are not coming; anything that
         # holds or asks for a place waits on the department's switch.
         rsvp_status = getattr(rsvp_data.status, "value", rsvp_data.status)
@@ -4690,16 +4701,6 @@ class EventService:
                 and not await may_attend_events(self.db, member)
             ):
                 return None, SUSPENDED_FROM_EVENTS
-            # Only the audience holds seats on a private meeting
-            # (rsvp_holds_seat). An events manager sees the meeting without
-            # being in it, and a Going answer from them would read as a seat
-            # nobody counts. Read with locking reads under the event lock,
-            # the way the seat count reads it, so the two agree.
-            audience = await EventAudienceService(self.db).member_ids(
-                event, locking=True
-            )
-            if audience is not None and str(user_id) not in audience:
-                return None, OUTSIDE_AUDIENCE_RSVP
 
         rsvp_data = self._without_unasked_needs(event, rsvp_data)
 

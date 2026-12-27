@@ -1,4 +1,6 @@
+import type { ClipboardEvent, DragEvent } from 'react';
 import { Link, useParams } from 'react-router';
+import toast from 'react-hot-toast';
 import { BookOpenCheck, Clock, Loader2, Lock } from 'lucide-react';
 import { EvidenceAnswer } from '@/components/training/knowledgeTests/taker/EvidenceAnswer';
 import { QuestionAnswer } from '@/components/training/knowledgeTests/shared/QuestionAnswer';
@@ -6,12 +8,20 @@ import { hasAnswer } from '@/components/training/knowledgeTests/shared/answerVal
 import { ResultView } from '@/components/training/knowledgeTests/taker/ResultView';
 import { needsLockConfirmation } from '@/components/training/knowledgeTests/taker/needsLockConfirmation';
 import { useAttemptSession } from '@/components/training/knowledgeTests/taker/useAttemptSession';
+import { useStayInTest } from '@/components/training/knowledgeTests/taker/useStayInTest';
+import { LeftTestDialog } from '@/components/training/knowledgeTests/taker/LeftTestDialog';
 import { TrainingPageHeader } from '@/components/training/TrainingPageHeader';
 import { useConfirm } from '@/contexts/ConfirmContext';
+import { useFocusedTask } from '@/hooks/useFocusedTask';
 import { isSafeExternalUrl } from '@/utils/safeUrl';
 
 function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+function refuseCopy(event: ClipboardEvent | DragEvent) {
+  event.preventDefault();
+  if (event.type !== 'dragstart') toast('Copy and paste are off during a test.', { id: 'knowledge-test-copy' });
 }
 
 function AttemptSession({ attemptId }: { attemptId: string }) {
@@ -20,6 +30,9 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
   const { attempt, answers, error, loadError, operation, remaining } = session;
   const open = attempt?.status === 'in_progress';
   const disabled = (operation !== null && operation !== 'save') || remaining === 0;
+
+  const stay = useStayInTest(session);
+  useFocusedTask(open);
 
   const submit = async () => {
     if (!attempt) return;
@@ -42,12 +55,15 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-      <TrainingPageHeader
-        icon={BookOpenCheck}
-        title={attempt?.test_name ?? 'Knowledge test'}
-        actions={
-          open &&
-          remaining !== null && (
+      {open ? (
+        // Only the name and the clock: the shared header's trail and section
+        // links would lead out of the test.
+        <div className="page-header mb-8 gap-4 sm:items-center">
+          <h1 className="text-theme-text-primary flex min-w-0 items-center gap-2 text-2xl font-bold break-words">
+            <BookOpenCheck className="h-7 w-7 shrink-0" aria-hidden="true" />
+            <span className="min-w-0">{attempt.test_name}</span>
+          </h1>
+          {remaining !== null && (
             <span
               className="badge bg-theme-surface-secondary text-theme-text-primary gap-1"
               aria-live={remaining === 60 || remaining === 0 ? 'polite' : 'off'}
@@ -55,9 +71,12 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
               <Clock className="h-4 w-4" aria-hidden="true" />
               {formatClock(remaining)} left
             </span>
-          )
-        }
-      />
+          )}
+        </div>
+      ) : (
+        <TrainingPageHeader icon={BookOpenCheck} title={attempt?.test_name ?? 'Knowledge test'} />
+      )}
+      {open && stay.hold && <LeftTestDialog attempt={attempt} stay={stay} />}
       <div className="mx-auto max-w-3xl space-y-4">
         {!attempt &&
           (loadError ? (
@@ -72,7 +91,17 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
           ))}
         {attempt && !open && <ResultView attempt={attempt} />}
         {attempt && open && (
-          <>
+          // Out of sight as well as out of reach until they come back, so the
+          // questions cannot be read from behind the dialog.
+          <div
+            className={`space-y-4 ${stay.hold ? 'invisible' : ''}`}
+            inert={stay.hold !== null}
+            onCopy={refuseCopy}
+            onCut={refuseCopy}
+            onPaste={refuseCopy}
+            onDrop={refuseCopy}
+            onDragStart={refuseCopy}
+          >
             {attempt.instructions && (
               <p className="text-theme-text-secondary text-sm whitespace-pre-wrap">{attempt.instructions}</p>
             )}
@@ -207,7 +236,7 @@ function AttemptSession({ attemptId }: { attemptId: string }) {
                 </div>
               )}
             </div>
-          </>
+          </div>
         )}
         {!open && (attempt || loadError) && (
           <Link to="/training/knowledge-tests" className="btn-secondary">

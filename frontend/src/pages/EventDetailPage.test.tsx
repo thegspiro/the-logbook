@@ -645,6 +645,32 @@ describe('EventDetailPage', () => {
     });
   });
 
+  // Only a private meeting's audience answers its RSVP. An events manager who
+  // sees it from outside is refused every answer, so the page asks for none.
+  describe('a private meeting seen from outside its audience', () => {
+    it('offers no RSVP and says who answers it', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({
+        ...mockEvent,
+        is_restricted: true,
+        user_outside_audience: true,
+      });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByText('Only the members this meeting is for answer its RSVP.')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /rsvp now/i })).not.toBeInTheDocument();
+    });
+
+    it('keeps the RSVP for the audience', async () => {
+      vi.mocked(eventService.getEvent).mockResolvedValue({ ...mockEvent, is_restricted: true });
+
+      renderWithRouter(<EventDetailPage />);
+
+      expect(await screen.findByRole('button', { name: /rsvp now/i })).toBeInTheDocument();
+      expect(screen.queryByText('Only the members this meeting is for answer its RSVP.')).not.toBeInTheDocument();
+    });
+  });
+
   describe('Manager Features', () => {
     beforeEach(() => {
       mockCheckPermission.mockReturnValue(true);

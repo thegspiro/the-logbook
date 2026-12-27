@@ -182,6 +182,9 @@ export interface Event {
    * stored; they may still answer (owner decision 2026-12-01).
    */
   user_on_leave?: boolean;
+  /** The caller sees this private meeting without being in its audience
+   * (an events manager), so the API refuses any RSVP answer from them. */
+  user_outside_audience?: boolean;
 
   /** How many members are waiting, and where the current user sits in that
    * queue (1-based). Position is null unless the caller is waitlisted. */
@@ -389,6 +392,9 @@ export interface EventListItem {
    * stored; they may still answer (owner decision 2026-12-01).
    */
   user_on_leave?: boolean;
+  /** The caller sees this private meeting without being in its audience
+   * (an events manager), so the API refuses any RSVP answer from them. */
+  user_outside_audience?: boolean;
 
   /**
    * Fields the list needs to rank an event by urgency without a per-card

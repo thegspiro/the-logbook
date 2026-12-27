@@ -439,6 +439,7 @@ interface TestWriteSettings extends Partial<KnowledgeRetakeRules> {
   passing_score?: Nullable<number> | undefined;
   time_limit_minutes?: Nullable<number> | undefined;
   question_count?: Nullable<number> | undefined;
+  leave_limit?: Nullable<number> | undefined;
   shuffle_questions?: boolean | undefined;
   show_correct_answers?: boolean | undefined;
   scoring_mode?: KnowledgeScoringMode;
@@ -476,6 +477,8 @@ export interface KnowledgeTest extends KnowledgeRetakeRules {
   passing_score: Nullable<number>;
   effective_passing_score: number;
   time_limit_minutes: Nullable<number>;
+  /** Leaving this many times submits an attempt; null never does. */
+  leave_limit: Nullable<number>;
   question_count: Nullable<number>;
   shuffle_questions: boolean;
   show_correct_answers: boolean;
@@ -525,6 +528,12 @@ export interface KnowledgeAttemptSummary {
   credited: boolean;
   credit_note: Nullable<string>;
   reviewed_at: Nullable<string>;
+  /** Times the member left the open test, and for how long in all. */
+  leave_count: number;
+  away_seconds: number;
+  leave_limit: Nullable<number>;
+  /** Submitted because the member reached the leave limit. */
+  ended_by_leaving: boolean;
 }
 
 export interface KnowledgeEvidenceFile {
@@ -549,6 +558,15 @@ export interface KnowledgeAttempt extends KnowledgeAttemptSummary {
   pending_question_count: number;
   evidence: KnowledgeEvidenceFile[];
   seconds_remaining: Nullable<number>;
+  /** Set while the member is away: the leave their return will end. */
+  open_leave_id: Nullable<string>;
+}
+
+export interface KnowledgeAttemptLeave {
+  /** One per absence, so the same one can be sent again safely. */
+  leave_id: string;
+  seconds_ago: number;
+  answers?: KnowledgeAnswers | undefined;
 }
 
 export interface KnowledgeReviewGrade {

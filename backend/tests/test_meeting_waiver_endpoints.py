@@ -284,3 +284,46 @@ class TestSecretaryGrantD7:
                 json={"user_id": dept.ids["other"], "reason": "Hospital stay"},
             )
         assert resp.status_code == 403
+
+
+class TestAnOfficersOwnGrant:
+    """Owner decision 2026-12-26: nobody excuses themselves from a meeting,
+    except the President."""
+
+    async def _grant_self(self, as_user, db_session, dept, slug):
+        position = await make_position(
+            db_session,
+            dept.org,
+            f"Office {slug}",
+            slug=slug,
+            permissions=["meetings.manage"],
+        )
+        user_id = await make_member(db_session, dept.org, "Officer")
+        await assign(db_session, user_id, position)
+        meeting_id = await make_minutes_record(db_session, dept.org, user_id)
+        async with as_user(await load(db_session, user_id)) as client:
+            resp = await client.post(
+                f"/api/v1/meetings/{meeting_id}/attendance-waiver",
+                json={"user_id": user_id, "reason": "Out of town"},
+            )
+        waived = (
+            await db_session.execute(
+                select(MeetingAttendee.waiver_reason).where(
+                    MeetingAttendee.meeting_id == meeting_id,
+                    MeetingAttendee.user_id == user_id,
+                )
+            )
+        ).scalar_one_or_none()
+        return resp, waived
+
+    @pytest.mark.parametrize("slug", ["vice_president", "assistant_secretary", "chief"])
+    async def test_is_refused(self, as_user, db_session, dept, slug):
+        resp, waived = await self._grant_self(as_user, db_session, dept, slug)
+        assert resp.status_code == 403
+        assert "cannot excuse yourself" in resp.json()["detail"]
+        assert waived is None
+
+    async def test_the_president_may(self, as_user, db_session, dept):
+        resp, waived = await self._grant_self(as_user, db_session, dept, "president")
+        assert resp.status_code == 200, resp.text
+        assert waived == "Out of town"

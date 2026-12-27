@@ -967,6 +967,9 @@ class EventResponse(EventBase, UTCResponseBase):
     # (event_leave): shown "On leave", not asked to RSVP. Derived, never
     # stored (owner decision 2026-12-01).
     user_on_leave: bool = False
+    # The caller sees this private meeting without being in its audience
+    # (an events manager), so they answer no RSVP on it.
+    user_outside_audience: bool = False
     location_name: Optional[str] = None  # Name of the location if location_id is set
     # The picked location's street address, for directions: its name ("Station 1")
     # finds any station anywhere. None when no address is recorded.
@@ -1072,6 +1075,9 @@ class EventListItem(UTCResponseBase):
     # (event_leave): shown "On leave", not asked to RSVP. Derived, never
     # stored (owner decision 2026-12-01).
     user_on_leave: bool = False
+    # The caller sees this private meeting without being in its audience
+    # (an events manager), so they answer no RSVP on it.
+    user_outside_audience: bool = False
     # The event's training session counts toward a session-attendance
     # requirement: members it grades are charged with attending it.
     counts_toward_attendance: bool = False
