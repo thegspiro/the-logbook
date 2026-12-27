@@ -141,6 +141,44 @@ this tend** as a repo-wide CI backlog (not a security-review-specific
 problem) now running 8+ hours with no sign of draining on its own.
 Re-checking next firing.
 
+**Watchdog tend (2026-12-27, ~07:47 UTC):** head is now `86511495` —
+changed since the ~06:43 tend above, but only because that tend's own
+commit (recording the backlog note) landed as this PR's own latest push;
+the reviewed diff itself is unchanged. GitHub's `CI` run for this SHA (run
+id `52070900912`, created 2026-12-27T06:47:14Z) reports overall `queued`
+about an hour later; all 8 of its jobs (`Changed Areas`, `Docs Link
+Check`, both `Frontend Tests` shards, `AWS CDK App`, `Migration Chain`,
+`Backend Unit Tests`, `Backend Lint`) are still `queued`, none started —
+the new commit reset the run from wherever the ~06:43 run had reached,
+the same way every prior tend's own push has. `mergeable: true`,
+`mergeable_state: blocked` (not `clean`) — consistent with CI not yet
+finished, not a conflict. `ccr/review_threads` returns `[]`; `gh api
+.../issues/5837/comments` shows no new comments since the maintainer's
+2026-12-26T20:58:00Z explanation. The repo-wide backlog itself is easing,
+not worsening: `gh api .../actions/runs?status=queued` now returns **57**
+(down from 68 at the ~06:43 tend), `.../actions/runs?status=in_progress`
+shows **4**, and the oldest live queued run (`CI` on
+`claude/project-thread-wa098a`, created 2026-12-26T23:19:27Z) has been
+waiting **~8.4 hours** — the same abandoned `Secret Scan` run from
+2026-10-12 is still listed and still not this rotation's to act on.
+`ListAgents` again reported no reachable agents, so the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. The other two
+`claude/security-review-*` branches ahead of `main`
+(`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) remain their already-explained
+dead ends — PRs #5551 and #5719, re-confirmed `state: closed`,
+`merged: false`. `gh api .../pulls -f state=open -f per_page=100` found
+exactly one open PR with a `claude/security-review-` head — this one.
+Nothing in this PR's diff to fix, no merge conflict, no review thread to
+resolve, and no code or docs push here can shorten a GitHub Actions
+capacity queue. Not arming auto-merge yet — CI has not finished and
+`mergeable_state` is not `clean`. No new feature started, per Step 0. The
+backlog was already flagged to the owner at the ~06:43 tend and is
+trending down rather than worse, so this check-in does not repeat that
+notification. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
