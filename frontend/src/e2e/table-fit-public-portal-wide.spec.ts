@@ -52,7 +52,7 @@ async function openPortalTab(page: Page, tab: string): Promise<void> {
   await page.route('**/api/v1/public-portal/api-keys**', (route) => void route.fulfill(json(API_KEYS)));
   await page.route('**/api/v1/public-portal/access-logs**', (route) => void route.fulfill(json(ACCESS_LOGS)));
   await page.goto('/admin/public-portal');
-  await page.getByRole('button', { name: tab, exact: true }).click();
+  await page.getByRole('tab', { name: tab, exact: true }).click();
 }
 
 // Access logs: a long-form timestamp, method, an unbroken endpoint URL, status,

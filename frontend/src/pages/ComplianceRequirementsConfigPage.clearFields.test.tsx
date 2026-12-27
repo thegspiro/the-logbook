@@ -177,7 +177,7 @@ describe('ComplianceRequirementsConfigPage — clearing a field on update', () =
       await renderLoaded();
 
       // Email Recipients lives on the Auto Reports (schedule) tab.
-      await userEvent.click(screen.getByRole('button', { name: 'Auto Reports' }));
+      await userEvent.click(screen.getByRole('tab', { name: 'Auto Reports' }));
       const recipientsInput = screen.getByPlaceholderText('chief@dept.com, training@dept.com');
       expect(recipientsInput).toHaveValue('chief@dept.com');
       await userEvent.clear(recipientsInput);
@@ -222,7 +222,7 @@ describe('ComplianceRequirementsConfigPage — clearing a field on update', () =
   describe('profile payload (handleSaveProfile)', () => {
     async function openProfileEditForm() {
       await renderLoaded();
-      await userEvent.click(screen.getByRole('button', { name: 'Profiles' }));
+      await userEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
       await screen.findByText('Active Firefighter');
       await userEvent.click(screen.getByTitle('Edit'));
       await screen.findByRole('button', { name: 'Update Profile' });
@@ -305,7 +305,7 @@ describe('ComplianceRequirementsConfigPage — reading a cleared field back afte
     mockGetConfig.mockResolvedValue({ ...baseConfig, reportEmailRecipients: null });
 
     await renderLoaded();
-    await userEvent.click(screen.getByRole('button', { name: 'Auto Reports' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Auto Reports' }));
 
     expect(screen.getByPlaceholderText('chief@dept.com, training@dept.com')).toHaveValue('');
   });
@@ -349,12 +349,12 @@ describe('ComplianceRequirementsConfigPage — field names and tab state', () =>
     expect(screen.getByLabelText('At-Risk Threshold (%)')).toHaveValue(75);
     expect(screen.getByLabelText('Reminder Days Before Deadline')).toHaveValue('30, 14, 7');
 
-    const thresholds = screen.getByRole('button', { name: 'Thresholds' });
-    const profiles = screen.getByRole('button', { name: 'Profiles' });
-    expect(thresholds).toHaveAttribute('aria-pressed', 'true');
+    const thresholds = screen.getByRole('tab', { name: 'Thresholds' });
+    const profiles = screen.getByRole('tab', { name: 'Profiles' });
+    expect(thresholds).toHaveAttribute('aria-selected', 'true');
     await user.click(profiles);
-    expect(profiles).toHaveAttribute('aria-pressed', 'true');
-    expect(thresholds).toHaveAttribute('aria-pressed', 'false');
+    expect(profiles).toHaveAttribute('aria-selected', 'true');
+    expect(thresholds).toHaveAttribute('aria-selected', 'false');
   });
 });
 
@@ -409,7 +409,7 @@ describe('ComplianceRequirementsConfigPage — deleting a profile', () => {
 
   it('says members on the profile fall back to org-wide grading, and keeps it on cancel', async () => {
     await renderLoaded();
-    await userEvent.click(screen.getByRole('button', { name: 'Profiles' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Profiles' }));
     await userEvent.click(await screen.findByTitle('Delete'));
 
     const dialog = await screen.findByRole('dialog', { name: 'Delete compliance profile "Active Firefighter"?' });

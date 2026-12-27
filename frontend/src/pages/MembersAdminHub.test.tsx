@@ -122,9 +122,8 @@ describe('MembersAdminHub', () => {
     // Import Qualifications writes onto existing members, so members.manage —
     // which the hub already requires — is enough, and keeps the area alive.
     await waitFor(() => {
-      expect(within(screen.getByRole('tablist', { name: 'Add & Import pages' })).getAllByRole('tab')).toEqual([
-        screen.getByRole('tab', { name: 'Import Qualifications' }),
-      ]);
+      expect(screen.getByRole('tab', { name: 'Add & Import' })).toHaveAttribute('aria-selected', 'true');
+      expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Import Qualifications: /);
     });
     expect(screen.queryByRole('tab', { name: 'Add Member' })).not.toBeInTheDocument();
     expect(screen.queryByRole('tab', { name: 'Import Members' })).not.toBeInTheDocument();
@@ -172,8 +171,7 @@ describe('MembersAdminHub', () => {
       const areas = screen.getByRole('tablist', { name: 'Members admin areas' });
       expect(within(areas).getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
     });
-    const pages = screen.getByRole('tablist', { name: 'Settings pages' });
-    expect(within(pages).getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Settings: /);
   });
 
   it('lands on an area’s first page when its card is chosen', async () => {

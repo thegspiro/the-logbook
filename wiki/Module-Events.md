@@ -2318,9 +2318,9 @@ event type is not on it.
   linked, bookmarked, refreshed and left with the back button. On a phone the
   next action stays in a bar at the bottom. _(2026-11-26, #4721)_ It keeps a
   lighter form of the hub's header: the trail ending on the request, the
-  Events section strip, the **Events Administration** title and the
+  **Events Administration** title and the
   **Community Outreach** page row with **Outreach Requests** selected, but not
-  the hub's metrics or area cards. _(2026-12-05, #4950)_ The request's own
+  the hub's metrics or area tabs. _(2026-12-05, #4950)_ The request's own
   **All requests** link is gone: the trail and that row both lead back to the
   board. The hub and this page read the path, title and description from
   `eventsAdminTabs.ts` (`EVENTS_ADMIN_PATH`, `EVENTS_ADMIN_TITLE`,
@@ -2667,7 +2667,7 @@ scrollable tab strip on phones. A deep-linked Settings tab scrolls into view.
 | Outreach Reminders | Reminders about roles still open before an outreach event, and about closing it out afterwards: on or off, and how many days                                                                                     |
 | CRR Catalogue      | CRR activity types, their counts, risk and priority-population tags, each type's Admin Hours category, resident-detail retention                                                                                 |
 | Outreach Goals     | Yearly targets for events held, people reached, member hours or any CRR count; see [Outreach goals](#outreach-goals)                                                                                             |
-| Headline Metrics   | The four cards at the top of the admin hub                                                                                                                                                                       |
+| Headline Metrics   | The numbers under the title on every page of the admin hub                                                                                                                                                       |
 
 Settings are stored in `organization.settings.events`; nested JSON writes use
 `copy.deepcopy()` so changes persist.

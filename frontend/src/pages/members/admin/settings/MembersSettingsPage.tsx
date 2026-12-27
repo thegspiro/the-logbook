@@ -145,7 +145,7 @@ const MembersSettingsPage: React.FC<MembersSettingsPageProps> = ({ section }) =>
       activeSection={visibleSection}
       onSectionChange={handleSectionChange}
       navLabel="Members settings sections"
-      eyebrow="Administration"
+      adminHeader
       title="Members Settings"
       subtitle="Contact visibility, membership numbers, ranks, tiers, leave, suspension, leaving members, the hours board and EVOC levels"
       saveState={saveState}

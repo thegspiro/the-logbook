@@ -18,7 +18,12 @@ vi.mock('../services/api', () => ({
 vi.mock('../stores/authStore', () => ({
   useAuthStore: Object.assign(
     (selector: (s: unknown) => unknown) => selector({ logout: mockLogout, isAuthenticated: true }),
-    { getState: () => ({ signOutUnconfirmed: false, unattendedSince: mockUnattendedSince }) }
+    {
+      getState: () => ({ signOutUnconfirmed: false, unattendedSince: mockUnattendedSince }),
+      setState: (s: { unattendedSince: null }) => {
+        mockUnattendedSince = s.unattendedSince;
+      },
+    }
   ),
 }));
 vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => mockLoadPage(path) as unknown }));
@@ -67,6 +72,19 @@ describe('useIdleTimer', () => {
       expect(mockLogout).not.toHaveBeenCalled();
       await vi.advanceTimersByTimeAsync(2_000);
       expect(mockLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('is attended again before the first input is reported to the server', async () => {
+      mockUnattendedSince = Date.now();
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      let whenReported: number | null | undefined;
+      mockGetSessionSettings.mockImplementation(() => {
+        whenReported = mockUnattendedSince;
+        return Promise.resolve({ session_timeout_minutes: TIMEOUT_MINUTES });
+      });
+      document.dispatchEvent(new Event('keydown'));
+      expect(whenReported).toBeNull();
     });
 
     it('gives the full time again once somebody uses it', async () => {

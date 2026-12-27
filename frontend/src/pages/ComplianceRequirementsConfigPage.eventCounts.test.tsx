@@ -100,7 +100,7 @@ const config: ComplianceConfigData = {
 async function openEditForm() {
   window.history.pushState({}, '', '/training/compliance-config');
   renderWithRouter(<ComplianceRequirementsConfigPage />);
-  await userEvent.click(await screen.findByRole('button', { name: 'Profiles' }));
+  await userEvent.click(await screen.findByRole('tab', { name: 'Profiles' }));
   expect(await screen.findByText('Community outreach: 3 events / year')).toBeInTheDocument();
   await userEvent.click(screen.getByTitle('Edit'));
   await screen.findByRole('button', { name: 'Update Profile' });

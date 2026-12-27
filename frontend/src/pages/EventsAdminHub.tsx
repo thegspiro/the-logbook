@@ -3,7 +3,7 @@
  *
  * Consolidated admin page for event coordinators, rendered in the shared
  * administration frame: header, four headline metrics, the "Needs attention"
- * queue, then the area cards and page strip (`AdminHubAreaNav`) Training,
+ * queue, then the area tabs and page strip (`AdminHubAreaNav`) Training,
  * Inventory and Scheduling Administration also draw, and the page's own body.
  *
  * URL structure: /events/admin?tab=<page>. The area is derived from the page,
@@ -32,7 +32,6 @@ import {
   type EventsAdminTab,
 } from './eventsAdminTabs';
 import { lazyWithRetry } from '../utils/lazyWithRetry';
-import { EventsSectionStrip } from '../components/events/EventsPageHeader';
 import { useAuthStore } from '../stores/authStore';
 
 const EventCreatePage = lazyWithRetry(() => import('./EventCreatePage').then((m) => ({ default: m.EventCreatePage })));
@@ -120,7 +119,6 @@ export const EventsAdminHub: React.FC = () => {
   return (
     <AdminHubFrame
       moduleKey="events"
-      sectionNav={<EventsSectionStrip />}
       // A literal, not EVENTS_ADMIN_TITLE: breadcrumbRoutes.test.ts reads it out
       // of this file to hold it to the trail's label, and eventsAdminTabs.test.ts
       // holds the constant to that same label.

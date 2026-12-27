@@ -72,7 +72,7 @@ the page.
 
 ### Inventory Administration hub
 
-Navigation is drawn the way Training Administration's is: seven area cards
+Navigation is drawn the way Training Administration's is: seven area tabs
 (**Overview**, **Catalog**, **Issuance & Members**, **Requests & Approvals**,
 **Readiness & Compliance**, **Department Store**, **Setup & Tools**) above a
 strip of the chosen area's pages. The pages are the hub cards
