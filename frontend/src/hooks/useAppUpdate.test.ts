@@ -228,6 +228,26 @@ describe('useAppUpdate', () => {
       });
     });
 
+    it('does not reload on the way into a knowledge test, but does on the way out', async () => {
+      fetchSpy.mockResolvedValue({
+        ok: true,
+        json: () => Promise.resolve({ buildId: 'new-build-456' }),
+      });
+      const { result } = renderWithNavigate();
+      await waitFor(() => expect(result.current.update.updateAvailable).toBe(true));
+
+      await act(async () => {
+        void result.current.navigate('/training/knowledge-tests/attempts/a1');
+        await Promise.resolve();
+      });
+      expect(window.location.reload).not.toHaveBeenCalled();
+
+      act(() => {
+        void result.current.navigate('/training/knowledge-tests');
+      });
+      await waitFor(() => expect(window.location.reload).toHaveBeenCalledTimes(1));
+    });
+
     it('does not reload on navigation when no update is pending', async () => {
       fetchSpy.mockResolvedValue({
         ok: true,

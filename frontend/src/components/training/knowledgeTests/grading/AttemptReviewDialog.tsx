@@ -9,6 +9,7 @@ import type { KnowledgeAttempt, KnowledgeReviewGrade } from '@/types/knowledgeTe
 import { formatDateTime } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { useBuilderLoad } from '../builder/useBuilderLoad';
+import { describeLeaves } from '../shared/leaves';
 import { ReviewQuestion, type GradeDraft } from './ReviewQuestion';
 
 export function AttemptReviewDialog({
@@ -172,6 +173,7 @@ export function AttemptReviewDialog({
               ) : (
                 <p>In progress — not yet submitted.</p>
               )}
+              <p className="text-sm">Left the test: {describeLeaves(attempt)}</p>
               {own && <p className="text-sm">You cannot grade your own attempt.</p>}
               {!own && final && (attempt.passed || attempt.credited) && (
                 <p className="text-sm">Passed or credited attempts cannot be regraded here.</p>
