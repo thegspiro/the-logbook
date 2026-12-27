@@ -57,7 +57,11 @@ class ServicePeriodItem(BaseModel):
 
     id: Optional[str] = Field(None, max_length=36)
     start_date: Optional[date] = Field(
-        None, description="None means the member's hire date"
+        None,
+        description=(
+            "None means the member's current hire date. The earliest stint "
+            "saved sets the hire date"
+        ),
     )
     end_date: Optional[date] = Field(None, description="None means still serving")
     counts_toward_service: bool = True

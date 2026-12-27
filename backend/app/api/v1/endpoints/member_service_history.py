@@ -144,6 +144,9 @@ async def replace_service_periods(
     empty list clears the recorded history, and service is again calculated
     from the hire date.
 
+    A member's first stint starts on their hire date, so saving a list whose
+    earliest start is different changes the hire date to match.
+
     **Requires permission: members.manage**
     """
     # Locked, populate_existing (Pitfall #27): the stints are validated
@@ -155,6 +158,8 @@ async def replace_service_periods(
         db, user_id, current_user.organization_id, for_update=True
     )
     svc = MemberServiceHistoryService(db)
+
+    previous_hire_date = member.hire_date
 
     items: List[Dict[str, Any]] = [
         {
@@ -187,6 +192,24 @@ async def replace_service_periods(
             "period_count": len(items),
             "credited_days": response.credited_days,
             "prior_days": response.prior_days,
+            **(
+                {
+                    "hire_date_change": {
+                        "from": (
+                            previous_hire_date.isoformat()
+                            if previous_hire_date
+                            else None
+                        ),
+                        "to": (
+                            response.hire_date.isoformat()
+                            if response.hire_date
+                            else None
+                        ),
+                    }
+                }
+                if response.hire_date != previous_hire_date
+                else {}
+            ),
         },
         user_id=str(current_user.id),
         username=current_user.username,
