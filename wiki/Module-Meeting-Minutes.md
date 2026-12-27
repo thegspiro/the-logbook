@@ -394,7 +394,8 @@ attended or was on leave, by the same rule _(2026-12-22, MM7-9)_.
   logged; the write goes through `create_log_entry`'s savepoint, so a failed
   audit never fails the read.
 - **Member waiver requests** _(2026-11-13)_: members can ask to be excused from
-  a business meeting once **Waiver settings** has **Members may ask to be
+  a business meeting once **Meeting waivers** (Events Administration, Settings,
+  Attendance) has **Members may ask to be
   excused** ticked. Requests are decided at **Waiver requests**
   (`/meetings/waiver-requests`); an approval is written onto the minutes roll
   call as an excused absence. _(2026-11-21)_ The emails' **Approve**/**Deny**

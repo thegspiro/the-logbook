@@ -15,7 +15,8 @@
  */
 
 import React, { useEffect, useState, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router';
+import { useParams, useNavigate, useLocation, Link } from 'react-router';
+import { rosterReturnPath } from './members/rosterReturn';
 import {
   userService,
   organizationService,
@@ -39,12 +40,15 @@ import { useConnectedIntegrations } from '../hooks/useConnectedIntegrations';
 import { NFC_ID_CARDS_INTEGRATION } from '../modules/membership/constants/idCards';
 import { formatCalendarDate, formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatHours, sumHoursToQuarter } from '../utils/hoursFormatting';
-import { groupPositionsByKind } from '../utils/positions';
+import { groupPositionsByKind, isCommittee } from '../utils/positions';
 import {
   effectiveMemberClass,
   isAdministrativeMember,
   memberClassLabel,
   memberStandingLabel,
+  membershipSummary,
+  repeatsMemberClass,
+  repeatsStanding,
   membershipTypeLabel,
 } from '../utils/membership';
 import type { UserWithRoles } from '../types/role';
@@ -151,6 +155,7 @@ export const MemberProfilePage: React.FC = () => {
 
 const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user: currentUser, checkPermission } = useAuthStore();
   const tz = useTimezone();
 
@@ -325,6 +330,15 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
       setLoading(false);
     }
   }, []);
+
+  /** Re-read the member behind the page, without its loading state. */
+  const refreshUser = async (uid: string) => {
+    try {
+      setUser(await userService.getUserWithRoles(uid));
+    } catch (err: unknown) {
+      toast.error(getErrorMessage(err, 'Saved, but the page could not be refreshed. Reload it to see the change.'));
+    }
+  };
 
   const fetchTrainingRecords = React.useCallback(async (uid: string) => {
     try {
@@ -891,19 +905,27 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
     (inventoryModuleEnabled && canViewTargetInventory && !inventoryFailed) ||
     Boolean(adminHoursSummary && adminHoursSummary.totalEntries > 0);
 
-  const heldPositions = groupPositionsByKind(user?.roles || []);
-  const rankLabel = user
-    ? isAdministrativeMember(user.member_class, user.membership_type)
-      ? 'Administrative'
-      : formatRank(user.rank)
-    : '';
-  // Class and status are two facts; a row written before the pair existed
-  // falls back to the fused legacy label.
+  // An administrative member holds no rank; their class says so already.
+  const isAdministrative = user ? isAdministrativeMember(user.member_class, user.membership_type) : false;
+  const rankLabel = user && !isAdministrative ? formatRank(user.rank) : '';
   const classLabel = user ? memberClassLabel(effectiveMemberClass(user.member_class, user.membership_type)) : '';
-  const ladderLabel = user?.member_status ? memberStandingLabel(user.member_status, tierNames) : '';
-  const memberTypeLabel = ladderLabel || (user ? membershipTypeLabel(user.membership_type) : '');
-  // "Administrative · Administrative" would be the class stated twice.
-  const headerSubtitle = [rankLabel, memberTypeLabel === rankLabel ? '' : memberTypeLabel].filter(Boolean).join(' · ');
+  const memberTypeLabel = user ? membershipSummary(user, tierNames) : '';
+  // Beside a rank the standing alone is enough: the rank implies the class.
+  const standingLabel = user?.member_status
+    ? memberStandingLabel(user.member_status, tierNames)
+    : membershipTypeLabel(user?.membership_type);
+  // A position named after the member's own class or status ("Administrative
+  // Member") says what the line above it says; the roster leaves it out too.
+  // Compared with the wording on this page, so a tier the department renamed
+  // hides only a position of its new name. A committee of that name is an
+  // assignment of its own and stays.
+  const heldPositions = groupPositionsByKind(
+    (user?.roles || []).filter(
+      (role) =>
+        isCommittee(role) || (!repeatsStanding(role.name, standingLabel) && !repeatsMemberClass(role.name, user ?? {}))
+    )
+  );
+  const headerSubtitle = rankLabel ? [rankLabel, standingLabel].filter(Boolean).join(' · ') : memberTypeLabel;
   // A member who goes by another name is headed by it, so the name on their
   // ID and certificates is stated beneath it — an officer matching this page
   // to a card or a state record needs both.
@@ -958,7 +980,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
         {/* Header */}
         <div className="mb-6">
           <button
-            onClick={() => void navigate('/members')}
+            onClick={() => void navigate(rosterReturnPath(location.state))}
             className="text-theme-text-muted hover:text-theme-text-secondary touch-target-phone mb-4 flex items-center gap-1 text-sm"
           >
             &larr; Back to Members
@@ -1540,24 +1562,15 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                     <p className="text-theme-text-primary mt-1 text-sm">{rankLabel}</p>
                   </div>
                 )}
-                {classLabel && (
+                {(memberTypeLabel || user.member_status) && (
                   <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Member class</p>
-                    <p className="text-theme-text-primary mt-1 text-sm">{classLabel}</p>
-                  </div>
-                )}
-                {!classLabel && user.member_status && (
-                  <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Member class</p>
-                    <p className="text-theme-accent-red mt-1 text-sm">
-                      {canManageMembers ? 'Not set — edit the member to choose one' : 'Not set'}
-                    </p>
-                  </div>
-                )}
-                {memberTypeLabel && (
-                  <div>
-                    <p className="text-theme-text-muted text-xs font-medium uppercase">Membership status</p>
-                    <p className="text-theme-text-primary mt-1 text-sm">{memberTypeLabel}</p>
+                    <p className="text-theme-text-muted text-xs font-medium uppercase">Member type</p>
+                    {memberTypeLabel && <p className="text-theme-text-primary mt-1 text-sm">{memberTypeLabel}</p>}
+                    {!classLabel && user.member_status && (
+                      <p className="text-theme-accent-red mt-1 text-sm">
+                        {canManageMembers ? 'Class not set — edit the member to choose one' : 'Class not set'}
+                      </p>
+                    )}
                   </div>
                 )}
                 {user.station && (
@@ -1581,14 +1594,9 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                     <p className="text-theme-text-primary mt-1 text-sm">{formatDate(user.service_since, tz)}</p>
                   </div>
                 )}
-                {!rankLabel &&
-                  !classLabel &&
-                  !memberTypeLabel &&
-                  !user.station &&
-                  !user.platoon &&
-                  !user.service_since && (
-                    <p className="text-theme-text-muted text-sm">No membership details on file.</p>
-                  )}
+                {!rankLabel && !memberTypeLabel && !user.station && !user.platoon && !user.service_since && (
+                  <p className="text-theme-text-muted text-sm">No membership details on file.</p>
+                )}
                 {canManageMembers && (
                   <div className="border-theme-surface-border border-t pt-3">
                     <p className="text-theme-text-muted text-xs font-medium uppercase">Status</p>
@@ -1648,7 +1656,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
             {/* Length of service for the member and for leadership only: a
                 stint records how the member left, including an involuntary drop. */}
             {userId && (isSelf || canManageMembers) && (
-              <ServiceHistorySection userId={userId} canEdit={canManageMembers} tz={tz} refreshKey={user.status} />
+              <ServiceHistorySection
+                userId={userId}
+                canEdit={canManageMembers}
+                tz={tz}
+                refreshKey={user.status}
+                onSaved={() => void refreshUser(userId)}
+              />
             )}
 
             {/* Who the member reports to, for the member and leadership,

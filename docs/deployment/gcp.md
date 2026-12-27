@@ -844,7 +844,8 @@ if either is missing, install the Google Cloud CLI from
 
 The production stack's `backup` sidecar takes a nightly encrypted archive of
 the database, uploads and audit archives (at `BACKUP_TIME`, default 02:00 UTC),
-prunes archives older than `BACKUP_RETENTION_DAYS`, and runs a
+prunes archives older than `BACKUP_RETENTION_DAYS` except one a month, which it
+keeps for `BACKUP_RETENTION_MONTHS`, and runs a
 restore-verification drill every `VERIFY_EVERY_N_BACKUPS` runs. Its archives
 stay on the VM's disk. For the offsite copy, run `./scripts/backup.sh` from your
 login user's crontab at a different hour; it writes its own encrypted archive

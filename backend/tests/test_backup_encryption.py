@@ -735,6 +735,146 @@ class TestBackupShEncryption:
 
 
 @pytest.mark.unit
+class TestOverlappingConversions:
+    """The nightly run and a one-off run share the backups directory."""
+
+    def _archive(self, work: Path) -> Path:
+        (work / "backups").mkdir()
+        plain = work / "backups" / "logbook_backup_20260101_020000.tar.gz"
+        plain.write_text(SECRET)
+        return plain
+
+    def _intact(self, work: Path, plain: Path) -> None:
+        opened = _lib(work, f'bk_decrypt_file "{plain}.enc" "{work}/back"')
+        assert opened.returncode == 0, opened.stderr
+        assert (work / "back").read_text() == SECRET
+        assert not plain.exists()
+        assert not list(plain.parent.glob(".converting.*"))
+
+    @pytest.mark.parametrize("step", ["bk_encrypt_file", "bk_decrypt_file"])
+    @pytest.mark.parametrize("when", ["before", "after"])
+    def test_another_run_finishing_at_any_step_loses_nothing(
+        self, work, pair, step, when
+    ):
+        """A whole second run converts the archive while this one is midway."""
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        other = (
+            f'bash -c \'source "{CRYPTO}"; '
+            f'bk_encrypt_existing "{work}/backups"\' >/dev/null'
+        )
+        real = f'real_{step} "$@"'
+        body = f"{other}; {real}" if when == "before" else f"{real}; {other}"
+
+        result = _lib(
+            work,
+            f'eval "real_$(declare -f {step})"\n'
+            f"{step}() {{ {body}; }}\n"
+            f'bk_encrypt_existing "{work}/backups"',
+        )
+
+        assert result.returncode == 0, result.stderr
+        self._intact(work, plain)
+
+    def _interrupted(self, work: Path, plain: Path, killed_at: str) -> Path:
+        """Kill a run at its nth move: 4 claims, 5 and 6 publish."""
+        _lib(
+            work,
+            f"n=0; mv() {{ n=$((n+1)); [[ $n -eq {killed_at} ]] && kill -9 $$; "
+            'command mv "$@"; }\n'
+            f'bk_encrypt_existing "{work}/backups"',
+        )
+        left = list(plain.parent.glob(".converting.*"))
+        assert len(left) == 1
+        assert (left[0] / plain.name).exists(), "killed before the claim"
+        return left[0]
+
+    @pytest.mark.parametrize("killed_at", ["5", "6"])
+    def test_a_killed_run_is_put_right_by_a_later_one(self, work, pair, killed_at):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        left = self._interrupted(work, plain, killed_at)
+        # Another run in between saw nothing to convert and marked it done.
+        (plain.parent / ".encrypted_existing_done").touch()
+        os.utime(left, (0, 0))
+
+        result = _lib(work, f'bk_encrypt_existing "{work}/backups"')
+
+        assert result.returncode == 0, result.stderr
+        self._intact(work, plain)
+
+    def test_a_failed_store_is_retried_though_another_run_finished(self, work, pair):
+        """The other run finds nothing to convert while this one holds it."""
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        marker = plain.parent / ".encrypted_existing_done"
+        other = f"""bash -c 'source "{CRYPTO}"; bk_encrypt_existing "{plain.parent}"'"""
+
+        failed = _lib(
+            work,
+            f'mv() {{ [[ "$2" == "{plain}.enc.key" ]] && {{ {other}; return 1; }}; '
+            'command mv "$@"; }\n'
+            f'bk_encrypt_existing "{plain.parent}"',
+        )
+
+        assert failed.returncode == 1
+        assert plain.read_text() == SECRET
+        assert not marker.exists()
+        retry = _lib(work, f'bk_encrypt_existing "{plain.parent}"')
+        assert retry.returncode == 0, retry.stderr
+        self._intact(work, plain)
+        assert marker.exists()
+
+    def test_a_run_does_not_mark_done_while_another_holds_an_archive(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        busy = plain.parent / ".converting.abcdef"
+        busy.mkdir()
+        plain.rename(busy / plain.name)
+
+        _lib(work, f'bk_encrypt_existing "{plain.parent}"')
+
+        assert not (plain.parent / ".encrypted_existing_done").exists()
+
+    def test_recovery_follows_a_symlinked_backups_directory(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        left = plain.parent / ".converting.abcdef"
+        left.mkdir()
+        plain.rename(left / plain.name)
+        os.utime(left, (0, 0))
+        (work / "link").symlink_to(plain.parent)
+
+        result = _lib(work, f'bk_encrypt_existing "{work}/link"')
+
+        assert result.returncode == 0, result.stderr
+        self._intact(work, plain)
+
+    def test_recovery_never_removes_the_backups_directory_itself(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        backups = work / ".converting.logbook"
+        backups.mkdir()
+        kept = backups / "logbook_backup_20260101_020000.tar.gz.enc"
+        kept.write_text("encrypted")
+        os.utime(backups, (0, 0))
+
+        _lib(work, f'bk_encrypt_existing "{backups}"')
+
+        assert kept.read_text() == "encrypted"
+
+    def test_a_folder_still_in_use_is_left_alone(self, work, pair):
+        _install_keys(work, pair, cert=True, drill=True)
+        plain = self._archive(work)
+        busy = plain.parent / ".converting.abcdef"
+        busy.mkdir()
+        plain.rename(busy / plain.name)
+
+        _lib(work, f'bk_encrypt_existing "{work}/backups"')
+
+        assert (busy / plain.name).read_text() == SECRET
+
+
+@pytest.mark.unit
 class TestKeygen:
     def _keygen(self, keys: Path, *args: str, stdin: str = "SAVED\n"):
         return _run(
@@ -811,6 +951,29 @@ class TestKeygen:
         assert "already exists" in again.stderr
         assert (keys / "backup-drill.key").read_text() == before
 
+    def test_a_folder_owned_by_another_user_names_the_command_that_fixes_it(self):
+        # Docker creates a missing bind-mount folder as root, so starting the
+        # stack before making keys leaves one the login user cannot change.
+        # /usr stands in for it: root owns it wherever this runs, and the
+        # script is never run as root here, so it cannot be altered.
+        uid = os.geteuid() or 65534
+        gid = os.getegid() if os.geteuid() else 65534
+        drop = {} if os.geteuid() else {"user": uid, "group": gid, "extra_groups": []}
+
+        result = subprocess.run(
+            ["bash", str(KEYGEN), "--keys-dir", "/usr"],
+            capture_output=True,
+            text=True,
+            input="SAVED\n",
+            timeout=60,
+            **drop,
+        )
+
+        assert result.returncode == 1
+        assert f"sudo chown {uid}:{gid} /usr\n" in result.stderr
+        assert "Operation not permitted" not in result.stderr
+        assert "PRIVATE KEY" not in result.stdout
+
     def test_force_replaces(self, tmp_path):
         keys = tmp_path / "keys"
         self._keygen(keys)
@@ -868,6 +1031,80 @@ class TestKeygen:
         assert result.returncode == 0, result.stderr
         assert (keys / "backup-drill.key").exists()
         assert not (keys / "backup-recipient.pem").exists()
+
+
+# Two backup services are running: "other" belongs to another install and holds
+# another key; "ours" reads the keys directory the script writes to.
+DOCKER_STUB = """#!/bin/bash
+echo "$*" >> "$HOME/docker.log"
+case "$*" in
+    "ps "*) printf 'other\\nours\\n' ;;
+    "exec other cat "*) echo not-this-key ;;
+    "exec ours cat "*) cat "$HOME/$MOUNTED/backup-drill.key" ;;
+    "exec -e RUN_ONCE=1 ours "*) exit "$BACKUP_RC" ;;
+    *) exit 99 ;;
+esac
+"""
+
+
+@pytest.mark.unit
+class TestKeygenRunsABackup:
+    RUN = "exec -e RUN_ONCE=1 ours bash /scripts/backup-sidecar.sh"
+
+    def _keygen(self, tmp_path, *args, mounted="keys", backup_rc=0, stdin="SAVED\n"):
+        stub = tmp_path / "bin" / "docker"
+        stub.parent.mkdir()
+        stub.write_text(DOCKER_STUB)
+        stub.chmod(0o755)
+        result = _run(
+            ["bash", str(KEYGEN), "--keys-dir", str(tmp_path / "keys"), *args],
+            env={
+                "PATH": f"{stub.parent}:{os.environ['PATH']}",
+                "HOME": str(tmp_path),
+                "MOUNTED": mounted,
+                "BACKUP_RC": str(backup_rc),
+            },
+            stdin=stdin,
+            timeout=120,
+        )
+        log = tmp_path / "docker.log"
+        calls = log.read_text().splitlines() if log.exists() else []
+        return result, [c for c in calls if "RUN_ONCE" in c]
+
+    def test_runs_one_in_the_service_that_reads_the_new_key(self, tmp_path):
+        result, runs = self._keygen(tmp_path)
+
+        assert result.returncode == 0, result.stderr
+        assert runs == [self.RUN]
+        assert "Encrypted backup finished" in result.stdout
+
+    def test_a_failed_backup_keeps_the_keys_and_says_so(self, tmp_path):
+        result, runs = self._keygen(tmp_path, backup_rc=1)
+
+        assert result.returncode == 0
+        assert runs == [self.RUN]
+        assert "this backup failed" in result.stderr
+        assert "Encrypted backup finished" not in result.stdout
+        assert (tmp_path / "keys" / "backup-drill.key").exists()
+
+    def test_a_service_that_cannot_read_the_keys_is_not_used(self, tmp_path):
+        result, runs = self._keygen(tmp_path, mounted="elsewhere")
+
+        assert result.returncode == 0, result.stderr
+        assert runs == []
+        assert "--force-recreate backup" in result.stdout
+
+    def test_no_backup_skips_it(self, tmp_path):
+        result, runs = self._keygen(tmp_path, "--no-backup")
+
+        assert result.returncode == 0, result.stderr
+        assert runs == []
+
+    def test_unconfirmed_keys_run_nothing(self, tmp_path):
+        result, runs = self._keygen(tmp_path, stdin="no\n")
+
+        assert result.returncode != 0
+        assert runs == []
 
 
 MYSQL_STUB = """#!/bin/bash

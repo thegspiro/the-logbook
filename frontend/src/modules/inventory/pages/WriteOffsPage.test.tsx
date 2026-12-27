@@ -60,7 +60,7 @@ describe('WriteOffsPage', () => {
     renderWithRouter(<WriteOffsPage />);
     expect(screen.getByRole('heading', { level: 2, name: 'Write-Off Requests' })).toBeInTheDocument();
     expect(screen.getByText('Process loss and damage write-off requests')).toBeInTheDocument();
-    // InventoryAdminLayout draws the trail and area cards around this page.
+    // InventoryAdminLayout draws the trail and area tabs around this page.
     expect(screen.queryByRole('link', { name: /Back to Admin/ })).not.toBeInTheDocument();
     await waitFor(() => {
       expect(mockGetWriteOffRequests).toHaveBeenCalledWith({ status: 'pending' });

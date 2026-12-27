@@ -615,12 +615,19 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Event Settings',
     states: [
       {
-        selector: 'nav[aria-label="Event settings sections"] button',
+        selector: '[role="navigation"][aria-label="Event settings sections"] button',
         label: 'Event settings section',
         max: 9,
         mayRepeatArrival: true,
       },
     ],
+  },
+  {
+    path: '/events/admin?tab=settings&section=attendance&page=meeting_waivers',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['events.manage', 'meetings.manage'],
+    expectText: 'Positions copied on waiver decisions',
   },
   // Both crashed the Events hub on a malformed response; see the Training
   // block above.
@@ -1214,7 +1221,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxSmallTargets: 0,
     maxTinyText: 0,
     permissions: ['storefront.manage', 'storefront.view'],
-    expectText: 'Order windows, catalog, orders, and payment reconciliation',
+    expectText: 'Order workflow',
   },
   {
     path: '/inventory/admin/store?tab=orders',

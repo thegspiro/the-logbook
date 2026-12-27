@@ -373,9 +373,12 @@ it. The Publishing note on the minutes says where the meeting publishes.
   "Prospective members are linked to this event, so it cannot be made private:
   their records name it for every applicant reviewer." Guest check-in at a
   restricted event opens no applicant record.
-- _(2026-12-21)_ A **Going** answer from a member outside the audience, an
+- _(2026-12-21; every answer since 2026-12-26)_ Any RSVP answer, **Going**,
+  **Not going** or **Maybe**, from a member outside the audience, an
   `events.manage` holder included: "Only the members this private meeting is
-  for can say they are coming. Add yourself to its audience first."
+  for can answer its RSVP. Add yourself to its audience first." The event
+  page, the list cards and the dashboard offer such a member no RSVP
+  buttons.
 - _(2026-12-21)_ A change (not a restatement) of the restriction or lists by an
   editor without `events.manage`: "Only an events manager can change who a
   private meeting is for."
@@ -2316,9 +2319,9 @@ event type is not on it.
   linked, bookmarked, refreshed and left with the back button. On a phone the
   next action stays in a bar at the bottom. _(2026-11-26, #4721)_ It keeps a
   lighter form of the hub's header: the trail ending on the request, the
-  Events section strip, the **Events Administration** title and the
+  **Events Administration** title and the
   **Community Outreach** page row with **Outreach Requests** selected, but not
-  the hub's metrics or area cards. _(2026-12-05, #4950)_ The request's own
+  the hub's metrics or area tabs. _(2026-12-05, #4950)_ The request's own
   **All requests** link is gone: the trail and that row both lead back to the
   board. The hub and this page read the path, title and description from
   `eventsAdminTabs.ts` (`EVENTS_ADMIN_PATH`, `EVENTS_ADMIN_TITLE`,
@@ -2665,7 +2668,7 @@ scrollable tab strip on phones. A deep-linked Settings tab scrolls into view.
 | Outreach Reminders | Reminders about roles still open before an outreach event, and about closing it out afterwards: on or off, and how many days                                                                                     |
 | CRR Catalogue      | CRR activity types, their counts, risk and priority-population tags, each type's Admin Hours category, resident-detail retention                                                                                 |
 | Outreach Goals     | Yearly targets for events held, people reached, member hours or any CRR count; see [Outreach goals](#outreach-goals)                                                                                             |
-| Headline Metrics   | The four cards at the top of the admin hub                                                                                                                                                                       |
+| Headline Metrics   | The numbers under the title on every page of the admin hub                                                                                                                                                       |
 
 Settings are stored in `organization.settings.events`; nested JSON writes use
 `copy.deepcopy()` so changes persist.

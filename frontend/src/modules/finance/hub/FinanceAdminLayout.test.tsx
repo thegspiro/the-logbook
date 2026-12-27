@@ -6,7 +6,7 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../../test/utils';
 
@@ -84,8 +84,10 @@ describe('FinanceAdminLayout', () => {
     expect(screen.getByRole('button', { name: 'Add Schedule' })).toBeInTheDocument();
     expect(screen.getByText('dues body')).toBeInTheDocument();
 
-    const strip = screen.getByRole('navigation', { name: 'Dues pages' });
-    expect(within(strip).getByRole('link', { name: 'Dues' })).toHaveAttribute('aria-current', 'page');
+    // Dues is its area's one page, so the area tab is the whole of it.
+    expect(screen.getByRole('tab', { name: 'Dues' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('navigation', { name: 'Dues pages' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Dues: /);
     expect(mockGetAdminHubSummary).toHaveBeenCalledWith('finance');
   });
 

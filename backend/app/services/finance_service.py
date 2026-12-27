@@ -1164,6 +1164,18 @@ def _short_label(name: str, limit: int = 40) -> str:
     return name if len(name) <= limit else name[: limit - 3] + "..."
 
 
+def _stamp_submitted(entity: PurchaseRequest | CheckRequest) -> None:
+    """Record when a purchase or check request was first submitted.
+
+    Every way out of draft passes through ``_hold_for_cover`` or a
+    ``_route_*`` method, and ``approve_cover`` routes a request already
+    stamped, so the first time is kept. ``reviews_entity`` opens a request to
+    its approvers only once this is set.
+    """
+    if entity.submitted_at is None:
+        entity.submitted_at = datetime.now(timezone.utc)
+
+
 def _refuse_expense_report_category(applies_to, budget_category_id) -> None:
     """An expense report is routed on its total alone, because its lines can
     each charge a different budget line (``_request_chain`` passes it no
@@ -1549,7 +1561,8 @@ class FinanceService:
         its hold would stay), and budget amendments still awaiting a second
         officer. An approved request's amount here is what is left to pay.
         Drafts are not open items: they moved no money, and once the year is locked
-        nothing submits them.
+        nothing submits them; their owner or the finance office can still
+        cancel one.
 
         ``for_lock``: read the blocking items with NOWAIT locking reads, for
         ``lock_fiscal_year`` holding the year's row. A closing year still takes
@@ -5845,6 +5858,7 @@ class FinanceService:
         so the existing step machinery never sees a request whose cover line
         has not agreed to be used.
         """
+        _stamp_submitted(entity)
         entity.status = (
             PurchaseRequestStatus.PENDING_APPROVAL
             if entity_type == ApprovalEntityType.PURCHASE_REQUEST
@@ -7572,6 +7586,7 @@ class FinanceService:
 
     async def _route_purchase_request(self, pr: PurchaseRequest, org_id: str) -> None:
         """Submit a purchase request into its approval chain."""
+        _stamp_submitted(pr)
         pr.status = PurchaseRequestStatus.SUBMITTED
 
         chain = await self._request_chain(
@@ -7841,7 +7856,11 @@ class FinanceService:
         pr: PurchaseRequest | None = result.scalar_one_or_none()
         if not pr:
             _raise_not_found("Purchase request", requester_id)
-        await self.require_year_accepts(pr.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if pr.status != PurchaseRequestStatus.DRAFT:
+            await self.require_year_accepts(pr.fiscal_year_id, org_id)
         if pr.status in (PurchaseRequestStatus.PAID,):
             raise ValueError("Paid requests cannot be cancelled")
         if pr.status == PurchaseRequestStatus.REIMBURSED:
@@ -8375,7 +8394,11 @@ class FinanceService:
         )
         if not er:
             _raise_not_found("Expense report", requester_id)
-        await self.require_year_accepts(er.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if er.status != ExpenseReportStatus.DRAFT:
+            await self.require_year_accepts(er.fiscal_year_id, org_id)
         if er.status == ExpenseReportStatus.PAID:
             raise ValueError("Paid reports cannot be cancelled")
         if er.status in (ExpenseReportStatus.DENIED, ExpenseReportStatus.CANCELLED):
@@ -9541,6 +9564,7 @@ class FinanceService:
 
     async def _route_check_request(self, cr: CheckRequest, org_id: str) -> None:
         """Submit a check request into its approval chain."""
+        _stamp_submitted(cr)
         cr.status = CheckRequestStatus.SUBMITTED
 
         chain = await self._request_chain(
@@ -9582,7 +9606,11 @@ class FinanceService:
         )
         if not cr:
             _raise_not_found("Check request", requester_id)
-        await self.require_year_accepts(cr.fiscal_year_id, org_id)
+        # A draft moved no money, so cancelling one changes no figure of a
+        # locked year; without this a draft left in the year at its lock
+        # could never be cleared (owner decision 2026-12-26).
+        if cr.status != CheckRequestStatus.DRAFT:
+            await self.require_year_accepts(cr.fiscal_year_id, org_id)
         if cr.status == CheckRequestStatus.ISSUED:
             raise ValueError("An issued check is voided, not cancelled")
         if cr.status in (

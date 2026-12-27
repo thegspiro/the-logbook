@@ -132,10 +132,17 @@ members together. Archived members are not in it.
 **Your filters stay put for the day.** The status, class, membership-status and
 Time in seat filters, the sort order and the page size are kept when you leave
 the Members page and come back, until midnight in your department's time zone.
-The next day the list opens on its usual filters again. The search box is not
-kept, because it can hold a member's name. The choices are kept in this
-browser, for you alone: on a shared station computer, the next member to sign
-in gets their own choices, not yours.
+The next day the list opens on its usual filters again.
+
+**So does your place in the list.** Open a member, make your change, and when you
+come back the list opens on the same page, scrolled to the same rows. Changing a
+filter or the sort order starts again at page 1, and midnight clears your place
+along with the filters. The page buttons and **Per page** are above the list as
+well as below it, and choosing a page shows it from its first row.
+
+The search box is not kept, because it can hold a member's name. Everything else
+is kept in this browser, for you alone: on a shared station computer, the next
+member to sign in gets their own choices and place, not yours.
 
 A link that opens the list on a status, such as the dashboard's Active members
 tile, opens on that status with no class, membership-status or Time in seat
@@ -553,9 +560,13 @@ sees their own; officers who can see scheduling reports (by default the
 chiefs, captains, lieutenants, the President and the Scheduling Officer) see
 anyone's. The member adds their own outside shifts on **My Hours**, not here.
 
-**Membership status and Member since** _(2026-11-04)_. The membership status
-reads in your department's own tier names ("Senior Member"), for every member
-who opens the profile. **Member since** is the date the member's
+**Member type and Member since** _(2026-11-04, one line since 2026-12-26)_. The
+Membership card gives a member's class and membership status on one line, such
+as "Operational · Life member". The status reads in your department's own tier
+names ("Senior Member"), for every member who opens the profile. When a tier or
+a position is named after the class ("Administrative Member"), the profile says
+it once and leaves the repeat out. A member with no rank, which every
+administrative member is, has no Rank line. **Member since** is the date the member's
 [credited service](#auto-advancement) runs from, not their hire date: the hire
 date for a member who never left, and later for one who returned after a
 break. The ID card's **Member Since** year uses the same date.
@@ -1273,11 +1284,11 @@ so it can be taken off.
 > lists, so every member record uses the same names.
 
 **What if a hire date change is refused?** A member's first stint in
-[Service History](#former-members-who-rejoin) can start on their
+[Service History](#former-members-who-rejoin) always starts on their
 hire date. Moving the hire date onto or past that stint's end date would wipe
 out that service. So would clearing the hire date. The Logbook refuses the
-save and tells you what to fix. Either give the stint its own start date in
-Service History, or correct the stint's end date if that is what is wrong.
+save and tells you what to fix. If the stint's end date is what is wrong,
+correct it in Service History.
 
 **Emergency contacts** can be saved without an email. A contact missing its
 name, relationship or phone number is pointed out on the page before you save.
@@ -3347,6 +3358,18 @@ member left. Those officers can select **Edit** to:
 - correct dates; or
 - mark a stint as not counted.
 
+**The first stint always starts on the hire date** _(2026-12-26)_. They are
+one date, so changing either one changes the other:
+
+- Change the **Start** of the first stint, and the hire date on the member's
+  profile changes to match.
+- Change the hire date, and the first stint moves with it.
+- Add an earlier stint, or remove the first one, and the hire date becomes the
+  start of whichever stint is now first.
+
+The form says _"First stint: this is also the hire date"_ under that row's
+**Start**, and shows the old and new hire dates before you save a change to it.
+
 The whole list is saved at once, and it must make sense:
 
 - stints may not overlap;
@@ -3371,7 +3394,7 @@ leaving, coming back, returning gear) has its own screen, in the place people
 already look. The table below shows where each one lives.
 
 **Members Administration** is laid out like Training, Events, Scheduling and
-Inventory Administration: three area cards, and under them a strip of the
+Inventory Administration: three area tabs, and under them a strip of the
 chosen area's pages with a line naming the open one.
 
 | Area             | Pages                                                         |
@@ -3385,11 +3408,10 @@ Import** holds only **Import Qualifications**.
 
 ![Members Administration: the Active, Probationary, Inactive and Needs attention tiles, the Roster, Add & Import and Settings area cards with Roster open and its Member Management page beneath, and the start of the roster with rank, membership (class and status) and positions in separate columns](./images/01-22-member-lifecycle.png)
 
-**What sits above the tabs.** Members Administration opens like the Training,
-Inventory and Events administration pages. It has a header, **four headline
-numbers**, a **Needs attention** list, then the area cards. Your department chooses
-three of the numbers on the hub's **Settings** tab. The fourth is always the
-count the **Needs attention** list is about. See
+**What sits above the tabs.** Members Administration opens like every other
+administration page: its name, then the **headline numbers** on one line, ending
+in a red **needs attention** button when something is waiting. Your department
+chooses the numbers on the hub's **Settings** tab. See
 [Choosing the metrics](./08-admin-reports.md#choosing-the-metrics).
 
 ### Where Each Lifecycle Task Lives

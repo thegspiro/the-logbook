@@ -183,6 +183,10 @@
     {
       "file": "docs/BACKUP.md",
       "heading": "## Operational checklist"
+    },
+    {
+      "file": "wiki/Backup-Recovery.md",
+      "heading": "## Turn on backup encryption (once)"
     }
   ],
   "03-admin-09-privacy": [

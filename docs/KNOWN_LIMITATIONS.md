@@ -31,6 +31,25 @@ section to `KNOWN_LIMITATIONS_RESOLVED.md`. **If it is still unfixed on
 2027-01-21**, the gate goes red again. Keeping the exception after that date
 needs a new owner decision with new dates.
 
+## Meetings and Training — The President and the Chief May Excuse Themselves (Owner Decision, 2026-12-26)
+
+An officer with `meetings.manage` could record a waiver excusing themselves
+from a business meeting (`POST /meetings/{id}/attendance-waiver`), which no
+other excusal allowed. The request to be excused went the other way: nobody
+could decide their own, whatever office they held.
+
+✅ **Owner decision 2026-12-26: block it, except for the office that approves
+these waivers under most bylaws.** The President may excuse themselves from a
+business meeting, by either route, and the Chief may approve their own request
+to be excused from a training session. Everyone else is refused, including the
+Chief on a meeting and the President on a training session. This replaces, for
+those two cases only, the 2026-11-13 rule that the other office decides.
+
+**Unchanged:** a leave of absence, a training waiver on the Waivers page and a
+Chief's requirement override. The decision covered one meeting or one training
+session, so the 2026-11-21 to 2026-11-23 decisions still stand for these three:
+nobody records their own, a lone Chief included.
+
 ## EVOC — Higher Training Raises a Driver's Level (Owner Decision, 2026-12-23)
 
 Completing a program linked to an EVOC level added the member as an operator of
@@ -567,7 +586,17 @@ What the report does and does not count, settled in review on 2026-12-11:
   deleted or not named on the row is counted in a note ("3 subject lines are
   not shown…") in place of its title. Recipients are still listed. An event
   restricted after its reminder went out is withheld too, because the check
-  reads the event as it is now.
+  reads the event as it is now; for the same reason an event taken back to
+  a draft is withheld. **Attendance request decisions are listed
+  too (owner decision, 2026-12-26)**, and so is the request notice an
+  organizer receives, whose subject names the member who asked ("Attendance
+  request — <member>, <event>"). Both go under the same restricted-event
+  check; for a decision,
+  the subject reads "Attendance request approved — <event>" or "not
+  approved", so where one member received one decision the report shows
+  whose request was decided which way. Subjects and recipients are separate
+  lists, so with several members it shows who was answered and what the
+  answers were, not which answer went to whom.
 - **Opening the report is audited** (`recipient_report_viewed`).
 - **A partly refused bulk send counts only the addresses sent** (fixed
   2026-12-12). The history writer records it as two rows, a sent one naming
@@ -11904,8 +11933,9 @@ deleting an event) and the moved-start one.
 - ~~**The meeting screens are not built yet.**~~ **No longer true:** the
   queue and decision page are at `/meetings/waiver-requests` and
   `/meetings/waiver-requests/{id}` (the path a decider's in-app prompt links
-  to), and the policy is set at `/minutes/attendance/waiver-settings`
-  (`MeetingWaiverSettingsPage`, `meetings.manage`). The policy is off until a
+  to), and the policy is set in Events settings, Attendance, **Meeting
+  waivers** (`meetings.manage`; `/minutes/attendance/waiver-settings` forwards
+  there). The policy is off until a
   department turns it on there; once it is on, deciders are prompted as in
   training. The member's notice still links to the event.
 - **A moved start reopens a decided request, even when the move is a
@@ -17669,6 +17699,28 @@ it.
   department's calendar, so a daylight-saving change cannot move it. The
   Overdue status on the due date is FIN2-6, decided 2026-12-16 and built
   2026-12-22.
+- ~~**A draft left in a year when it is locked can never be cleared.**~~
+  `lock_fiscal_year` does not count drafts, since they moved no money, but
+  `require_year_accepts` then refused editing, submitting and cancelling them,
+  so one stayed on its owner's list for good. ✅ **Owner decision 2026-12-26:
+  allow cancelling it. Built the same day.** A draft purchase request, expense
+  report or check request in a locked year can be cancelled by its owner or
+  the finance office; it still cannot be edited or submitted. A draft
+  reimbursement request holds no budget, so its cancel already skipped the
+  check.
+- ~~**A draft cancelled before it was submitted could be read by any
+  approver.**~~ Found by review of the change above. The approvers' read
+  access asked whether a request was still a draft, so a cancelled draft read
+  as submitted, and with no approval records any `finance.approve` holder who
+  knew its id could open it and its receipts. ✅ **Owner decision 2026-12-26:
+  record when a request is submitted. Built the same day.** Purchase and check
+  requests gained `submitted_at`, and all four kinds of request open to their
+  approvers only once it is set. Existing rows were settled from their status,
+  approval step records, grant cover decisions and approval times; a cancelled
+  one with none of these stays closed to approvers, since nothing shows whether
+  it was ever submitted. A reimbursement request's list of the member's other
+  requests this year leaves out a draft cancelled before submitting, as it
+  already left out drafts.
 - **The screening costs report compares part of a year with all of it.**
   **Expected** covers today to the year's end, but **Budget** is the category's
   whole `amount_budgeted` (`screening_cost_forecast`), with nothing already

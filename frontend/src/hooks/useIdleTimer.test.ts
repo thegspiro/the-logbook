@@ -5,6 +5,7 @@ const mockLogout = vi.fn();
 const mockNavigate = vi.fn();
 const mockGetSessionSettings = vi.fn();
 const mockLoadPage = vi.fn();
+let mockUnattendedSince: number | null = null;
 
 vi.mock('react-router', () => ({ useNavigate: () => mockNavigate }));
 vi.mock('react-hot-toast', () => ({
@@ -17,7 +18,12 @@ vi.mock('../services/api', () => ({
 vi.mock('../stores/authStore', () => ({
   useAuthStore: Object.assign(
     (selector: (s: unknown) => unknown) => selector({ logout: mockLogout, isAuthenticated: true }),
-    { getState: () => ({ signOutUnconfirmed: false }) }
+    {
+      getState: () => ({ signOutUnconfirmed: false, unattendedSince: mockUnattendedSince }),
+      setState: (s: { unattendedSince: null }) => {
+        mockUnattendedSince = s.unattendedSince;
+      },
+    }
   ),
 }));
 vi.mock('../utils/browserNavigation', () => ({ loadPage: (path: string) => mockLoadPage(path) as unknown }));
@@ -41,6 +47,7 @@ beforeEach(() => {
   mockLogout.mockResolvedValue(null);
   sessionStorage.clear();
   localStorage.clear();
+  mockUnattendedSince = null;
   mockGetSessionSettings.mockResolvedValue({ session_timeout_minutes: TIMEOUT_MINUTES });
   vi.useFakeTimers();
 });
@@ -55,6 +62,42 @@ async function armTimers() {
 }
 
 describe('useIdleTimer', () => {
+  describe('an app that opened by itself when the signal came back', () => {
+    it('signs out on the deadline set when somebody last touched it', async () => {
+      mockUnattendedSince = Date.now() - 10 * 60 * 1000;
+      renderHook(() => useIdleTimer());
+      await armTimers();
+
+      await vi.advanceTimersByTimeAsync(5 * 60 * 1000 - 1_000);
+      expect(mockLogout).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(mockLogout).toHaveBeenCalledTimes(1);
+    });
+
+    it('is attended again before the first input is reported to the server', async () => {
+      mockUnattendedSince = Date.now();
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      let whenReported: number | null | undefined;
+      mockGetSessionSettings.mockImplementation(() => {
+        whenReported = mockUnattendedSince;
+        return Promise.resolve({ session_timeout_minutes: TIMEOUT_MINUTES });
+      });
+      document.dispatchEvent(new Event('keydown'));
+      expect(whenReported).toBeNull();
+    });
+
+    it('gives the full time again once somebody uses it', async () => {
+      mockUnattendedSince = Date.now() - 10 * 60 * 1000;
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      document.dispatchEvent(new Event('keydown'));
+
+      await vi.advanceTimersByTimeAsync(TIMEOUT_MS - 1_000);
+      expect(mockLogout).not.toHaveBeenCalled();
+    });
+  });
+
   describe('reporting real input to the server', () => {
     // The server counts only requests a person caused, and a person typing a
     // long report makes none. Without a heartbeat the server would end that

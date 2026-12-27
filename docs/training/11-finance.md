@@ -122,7 +122,7 @@ The **Finance** menu shows what you can use:
 | **Approvals**              | Approvers, and budget-line owners asked to cover a grant overrun            |
 
 _(2026-12-22)_ A finance officer's pages are drawn inside **Finance
-Administration**, with a row of area cards at the top. An officer is anyone who
+Administration**, with a row of area tabs at the top. An officer is anyone who
 is a finance viewer, finance manager, approver, budget reviewer or approvals
 administrator. The pages keep their addresses, so old links and bookmarks still
 work. Each card opens one area, and a second row lists that area's pages:
@@ -182,11 +182,11 @@ The dashboard provides a high-level summary of your department's financial healt
 - **Dues Collection** -- the percentage of expected dues collected
 
 _(2026-12-22)_ A finance manager finds the totals in the headline figures above
-the area cards; other viewers see them as cards on the dashboard, where an
+the area tabs; other viewers see them as cards on the dashboard, where an
 approver's **Pending Approvals** card opens the
 [Approvals](#approving-and-denying-requests) screen. Under **Requests**, the
 dashboard links to the four request lists. Every other finance page opens from
-the area cards, which replaced the dashboard's **Quick Links**.
+the area tabs, which replaced the dashboard's **Quick Links**.
 
 ![The Finance dashboard inside Finance Administration: the headline figures and area cards, Budget Health bars, the requests pending by type, and links to the four request lists](./images/11-01-finance-dashboard.png)
 
@@ -220,7 +220,9 @@ A fiscal year defines the accounting period for your department. All budgets, pu
 _(2026-12-22)_ The request forms list a draft year by its name alone, the
 active year with **(Active)** on the purchase request and expense report
 forms, and a closing year with **(Closing)**. A draft request still in a year
-when it is locked can no longer be submitted, edited or withdrawn.
+when it is locked can no longer be submitted or edited. _(2026-12-26)_ It can
+still be cancelled, by the member who raised it or by the finance office, since
+a draft moved no money.
 
 ### Creating a Fiscal Year
 
@@ -2568,7 +2570,7 @@ Things to know:
 
 **Required Permission:** finance viewer (to view), finance manager (to create schedules and manage payments)
 
-Open **Finance > Dues** (the **Dues** area card) to manage member dues
+Open **Finance > Dues** (the **Dues** area tab) to manage member dues
 and assessments: annual dues, quarterly assessments, equipment fees, or any
 other recurring charge.
 
@@ -3041,7 +3043,7 @@ them required. No text messages are sent about dues.
 <!-- video: 17-treasurer-11-reports.mp4 -->
 <!-- /video -->
 
-Open **Finance > Reports** (the **Reports** area card). You need to be a finance viewer. The reports sit on tabs across the top:
+Open **Finance > Reports** (the **Reports** area tab). You need to be a finance viewer. The reports sit on tabs across the top:
 
 - **Budget vs actual** -- every budget line for a fiscal year: its original
   amount, confirmed amendments, the amended budget, what has been spent, what

@@ -6,6 +6,11 @@ records one may never be its member (owner decisions 2026-11-16, ADV2-9, and
 2026-11-22/23 for training waivers). There is no exception for a Chief who is
 the department's only officer: their own excusal goes through a request that
 someone else decides.
+
+One session is different (owner decision, 2026-12-26): the President may excuse
+themselves from a business meeting and the Chief from a training session, which
+most bylaws let those offices approve. ``WorkflowSpec.self_excusing_slugs`` in
+``attendance_waiver_service`` names the office for each; nothing here changes.
 """
 
 

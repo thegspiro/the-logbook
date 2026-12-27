@@ -143,6 +143,7 @@ class TestTheEndpoints:
             "classic",
             "modern",
             "heritage",
+            "station",
         ]
         assert view.contact_on_record.phone == "(703) 555-0100"
         assert view.contact_on_record.address_lines == [

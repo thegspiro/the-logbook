@@ -3489,7 +3489,7 @@ The **Events Administration** entry in the sidebar's Administration section
 opens **Events Administration**. On the Events page, the **⋯** menu links to
 **Event Settings** and the **Create Event** button opens the creation tab;
 both are pages of Events Administration, which is laid out
-like Training, Scheduling and Inventory Administration: four area cards, and
+like Training, Scheduling and Inventory Administration: four area tabs, and
 under them a strip of the chosen area's pages with a line naming the open one.
 
 | Area                   | Pages                                                                                              |
@@ -3499,20 +3499,19 @@ under them a strip of the chosen area's pages with a line naming the open one.
 | **Check-ins**          | **QR Code Analytics** (needs **analytics.view**), **Card Check-ins**                               |
 | **Settings**           | **Settings**                                                                                       |
 
-An area card and the page under it carry a red count when the **Needs
+An area tab and the page under it carry a red count when the **Needs
 attention** list has items there.
 
-**The Events strip stays at the top** _(2026-11-26)_. Every Events page,
-Events Administration included, now opens with the same row of Events
-sections, **Events**, **Attendance Requests**, **Event Templates**,
+**The Events strip** _(2026-11-26)_. Every Events page opens with the same row
+of Events sections, **Events**, **Attendance Requests**, **Event Templates**,
 **Attendance Trends** and **CRR Activities** (each shown to those who can open
-it), so a manager is one tap from any of them. On Events Administration the
-row sits between the trail and the administration header. Opening one
-outreach request keeps a lighter form of the header: the trail ends on the
-request, the Events row and the **Events Administration** title are there,
-and the **Community Outreach** page row has **Outreach Requests** selected.
-The headline numbers and area cards are left off so the request starts on a
-phone's first screen. An event's own pages (edit, monitoring, analytics, QR
+it), so a manager is one tap from any of them. _(2026-12-26)_ Events
+Administration no longer draws that row, so its own tabs start higher on the
+page; the same pages are under **Events** in the menu. Opening one outreach
+request keeps a lighter form of the administration header: the trail ends on
+the request, and the **Community Outreach** page row has **Outreach Requests**
+selected. The headline numbers and area tabs are left off so the request starts
+on a phone's first screen. An event's own pages (edit, monitoring, analytics, QR
 code) keep the header while loading and after a failed load, where before
 they showed only the trail. The trail for **Event Templates** and
 **Attendance Trends** no longer passes through Events Administration, and
@@ -3523,7 +3522,7 @@ _(2026-12-14)_. **Event Templates**, **Attendance Trends**, **Youth Firesetter
 Cases**, and an event's **Edit**, **Check-In Monitoring** and analytics pages
 are open only to officers. Each now opens, top to bottom, with a trail that
 starts **⌂ › Administration › Events** (an event's own pages add the event's
-name), the row of Events sections, the small **ADMINISTRATION** label, and the
+name), the row of Events sections, and the
 page title with its buttons. The title no longer has an icon beside it.
 Member pages in the section (the events list, an event's page, **Attendance
 Requests**, **CRR Activities**) keep the Events header. See
@@ -3533,10 +3532,10 @@ Requests**, **CRR Activities**) keep the Events header. See
 
 ![A phone shows the Events Administration trail, the selected Outreach Requests tab and the request's heading and status](./images/04-121-outreach-request-header.png)
 
-**The top of the page.** Like every administration page, it opens with four
-headline numbers and a **Needs attention** list. The built-in numbers are
-**Upcoming**, **RSVPs this week** and **Check-ins logged**; the fourth is
-always the count the **Needs attention** list is about. Choosing the numbers,
+**The top of the page.** Like every administration page, it opens with its
+headline numbers on one line, ending in a red **needs attention** button. The built-in numbers are
+**Upcoming**, **RSVPs this week** and **Check-ins logged**; the button
+carries the count of the list it opens. Choosing the numbers,
 and who may see the list, is covered in
 [Administration & Reports → Administration Hubs](./08-admin-reports.md#administration-hubs).
 
@@ -4348,8 +4347,11 @@ to be excused from a training session. The screens are the training ones,
 working on the meeting policy.
 
 **Turning it on.** **Who can do this:** officers with the **Manage meetings**
-permission. On **Meeting Attendance** (Minutes, then **Attendance**), select
-**Waiver settings**. Tick **Members may ask to be excused**, choose the deadline,
+permission. Go to **Events Administration → Settings → Attendance** and select
+**Meeting waivers** _(moved here 2026-12-26)_. **Waiver settings** on **Meeting
+Attendance** opens the same page. If you manage meetings but not events, that
+button is your way in: it opens the settings on a page of their own. The
+**Meeting Minutes** module must be on. Tick **Members may ask to be excused**, choose the deadline,
 any limit and reason categories, **Who decides**, **Copy decisions to**, and the
 alternate for the Chief's and President's own requests, then **Save**. With no
 positions chosen, or nobody holding them, requests go to the Secretary, and
@@ -4537,7 +4539,7 @@ excused by the Secretary, no leave covers the meeting, and you have waivers
 left), the RSVP form at **Not Going** has an **Ask to be excused** section
 _(2026-12-05)_: **Ask to be excused from this meeting**, ticked to start with,
 the waivers you have left, and the reason category and explanation the
-**Waiver settings** ask for (meeting requests take no documents). One
+**Meeting waivers** settings ask for (meeting requests take no documents). One
 **Submit RSVP** saves your answer and sends the request; your reason goes
 only to the officers who decide it, and the **Notes** box is for the
 organizers. Untick the box to decline without asking, and no reminder to ask
@@ -4653,15 +4655,21 @@ Their own requests work differently:
   either one.
 - If that other office is empty, the request goes to the member named as the
   **alternate** in the meeting waiver policy.
-- If no alternate is named, or the named member is no longer a current member,
-  the Chief or President cannot file the request. They are told why, and should
+- The **President** can also approve their own request to be excused from a
+  business meeting _(2026-12-26)_. Once it is filed, the meeting's page links to
+  it: open the request and select **Excuse myself**. The history shows that the
+  President approved it. If the Chief has already denied it, that decision
+  stands.
+- The **Chief** cannot approve their own meeting request. If your department
+  has no President and no alternate is named, or the named member is no longer
+  a current member, the Chief cannot file one. They are told why, and should
   ask an officer to name an alternate.
 - A member who holds both offices is decided by anyone else who holds either
-  one. Nobody decides their own request, so naming the Chief or the President
-  as the alternate does not help them _(2026-12-19)_.
+  one, and can approve their own. Nobody else decides their own request, so
+  naming the Chief as the alternate does not help them _(2026-12-19)_.
 
-The alternate is set on **Meeting Waiver Requests** (the breadcrumb reads
-**Waiver settings**), with the rest of the meeting policy.
+The alternate is set under **Events Administration → Settings → Attendance →
+Meeting waivers**, with the rest of the meeting policy.
 
 ---
 

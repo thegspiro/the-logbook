@@ -57,7 +57,14 @@ See [Key Rotation](Security-Key-Rotation).
 | Writes to     | The `backups` volume; on Unraid `/mnt/user/backups/the-logbook`         | `./backups`, or `BACKUP_LOCATION`              |
 | Contents      | Database, uploads, and (production compose only) audit archives         | Database, uploads, a sanitized config template |
 | Restore drill | Every `VERIFY_EVERY_N_BACKUPS` runs (default `7`; `0` disables)         | Run one by hand                                |
-| Prunes after  | `BACKUP_RETENTION_DAYS` (default `30`)                                  | `BACKUP_RETENTION_DAYS`                        |
+| Prunes after  | `BACKUP_RETENTION_DAYS` (default `30`), except one a month; see below   | `BACKUP_RETENTION_DAYS`                        |
+
+**One backup a month is kept for a year.** Pruning leaves the first backup of
+each month in place for the twelve months before this one
+(`BACKUP_RETENTION_MONTHS`, default `12`; `0` turns it off), for damage nobody
+notices within 30 days. Each one is a full copy, so allow disk space for up to
+12 more archives, and keep any encryption or backup key you replace for at
+least 13 months. Offsite copies are not pruned by these settings _(2026-12-26)_.
 
 `BACKUP_TIME` is the container's clock: **UTC** under the production compose,
 the `TZ` setting (default `America/New_York`) on Unraid. There is no on/off
@@ -97,9 +104,13 @@ one-off `RUN_ONCE=1` run now exits non-zero when its drill fails.
 
 ## Turn on backup encryption (once)
 
+<!-- video: 03-admin-08-maintenance.mp4 -->
+<!-- /video -->
+
 Until a key exists, backups are written **unencrypted**, every run logs a
 warning, and administrators see a "Backups are not encrypted" notice. On the
-host, in the install directory:
+server, open a terminal in the install directory (on Unraid,
+`/mnt/user/appdata/the-logbook`) and run:
 
 ```bash
 ./scripts/backup-keygen.sh
@@ -126,6 +137,47 @@ until you type `SAVED`.
 | `--private-key-out FILE`    | Write the private key to a file (outside `backup-keys/`) instead of printing it |
 | `--drill-key-only`          | No certificate — not recommended                                                |
 | `--force`                   | Replace existing keys; older archives still need the old keys                   |
+
+If it stops with **"belongs to another user"** (or, before this check existed,
+`chmod: ... Operation not permitted`), the containers were started before the
+keys existed and Docker created `backup-keys/` as root. Nothing was changed.
+Take ownership of the folder and run the script again:
+
+```bash
+sudo chown "$(id -u):$(id -g)" backup-keys
+./scripts/backup-keygen.sh
+```
+
+The backup container runs as root, so it can still read the keys.
+
+Once the keys are in place the script runs an encrypted backup, which can take
+several minutes. Reload the page when it finishes and the notice is gone
+(`--no-backup` skips this and waits for the nightly run). If the script says it
+could not run one, or you set the keys up before the script did this, run it
+yourself:
+
+```bash
+docker compose exec -e RUN_ONCE=1 backup bash /scripts/backup-sidecar.sh
+```
+
+The notice describes the last backup, so it stays up until one runs with the
+key. If it is still there after that, check that the backup service can see the
+keys:
+
+```bash
+docker compose exec backup ls -l /keys
+```
+
+It should list `backup-drill.key` and `backup-recipient.pem`. If it does not:
+
+- **`backup-keys/` in the install directory is empty too:** the script was not
+  confirmed with `SAVED`, so it kept nothing. Run it again.
+- **The files are in `backup-keys/`:** the service started without that folder.
+  Run `docker compose up -d --force-recreate backup` and check again.
+- **On Unraid,** the service reads only
+  `/mnt/user/appdata/the-logbook/backup-keys`. If you ran the script from a copy
+  of the project in another folder, the keys are in that copy's `backup-keys/`.
+  Copy both files into the folder above and check again.
 
 From then on each backup is three files that must stay together:
 
@@ -331,7 +383,8 @@ tighter if the platform is used during activations.
 ## Checklist
 
 - [ ] Backups land **offsite** every night
-- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (30 or more)
+- [ ] `BACKUP_RETENTION_DAYS` set to your retention policy (30 or more), and
+      `BACKUP_RETENTION_MONTHS` to how long monthly backups are kept
 - [ ] `./scripts/backup-keygen.sh` run; private key and a copy of
       `backup-drill.key` stored away from the server
 - [ ] `ENCRYPTION_KEY`, `ENCRYPTION_SALT`, `SECRET_KEY` and the passwords stored

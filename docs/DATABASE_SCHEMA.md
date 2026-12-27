@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**480 tables · 7284 columns · 1593 foreign keys**
+**481 tables · 7310 columns · 1596 foreign keys**
 
 ---
 
@@ -343,7 +343,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`budget_category_charge_positions`](#budget_category_charge_positions) | `BudgetCategoryChargePosition` | 5 | A position named as able to charge a restricted category's lines. |
 | [`budget_requests`](#budget_requests) | `BudgetRequest` | 22 | A line owner's proposed amount for a budget line in a draft year. |
 | [`budgets`](#budgets) | `Budget` | 13 | Budget line for a category within a fiscal year |
-| [`check_requests`](#check_requests) | `CheckRequest` | 44 | Request to cut a check for payment |
+| [`check_requests`](#check_requests) | `CheckRequest` | 45 | Request to cut a check for payment |
 | [`dues_payments`](#dues_payments) | `DuesPayment` | 20 | A single payment received against a member's dues (FIN-6). |
 | [`dues_schedules`](#dues_schedules) | `DuesSchedule` | 18 | Schedule for dues collection |
 | [`expense_line_items`](#expense_line_items) | `ExpenseLineItem` | 17 | Individual line item within an expense report |
@@ -355,7 +355,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`fiscal_years`](#fiscal_years) | `FiscalYear` | 21 | Fiscal year definition for the organization |
 | [`grant_cover_approvals`](#grant_cover_approvals) | `GrantCoverApproval` | 11 | The owner's decision on using a department line to cover a grant overrun. |
 | [`member_dues`](#member_dues) | `MemberDues` | 21 | Individual member dues payment record |
-| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 38 | Purchase request submitted by a member |
+| [`purchase_requests`](#purchase_requests) | `PurchaseRequest` | 39 | Purchase request submitted by a member |
 | [`quickbooks_connections`](#quickbooks_connections) | `QuickBooksConnection` | 18 | A department's connection to its QuickBooks Online company. |
 | [`quickbooks_postings`](#quickbooks_postings) | `QuickBooksPosting` | 18 | One payment's journey to QuickBooks Online as a Purchase. |
 
@@ -536,7 +536,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`knowledge_question_banks`](#knowledge_question_banks) | `KnowledgeQuestionBank` | 8 | A standalone, reusable set of questions any test may draw from. |
 | [`knowledge_test_attempt_requirements`](#knowledge_test_attempt_requirements) | `KnowledgeTestAttemptRequirement` | 5 | The requirements an attempt counts toward, frozen when it starts. |
-| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 24 | One member's sitting of a test. |
+| [`knowledge_test_attempts`](#knowledge_test_attempts) | `KnowledgeTestAttempt` | 27 | One member's sitting of a test. |
 | [`knowledge_test_bank_links`](#knowledge_test_bank_links) | `KnowledgeTestBankLink` | 6 | A test drawing from a standalone bank. |
 | [`knowledge_test_draw_rules`](#knowledge_test_draw_rules) | `KnowledgeTestDrawRule` | 9 | Draw ``count`` random units matching the filters onto every paper. |
 | [`knowledge_test_evidence`](#knowledge_test_evidence) | `KnowledgeTestEvidence` | 10 | A file a member uploaded as the answer to a ``file_upload`` question. |
@@ -545,7 +545,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`knowledge_test_requirement_links`](#knowledge_test_requirement_links) | `KnowledgeTestRequirementLink` | 6 | A ``knowledge_test`` requirement a passed attempt at the test credits. |
 | [`knowledge_test_retake_unlocks`](#knowledge_test_retake_unlocks) | `KnowledgeTestRetakeUnlock` | 8 | An officer's permission for one member to sit a test once more. |
 | [`knowledge_test_scenarios`](#knowledge_test_scenarios) | `KnowledgeTestScenario` | 13 | A story or case that several questions build on, in sequence. |
-| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 18 | A test definition: its settings, sources, draw rules and retake rules. |
+| [`knowledge_tests`](#knowledge_tests) | `KnowledgeTest` | 19 | A test definition: its settings, sources, draw rules and retake rules. |
 | [`knowledge_topic_categories`](#knowledge_topic_categories) | `KnowledgeTopicCategory` | 7 | A department's own topic label (HazMat, EMS, ...) for draw quotas. |
 
 ### Label_Printer
@@ -790,8 +790,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
+| [`public_site_photos`](#public_site_photos) | `PublicSitePhoto` | 15 | A photo a department put on its public website. |
 | [`public_site_posts`](#public_site_posts) | `PublicSitePost` | 11 | A news post a department writes for its public website. |
-| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 32 | What a department's public website shows, one row per department. |
+| [`public_site_settings`](#public_site_settings) | `PublicSiteSettings` | 37 | What a department's public website shows, one row per department. |
 
 ### Qualification
 
@@ -5479,6 +5480,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `purpose` | TEXT | yes |  |  |  |
 | `receipt_document_id` | VARCHAR(36) | yes | FK, IDX |  | → `documents.id` ON DELETE SET NULL |
 | `status` | ENUM(`draft`, `submitted`, `pending_approval`, `approved`, `denied`, `issued`, `voided`, `cancelled`) | no |  | `'draft'` |  |
+| `submitted_at` | DATETIME | yes |  |  |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `approved_at` | DATETIME | yes |  |  |  |
 | `first_approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -5885,6 +5887,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `actual_amount` | NUMERIC(12, 2) | yes |  |  |  |
 | `reapproval_from_amount` | NUMERIC(12, 2) | yes |  |  |  |
 | `status` | ENUM(`draft`, `submitted`, `pending_approval`, `approved`, `denied`, `ordered`, `received`, `paid`, `reimbursed`, `cancelled`) | no |  | `'draft'` |  |
+| `submitted_at` | DATETIME | yes |  |  |  |
 | `priority` | ENUM(`low`, `medium`, `high`, `urgent`) | no |  | `'medium'` |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `approved_at` | DATETIME | yes |  |  |  |
@@ -9372,6 +9375,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `passed` | BOOL | yes |  |  |  |
 | `passing_score` | FLOAT | no |  |  |  |
 | `show_correct_answers` | BOOL | no |  | `False` |  |
+| `leave_limit` | INTEGER | yes |  |  |  |
+| `leaves` | JSON | yes |  |  |  |
+| `ended_by_leaving` | BOOL | no |  | `0` |  |
 | `credited` | BOOL | no |  | `False` |  |
 | `credit_note` | VARCHAR(500) | yes |  |  |  |
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -9618,6 +9624,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `retake_fresh_draw` | BOOL | no |  | `1` |  |
 | `retake_cooldown_hours` | INTEGER | yes |  |  |  |
 | `retake_requires_unlock` | BOOL | no |  | `0` |  |
+| `leave_limit` | INTEGER | yes |  |  |  |
 | `status` | VARCHAR(20) | no |  | `'draft'` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
@@ -11873,6 +11880,35 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 ## Public_Site
 
+### `public_site_photos`
+
+**PublicSitePhoto** · `app/models/public_site.py`
+
+> A photo a department put on its public website. In one of two places: a ``slot`` (one photo per place on the website), or a news post. Exactly one of ``slot`` and ``post_id`` is set, which PublicSitePhotoService holds; the two unique constraints then allow one photo per place and one per post. The pictures are kept in the database, as the store's product photos are, and re-encoded on the way in, so neither copy carries the location a phone writes into a photo. ``data`` is for a wide screen; ``small_data`` is what a phone or a thumbnail is sent.
+
+| Column | Type | Null | Key | Default | References |
+|---|---|---|---|---|---|
+| `id` | VARCHAR(36) | no | PK | `generate_uuid()` |  |
+| `organization_id` | VARCHAR(36) | no | FK |  | → `organizations.id` ON DELETE CASCADE |
+| `slot` | VARCHAR(20) | yes |  |  |  |
+| `post_id` | VARCHAR(36) | yes | FK |  | → `public_site_posts.id` ON DELETE CASCADE |
+| `alt_text` | VARCHAR(200) | no |  |  |  |
+| `focus` | VARCHAR(10) | no |  | `center` |  |
+| `width` | INTEGER | no |  |  |  |
+| `height` | INTEGER | no |  |  |  |
+| `small_width` | INTEGER | no |  |  |  |
+| `digest` | VARCHAR(64) | no |  |  |  |
+| `data` | BLOB(16777215) | no |  |  |  |
+| `small_data` | BLOB(16777215) | no |  |  |  |
+| `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `created_at` | DATETIME | no |  | `now()` |  |
+| `updated_at` | DATETIME | no |  | `now()` |  |
+
+**Constraints**
+
+- UNIQUE `uq_public_site_photos_org_slot` (`organization_id`, `slot`)
+- UNIQUE `uq_public_site_photos_post` (`post_id`)
+
 ### `public_site_posts`
 
 **PublicSitePost** · `app/models/public_site.py`
@@ -11938,6 +11974,11 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `join_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `program_request_form_id` | VARCHAR(36) | yes | FK |  | → `forms.id` ON DELETE SET NULL |
 | `public_url` | VARCHAR(255) | yes |  |  |  |
+| `door_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_cab_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_stripe_color` | VARCHAR(7) | yes |  |  |  |
+| `apparatus_lettering` | VARCHAR(16) | yes |  |  |  |
 | `updated_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |
@@ -15599,7 +15640,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **MemberServicePeriod** · `app/models/user.py`
 
-> One continuous stint of membership, for calculating length of service. A member who leaves (dropped or retired) and later rejoins has two or more rows here. Credited service is the sum of the rows with ``counts_toward_service`` set, so the time away between stints is never counted. When a department restarts a returning member's clock, the earlier stints stay on record with ``counts_toward_service`` false: they are shown as prior service rather than deleted. A member with no rows at all has never separated, and their service is derived from ``users.hire_date`` exactly as it was before this table existed -- which is why no backfill was needed. ``start_date`` NULL means "the member's hire date". The stint written when a member first separates is the one that began at hire, and pointing at the column rather than copying it keeps a later correction of ``hire_date`` flowing through instead of leaving a stale copy behind. Rows written through the API always carry an explicit date.
+> One continuous stint of membership, for calculating length of service. A member who leaves (dropped or retired) and later rejoins has two or more rows here. Credited service is the sum of the rows with ``counts_toward_service`` set, so the time away between stints is never counted. When a department restarts a returning member's clock, the earlier stints stay on record with ``counts_toward_service`` false: they are shown as prior service rather than deleted. A member with no rows at all has never separated, and their service is derived from ``users.hire_date`` exactly as it was before this table existed -- which is why no backfill was needed. ``start_date`` NULL means "the member's hire date". A member's first stint is always stored this way: the first stint and the hire date are one date (owner decision 2026-12-26), and pointing at the column rather than copying it leaves nothing to disagree. Every later stint carries its own date.
 
 | Column | Type | Null | Key | Default | References |
 |---|---|---|---|---|---|
@@ -16041,7 +16082,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (558 references)
+### → `users` (559 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16448,6 +16489,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `prospective_members` | `referred_by` | SET NULL | yes |
 | `prospective_members` | `transferred_user_id` | SET NULL | yes |
 | `public_portal_api_keys` | `created_by` | SET NULL | yes |
+| `public_site_photos` | `updated_by` | SET NULL | yes |
 | `public_site_posts` | `created_by` | SET NULL | yes |
 | `public_site_posts` | `updated_by` | SET NULL | yes |
 | `public_site_settings` | `updated_by` | SET NULL | yes |
@@ -16604,7 +16646,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `zeffy_campaign_links` | `created_by` | SET NULL | yes |
 | `zeffy_payments` | `handled_by` | SET NULL | yes |
 
-### → `organizations` (387 references)
+### → `organizations` (388 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16889,6 +16931,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `public_portal_api_keys` | `organization_id` | CASCADE | no |
 | `public_portal_config` | `organization_id` | CASCADE | no |
 | `public_portal_data_whitelist` | `organization_id` | CASCADE | no |
+| `public_site_photos` | `organization_id` | CASCADE | no |
 | `public_site_posts` | `organization_id` | CASCADE | no |
 | `public_site_settings` | `organization_id` | CASCADE | no |
 | `purchase_requests` | `organization_id` | CASCADE | no |
@@ -18442,6 +18485,12 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
 | `public_portal_access_log` | `api_key_id` | SET NULL | yes |
+
+### → `public_site_posts` (1 references)
+
+| From table | Column | On delete | Nullable |
+|---|---|---|---|
+| `public_site_photos` | `post_id` | CASCADE | yes |
 
 ### → `purchase_requests` (1 references)
 

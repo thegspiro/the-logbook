@@ -11,8 +11,9 @@ was stored outside those windows never met a scanner. The owner decided on
 files, email-template attachments, suggestion screenshots, minutes
 attachments, evaluation PDFs) — on the uploads volume or in a department's own
 store — and the images held in the database: organization logos, member
-photos, storefront product images and equipment-check photos. Imports are
-parsed and discarded on upload, so nothing of them is stored to scan.
+photos, storefront product images, public website photos and
+equipment-check photos. Imports are parsed and discarded on upload, so
+nothing of them is stored to scan.
 
 **Once, and resumable.** :class:`~app.models.stored_file_scan.StoredFileScan`
 is the ledger; its unique ``scan_key`` is the idempotency key (see the model).
@@ -67,6 +68,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.models.public_site import PublicSitePhoto
 from app.models.stored_file_scan import ScanVerdict, StoredFileScan
 from app.models.storefront import StoreProduct, StoreProductImage
 from app.models.training import (
@@ -118,6 +120,7 @@ _REFERENCE_COLUMNS = {
 LOGO = "organizations.logo"
 MEMBER_PHOTO = "users.photo_url"
 PRODUCT_IMAGE = "store_product_images.data"
+WEBSITE_PHOTO = "public_site_photos.data"
 CHECK_PHOTOS = "shift_equipment_check_items.photo_urls"
 
 
@@ -342,6 +345,19 @@ class StoredFileRescan:
                 ),
             ),
             (
+                # The larger copy only: both are re-encoded from one upload,
+                # and a removal takes the whole row.
+                WEBSITE_PHOTO,
+                scoped(
+                    select(
+                        PublicSitePhoto.id,
+                        PublicSitePhoto.organization_id,
+                        _sha2(PublicSitePhoto.data),
+                    ),
+                    PublicSitePhoto.organization_id,
+                ),
+            ),
+            (
                 CHECK_PHOTOS,
                 scoped(
                     select(
@@ -447,6 +463,11 @@ class StoredFileRescan:
                 StoreProductImage.id == candidate.row_id,
                 StoreProductImage.organization_id == org,
             )
+        elif candidate.source == WEBSITE_PHOTO:
+            query = select(PublicSitePhoto.data, _sha2(PublicSitePhoto.data)).where(
+                PublicSitePhoto.id == candidate.row_id,
+                PublicSitePhoto.organization_id == org,
+            )
         else:
             query = (
                 select(
@@ -469,7 +490,7 @@ class StoredFileRescan:
         current = _key("db", candidate.source, candidate.row_id, digest)
         if current != candidate.scan_key:
             return None
-        if candidate.source == PRODUCT_IMAGE:
+        if candidate.source in (PRODUCT_IMAGE, WEBSITE_PHOTO):
             contents = [bytes(value)] if value else []
         elif candidate.source == CHECK_PHOTOS:
             entries = value if isinstance(value, list) else []
@@ -703,6 +724,14 @@ class StoredFileRescan:
                     )
                     .values(updated_at=datetime.now(timezone.utc))
                 )
+        elif candidate.source == WEBSITE_PHOTO:
+            await self.db.execute(
+                delete(PublicSitePhoto).where(
+                    PublicSitePhoto.id == candidate.row_id,
+                    PublicSitePhoto.organization_id == org,
+                    _sha2(PublicSitePhoto.data) == fingerprint,
+                )
+            )
         else:
             value = (
                 await self.db.execute(

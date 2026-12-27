@@ -2643,21 +2643,14 @@ two no longer differ by rounding.
 <!-- /video -->
 
 Training Administration opens the same way as the other administration pages:
-a header, **four headline figures**, a **Needs attention** list, then the
-areas and their tabs. The header also has a **Create Session** button, which
+its name, the **headline figures** and a red **needs attention** button on one
+line, then the areas and their pages as tabs. It also has a **Create Session** button, which
 opens **Records → Sessions**.
 
-**The Training sections strip sits above it** _(2026-12-08)_. The row of
-Training links that every other Training page shows (**My Training**,
-**Submit Training**, **Course Library**, **Programs**, **Skills Testing** where
-your department uses it, **Knowledge Tests**, and **Waiver Requests** when you
-decide them) now also sits above the Training Administration header and above
-**Compliance Settings**. **Course Library** sends a training officer to the
-**Curriculum → Course Library** tab here, and the strip keeps **Course
-Library** marked while you are on that tab, so you can get back to any other
-Training page in one tap.
-
-![Course Library marked in the Training sections strip above Training Administration and its headline figures](./images/02-201-admin-training-strip.png)
+_(2026-12-26)_ The row of Training links that other Training pages show is no
+longer drawn above Training Administration or **Compliance Settings**. Those
+pages are under **Training** in the menu. **Course Library** still sends a
+training officer to the **Curriculum → Course Library** tab here.
 
 The areas are:
 
@@ -4654,15 +4647,22 @@ own requests work differently:
   decide either one.
 - If that other office is empty, the request goes to the member you name as
   the **alternate**.
-- If no alternate is named, or the named member is no longer a current member,
-  the Chief or President cannot file the request. The session page tells them
-  why: "No one can decide this request: your department has no President and
-  no alternate is named in the waiver settings. Ask an officer to name one."
+- The **Chief** can also approve their own request to be excused from a
+  training session _(2026-12-26)_. Once it is filed, the session page links to
+  it: open the request and select **Excuse myself**. The history shows that the
+  Chief approved it. If the President has already denied it, that decision
+  stands.
+- The **President** cannot approve their own training request. If your
+  department has no Chief and no alternate is named, or the named member is no
+  longer a current member, the President cannot file one. The session page
+  tells them why: "No one can decide this request: your department has no Chief
+  and no alternate is named in the waiver settings. Ask an officer to name
+  one."
 - A member who holds both offices is decided by anyone else who holds either
   one, and goes to the alternate only when nobody else does.
-- Nobody decides their own request, so naming the Chief or the President as
-  the alternate does not help them: the session page says the alternate named
-  is the member themselves, and to name someone else _(2026-12-19)_.
+- Nobody else decides their own request. Naming the President as the alternate
+  does not help them: the session page says the alternate named is the member
+  themselves, and to name someone else _(2026-12-19)_.
 
 To name the alternate:
 
@@ -4868,8 +4868,8 @@ longer current.
 - **A position that was deleted** after being ticked is listed as "no longer
   exists" and is removed the next time you save.
 
-Business-meeting requests carry the same setting in their own policy, set on
-**Meeting Waiver Requests** (the breadcrumb reads **Waiver settings**); an
+Business-meeting requests carry the same setting in their own policy, set
+under **Events Administration → Settings → Attendance → Meeting waivers**; an
 emailed copy comes from the **Meeting Waiver Decided** template's CC positions.
 
 ---

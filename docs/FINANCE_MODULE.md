@@ -790,7 +790,10 @@ takes (`finance.manage`), each audited. Migration `af92f1496c43`.
   expense reports and check requests `submitted`, `pending_approval` or
   `approved`; reimbursement requests `pending_approval`, or `approved` with a
   stage still unpaid _(2026-12-22)_, listed at what is left to pay. Drafts are not open items — they
-  moved no money, and once the year is locked they can no longer be submitted.
+  moved no money, and once the year is locked they can no longer be submitted
+  or edited. _(2026-12-26)_ They can still be cancelled: `cancel_purchase_request`,
+  `cancel_expense_report` and `cancel_check_request` skip the locked-year check
+  for a draft, which changes no figure of the year.
   The lock reads them with NOWAIT locking reads, so a submission that
   committed while it waited for the year is seen, and a request being changed
   at that moment refuses the lock with "try again" rather than waiting. Each item carries `blocksLock`. The lock re-reads the
@@ -832,7 +835,12 @@ Receipts**, linked by `receipt_document_id`, migration `c0bf0b155719`).
   (`user_matches_step`, the rule approve/deny enforce), anyone who has acted
   on one of its steps, an approvals administrator, and, for a submitted report
   no chain applies to, any `finance.approve` holder (they approve it by hand).
-  A draft has no approvers. Everyone else gets 404. Before this, the approvals
+  A draft has no approvers, and nor does a request cancelled before it was
+  ever submitted _(2026-12-26)_: the routes ask whether it has a
+  `submitted_at`, not whether its status is still draft, for purchase
+  requests, check requests, expense reports and reimbursement requests alike.
+  `submit_*` stamps the time the first time a purchase or check request leaves
+  draft (`_stamp_submitted`). Everyone else gets 404. Before this, the approvals
   queue linked an approver without `finance.manage` to a report that answered 404.
 - **The year's close.** Attaching a receipt also passes
   `require_year_accepts`, which refuses it only in a locked year: a closing
@@ -2494,7 +2502,7 @@ Pages:
 
 **Administration hub** _(2026-12-22, #5536)_. The eleven officer pages are
 wrapped in `FinanceAdminLayout` (`modules/finance/hub/`): the shared
-administration header, with area cards from `financeHubCards.ts`, each carrying
+administration header, with area tabs from `financeHubCards.ts`, each carrying
 the gate of the route it opens. The metrics and attention queue come from
 `GET /admin-hub/finance/summary` (`finance.manage`), which reads the same
 `FinanceService` figures as the dashboard. A viewer with no finance officer grant

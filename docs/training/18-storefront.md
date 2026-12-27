@@ -71,8 +71,8 @@ Catalog**, **Store Orders** and **Store Payments**. Each opens the console on
 that tab.
 
 **How the console is laid out.** Like Training, Events and Members
-Administration, the console has four area cards, and under them a strip of the
-chosen area's pages with a line naming the open one. Choosing an area card
+Administration, the console has four area tabs, and under them a strip of the
+chosen area's pages with a line naming the open one. Choosing an area tab
 opens its first page.
 
 | Area                  | Pages                          |
@@ -82,7 +82,7 @@ opens its first page.
 | **Orders & Payments** | **Orders**, **Payments**       |
 | **Store Settings**    | **Settings**                   |
 
-An area card and the page under it carry a red count when the **Needs
+An area tab and the page under it carry a red count when the **Needs
 attention** list has items there.
 
 Two sidebar entries are called **Department Store**. The one among the member

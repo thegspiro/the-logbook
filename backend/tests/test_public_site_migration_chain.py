@@ -22,7 +22,7 @@ from alembic.migration import MigrationContext
 from alembic.operations import Operations
 
 from app.core.config import settings
-from app.models.public_site import PublicSitePost, PublicSiteSettings
+from app.models.public_site import PublicSitePhoto, PublicSitePost, PublicSiteSettings
 from app.services.public_site_service import SWITCHES
 
 _VERSIONS = Path(__file__).resolve().parents[1] / "alembic" / "versions"
@@ -36,10 +36,11 @@ CHAIN = (
     "e7b3c9d1a5f2",
     "f4a8c2e6b9d1",
     "a3d7e1c5f9b2",
+    "b6d2f8a4c1e9",
 )
 
 #: The module constants that name a table, and the scratch name each gets.
-_TABLE_CONSTANTS = ("ORGANIZATIONS", "USERS", "FORMS", "SETTINGS", "POSTS")
+_TABLE_CONSTANTS = ("ORGANIZATIONS", "USERS", "FORMS", "SETTINGS", "POSTS", "PHOTOS")
 
 
 def _load(revision: str):
@@ -63,7 +64,11 @@ class TestTheChainIsWhole:
     def test_no_other_revision_touches_these_tables(self):
         """A revision that alters these tables and is missing from CHAIN
         would leave this file checking a schema no installation has."""
-        tables = (PublicSiteSettings.__tablename__, PublicSitePost.__tablename__)
+        tables = (
+            PublicSiteSettings.__tablename__,
+            PublicSitePost.__tablename__,
+            PublicSitePhoto.__tablename__,
+        )
         touching = {
             path.name.split("_")[2]
             for path in _VERSIONS.glob("*.py")
@@ -151,6 +156,42 @@ class TestAgainstARealDatabase:
         assert _columns(scratch.engine, scratch.posts) == {
             c.name for c in PublicSitePost.__table__.columns
         }
+        assert _columns(scratch.engine, scratch.photos) == {
+            c.name for c in PublicSitePhoto.__table__.columns
+        }
+
+    def test_a_website_from_before_its_colors_has_chosen_none(self, scratch):
+        _upgrade_with_a_row_present(scratch)
+        names = ", ".join(name for name, _ in MIGRATIONS[-1].COLUMNS)
+        with scratch.engine.connect() as conn:
+            row = conn.exec_driver_sql(f"SELECT {names} FROM {scratch.settings}").one()
+        assert set(row) == {None}
+
+    def test_one_photo_a_place_and_one_a_post_that_goes_with_it(self, scratch):
+        _upgrade_with_a_row_present(scratch)
+        insert = (
+            f"INSERT INTO {scratch.photos} (id, organization_id, slot, post_id, "
+            "alt_text, width, height, small_width, digest, data, small_data) "
+            "VALUES ('{}', 'org1', {}, {}, 'a', 1, 1, 1, 'd', 'x', 'x')"
+        )
+        with scratch.engine.connect() as conn:
+            conn.exec_driver_sql(
+                f"INSERT INTO {scratch.posts} (id, organization_id, title, slug, body) "
+                "VALUES ('p1', 'org1', 't', 't', 'b'), ('p2', 'org1', 'u', 'u', 'b')"
+            )
+            for photo, slot, post in (
+                ("1", "'main'", "NULL"),
+                ("2", "NULL", "'p1'"),
+                ("3", "NULL", "'p2'"),
+            ):
+                conn.exec_driver_sql(insert.format(photo, slot, post))
+            for slot, post in (("'main'", "NULL"), ("NULL", "'p1'")):
+                with pytest.raises(sa.exc.IntegrityError):
+                    conn.exec_driver_sql(insert.format("4", slot, post))
+            conn.exec_driver_sql(f"DELETE FROM {scratch.posts} WHERE id = 'p1'")
+            left = conn.exec_driver_sql(f"SELECT id FROM {scratch.photos}").scalars()
+            assert set(left) == {"1", "3"}
+            conn.commit()
 
     def test_the_row_that_was_there_keeps_its_values_and_every_new_switch_is_off(
         self, scratch
@@ -172,3 +213,4 @@ class TestAgainstARealDatabase:
             _run(scratch.engine, migration.downgrade)
         assert not _has(scratch.engine, scratch.settings)
         assert not _has(scratch.engine, scratch.posts)
+        assert not _has(scratch.engine, scratch.photos)

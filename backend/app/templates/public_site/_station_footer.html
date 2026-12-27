@@ -1,0 +1,30 @@
+{% set origin = href.history or href.about %}
+<footer class="foot wall">
+  <div class="wrap foot-inner">
+    {% if station.founded_year and origin %}
+    <div class="cornerstone">
+      <p class="big-type">{{ station.founded_year }}</p>
+      <p>The year {{ name }} was founded.</p>
+      <a href="{{ origin }}">{{ "Explore our history" if href.history else "More about us" }}</a>
+    </div>
+    {% endif %}
+    <div class="plate">
+      <div>
+        <p class="plate-name">{{ name }}</p>
+        {% if station.contact and station.contact.any %}
+        {% with contact = station.contact %}
+        {% include "_contact_details.html" %}
+        {% endwith %}
+        {% endif %}
+      </div>
+      <ul>
+        {% for item in nav %}
+        <li><a href="{{ item.href }}">{{ item.label }}</a></li>
+        {% endfor %}
+        {% if member_login_url %}
+        <li><a href="{{ member_login_url }}" rel="nofollow">Member sign-in</a></li>
+        {% endif %}
+      </ul>
+    </div>
+  </div>
+</footer>

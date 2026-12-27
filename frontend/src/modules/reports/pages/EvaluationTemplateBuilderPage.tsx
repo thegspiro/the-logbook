@@ -11,9 +11,12 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Info, Save, Send, Trash2 } from 'lucide-react';
+import { Eye, Info, ListChecks, Save, Send, Settings, Trash2, Workflow } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { AdminPageHeader } from '../../../components/admin/AdminPageHeader';
+import AdminPageTabs from '../../../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../../../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../../../components/admin/adminTabPanel';
 import { EVALUATION_SETUP_LABEL } from '../../../components/layout/evaluationsNavigation';
 import type { BreadcrumbItem } from '../../../components/ux/Breadcrumbs';
 import { canLinkCrumb } from '../../../components/ux/breadcrumbRoutes';
@@ -51,11 +54,16 @@ const templateTrail = (checkPermission: (permission: string) => boolean): Breadc
 
 type Tab = 'sections' | 'workflow' | 'preview' | 'details';
 
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'sections', label: 'Sections & items' },
-  { id: 'workflow', label: 'Workflow & deadlines' },
-  { id: 'preview', label: 'Preview' },
-  { id: 'details', label: 'Details & matching' },
+const TABS: AdminHubCardTab<Tab>[] = [
+  { id: 'sections', label: 'Sections & items', description: 'What the evaluator is asked', icon: ListChecks },
+  {
+    id: 'workflow',
+    label: 'Workflow & deadlines',
+    description: 'Who evaluates, in what order and by when',
+    icon: Workflow,
+  },
+  { id: 'preview', label: 'Preview', description: 'The evaluation as an evaluator will see it', icon: Eye },
+  { id: 'details', label: 'Details & matching', description: 'The name, and which members it is for', icon: Settings },
 ];
 
 interface DetailsForm {
@@ -343,7 +351,7 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
               </button>
             </div>
           }
-          className="mb-4"
+          className="mb-3"
         />
 
         {dirty && (
@@ -363,28 +371,16 @@ const EvaluationTemplateBuilderPage: React.FC = () => {
           </div>
         )}
 
-        <div className="tab-scroll mb-6" role="tablist" aria-label="Template builder">
-          {TABS.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              role="tab"
-              id={`tab-${entry.id}`}
-              aria-selected={tab === entry.id}
-              aria-controls={`panel-${entry.id}`}
-              onClick={() => setTab(entry.id)}
-              className={`${
-                tab === entry.id
-                  ? 'text-theme-text-primary border-red-800'
-                  : 'text-theme-text-secondary border-transparent'
-              } touch:min-h-11 -mb-px border-b-2 px-4 py-2.5 text-sm font-medium whitespace-nowrap`}
-            >
-              {entry.label}
-            </button>
-          ))}
-        </div>
+        <AdminPageTabs<Tab>
+          tabs={TABS}
+          activeTab={tab}
+          onTabChange={setTab}
+          label="Template builder"
+          idPrefix="evaluation-template"
+          className="mb-6"
+        />
 
-        <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
+        <div {...adminTabPanelProps('evaluation-template', tab)}>
           {tab === 'sections' && (
             <SectionsEditor
               definition={definition}

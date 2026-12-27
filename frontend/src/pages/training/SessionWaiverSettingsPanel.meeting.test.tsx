@@ -59,6 +59,14 @@ describe('SessionWaiverSettingsPanel on the meeting workflow', () => {
     expect(screen.queryByLabelText(/Keep documents for/)).not.toBeInTheDocument();
   });
 
+  it('speaks of meetings, not training sessions', async () => {
+    render();
+    expect(
+      await screen.findByText('Off, each business meeting tells members the department does not take requests.')
+    ).toBeInTheDocument();
+    expect(screen.getByText(/who asked, for which meeting and the outcome/)).toBeInTheDocument();
+  });
+
   it('names the meeting email template for an emailed copy', async () => {
     render();
     expect(

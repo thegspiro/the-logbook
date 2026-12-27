@@ -1,5 +1,5 @@
 /**
- * Events Administration's two-level navigation: the area cards and page
+ * Events Administration's two-level navigation: the area tabs and page
  * strip Training, Inventory and Scheduling Administration draw, driven by the
  * unchanged `?tab=` URL.
  */
@@ -67,21 +67,13 @@ describe('EventsAdminHub', () => {
     expect(await screen.findByText('create body')).toBeInTheDocument();
   });
 
-  it('keeps the Events strip above the admin header, so the sections stay one tap away', async () => {
+  // Owner decision, 2026-12-26: the module's member pages stay in the side
+  // menu, and the hub's own tabs are the first thing under the title.
+  it('draws its own tabs under the title, with no strip of the Events pages', async () => {
     renderAt('/events/admin?tab=requests');
 
-    const sections = screen.getByRole('navigation', { name: 'Events sections' });
-    expect(within(sections).getByRole('link', { name: 'Events' })).toHaveAttribute('href', '/events');
-    expect(within(sections).getByRole('link', { name: 'Attendance Requests' })).toHaveAttribute(
-      'href',
-      '/events/attendance-requests'
-    );
-    // Above the title, below the trail — the order the officer-only settings
-    // screens inside a section group already use.
-    const heading = screen.getByRole('heading', { level: 1, name: 'Events Administration' });
-    expect(sections.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
+    expect(screen.queryByRole('navigation', { name: 'Events sections' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Outreach Requests: /);
     expect(await screen.findByText('requests body')).toBeInTheDocument();
   });
 
@@ -89,8 +81,9 @@ describe('EventsAdminHub', () => {
     renderAt('/events/admin?tab=card_checkins');
 
     expect(screen.getByRole('tab', { name: 'Check-ins' })).toHaveAttribute('aria-selected', 'true');
-    const strip = screen.getByRole('tablist', { name: 'Check-ins pages' });
-    expect(within(strip).getByRole('tab', { name: 'Card Check-ins' })).toHaveAttribute('aria-selected', 'true');
+    // Without analytics.view it is the area's one page, so there is no row of them.
+    expect(screen.queryByRole('tablist', { name: 'Check-ins pages' })).not.toBeInTheDocument();
+    expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Card Check-ins: /);
     expect(await screen.findByText('card check-ins body')).toBeInTheDocument();
   });
 

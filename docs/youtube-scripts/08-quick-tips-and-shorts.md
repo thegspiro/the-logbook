@@ -8662,6 +8662,12 @@ planned line about the Chief alone approving a denied request (the President
 cannot) and "Only current members are listed" were cut for length. 45
 seconds of narration, 53 with the end card.]**
 
+**[EDITOR — 2026-12-26. RE-RECORD this short. The Chief can now approve their
+own request to be excused from a training session, so "but not their own", the
+refusal at 0:13 and the ending are wrong as filmed. The refusal still appears
+for a President with no Chief in office. Film it signed in as the President,
+or for a business meeting signed in as the Chief.]**
+
 ---
 
 ## SHORT 8EU: Pause a Shift Pattern
@@ -22875,6 +22881,12 @@ closing year is stored as `closed` and not locked; **Closed** on the settings
 page means locked. The officer-side steps (creating, adopting, starting,
 closing and locking a year) are 8IR, 8JB and 8HR; next year's budget requests
 are 8IZ and 8KD.
+
+**[PRODUCTION NOTE — 2026-12-26. After filming, a draft left in a locked
+year became cancellable (owner decision 2026-12-26): the cancel paths skip
+`require_year_accepts` for a draft. The narration still holds, because the
+short only submits the old draft, which is still refused. A re-film could end
+by cancelling it.]**
 
 **[PRODUCTION NOTE — 2026-12-22, as filmed (`8ks-year-statuses`). The member
 is the invented Morgan Ellery. The department's fiscal year begins on the
