@@ -18,5 +18,6 @@
   "Redis": { "soundsLike": "RED-iss", "phonemes": "ɹˈɛdɪs" },
   "Reyes": { "soundsLike": "RAY-ess", "phonemes": "ɹˈAəs" },
   "Twilio": { "soundsLike": "TWIL-ee-oh", "phonemes": "twˈɪliˌO" },
-  "Unraid": { "soundsLike": "UN-raid", "phonemes": "ˈʌnɹˌAd" }
+  "Unraid": { "soundsLike": "UN-raid", "phonemes": "ˈʌnɹˌAd" },
+  "Whitaker": { "soundsLike": "WIT-ah-ker", "phonemes": "wˈɪTɑkəɹ" }
 }
