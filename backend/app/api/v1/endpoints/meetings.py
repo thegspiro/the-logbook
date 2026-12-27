@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.dependencies import require_permission, user_has_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.event_audience import audit_title
 from app.core.utils import safe_error_detail, sanitize_error_message
 from app.models.meeting import MeetingStatus, MeetingType
 from app.models.user import User
@@ -145,7 +146,7 @@ async def create_meeting(
         event_type="meeting_created",
         event_category="meetings",
         severity="info",
-        event_data={"meeting_id": result.id, "title": result.title},
+        event_data={"meeting_id": result.id, "title": await audit_title(db, result)},
         user_id=str(current_user.id),
         username=current_user.username,
     )
@@ -297,7 +298,10 @@ async def approve_meeting(
         event_type="meeting_approved",
         event_category="meetings",
         severity="info",
-        event_data={"meeting_id": str(meeting_id), "title": result.title},
+        event_data={
+            "meeting_id": str(meeting_id),
+            "title": await audit_title(db, result),
+        },
         user_id=str(current_user.id),
         username=current_user.username,
     )
@@ -336,7 +340,7 @@ async def reopen_meeting(
         severity="warning",
         event_data={
             "meeting_id": str(meeting_id),
-            "title": result.title,
+            "title": await audit_title(db, result),
             "reason": data.reason,
             **(prior or {}),
         },
@@ -669,7 +673,7 @@ async def grant_attendance_waiver(
         # there was one, keeps it encrypted (CLAUDE.md pitfall #33).
         event_data={
             "meeting_id": str(meeting_id),
-            "meeting_title": meeting.title,
+            "meeting_title": await audit_title(db, meeting),
             "user_id": str(user_id),
         },
         user_id=str(current_user.id),
@@ -772,7 +776,7 @@ async def create_meeting_from_event(
         event_data={
             "meeting_id": meeting.id,
             "event_id": str(event_id),
-            "title": meeting.title,
+            "title": await audit_title(db, meeting),
         },
         user_id=str(current_user.id),
         username=current_user.username,

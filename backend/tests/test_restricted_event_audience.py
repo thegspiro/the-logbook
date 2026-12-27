@@ -12,9 +12,10 @@ import uuid
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import bindparam, select, text
 
 from app.api.v1.endpoints import events as ep
@@ -266,8 +267,14 @@ class TestWhoSeesIt:
         assert BOARD_MEETING in await _titles(db_session, newcomer)
         assert BOARD_MEETING not in await _titles(db_session, leaving)
 
-    async def test_the_audience_is_in_the_detail(self, db_session, department):
-        caller = _caller(department.org_id, department.people["trustee"])
+    @pytest.mark.parametrize(
+        ("who", "permissions"),
+        [("organizer", ["events.view"]), ("manager", ["events.manage"])],
+    )
+    async def test_whoever_runs_it_gets_the_audience_in_the_detail(
+        self, db_session, department, who, permissions
+    ):
+        caller = _caller(department.org_id, department.people[who], permissions)
 
         detail = await _get(db_session, caller, department.restricted_id)
 
@@ -278,6 +285,19 @@ class TestWhoSeesIt:
         assert [str(i) for i in detail.audience_removed_member_ids] == [
             department.people["recused"]
         ]
+
+    @pytest.mark.parametrize("who", ["trustee", "guest"])
+    async def test_an_invited_member_is_not_told_who_else_was_or_was_not(
+        self, db_session, department, who
+    ):
+        caller = _caller(department.org_id, department.people[who])
+
+        detail = await _get(db_session, caller, department.restricted_id)
+
+        assert detail.is_restricted is True
+        assert detail.audience_position_ids == []
+        assert detail.audience_added_member_ids == []
+        assert detail.audience_removed_member_ids == []
 
 
 class TestSavingTheAudience:
@@ -2489,6 +2509,61 @@ class TestDeletingKeepsTheRestriction:
         assert await EventService(db_session).delete_event(
             department.restricted_id, department.org_id
         )
+
+
+class TestTheAuditLogHidesPrivateTitles:
+    """``audit.view`` is held apart from ``events.manage``, so an entry about a
+    private meeting may not name it, whoever wrote the entry."""
+
+    async def test_event_meeting_and_minutes_titles(self, db_session, department):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE, audit_title
+
+        event = await _restricted_event(db_session, department)
+        linked = await _board_minutes(db_session, department)
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        with as_viewer(manager):
+            titles = [
+                await audit_title(db_session, record)
+                for record in (event, linked.record, linked.board, linked.drill)
+            ]
+
+        assert titles == [PRIVATE_MEETING_TITLE] * 3 + [f"{OPEN_DRILL} notes"]
+
+    async def test_a_writer_outside_the_audience_still_masks_it(
+        self, db_session, department
+    ):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE, audit_title
+
+        linked = await _board_minutes(db_session, department)
+
+        with as_viewer(_caller(department.org_id, department.people["outsider"])):
+            assert await audit_title(db_session, linked.board) == PRIVATE_MEETING_TITLE
+
+    async def test_an_edit_writes_the_masked_title(self, db_session, department):
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        with as_viewer(manager), patch.object(
+            ep, "log_audit_event", new=AsyncMock()
+        ) as audit:
+            await ep.update_event(
+                uuid.UUID(department.restricted_id),
+                EventUpdate(description="Agenda to follow"),
+                BackgroundTasks(),
+                db=db_session,
+                current_user=manager,
+            )
+
+        written = [
+            c.kwargs["event_data"]
+            for c in audit.await_args_list
+            if c.kwargs["event_type"] == "event_updated"
+        ]
+        assert [w["title"] for w in written] == ["Private meeting"]
 
 
 class TestDutyRemindersSkipACreatorOutsideTheAudience:

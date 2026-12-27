@@ -42,7 +42,7 @@ from app.api.draft_visibility import can_see_draft, visible_draft_types
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
-from app.core.event_audience import audience_fields
+from app.core.event_audience import audience_fields, audit_title
 from app.core.permissions import position_mirrors_rank
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.core.utils import generate_uuid, safe_error_detail
@@ -567,14 +567,25 @@ def _street_address(location: Location | None) -> str | None:
     return ", ".join(p.strip() for p in parts if p and p.strip())
 
 
-def _build_event_response(event: Event, **extra_fields) -> EventResponse:
-    """Build an EventResponse from an Event model, including location and allowed_rsvp_statuses."""
+def _build_event_response(
+    event: Event, viewer: Optional[User] = None, **extra_fields
+) -> EventResponse:
+    """Build an EventResponse from an Event model, including location and allowed_rsvp_statuses.
+
+    Who a private meeting was opened to, and above all who was left out of it
+    by name, is for its organizers and event managers. Any other ``viewer``,
+    or none, gets empty lists even when they are in the audience themselves.
+    """
     location_name = None
     if event.location_obj:
         location_name = event.location_obj.name
 
-    # Empty where the audience was not loaded; see audience_fields.
-    audience = audience_fields(event)
+    # Also empty where the audience was not loaded; see audience_fields.
+    audience = (
+        audience_fields(event)
+        if viewer is not None and can_manage_organizers(event, viewer)
+        else {}
+    )
 
     recurrence_pattern_val = None
     if event.recurrence_pattern:
@@ -1164,7 +1175,7 @@ async def create_event(
             severity="info",
             event_data={
                 "event_id": str(event.id),
-                "title": event.title,
+                "title": await audit_title(db, event),
                 "event_type": event.event_type.value,
             },
             user_id=str(current_user.id),
@@ -1182,7 +1193,7 @@ async def create_event(
             db, background_tasks, current_user.organization_id, event
         )
 
-        return _build_event_response(event)
+        return _build_event_response(event, current_user)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
@@ -1222,7 +1233,7 @@ async def publish_event(
             severity="info",
             event_data={
                 "event_id": str(event.id),
-                "title": event.title,
+                "title": await audit_title(db, event),
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -1237,7 +1248,7 @@ async def publish_event(
             db, background_tasks, current_user.organization_id, event
         )
 
-        return _build_event_response(event)
+        return _build_event_response(event, current_user)
     except ValueError as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
@@ -2098,6 +2109,7 @@ async def get_event(
 
     response = _build_event_response(
         event,
+        current_user,
         counts_toward_attendance=counts_toward_attendance,
         rsvp_count=rsvp_count,
         going_count=going_count,
@@ -2274,7 +2286,7 @@ async def update_event(
             severity="info",
             event_data={
                 "event_id": str(event_id),
-                "title": event.title,
+                "title": await audit_title(db, event),
                 "acting_as": access,
             },
             user_id=str(current_user.id),
@@ -2332,7 +2344,7 @@ async def update_event(
                 except Exception as email_err:
                     logger.error(f"Failed to email update notifications: {email_err}")
 
-        return _build_event_response(event)
+        return _build_event_response(event, current_user)
     except PermissionError as e:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail=safe_error_detail(e)
@@ -2477,13 +2489,13 @@ async def duplicate_event(
         event_data={
             "source_event_id": str(event_id),
             "new_event_id": str(new_event.id),
-            "title": new_event.title,
+            "title": await audit_title(db, new_event),
         },
         user_id=str(current_user.id),
         username=current_user.username,
     )
 
-    return _build_event_response(new_event)
+    return _build_event_response(new_event, current_user)
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -2637,7 +2649,7 @@ async def cancel_event(
             username=current_user.username,
         )
 
-        return _build_event_response(event)
+        return _build_event_response(event, current_user)
     except ValueError as e:
         # Mapped on the raw error like every route, so the next refusal added
         # here cannot be capped by the sanitizer; this one is short fixed text.
@@ -2719,7 +2731,7 @@ async def postpone_event(
         user_id=str(current_user.id),
         username=current_user.username,
     )
-    return _build_event_response(event)
+    return _build_event_response(event, current_user)
 
 
 @router.post("/{event_id}/transfer", response_model=EventTransferResponse)
@@ -3735,7 +3747,7 @@ async def record_actual_times(
     if error or event is None:
         raise _event_error(error or "An unexpected error occurred")
 
-    return _build_event_response(event)
+    return _build_event_response(event, current_user)
 
 
 async def guest_headcount_offered(
@@ -3821,6 +3833,7 @@ async def set_guest_headcount(
         )
     return _build_event_response(
         event,
+        current_user,
         can_record_guest_headcount=True,
         can_edit_event=True,
     )
@@ -3884,6 +3897,7 @@ async def set_outreach_closeout(
         )
     return _build_event_response(
         event,
+        current_user,
         can_record_guest_headcount=True,
         can_edit_event=True,
     )
@@ -4189,7 +4203,7 @@ async def reopen_attendance(
         severity="warning",
         event_data={
             "event_id": str(event_id),
-            "title": event.title,
+            "title": await audit_title(db, event),
             "reason": (body.reason or "").strip() or None,
             "acting_as": access,
         },
@@ -4199,7 +4213,7 @@ async def reopen_attendance(
 
     # Reopening has its own permission, so the caller may not be able to edit
     # the event, and only an editor is given where its files are stored.
-    response = _build_event_response(event)
+    response = _build_event_response(event, current_user)
     response.attachments = _attachments_for(event, current_user)
     return response
 
@@ -4843,7 +4857,7 @@ async def create_recurring_event(
             min(events, key=lambda e: e.start_datetime),
         )
 
-    return [_build_event_response(event) for event in events]
+    return [_build_event_response(event, current_user) for event in events]
 
 
 # ============================================
