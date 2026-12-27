@@ -1169,10 +1169,60 @@ class TestApproval:
         assert draft["id"] not in {o["id"] for o in others}
         assert others[0]["requestTypeName"] == "Textbooks"
 
+    # ============================================
+    # Attached files
+    # ============================================
 
-# ============================================
-# Attached files
-# ============================================
+    async def test_a_cancelled_draft_is_not_found_by_an_approver(
+        self, db_session, dept
+    ):
+        """Only a submitted request has approvers. The read asked whether it
+        was still a draft, so a draft cancelled before submitting was open to
+        every finance.approve holder; it now asks whether it was submitted."""
+        approver_pos = await _position(
+            db_session, dept["org_id"], "Trustee", ["finance.approve"]
+        )
+        trustee = await _user(db_session, dept["org_id"], "trustee", [approver_pos])
+        request_type = await _type(db_session, dept)
+        filed = await _file(db_session, dept, request_type["id"])
+        async with _client(db_session, dept["alice"]) as client:
+            cancelled = await client.post(
+                f"/finance/reimbursement-requests/{filed['id']}/cancel"
+            )
+        assert cancelled.status_code == 200, cancelled.text
+
+        assert (await _get(db_session, trustee, filed["id"])).status_code == 404
+        assert (await _get(db_session, dept["alice"], filed["id"])).status_code == 200
+
+    async def test_a_cancelled_draft_is_not_listed_beside_another_request(
+        self, db_session, dept
+    ):
+        """The reviewer's list of the member's other requests this year left
+        out drafts only, so a draft cancelled before submitting still showed
+        its title and amount to an approver who cannot open it."""
+        request_type = await _type(db_session, dept)
+        abandoned = await _file(db_session, dept, request_type["id"], title="Books")
+        async with _client(db_session, dept["alice"]) as client:
+            cancelled = await client.post(
+                f"/finance/reimbursement-requests/{abandoned['id']}/cancel"
+            )
+        assert cancelled.status_code == 200, cancelled.text
+        withdrawn = await _file(db_session, dept, request_type["id"], title="Boots")
+        await _submit(db_session, dept["alice"], withdrawn["id"])
+        async with _client(db_session, dept["alice"]) as client:
+            resp = await client.post(
+                f"/finance/reimbursement-requests/{withdrawn['id']}/cancel"
+            )
+        assert resp.status_code == 200, resp.text
+        filed = await _file(db_session, dept, request_type["id"])
+        await _submit(db_session, dept["alice"], filed["id"])
+
+        shown = await _get(db_session, dept["chief"], filed["id"])
+
+        assert shown.status_code == 200, shown.text
+        assert [o["id"] for o in shown.json()["otherRequestsThisYear"]] == [
+            withdrawn["id"]
+        ]
 
 
 async def _attach(db, dept, request_id, label):
