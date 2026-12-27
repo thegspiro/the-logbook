@@ -37,9 +37,17 @@ from app.services.agenda_document_access import (
     has_linked_documents,
     narrow_documents,
 )
+from app.services.attendance_waiver_service import MEETING_SPEC
 from app.services.meetings_service import MeetingDeleteRefusedError, MeetingsService
+from app.utils.held_positions import holds_any_position
+from app.utils.separation_of_duties import is_own_grant
 
 router = APIRouter()
+
+_OWN_MEETING_WAIVER = (
+    "You cannot excuse yourself from a meeting. Ask to be excused on the "
+    "meeting's page, or have another officer record it."
+)
 
 
 # ============================================
@@ -600,13 +608,22 @@ async def grant_attendance_waiver(
     appears in a URL; it is kept out of the audit log too, since it may be
     medical. A meeting the member missed then does not count against their
     attendance percentage; a meeting they were present at still counts as
-    attended (check-in wins). Only secretary, president, and chief (via
-    meetings.manage) can grant waivers.
+    attended (check-in wins).
+
+    An officer cannot excuse themselves: their own request goes to someone
+    else to decide. The President may (owner decision, 2026-12-26), since most
+    bylaws give that office the authority to approve waivers.
 
     **Requires permission: meetings.manage**
     """
     user_id = body.user_id
     reason = body.reason
+    if is_own_grant(current_user.id, user_id) and not holds_any_position(
+        current_user, MEETING_SPEC.self_excusing_slugs
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail=_OWN_MEETING_WAIVER
+        )
     # Verify the meeting belongs to this org
     from app.models.meeting import Meeting
     from app.services.attendance_dashboard_service import AttendanceDashboardService

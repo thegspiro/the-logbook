@@ -393,4 +393,36 @@ describe('AttendanceWaiverDecisionPage', () => {
     renderAt('/attendance-waivers/req-9');
     expect(await screen.findByText('This request was not found, or it is not one you can see.')).toBeInTheDocument();
   });
+
+  // Owner decision 2026-12-26: the Chief may approve their own training
+  // request. Being able to withdraw it is what marks it as the viewer's own.
+  describe('deciding your own request', () => {
+    it('offers only approving it, in the first person, and records the approval', async () => {
+      mockGet.mockResolvedValue(request({ can_withdraw: true }));
+      mockApprove.mockResolvedValue(request({ status: 'approved', can_decide: false }));
+      const user = userEvent.setup();
+      renderAt('/attendance-waivers/req-1?action=deny');
+
+      expect(await screen.findByRole('heading', { name: 'Excuse yourself' })).toBeInTheDocument();
+      expect(screen.getByText(/As Chief you can approve your own request/)).toBeInTheDocument();
+      expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+      await user.click(screen.getByRole('button', { name: 'Excuse myself' }));
+      const dialog = screen.getByRole('dialog');
+      expect(dialog).toHaveTextContent('You will be excused from Ladder Drill');
+      expect(mockApprove).not.toHaveBeenCalled();
+      await user.click(within(dialog).getByRole('button', { name: 'Excuse myself' }));
+      expect(mockApprove).toHaveBeenCalledWith('req-1', undefined);
+      expect(mockDeny).not.toHaveBeenCalled();
+    });
+
+    it('says when their own limit is used up', async () => {
+      mockGet.mockResolvedValue(
+        request({ can_withdraw: true, cap: 1, cap_period: 'calendar_year', cap_used: 1, cap_remaining: 0 })
+      );
+      renderAt('/attendance-waivers/req-1');
+      expect(await screen.findByText(/You have used your only waiver/)).toBeInTheDocument();
+      expect(screen.queryByText(/a Chief can still approve/)).not.toBeInTheDocument();
+    });
+  });
 });
