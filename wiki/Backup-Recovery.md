@@ -131,6 +131,18 @@ until you type `SAVED`.
 | `--drill-key-only`          | No certificate — not recommended                                                |
 | `--force`                   | Replace existing keys; older archives still need the old keys                   |
 
+If it stops with **"belongs to another user"** (or, before this check existed,
+`chmod: ... Operation not permitted`), the containers were started before the
+keys existed and Docker created `backup-keys/` as root. Nothing was changed.
+Take ownership of the folder and run the script again:
+
+```bash
+sudo chown "$(id -u):$(id -g)" backup-keys
+./scripts/backup-keygen.sh
+```
+
+The backup container runs as root, so it can still read the keys.
+
 To encrypt right away and clear the notice, run a backup now instead of waiting
 for the nightly one, then reload the page:
 
