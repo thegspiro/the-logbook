@@ -13,7 +13,7 @@ from uuid import UUID
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlalchemy import event, func, select, text
+from sqlalchemy import event, func, select, text, update
 
 from app.api.v1.endpoints.history import create_person_from_member
 from app.api.v1.endpoints.member_status import (
@@ -609,6 +609,31 @@ class TestOffices:
         assert _titles(person.service_periods[0]) == {
             "Treasurer": (date(2020, 2, 3), left),
             "Chaplain": (date(2019, 1, 1), None),
+        }
+
+    async def test_an_office_renamed_since_it_was_copied_still_ends(
+        self, db_session, dept
+    ):
+        """The record keeps the name the office had when it was copied."""
+        org_id, officer, member = dept
+        await _held(db_session, org_id, member, "Treasurer", date(2020, 2, 3), None)
+        await _held(db_session, org_id, member, "Secretary", date(2020, 2, 3), None)
+        await HistoryMemberSync(db_session).start_record(org_id, member.id, officer.id)
+        await db_session.execute(
+            update(MemberPositionTerm)
+            .where(MemberPositionTerm.position_name == "Treasurer")
+            .where(MemberPositionTerm.user_id == member.id)
+            .values(position_name="Finance Officer")
+        )
+        left = date(2025, 6, 30)
+        await _change(
+            db_session, officer, member, "dropped_voluntary", separation_date=left
+        )
+
+        (person,) = await _records(db_session, org_id)
+        assert _titles(person.service_periods[0]) == {
+            "Treasurer": (date(2020, 2, 3), left),
+            "Secretary": (date(2020, 2, 3), left),
         }
 
     async def test_undoing_a_drop_reopens_only_the_offices_it_ended(

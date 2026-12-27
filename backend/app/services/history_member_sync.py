@@ -18,7 +18,7 @@ take that lock, so what a decision here rests on is read with locking reads.
 """
 
 from datetime import date, timedelta
-from typing import Any, AsyncIterator, Optional
+from typing import Any, Optional
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -317,34 +317,57 @@ class HistoryMemberSync:
 
     async def _office_titles(
         self, member: User, periods: list[dict[str, Any]]
-    ) -> AsyncIterator[tuple[dict[str, Any], dict[str, Any]]]:
+    ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
         """Each dated title on the record that is one of the member's offices,
         with that office. Matched on the title and the day it was taken up, so
-        an entry the Historian wrote or redated is not one of them."""
+        an entry the Historian wrote or redated is not one of them.
+
+        A position renamed since it was copied leaves its old name on the
+        record. The one title taken up on that same day which is not another
+        of the member's offices is then the one it was copied to.
+        """
         organization_id = str(member.organization_id)
         history = await position_history_for(self.db, str(member.id), organization_id)
+        held_titles = [held for period in periods for held in period["titles"]]
+        matched: list[tuple[dict[str, Any], dict[str, Any]]] = []
+        renamed: list[tuple[dict[str, Any], Optional[date]]] = []
         for office in history:
-            title = await self.history._title_by_key(
-                organization_id, title_key(office["name"])[:150]
-            )
-            if title is None:
-                continue
             began = normalize_partial_date(
                 office["started_on"], office["started_precision"]
             )
-            for period in periods:
-                for held in period["titles"]:
-                    if (
-                        str(held["title_id"]) == str(title.id)
-                        and held["held_from_date"] == began
-                    ):
-                        yield held, office
+            title = await self.history._title_by_key(
+                organization_id, title_key(office["name"])[:150]
+            )
+            found = [
+                held
+                for held in held_titles
+                if title is not None
+                and str(held["title_id"]) == str(title.id)
+                and held["held_from_date"] == began
+            ]
+            matched.extend((held, office) for held in found)
+            if not found and office["started_precision"] == DatePrecision.DAY:
+                renamed.append((office, began))
+        taken = [id(held) for held, _ in matched]
+        for office, began in renamed:
+            same_day = [
+                held
+                for held in held_titles
+                if id(held) not in taken
+                and began is not None
+                and held["held_from_date"] == began
+                and held["held_from_precision"] == DatePrecision.DAY
+            ]
+            same_day_offices = [o for o, day in renamed if day == began]
+            if len(same_day) == 1 and len(same_day_offices) == 1:
+                matched.append((same_day[0], office))
+        return matched
 
     async def _close_offices(
         self, member: User, periods: list[dict[str, Any]], left_on: date
     ) -> None:
         """End the offices copied while they were still held."""
-        async for held, office in self._office_titles(member, periods):
+        for held, office in await self._office_titles(member, periods):
             if held["held_to_date"] is not None:
                 continue
             ended, precision = office["ended_on"], office["ended_precision"]
@@ -364,7 +387,7 @@ class HistoryMemberSync:
     ) -> bool:
         """Take back the ends the drop gave offices the member still holds."""
         reopened = False
-        async for held, office in self._office_titles(member, periods):
+        for held, office in await self._office_titles(member, periods):
             if (
                 office["ended_on"] is None
                 and held["held_to_date"] == dropped_on
