@@ -2920,7 +2920,9 @@ Pending, Partial or Overdue, and the original reason is erased.
 **A whole tier that pays no dues** _(2026-12-26)_. Tick **No dues** on the tier
 under [Membership Tiers](./01-membership.md#configuring-tiers), for example
 Life. Every schedule then records those members as **Exempt** when you generate
-dues, with the reason "No dues for the Life Member tier". It lasts as long as
+dues, with the reason "No dues for the Life Member tier". The box takes the
+Manage finances permission, and so do the years of service and the officer
+confirmation of a tier that has it ticked. It lasts as long as
 they hold the tier: once they leave it, or the box is cleared, the next period
 bills them. Dues generated before you ticked the box do not change, so mark
 those exempt yourself.

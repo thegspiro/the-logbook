@@ -2121,6 +2121,29 @@ def _dues_right_changes(settings: Any, tiers: list[dict]) -> dict[str, dict[str,
     }
 
 
+def _no_dues_entry_changes(settings: Any, tiers: list[dict]) -> list[str]:
+    """The tiers that pay no dues, before and after a save, whose years or
+    officer confirmation it changes: who is excused, by another setting."""
+
+    def entry(ladder: list[dict]) -> dict[str, tuple[int, bool]]:
+        return {
+            str(t.get("id")): (
+                int(t.get("years_required") or 0),
+                bool(t.get("requires_confirmation")),
+            )
+            for t in ladder
+            if tier_benefits(t).get("dues_exempt") is True
+        }
+
+    was, now = entry(configured_tiers(settings)), entry(tiers)
+    names = {str(t.get("id")): str(t.get("name") or t.get("id")) for t in tiers}
+    return [
+        names[tier_id]
+        for tier_id in now
+        if tier_id in was and was[tier_id] != now[tier_id]
+    ]
+
+
 @router.put("/membership-tiers/config")
 async def update_membership_tier_config(
     config: dict,
@@ -2266,6 +2289,18 @@ async def update_membership_tier_config(
                 "Changing which tiers pay no dues takes the Manage finances "
                 "permission. Ask your Treasurer to change it, or put No dues "
                 "back as it was and save the rest."
+            ),
+        )
+
+    entry_changes = _no_dues_entry_changes(organization.settings, tiers)
+    if entry_changes and not user_has_permission(current_user, "finance.manage"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=(
+                f"{entry_changes[0]} pays no dues, so changing its years of "
+                "service or officer confirmation takes the Manage finances "
+                "permission. Ask your Treasurer to change it, or put it back as "
+                "it was and save the rest."
             ),
         )
 

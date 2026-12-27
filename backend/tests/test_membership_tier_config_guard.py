@@ -191,6 +191,34 @@ class TestTheConfigIsValidatedByItsOwnModel:
         assert org.settings["membership_tiers"]["tiers"][0]["name"] == "Life Member"
 
     @pytest.mark.parametrize(
+        "loosened", [{"years_required": 1}, {"requires_confirmation": False}]
+    )
+    async def test_who_reaches_a_no_dues_tier_takes_it_too(
+        self, db_session: AsyncSession, loosened
+    ):
+        """Fewer years, or no officer to confirm, excuses more members."""
+        life = _tier("life", "Life", 25, 1, dues_exempt=True)
+        life["requires_confirmation"] = True
+        active = _tier("active", "Active", 1)
+        org = await _org(db_session, [active, life])
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(
+                _config(active, {**life, **loosened}), db_session, coordinator
+            )
+        assert refused.value.status_code == 403
+        assert "Life pays no dues" in refused.value.detail
+        assert org.settings["membership_tiers"]["tiers"][1] == life
+
+        # The tiers that do pay are still the coordinator's.
+        await update_membership_tier_config(
+            _config({**active, "years_required": 0}, life), db_session, coordinator
+        )
+        assert org.settings["membership_tiers"]["tiers"][0]["years_required"] == 0
+
+    @pytest.mark.parametrize(
         ("tier_id", "name"),
         [("regular", "Regular"), ("administrative", "Administrative")],
     )

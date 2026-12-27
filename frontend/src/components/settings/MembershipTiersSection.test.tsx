@@ -168,6 +168,23 @@ describe('excusing a tier from dues without managing finances', () => {
     expect(box).toBeDisabled();
   });
 
+  it('locks who reaches a tier that pays no dues, and no other', async () => {
+    const user = userEvent.setup();
+    renderSection(
+      [tier({ name: 'Life', benefits: { dues_exempt: true } }), tier({ id: 'senior', name: 'Senior', benefits: {} })],
+      { canExcuseDues: false }
+    );
+
+    const [life, senior] = screen.getAllByRole('spinbutton', { name: 'Years of service' });
+    expect(life).toBeDisabled();
+    expect(life).toHaveAccessibleDescription(/takes the manage finances permission/i);
+    expect(senior).toBeEnabled();
+
+    const [showLife] = screen.getAllByRole('button', { name: 'Show rights' });
+    await user.click(showLife as HTMLElement);
+    expect(screen.getByRole('checkbox', { name: /^an officer confirms each member/i })).toBeDisabled();
+  });
+
   it('keeps a tier that pays no dues, and lets any other empty tier go', () => {
     renderSection(
       [tier({ name: 'Life', benefits: { dues_exempt: true } }), tier({ id: 'senior', name: 'Senior', benefits: {} })],

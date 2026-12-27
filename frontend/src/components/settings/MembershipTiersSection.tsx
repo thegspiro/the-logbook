@@ -195,10 +195,12 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
             {tiers.map((tier, index) => {
               const held = memberCount(tier.id);
               const isOpen = expanded === tier.id;
+              // The server refuses these too: they decide who pays no dues.
+              const entryLocked = !canExcuseDues && tier.benefits.dues_exempt === true;
               const removalBlock =
                 held > 0
                   ? 'Members hold this tier. Move them to another tier first.'
-                  : !canExcuseDues && tier.benefits.dues_exempt === true
+                  : entryLocked
                     ? 'This tier pays no dues. Removing it takes the Manage finances permission.'
                     : undefined;
               return (
@@ -257,12 +259,15 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         type="number"
                         min={0}
                         className="form-input"
+                        disabled={entryLocked}
                         aria-describedby={`years-help-${tier.id}`}
                         value={tier.years_required}
                         onChange={(e) => onUpdateTier(tier.id, { years_required: Number(e.target.value) || 0 })}
                       />
                       <p id={`years-help-${tier.id}`} className="text-theme-text-muted mt-1 text-[11px]">
-                        Credited years to reach this tier; set it to match your bylaws.
+                        {entryLocked
+                          ? 'This tier pays no dues, so changing its years takes the Manage finances permission.'
+                          : 'Credited years to reach this tier; set it to match your bylaws.'}
                       </p>
                     </div>
 
@@ -350,6 +355,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                         <input
                           type="checkbox"
                           className="form-checkbox mt-0.5"
+                          disabled={entryLocked}
                           checked={tier.requires_confirmation === true}
                           onChange={(e) => onUpdateTier(tier.id, { requires_confirmation: e.target.checked })}
                         />
@@ -358,6 +364,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
                           <span className="text-theme-text-muted block text-xs">
                             Members with the years are listed under Members Administration, Tier Confirmations, until an
                             officer confirms them. When cleared, the monthly job moves them up.
+                            {entryLocked && ' Changing this takes the Manage finances permission.'}
                           </span>
                         </span>
                       </label>
