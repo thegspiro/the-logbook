@@ -33,7 +33,7 @@ import {
   ArrowLeft,
   BarChart3,
 } from 'lucide-react';
-import { EmptyState, SkeletonText } from '../components/ux';
+import { EmptyState } from '../components/ux';
 import { QRCodeSVG } from 'qrcode.react';
 import { useAuthStore } from '../stores/authStore';
 import { useConfirm } from '../contexts/ConfirmContext';
@@ -57,8 +57,11 @@ import {
   type StarterTemplate,
 } from './formConstants';
 import { useTablist } from '../hooks/useTablist';
-import { StatGrid } from '../components/ux/StatGrid';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+import type { AdminStat } from '../components/admin/AdminStatLine';
+import AdminPageTabs from '../components/admin/AdminPageTabs';
+import type { AdminHubCardTab } from '../components/admin/AdminHubCardTabs';
+import { adminTabPanelProps } from '../components/admin/adminTabPanel';
 
 const countLabel = (count: number, noun: string) => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
@@ -86,16 +89,23 @@ const INTEGRATION_HEALTH_SAMPLE = 500;
 const ONE_PER_PERSON_HINT =
   'Each member can submit once, whether in the app or through the public link. Submitting then requires signing in.';
 
+type FormsTab = 'forms' | 'templates' | 'submissions';
+
+const TABS: AdminHubCardTab<FormsTab>[] = [
+  { id: 'forms', label: 'Forms', description: 'Build, publish and share your forms', icon: FormInput },
+  { id: 'templates', label: 'Starter Templates', description: 'Ready-made forms to copy and change', icon: Copy },
+  { id: 'submissions', label: 'Submissions', description: "One form's answers and results", icon: FileCheck },
+];
+
 const FormsPage: React.FC = () => {
   const tablist = useTablist();
-  const tablist2 = useTablist();
   const { checkPermission } = useAuthStore();
   const { confirm } = useConfirm();
   const canManage = checkPermission('forms.manage');
 
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<FormCategory>('all');
-  const [activeTab, setActiveTab] = useState<'templates' | 'forms' | 'submissions'>('forms');
+  const [activeTab, setActiveTab] = useState<FormsTab>('forms');
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showIntegrationModal, setShowIntegrationModal] = useState(false);
@@ -607,6 +617,19 @@ const FormsPage: React.FC = () => {
     }
   };
 
+  // Drawn while they load, with the figures' space held. A failed summary drops
+  // the line and says so in the error below.
+  const stats: AdminStat[] | undefined =
+    summary || loading
+      ? [
+          { key: 'total', label: 'Total Forms', value: summary?.total_forms },
+          { key: 'published', label: 'Published', value: summary?.published_forms },
+          { key: 'drafts', label: 'Drafts', value: summary?.draft_forms },
+          { key: 'public', label: 'Public Forms', value: summary?.public_forms },
+          { key: 'submissions', label: 'Submissions This Month', value: summary?.submissions_this_month },
+        ]
+      : undefined;
+
   return (
     <div className="min-h-screen">
       <div data-page-main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
@@ -632,46 +655,9 @@ const FormsPage: React.FC = () => {
               )}
             </>
           }
-          className="mb-8"
+          stats={stats}
+          className="mb-3"
         />
-
-        {/* Stats. Drawn while they load, placeholders where the figures go:
-            appearing with the figures pushed the tabs and the list ~330px down
-            on a phone. A failed summary drops the row and says so below. */}
-        {(summary || loading) && (
-          <StatGrid columns={5} gap={4} className="mb-8" role="region" aria-label="Forms statistics">
-            <div className="card p-4">
-              <p className="text-theme-text-muted text-xs font-medium uppercase">Total Forms</p>
-              <p className="text-theme-text-primary mt-1 text-2xl font-bold">
-                {summary ? summary.total_forms : <SkeletonText className="w-10" />}
-              </p>
-            </div>
-            <div className="card p-4">
-              <p className="text-theme-text-muted text-xs font-medium uppercase">Published</p>
-              <p className="mt-1 text-2xl font-bold text-green-700 dark:text-green-400">
-                {summary ? summary.published_forms : <SkeletonText className="w-10" />}
-              </p>
-            </div>
-            <div className="card p-4">
-              <p className="text-theme-text-muted text-xs font-medium uppercase">Drafts</p>
-              <p className="mt-1 text-2xl font-bold text-yellow-700 dark:text-yellow-400">
-                {summary ? summary.draft_forms : <SkeletonText className="w-10" />}
-              </p>
-            </div>
-            <div className="card p-4">
-              <p className="text-theme-text-muted text-xs font-medium uppercase">Public Forms</p>
-              <p className="mt-1 text-2xl font-bold text-cyan-700 dark:text-cyan-400">
-                {summary ? summary.public_forms : <SkeletonText className="w-10" />}
-              </p>
-            </div>
-            <div className="card p-4">
-              <p className="text-theme-text-muted text-xs font-medium uppercase">Submissions This Month</p>
-              <p className="mt-1 text-2xl font-bold text-red-700 dark:text-red-400">
-                {summary ? summary.submissions_this_month : <SkeletonText className="w-10" />}
-              </p>
-            </div>
-          </StatGrid>
-        )}
 
         {/* Error Banner */}
         {error && !showShareModal && !editingForm && (
@@ -694,487 +680,454 @@ const FormsPage: React.FC = () => {
           </div>
         )}
 
-        {/* Tabs */}
-        <div
-          className="bg-theme-surface-secondary hscroll mb-6 flex max-w-full space-x-1 rounded-lg p-1"
-          role="tablist"
-          {...tablist}
-          aria-label="Forms views"
-          data-mobile-scroll-region
-        >
-          <button
-            onClick={() => setActiveTab('forms')}
-            role="tab"
-            aria-selected={activeTab === 'forms'}
-            className={`min-h-11 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'forms' ? 'bg-red-800 text-white' : 'text-theme-text-muted hover:text-theme-text-primary'
-            }`}
-          >
-            Forms
-          </button>
-          <button
-            onClick={() => setActiveTab('templates')}
-            role="tab"
-            aria-selected={activeTab === 'templates'}
-            className={`min-h-11 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'templates'
-                ? 'bg-red-800 text-white'
-                : 'text-theme-text-muted hover:text-theme-text-primary'
-            }`}
-          >
-            Starter Templates
-          </button>
-          <button
-            onClick={() => setActiveTab('submissions')}
-            role="tab"
-            aria-selected={activeTab === 'submissions'}
-            className={`min-h-11 rounded-md px-4 py-2 text-sm font-medium transition-colors ${
-              activeTab === 'submissions'
-                ? 'bg-red-800 text-white'
-                : 'text-theme-text-muted hover:text-theme-text-primary'
-            }`}
-          >
-            Submissions
-          </button>
-        </div>
+        <AdminPageTabs<FormsTab>
+          tabs={TABS}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+          label="Forms views"
+          idPrefix="forms"
+          className="mb-6"
+        />
 
-        {/* Search & Filters */}
-        <div className="card mb-6 p-4" role="search" aria-label="Search and filter forms">
-          <div className="flex flex-col items-center gap-4 md:flex-row">
-            <div className="relative w-full flex-1 md:max-w-md">
-              <Search
-                className="text-theme-text-muted absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 transform"
-                aria-hidden="true"
-              />
-              <label htmlFor="forms-search" className="sr-only">
-                Search forms
-              </label>
-              <input
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                id="forms-search"
-                type="text"
-                aria-label="Search forms"
-                placeholder="Search forms..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="form-input placeholder-theme-text-muted pr-4 pl-10"
-              />
-            </div>
-            <div className="flex items-center space-x-2">
-              <Filter className="text-theme-text-muted h-5 w-5" aria-hidden="true" />
-              <label htmlFor="forms-category-filter" className="sr-only">
-                Filter by category
-              </label>
-              <select
-                id="forms-category-filter"
-                value={categoryFilter}
-                onChange={(e) => setCategoryFilter(e.target.value as FormCategory)}
-                className="form-input"
-              >
-                <option value="all">All Categories</option>
-                <option value="Safety">Safety</option>
-                <option value="Operations">Operations</option>
-                <option value="Administration">Administration</option>
-                <option value="Training">Training</option>
-                <option value="Other">Other</option>
-              </select>
+        <div {...adminTabPanelProps('forms', activeTab)}>
+          {/* Search & Filters */}
+          <div className="card mb-6 p-4" role="search" aria-label="Search and filter forms">
+            <div className="flex flex-col items-center gap-4 md:flex-row">
+              <div className="relative w-full flex-1 md:max-w-md">
+                <Search
+                  className="text-theme-text-muted absolute top-1/2 left-3 h-5 w-5 -translate-y-1/2 transform"
+                  aria-hidden="true"
+                />
+                <label htmlFor="forms-search" className="sr-only">
+                  Search forms
+                </label>
+                <input
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  id="forms-search"
+                  type="text"
+                  aria-label="Search forms"
+                  placeholder="Search forms..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="form-input placeholder-theme-text-muted pr-4 pl-10"
+                />
+              </div>
+              <div className="flex items-center space-x-2">
+                <Filter className="text-theme-text-muted h-5 w-5" aria-hidden="true" />
+                <label htmlFor="forms-category-filter" className="sr-only">
+                  Filter by category
+                </label>
+                <select
+                  id="forms-category-filter"
+                  value={categoryFilter}
+                  onChange={(e) => setCategoryFilter(e.target.value as FormCategory)}
+                  className="form-input"
+                >
+                  <option value="all">All Categories</option>
+                  <option value="Safety">Safety</option>
+                  <option value="Operations">Operations</option>
+                  <option value="Administration">Administration</option>
+                  <option value="Training">Training</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
             </div>
           </div>
-        </div>
 
-        {/* Forms Tab */}
-        {activeTab === 'forms' && (
-          <>
-            {loading ? (
-              <div className="card p-12 text-center" role="status" aria-live="polite">
-                <RefreshCw className="text-theme-text-muted mx-auto mb-3 h-8 w-8 animate-spin" aria-hidden="true" />
-                <p className="text-theme-text-secondary" role="status" aria-live="polite">
-                  Loading forms...
-                </p>
-              </div>
-            ) : forms.length === 0 && (searchQuery.trim() || categoryFilter !== 'all') ? (
-              <EmptyState
-                icon={Search}
-                title="No forms match"
-                description={
-                  searchQuery.trim()
-                    ? `No forms match "${searchQuery.trim()}"${categoryFilter === 'all' ? '' : ` in ${categoryFilter}`}.`
-                    : `There are no forms in ${categoryFilter}. Choose another category to see more.`
-                }
-                className="card"
-              />
-            ) : forms.length === 0 ? (
-              <EmptyState
-                icon={FormInput}
-                title="No Forms Yet"
-                description="Build forms for incident reports, equipment inspections, public sign-up pages and more. Start from a template or a blank form."
-                actions={
-                  canManage
-                    ? [
-                        {
-                          label: 'Browse Templates',
-                          onClick: () => setActiveTab('templates'),
-                          variant: 'primary',
-                          icon: Copy,
-                        },
-                        {
-                          label: 'Blank Form',
-                          onClick: () => setShowCreateModal(true),
-                          variant: 'secondary',
-                          icon: Plus,
-                        },
-                      ]
-                    : undefined
-                }
-                className="card"
-              />
-            ) : (
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                {forms.map((form) => (
-                  <div key={form.id} className={`card-hover border-l-4 p-5 ${cardBorderColor(form.status)}`}>
-                    <div className="mb-3 flex items-start justify-between">
-                      <div>
-                        <h3 className="text-theme-text-primary font-semibold">{form.name}</h3>
-                        <div className="mt-1 flex flex-wrap items-center space-x-2 gap-y-1">
-                          <span className={`rounded-sm border px-2 py-0.5 text-xs ${statusColor(form.status)}`}>
-                            {FORM_STATUS_LABELS[form.status] ?? capitalize(form.status)}
-                          </span>
-                          {form.status === FormStatus.PUBLISHED && (
-                            <span className="inline-flex items-center space-x-1 rounded-sm border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-xs text-green-800 dark:text-green-400">
-                              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
-                              <span>Accepting submissions</span>
+          {/* Forms Tab */}
+          {activeTab === 'forms' && (
+            <>
+              {loading ? (
+                <div className="card p-12 text-center" role="status" aria-live="polite">
+                  <RefreshCw className="text-theme-text-muted mx-auto mb-3 h-8 w-8 animate-spin" aria-hidden="true" />
+                  <p className="text-theme-text-secondary" role="status" aria-live="polite">
+                    Loading forms...
+                  </p>
+                </div>
+              ) : forms.length === 0 && (searchQuery.trim() || categoryFilter !== 'all') ? (
+                <EmptyState
+                  icon={Search}
+                  title="No forms match"
+                  description={
+                    searchQuery.trim()
+                      ? `No forms match "${searchQuery.trim()}"${categoryFilter === 'all' ? '' : ` in ${categoryFilter}`}.`
+                      : `There are no forms in ${categoryFilter}. Choose another category to see more.`
+                  }
+                  className="card"
+                />
+              ) : forms.length === 0 ? (
+                <EmptyState
+                  icon={FormInput}
+                  title="No Forms Yet"
+                  description="Build forms for incident reports, equipment inspections, public sign-up pages and more. Start from a template or a blank form."
+                  actions={
+                    canManage
+                      ? [
+                          {
+                            label: 'Browse Templates',
+                            onClick: () => setActiveTab('templates'),
+                            variant: 'primary',
+                            icon: Copy,
+                          },
+                          {
+                            label: 'Blank Form',
+                            onClick: () => setShowCreateModal(true),
+                            variant: 'secondary',
+                            icon: Plus,
+                          },
+                        ]
+                      : undefined
+                  }
+                  className="card"
+                />
+              ) : (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  {forms.map((form) => (
+                    <div key={form.id} className={`card-hover border-l-4 p-5 ${cardBorderColor(form.status)}`}>
+                      <div className="mb-3 flex items-start justify-between">
+                        <div>
+                          <h3 className="text-theme-text-primary font-semibold">{form.name}</h3>
+                          <div className="mt-1 flex flex-wrap items-center space-x-2 gap-y-1">
+                            <span className={`rounded-sm border px-2 py-0.5 text-xs ${statusColor(form.status)}`}>
+                              {FORM_STATUS_LABELS[form.status] ?? capitalize(form.status)}
                             </span>
-                          )}
-                          {form.status !== FormStatus.PUBLISHED && (
-                            <span className="bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border inline-flex items-center space-x-1 rounded-sm border px-2 py-0.5 text-xs">
-                              <span className="bg-theme-text-muted h-1.5 w-1.5 rounded-full" />
-                              <span>Not accepting submissions</span>
+                            {form.status === FormStatus.PUBLISHED && (
+                              <span className="inline-flex items-center space-x-1 rounded-sm border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-xs text-green-800 dark:text-green-400">
+                                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-green-500" />
+                                <span>Accepting submissions</span>
+                              </span>
+                            )}
+                            {form.status !== FormStatus.PUBLISHED && (
+                              <span className="bg-theme-surface-secondary text-theme-text-muted border-theme-surface-border inline-flex items-center space-x-1 rounded-sm border px-2 py-0.5 text-xs">
+                                <span className="bg-theme-text-muted h-1.5 w-1.5 rounded-full" />
+                                <span>Not accepting submissions</span>
+                              </span>
+                            )}
+                            <span className="rounded-sm border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs text-red-700 dark:text-red-400">
+                              {capitalize(form.category)}
                             </span>
-                          )}
-                          <span className="rounded-sm border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs text-red-700 dark:text-red-400">
-                            {capitalize(form.category)}
-                          </span>
-                          {form.is_public && (
-                            <span className="inline-flex items-center space-x-1 rounded-sm border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-800 dark:text-cyan-400">
-                              <Globe className="h-3 w-3" aria-hidden="true" />
-                              <span>Public</span>
-                            </span>
-                          )}
+                            {form.is_public && (
+                              <span className="inline-flex items-center space-x-1 rounded-sm border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-800 dark:text-cyan-400">
+                                <Globe className="h-3 w-3" aria-hidden="true" />
+                                <span>Public</span>
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                    {form.description && (
-                      <p className="text-theme-text-secondary mb-3 line-clamp-2 text-sm">{form.description}</p>
-                    )}
+                      {form.description && (
+                        <p className="text-theme-text-secondary mb-3 line-clamp-2 text-sm">{form.description}</p>
+                      )}
 
-                    {/* Warning: public form not yet published */}
-                    {form.is_public && form.status !== FormStatus.PUBLISHED && (
-                      <div className="mb-3 flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 px-3 py-2">
-                        <AlertTriangle
-                          className="h-4 w-4 shrink-0 text-yellow-700 dark:text-yellow-400"
-                          aria-hidden="true"
-                        />
-                        <span className="text-xs text-yellow-700 dark:text-yellow-300">
-                          This form is public but not published. Its link won&apos;t work until you publish it.
-                        </span>
-                      </div>
-                    )}
+                      {/* Warning: public form not yet published */}
+                      {form.is_public && form.status !== FormStatus.PUBLISHED && (
+                        <div className="mb-3 flex items-center gap-2 rounded-lg border border-yellow-500/20 bg-yellow-500/10 px-3 py-2">
+                          <AlertTriangle
+                            className="h-4 w-4 shrink-0 text-yellow-700 dark:text-yellow-400"
+                            aria-hidden="true"
+                          />
+                          <span className="text-xs text-yellow-700 dark:text-yellow-300">
+                            This form is public but not published. Its link won&apos;t work until you publish it.
+                          </span>
+                        </div>
+                      )}
 
-                    {/* Public URL */}
-                    {form.is_public && form.public_slug && form.status === FormStatus.PUBLISHED && (
-                      <div className="mb-3 flex items-center space-x-2 rounded-lg border border-cyan-500/20 bg-cyan-500/5 px-3 py-2">
-                        <Link className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-400" aria-hidden="true" />
-                        <span className="flex-1 truncate text-xs text-cyan-700 dark:text-cyan-300">
-                          {getPublicUrl(form.public_slug)}
-                        </span>
-                        <button
-                          onClick={() => void copyPublicUrl(form.public_slug ?? '')}
-                          className="shrink-0 text-cyan-700 transition-colors hover:text-cyan-700 dark:text-cyan-400 dark:hover:text-cyan-300"
-                          aria-label="Copy public URL"
-                        >
-                          {copiedSlug === form.public_slug ? (
-                            <Check className="h-4 w-4 text-green-700 dark:text-green-400" aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-4 w-4" aria-hidden="true" />
-                          )}
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Workflow guidance for draft forms */}
-                    {canManage && form.status === FormStatus.DRAFT && (
-                      <div className="mb-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 p-3">
-                        <p className="mb-1 text-xs font-medium text-yellow-700 dark:text-yellow-300">Next steps:</p>
-                        <div className="flex flex-wrap items-center gap-3 text-xs text-yellow-700 dark:text-yellow-400">
-                          <span
-                            className={`flex items-center gap-1 ${(form.field_count ?? 0) > 0 ? 'line-through opacity-50' : 'font-medium'}`}
+                      {/* Public URL */}
+                      {form.is_public && form.public_slug && form.status === FormStatus.PUBLISHED && (
+                        <div className="mb-3 flex items-center space-x-2 rounded-lg border border-cyan-500/20 bg-cyan-500/5 px-3 py-2">
+                          <Link className="h-4 w-4 shrink-0 text-cyan-700 dark:text-cyan-400" aria-hidden="true" />
+                          <span className="flex-1 truncate text-xs text-cyan-700 dark:text-cyan-300">
+                            {getPublicUrl(form.public_slug)}
+                          </span>
+                          <button
+                            onClick={() => void copyPublicUrl(form.public_slug ?? '')}
+                            className="shrink-0 text-cyan-700 transition-colors hover:text-cyan-700 dark:text-cyan-400 dark:hover:text-cyan-300"
+                            aria-label="Copy public URL"
                           >
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px]">
-                              1
+                            {copiedSlug === form.public_slug ? (
+                              <Check className="h-4 w-4 text-green-700 dark:text-green-400" aria-hidden="true" />
+                            ) : (
+                              <Copy className="h-4 w-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
+                      )}
+
+                      {/* Workflow guidance for draft forms */}
+                      {canManage && form.status === FormStatus.DRAFT && (
+                        <div className="mb-3 rounded-lg border border-yellow-500/20 bg-yellow-500/5 p-3">
+                          <p className="mb-1 text-xs font-medium text-yellow-700 dark:text-yellow-300">Next steps:</p>
+                          <div className="flex flex-wrap items-center gap-3 text-xs text-yellow-700 dark:text-yellow-400">
+                            <span
+                              className={`flex items-center gap-1 ${(form.field_count ?? 0) > 0 ? 'line-through opacity-50' : 'font-medium'}`}
+                            >
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px]">
+                                1
+                              </span>
+                              Add fields
                             </span>
-                            Add fields
-                          </span>
-                          <span className="text-yellow-500/40">&rarr;</span>
-                          <span className="flex items-center gap-1">
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px]">
-                              2
+                            <span className="text-yellow-500/40">&rarr;</span>
+                            <span className="flex items-center gap-1">
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px]">
+                                2
+                              </span>
+                              Publish
                             </span>
-                            Publish
-                          </span>
-                          <span className="text-yellow-500/40">&rarr;</span>
-                          <span className="flex items-center gap-1">
-                            <span className="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px]">
-                              3
+                            <span className="text-yellow-500/40">&rarr;</span>
+                            <span className="flex items-center gap-1">
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full border border-current text-[10px]">
+                                3
+                              </span>
+                              Share link
                             </span>
-                            Share link
-                          </span>
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between">
+                        <div className="text-theme-text-muted flex items-center space-x-4 text-xs">
+                          <span>{countLabel(form.field_count ?? 0, 'field')}</span>
+                          <span>{countLabel(form.submission_count ?? 0, 'submission')}</span>
                         </div>
                       </div>
-                    )}
 
-                    <div className="flex items-center justify-between">
-                      <div className="text-theme-text-muted flex items-center space-x-4 text-xs">
-                        <span>{countLabel(form.field_count ?? 0, 'field')}</span>
-                        <span>{countLabel(form.submission_count ?? 0, 'submission')}</span>
-                      </div>
-                    </div>
+                      {/* Prominent Publish CTA for draft forms */}
+                      {canManage && form.status === FormStatus.DRAFT && (
+                        <button
+                          onClick={() => {
+                            void handlePublish(form.id);
+                          }}
+                          className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800"
+                        >
+                          <Send className="h-4 w-4" aria-hidden="true" />
+                          Publish Form
+                        </button>
+                      )}
 
-                    {/* Prominent Publish CTA for draft forms */}
-                    {canManage && form.status === FormStatus.DRAFT && (
-                      <button
-                        onClick={() => {
-                          void handlePublish(form.id);
-                        }}
-                        className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-green-700 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 dark:bg-green-700 dark:hover:bg-green-800"
-                      >
-                        <Send className="h-4 w-4" aria-hidden="true" />
-                        Publish Form
-                      </button>
-                    )}
-
-                    {/* Action buttons */}
-                    <div className="border-theme-surface-border mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
-                      {canManage && (
-                        <button
-                          onClick={() => {
-                            void handleEditForm(form.id);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-500/20 dark:text-red-400"
-                        >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          Edit Fields
-                        </button>
-                      )}
-                      <button
-                        onClick={() => handleViewSubmissions(form.id)}
-                        className="text-theme-text-muted hover:text-theme-text-primary bg-theme-surface-secondary hover:bg-theme-surface-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
-                      >
-                        <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                        Submissions
-                      </button>
-                      {canManage && (
-                        <button
-                          onClick={() => handleShareForm(form)}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-800 transition-colors hover:bg-cyan-500/20 dark:text-cyan-400"
-                        >
-                          <Globe className="h-3.5 w-3.5" aria-hidden="true" />
-                          Share
-                        </button>
-                      )}
-                      {canManage && (
-                        <button
-                          onClick={() => {
-                            void handleOpenIntegrationModal(form.id);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500/10 px-3 py-1.5 text-xs font-medium text-orange-800 transition-colors hover:bg-orange-500/20 dark:text-orange-400"
-                        >
-                          <Plug className="h-3.5 w-3.5" aria-hidden="true" />
-                          Integrations
-                        </button>
-                      )}
-                      {canManage && form.status === FormStatus.PUBLISHED && (
-                        <button
-                          onClick={() => {
-                            void handleUnpublish(form);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
-                        >
-                          <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Unpublish
-                        </button>
-                      )}
-                      {canManage && form.status === FormStatus.PUBLISHED && (
-                        <button
-                          onClick={() => {
-                            void handleArchive(form.id);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
-                        >
-                          <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                          Archive
-                        </button>
-                      )}
-                      {canManage && form.status === FormStatus.ARCHIVED && (
-                        <button
-                          onClick={() => {
-                            void handleRestore(form.id);
-                          }}
-                          className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
-                        >
-                          <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Restore
-                        </button>
-                      )}
-                      {canManage && (
-                        <button
-                          onClick={() => {
-                            void handleDelete(form);
-                          }}
-                          className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-500/10 dark:text-red-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Delete
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Templates Tab */}
-        {activeTab === 'templates' && (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {filteredTemplates.map((template) => (
-              <div key={template.id} className="card-hover p-5">
-                <div className="flex items-start space-x-4">
-                  <div className={`bg-theme-surface-secondary rounded-lg p-3 ${template.color}`}>{template.icon}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between">
-                      <h3 className="text-theme-text-primary font-semibold">{template.name}</h3>
-                      <div className="flex items-center space-x-1">
-                        {template.isPublic && (
-                          <span className="rounded-sm border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-800 dark:text-cyan-400">
-                            Public
-                          </span>
-                        )}
-                        <span className="rounded-sm border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs text-red-700 dark:text-red-400">
-                          {template.category}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-theme-text-secondary mt-1 text-sm">{template.description}</p>
-                    {template.integrationHint && (
-                      <div className="mt-2 flex items-center space-x-1">
-                        <Plug className="h-3 w-3 text-orange-700 dark:text-orange-400" aria-hidden="true" />
-                        <span className="text-xs text-orange-700 dark:text-orange-400">
-                          {INTEGRATION_HINT_LABELS[template.integrationHint] ?? 'Sends responses to another module'}
-                        </span>
-                      </div>
-                    )}
-                    <div className="mt-3 flex items-center justify-between">
-                      <span className="text-theme-text-muted text-xs">
-                        {countLabel(template.fields.length, 'field')}
-                      </span>
-                      <div className="flex space-x-2">
+                      {/* Action buttons */}
+                      <div className="border-theme-surface-border mt-3 flex flex-wrap items-center gap-2 border-t pt-3">
                         {canManage && (
                           <button
                             onClick={() => {
-                              void handleUseTemplate(template);
+                              void handleEditForm(form.id);
                             }}
-                            disabled={creating}
-                            className="flex items-center space-x-1 rounded-sm bg-red-600/20 px-3 py-1 text-xs text-red-800 transition-colors hover:bg-red-600/30 disabled:opacity-50 dark:text-red-400"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-red-500/10 px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-500/20 dark:text-red-400"
                           >
-                            <Copy className="h-3 w-3" aria-hidden="true" />
-                            <span>{creating ? 'Creating...' : 'Use Template'}</span>
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            Edit Fields
+                          </button>
+                        )}
+                        <button
+                          onClick={() => handleViewSubmissions(form.id)}
+                          className="text-theme-text-muted hover:text-theme-text-primary bg-theme-surface-secondary hover:bg-theme-surface-hover inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors"
+                        >
+                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                          Submissions
+                        </button>
+                        {canManage && (
+                          <button
+                            onClick={() => handleShareForm(form)}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-800 transition-colors hover:bg-cyan-500/20 dark:text-cyan-400"
+                          >
+                            <Globe className="h-3.5 w-3.5" aria-hidden="true" />
+                            Share
+                          </button>
+                        )}
+                        {canManage && (
+                          <button
+                            onClick={() => {
+                              void handleOpenIntegrationModal(form.id);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-orange-500/10 px-3 py-1.5 text-xs font-medium text-orange-800 transition-colors hover:bg-orange-500/20 dark:text-orange-400"
+                          >
+                            <Plug className="h-3.5 w-3.5" aria-hidden="true" />
+                            Integrations
+                          </button>
+                        )}
+                        {canManage && form.status === FormStatus.PUBLISHED && (
+                          <button
+                            onClick={() => {
+                              void handleUnpublish(form);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
+                          >
+                            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Unpublish
+                          </button>
+                        )}
+                        {canManage && form.status === FormStatus.PUBLISHED && (
+                          <button
+                            onClick={() => {
+                              void handleArchive(form.id);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
+                          >
+                            <Archive className="h-3.5 w-3.5" aria-hidden="true" />
+                            Archive
+                          </button>
+                        )}
+                        {canManage && form.status === FormStatus.ARCHIVED && (
+                          <button
+                            onClick={() => {
+                              void handleRestore(form.id);
+                            }}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 px-3 py-1.5 text-xs font-medium text-yellow-800 transition-colors hover:bg-yellow-500/20 dark:text-yellow-400"
+                          >
+                            <Undo2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Restore
+                          </button>
+                        )}
+                        {canManage && (
+                          <button
+                            onClick={() => {
+                              void handleDelete(form);
+                            }}
+                            className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-red-700 transition-colors hover:bg-red-500/10 dark:text-red-400"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            Delete
                           </button>
                         )}
                       </div>
                     </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Submissions Tab */}
-        {activeTab === 'submissions' && (
-          <>
-            {/* Form selector dropdown */}
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <label
-                htmlFor="submission-form-select"
-                className="text-theme-text-secondary shrink-0 text-sm font-medium"
-              >
-                Form:
-              </label>
-              <select
-                id="submission-form-select"
-                value={selectedFormId ?? ''}
-                onChange={(e) => {
-                  setSelectedFormId(e.target.value || null);
-                  setSubmissionsView('list');
-                }}
-                className="form-input max-w-md flex-1"
-              >
-                <option value="">Select a form...</option>
-                {forms
-                  .filter((f) => !f.is_template)
-                  .sort((a, b) => a.name.localeCompare(b.name))
-                  .map((f) => (
-                    <option key={f.id} value={f.id}>
-                      {f.name} ({countLabel(f.submission_count ?? 0, 'submission')})
-                    </option>
                   ))}
-              </select>
-              {selectedFormId && (
-                <div className="bg-theme-surface-secondary flex rounded-lg p-0.5">
-                  <button
-                    onClick={() => setSubmissionsView('list')}
-                    className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                      submissionsView === 'list'
-                        ? 'bg-red-800 text-white'
-                        : 'text-theme-text-muted hover:text-theme-text-primary'
-                    }`}
-                  >
-                    Responses
-                  </button>
-                  <button
-                    onClick={() => setSubmissionsView('results')}
-                    className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                      submissionsView === 'results'
-                        ? 'bg-red-800 text-white'
-                        : 'text-theme-text-muted hover:text-theme-text-primary'
-                    }`}
-                  >
-                    <BarChart3 className="h-3 w-3" />
-                    Results
-                  </button>
                 </div>
               )}
-            </div>
+            </>
+          )}
 
-            {selectedFormId ? (
-              submissionsView === 'list' ? (
-                <SubmissionViewer formId={selectedFormId} allowDelete={canManage} />
-              ) : (
-                <FormResultsPanel formId={selectedFormId} />
-              )
-            ) : (
-              <div className="card-secondary p-12 text-center">
-                <FileCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" aria-hidden="true" />
-                <p className="text-theme-text-muted text-sm">
-                  Choose a form above to view its submissions and results.
-                </p>
+          {/* Templates Tab */}
+          {activeTab === 'templates' && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {filteredTemplates.map((template) => (
+                <div key={template.id} className="card-hover p-5">
+                  <div className="flex items-start space-x-4">
+                    <div className={`bg-theme-surface-secondary rounded-lg p-3 ${template.color}`}>{template.icon}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between">
+                        <h3 className="text-theme-text-primary font-semibold">{template.name}</h3>
+                        <div className="flex items-center space-x-1">
+                          {template.isPublic && (
+                            <span className="rounded-sm border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-xs text-cyan-800 dark:text-cyan-400">
+                              Public
+                            </span>
+                          )}
+                          <span className="rounded-sm border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs text-red-700 dark:text-red-400">
+                            {template.category}
+                          </span>
+                        </div>
+                      </div>
+                      <p className="text-theme-text-secondary mt-1 text-sm">{template.description}</p>
+                      {template.integrationHint && (
+                        <div className="mt-2 flex items-center space-x-1">
+                          <Plug className="h-3 w-3 text-orange-700 dark:text-orange-400" aria-hidden="true" />
+                          <span className="text-xs text-orange-700 dark:text-orange-400">
+                            {INTEGRATION_HINT_LABELS[template.integrationHint] ?? 'Sends responses to another module'}
+                          </span>
+                        </div>
+                      )}
+                      <div className="mt-3 flex items-center justify-between">
+                        <span className="text-theme-text-muted text-xs">
+                          {countLabel(template.fields.length, 'field')}
+                        </span>
+                        <div className="flex space-x-2">
+                          {canManage && (
+                            <button
+                              onClick={() => {
+                                void handleUseTemplate(template);
+                              }}
+                              disabled={creating}
+                              className="flex items-center space-x-1 rounded-sm bg-red-600/20 px-3 py-1 text-xs text-red-800 transition-colors hover:bg-red-600/30 disabled:opacity-50 dark:text-red-400"
+                            >
+                              <Copy className="h-3 w-3" aria-hidden="true" />
+                              <span>{creating ? 'Creating...' : 'Use Template'}</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Submissions Tab */}
+          {activeTab === 'submissions' && (
+            <>
+              {/* Form selector dropdown */}
+              <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <label
+                  htmlFor="submission-form-select"
+                  className="text-theme-text-secondary shrink-0 text-sm font-medium"
+                >
+                  Form:
+                </label>
+                <select
+                  id="submission-form-select"
+                  value={selectedFormId ?? ''}
+                  onChange={(e) => {
+                    setSelectedFormId(e.target.value || null);
+                    setSubmissionsView('list');
+                  }}
+                  className="form-input max-w-md flex-1"
+                >
+                  <option value="">Select a form...</option>
+                  {forms
+                    .filter((f) => !f.is_template)
+                    .sort((a, b) => a.name.localeCompare(b.name))
+                    .map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.name} ({countLabel(f.submission_count ?? 0, 'submission')})
+                      </option>
+                    ))}
+                </select>
+                {selectedFormId && (
+                  <div className="bg-theme-surface-secondary flex rounded-lg p-0.5">
+                    <button
+                      onClick={() => setSubmissionsView('list')}
+                      className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                        submissionsView === 'list'
+                          ? 'bg-red-800 text-white'
+                          : 'text-theme-text-muted hover:text-theme-text-primary'
+                      }`}
+                    >
+                      Responses
+                    </button>
+                    <button
+                      onClick={() => setSubmissionsView('results')}
+                      className={`flex items-center gap-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
+                        submissionsView === 'results'
+                          ? 'bg-red-800 text-white'
+                          : 'text-theme-text-muted hover:text-theme-text-primary'
+                      }`}
+                    >
+                      <BarChart3 className="h-3 w-3" />
+                      Results
+                    </button>
+                  </div>
+                )}
               </div>
-            )}
-          </>
-        )}
+
+              {selectedFormId ? (
+                submissionsView === 'list' ? (
+                  <SubmissionViewer formId={selectedFormId} allowDelete={canManage} />
+                ) : (
+                  <FormResultsPanel formId={selectedFormId} />
+                )
+              ) : (
+                <div className="card-secondary p-12 text-center">
+                  <FileCheck className="text-theme-text-muted mx-auto mb-3 h-12 w-12" aria-hidden="true" />
+                  <p className="text-theme-text-muted text-sm">
+                    Choose a form above to view its submissions and results.
+                  </p>
+                </div>
+              )}
+            </>
+          )}
+        </div>
 
         {/* Form Detail / Editor View */}
         {editingForm && (
@@ -1219,7 +1172,7 @@ const FormsPage: React.FC = () => {
               <div
                 className="bg-theme-surface-secondary hscroll mb-6 flex max-w-full space-x-1 rounded-lg p-1"
                 role="tablist"
-                {...tablist2}
+                {...tablist}
                 aria-label="Form editor views"
                 data-mobile-scroll-region
               >

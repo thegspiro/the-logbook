@@ -8,12 +8,12 @@ import { json, signIn } from './helpers';
  * real routes, for a member and for a training officer, whose grants decide
  * which sections the strip offers.
  *
- * Owner decisions, 2026-12-07: Training Administration and Compliance Settings
- * keep the admin header with the strip above it; a section's pages carry no
+ * Owner decisions, 2026-12-07: a section's pages carry no
  * trail through Training Administration; the waiver pages sit in the page
  * column; a missing record keeps the header; the full-screen skills test runner
  * stays headerless but names itself for screen readers. Print pages are out of
- * scope.
+ * scope. 2026-12-26: Training Administration and Compliance Settings draw the
+ * shorter admin header and not the strip, whose pages stay in the side menu.
  */
 
 const MEMBER = ['training.view'];
@@ -31,14 +31,7 @@ const SECTION_PAGES = [
   '/attendance-waivers/w1',
 ];
 
-const OFFICER_PAGES = [
-  '/training/admin',
-  '/training/admin?page=records&tab=submissions',
-  '/training/compliance-config',
-  '/training/cohorts',
-  '/training/log-shift',
-  '/training/skills-testing/templates/new',
-];
+const OFFICER_PAGES = ['/training/cohorts', '/training/log-shift', '/training/skills-testing/templates/new'];
 
 /** Records that do not exist, answered the way the API answers them. */
 const MISSING = [
@@ -86,11 +79,26 @@ test.describe('Training header — training officer', () => {
     }
   });
 
-  test('Course Library, which sends an officer into the hub, stays marked there', async ({ page }) => {
+  for (const [path, title] of [
+    ['/training/admin', 'Training Administration'],
+    ['/training/admin?page=records&tab=submissions', 'Training Administration'],
+    ['/training/compliance-config', 'Compliance Settings'],
+  ] as const) {
+    test(`${path} draws the admin header without the strip`, async ({ page }) => {
+      await signIn(page, { permissions: OFFICER });
+      await page.goto(path);
+      await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+      await expect(page.getByTestId('admin-hub-hint')).toBeVisible();
+      await expect(strip(page)).toHaveCount(0);
+    });
+  }
+
+  test('Course Library, which sends an officer into the hub, opens on its page', async ({ page }) => {
     await signIn(page, { permissions: OFFICER });
     await page.goto('/training/courses');
     await expect(page).toHaveURL(/\/training\/admin\?/);
-    await expect(strip(page).getByRole('link', { name: 'Course Library' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('admin-hub-hint')).toHaveText(/^Course/);
   });
 
   for (const { path, api } of MISSING) {

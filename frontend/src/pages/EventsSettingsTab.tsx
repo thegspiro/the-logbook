@@ -152,7 +152,7 @@ const SECTIONS: SettingsSection<SectionKey, SubPageKey>[] = [
     description: 'Community risk reduction activities, their counts and tags',
   },
   { key: 'goals', label: 'Outreach Goals', icon: Target, description: 'Yearly targets for outreach and CRR figures' },
-  { key: 'metrics', label: 'Headline Metrics', icon: LayoutGrid, description: 'The four cards above this page' },
+  { key: 'metrics', label: 'Headline Metrics', icon: LayoutGrid, description: 'The numbers under the page title' },
 ];
 
 // ─── Main Component ─────────────────────────────────────────────────────────────

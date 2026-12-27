@@ -952,7 +952,7 @@ task loop.
   carried a second pattern form, and the two drifted)_.
 - **Administration header** _(2026-10-25)_ — the same area navigation Training
   and Inventory Administration draw. `SchedulingAdminLayout` wraps
-  `AdminHubFrame` with seven area cards and a page strip
+  `AdminHubFrame` with seven area tabs and a page strip
   (`SchedulingAdminNav`); `schedulingAdminAreas.ts` builds the areas from
   `schedulingHubCards.ts`, so each page keeps its route's gate. Every route in
   `SCHEDULING_ADMIN_SHELL_PATHS` wraps its page in the layout, inside its

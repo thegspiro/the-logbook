@@ -4,7 +4,7 @@
  * without pulling the hub into the main bundle.
  *
  * The hub draws them two levels deep, the way Training, Events, Inventory and
- * Scheduling Administration do: area cards above a strip of the chosen area's
+ * Scheduling Administration do: area tabs above a strip of the chosen area's
  * pages. The URL stays `?tab=<page>` — page ids are unique across the hub, so
  * the area is derived from the page and every existing link resolves
  * unchanged.
