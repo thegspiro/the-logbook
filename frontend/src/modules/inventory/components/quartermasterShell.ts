@@ -5,7 +5,7 @@
  * keeps React fast refresh working on it.
  */
 
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useRef } from 'react';
 import type { QuartermasterData } from '../hooks/useQuartermasterData';
 
 export interface CounterMember {
@@ -21,9 +21,32 @@ export interface QuartermasterShell {
   takeBack: (member: CounterMember) => void;
   /** As `takeBack`, choosing the member first. */
   chooseTakeBack: () => void;
+  /** Goes up each time gear is handed out or taken back from the header's windows. */
+  completions: number;
 }
 
 export const QuartermasterShellContext = createContext<QuartermasterShell | null>(null);
 
 /** The Quartermaster header's state, for a page drawn inside it; null outside it. */
 export const useQuartermasterShell = (): QuartermasterShell | null => useContext(QuartermasterShellContext);
+
+/**
+ * Runs `onComplete` when a hand-out or return finishes in the header's windows,
+ * for a page that loads a list of its own: the header reloads only the queues,
+ * so the page would keep showing what was true before. Does nothing outside
+ * the Quartermaster header.
+ */
+export const useCounterCompletion = (onComplete: () => void): void => {
+  const completions = useQuartermasterShell()?.completions ?? 0;
+  const seen = useRef(completions);
+  const latest = useRef(onComplete);
+  useEffect(() => {
+    latest.current = onComplete;
+  });
+  useEffect(() => {
+    // The page has just loaded its list on mount; only a later change is news.
+    if (seen.current === completions) return;
+    seen.current = completions;
+    latest.current();
+  }, [completions]);
+};

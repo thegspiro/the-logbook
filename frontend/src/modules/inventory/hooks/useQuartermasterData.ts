@@ -37,7 +37,7 @@ export interface QuartermasterData {
   /** Everything in the queues, added up. */
   waiting: number;
   members: MemberInventorySummary[];
-  /** Items members hold now. Undefined until it is known. */
+  /** Items current members hold now. Undefined until it is known. */
   itemsOut: number | undefined;
   failedSources: string[];
   /** True until the first load settles; a later reload keeps what is on screen. */
@@ -79,7 +79,7 @@ const hasPage = (key: string) => (body: unknown) => hasList(body, key) && typeof
 
 interface Options {
   enabled: boolean;
-  /** Also load what each member holds, for the member search and the "Out to members" figure. */
+  /** Also load what each member holds, for the member search and the "Out to current members" figure. */
   withMembers: boolean;
   /** Reloads when this changes; the layout passes its path. */
   refreshKey?: string | undefined;

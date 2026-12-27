@@ -1,3 +1,4 @@
+import React, { useState } from 'react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -23,6 +24,19 @@ vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' })
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import InventoryCheckoutsPage from './InventoryCheckoutsPage';
+import { QuartermasterShellContext } from '../modules/inventory/components/quartermasterShell';
+import type { QuartermasterShell } from '../modules/inventory/components/quartermasterShell';
+
+/** The page inside the Quartermaster header, with a button standing in for a finished hand-out. */
+const InsideHeader: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [completions, setCompletions] = useState(0);
+  return (
+    <QuartermasterShellContext.Provider value={{ completions } as QuartermasterShell}>
+      <button onClick={() => setCompletions((count) => count + 1)}>finish hand-out</button>
+      {children}
+    </QuartermasterShellContext.Provider>
+  );
+};
 
 function firstOf(elements: HTMLElement[]): HTMLElement {
   const [head] = elements;
@@ -55,6 +69,23 @@ describe('InventoryCheckoutsPage', () => {
 
     expect(await screen.findAllByText('Sep 29, 2026')).toHaveLength(2);
     expect(screen.getAllByText('Sep 30, 2026')).toHaveLength(2);
+  });
+
+  it('lists a loan made from the Quartermaster header without a manual refresh', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <InsideHeader>
+        <InventoryCheckoutsPage />
+      </InsideHeader>
+    );
+    await screen.findAllByText('Structural Coat');
+
+    mockGetActive.mockResolvedValue({
+      checkouts: [loan, { ...loan, checkout_id: 'co-2', item_name: 'Thermal Camera' }],
+      total: 2,
+    });
+    await user.click(screen.getByRole('button', { name: 'finish hand-out' }));
+    expect(await screen.findAllByText('Thermal Camera')).not.toHaveLength(0);
   });
 
   // new Date('2026-10-05') is UTC midnight, the evening of Oct 4 in Central:

@@ -37,6 +37,12 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
   const [choosingFor, setChoosingFor] = useState<CounterTask | null>(null);
   const [serving, setServing] = useState<{ task: CounterTask; member: CounterMember } | null>(null);
 
+  const [completions, setCompletions] = useState(0);
+  const handleComplete = () => {
+    setCompletions((count) => count + 1);
+    void data.reload();
+  };
+
   const areas = useMemo(
     () =>
       quartermasterAreasFor(INVENTORY_HUB_CARDS.filter((card) => !card.permission || checkPermission(card.permission))),
@@ -56,6 +62,7 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
     handOut: (member) => setServing({ task: 'handOut', member }),
     takeBack: (member) => setServing({ task: 'takeBack', member }),
     chooseTakeBack: () => setChoosingFor('takeBack'),
+    completions,
   };
 
   // Every other page carries its own refresh for its own list.
@@ -89,7 +96,9 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
         breadcrumbs={[]}
         description="Hand out gear, take it back, and answer what members have asked for"
         stats={[
-          { key: 'out', label: 'Out to members', value: figure(data.itemsOut, failed.has('members')) },
+          // Current members, as Member Gear and the hub's issued tile count it. A
+          // departed member's gear is in the clearance queue instead.
+          { key: 'out', label: 'Out to current members', value: figure(data.itemsOut, failed.has('members')) },
           {
             key: 'overdue',
             label: 'Overdue',
@@ -149,14 +158,14 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
           mode="distribute"
           userId={serving?.member.userId ?? ''}
           memberName={serving?.member.memberName ?? ''}
-          onComplete={() => void data.reload()}
+          onComplete={handleComplete}
         />
         <ReturnItemsModal
           isOpen={serving?.task === 'takeBack'}
           onClose={() => setServing(null)}
           userId={serving?.member.userId ?? ''}
           memberName={serving?.member.memberName ?? ''}
-          onComplete={() => void data.reload()}
+          onComplete={handleComplete}
         />
       </AdminHubFrame>
     </QuartermasterShellContext.Provider>

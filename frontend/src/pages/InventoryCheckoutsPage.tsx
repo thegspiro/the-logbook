@@ -19,6 +19,7 @@ import { useDeepLinkedRecord } from '../hooks/useDeepLinkedRecord';
 import { formatNumber, getTodayLocalDate, localToUTC } from '../utils/dateFormatting';
 import { formatLoanDate } from '../modules/inventory/utils/loanDate';
 import { useDiscardGuard } from '../hooks/useDiscardGuard';
+import { useCounterCompletion } from '../modules/inventory/components/quartermasterShell';
 import { LoadErrorAlert } from '../modules/inventory/components/LoadErrorAlert';
 import { useTablist } from '../hooks/useTablist';
 
@@ -90,6 +91,7 @@ export const InventoryCheckoutsPage: React.FC = () => {
   useEffect(() => {
     void fetchCheckouts();
   }, [fetchCheckouts]);
+  useCounterCompletion(() => void fetchCheckouts());
 
   // "Check in" on the inventory hub's attention queue names the loan it was
   // about. Both lists are searched, and the tab holding the match is selected

@@ -3444,7 +3444,7 @@ Administration. Every page kept its address, so bookmarks still work.
 **Who can open it:** officers with the **Manage gear, uniforms and equipment**
 permission, in departments with the Inventory module on.
 
-The header shows how many items are **Out to members**, how many loans are
+The header shows how many items are **Out to current members**, how many loans are
 **Overdue**, and how many things are **Waiting for you**. **Hand Out Gear** opens a
 member picker and then the **Distribute Items** window (see
 [Item Distribution](#item-distribution)).

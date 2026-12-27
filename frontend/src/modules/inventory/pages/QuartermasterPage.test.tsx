@@ -27,8 +27,17 @@ vi.mock('../../../hooks/useTimezone', () => ({ useTimezone: () => 'America/New_Y
 // The two windows a counter task opens have their own tests; here it only
 // matters which one opens, and for whom.
 vi.mock('../../../components/InventoryScanModal', () => ({
-  InventoryScanModal: ({ isOpen, memberName, userId }: { isOpen: boolean; memberName: string; userId: string }) =>
-    isOpen ? <p>{`handing out to ${memberName} (${userId})`}</p> : null,
+  InventoryScanModal: ({
+    isOpen,
+    memberName,
+    userId,
+    onComplete,
+  }: {
+    isOpen: boolean;
+    memberName: string;
+    userId: string;
+    onComplete: () => void;
+  }) => (isOpen ? <button onClick={onComplete}>{`handing out to ${memberName} (${userId})`}</button> : null),
 }));
 vi.mock('../../../components/ReturnItemsModal', () => ({
   ReturnItemsModal: ({
@@ -57,6 +66,7 @@ vi.mock('../../../components/MemberIdScannerModal', () => ({
 }));
 
 import { QuartermasterLayout } from '../components/QuartermasterLayout';
+import { useCounterCompletion } from '../components/quartermasterShell';
 import { QuartermasterPage } from './QuartermasterPage';
 
 const member = (id: string, first: string, last: string, total: number) => ({
@@ -121,7 +131,7 @@ describe('QuartermasterPage', () => {
     renderDesk();
 
     expect(screen.getByRole('heading', { level: 1, name: 'Quartermaster' })).toBeInTheDocument();
-    await waitFor(() => expect(figures()).toHaveTextContent('Out to members 7'));
+    await waitFor(() => expect(figures()).toHaveTextContent('Out to current members 7'));
     expect(figures()).toHaveTextContent('Overdue 2');
     expect(figures()).toHaveTextContent('Waiting for you 15');
     expect(screen.getByRole('tab', { name: 'Requests & Returns' })).toHaveAccessibleDescription(/13 need attention/);
@@ -272,7 +282,30 @@ describe('QuartermasterPage', () => {
 
     api.getMembersSummary.mockResolvedValue({ members: [member('1', 'Jordan', 'Ellis', 1)], total: 1 });
     await user.click(screen.getByRole('button', { name: 'taking back from Jordan Ellis (1)' }));
-    await waitFor(() => expect(figures()).toHaveTextContent('Out to members 1'));
+    await waitFor(() => expect(figures()).toHaveTextContent('Out to current members 1'));
+  });
+
+  it('tells the page inside it once gear is handed out', async () => {
+    const reloadList = vi.fn();
+    const PageWithItsOwnList = () => {
+      useCounterCompletion(reloadList);
+      return null;
+    };
+    const user = userEvent.setup();
+    window.history.pushState({}, '', '/inventory/admin/quartermaster');
+    renderWithRouter(
+      <QuartermasterLayout>
+        <PageWithItsOwnList />
+        <QuartermasterPage />
+      </QuartermasterLayout>
+    );
+    await screen.findByText('Nobody is waiting for gear.');
+    await user.type(screen.getByRole('searchbox', { name: /Find a member/ }), 'jordan');
+    await user.click(screen.getByRole('button', { name: 'Hand out gear to Jordan Ellis, #101' }));
+    expect(reloadList).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: 'handing out to Jordan Ellis (1)' }));
+    expect(reloadList).toHaveBeenCalledTimes(1);
   });
 
   it('serves a member whose card scans but who is not on the active list', async () => {
