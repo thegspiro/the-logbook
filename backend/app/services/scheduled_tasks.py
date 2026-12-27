@@ -5463,6 +5463,7 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
         EmailTemplateService,
         is_always_sent,
         is_never_scheduled,
+        markup_variables_in,
         template_copies_apply,
     )
 
@@ -5613,11 +5614,14 @@ async def _run_scheduled_emails_inner(db: AsyncSession) -> Dict[str, Any]:
             # Refused when scheduled, and checked again on what would actually
             # be rendered: a credential email must never go out with the
             # variable values a request supplied (ADV3-1).
-            if is_never_scheduled(item.template_type) or (
-                template is not None and is_never_scheduled(template.template_type)
-            ):
+            # Judged on the template that would be sent, as when it was
+            # scheduled: with a template named by id the type is only a
+            # fallback, and often a leftover default.
+            if is_never_scheduled(
+                template.template_type if template is not None else item.template_type
+            ) or markup_variables_in(item.context or {}):
                 logger.warning(
-                    "Scheduled email {} not sent: its type cannot be scheduled",
+                    "Scheduled email {} not sent: its type or values cannot be scheduled",
                     item.id,
                 )
                 item.status = ScheduledEmailStatus.CANCELLED

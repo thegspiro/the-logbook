@@ -89,6 +89,7 @@ from app.services.email_template_service import (
     is_never_copied,
     is_never_scheduled,
     live_sample_context,
+    markup_variables_in,
 )
 from app.services.email_test_records import real_record_context
 from app.services.file_storage_service import (
@@ -1548,7 +1549,7 @@ async def schedule_email(
     # SEC (ADV3-1): these values reach the message unescaped, because the
     # application normally builds them itself. One typed into this request
     # would put the sender's own markup in a department email.
-    markup = EmailTemplateService.markup_variables_in(body.context)
+    markup = markup_variables_in(body.context)
     if markup:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,

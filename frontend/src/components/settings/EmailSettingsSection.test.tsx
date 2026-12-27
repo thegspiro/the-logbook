@@ -523,6 +523,40 @@ describe('EmailSettingsSection — without system.manage_mail_server', () => {
     expect(screen.getByDisplayValue('chief@example.org')).toBeDisabled();
   });
 
+  it.each([
+    [settings({ platform: 'gmail' }), 'Google App Password'],
+    [settings({ platform: 'selfhosted' }), 'Password'],
+    [settings({ platform: 'cloudflare' }), 'API Token'],
+  ])('lets a new password for the same account be entered (%#)', async (value, label) => {
+    const { onEmailSettingsChange } = renderSection(value, { canChangeMailServer: false });
+
+    const password = screen.getByLabelText(label);
+    expect(password).toBeEnabled();
+    await userEvent.type(password, 'x');
+    expect(onEmailSettingsChange).toHaveBeenCalled();
+  });
+
+  it.each([
+    [settings({ platform: 'selfhosted' }), ['SMTP Host', 'Port', 'Encryption', /^Username/, /known provider/]],
+    [settings({ platform: 'cloudflare' }), ['Account ID']],
+    [
+      settings({ platform: 'microsoft', microsoft_auth_method: 'oauth' }),
+      ['Directory (tenant) ID', 'Application (client) ID'],
+    ],
+  ])('locks every field that names the server or account (%#)', (value, labels) => {
+    renderSection(value, { canChangeMailServer: false });
+
+    for (const label of labels) expect(screen.getByLabelText(label)).toBeDisabled();
+  });
+
+  it.each(['gmail', 'microsoft'])('locks how the %s account signs in', (platform) => {
+    renderSection(settings({ platform }), { canChangeMailServer: false });
+
+    for (const button of within(screen.getByRole('group', { name: 'Authentication' })).getAllByRole('button')) {
+      expect(button).toBeDisabled();
+    }
+  });
+
   it('still allows the From name, the switch and Save', () => {
     renderSection(settings({ platform: 'gmail' }), { canChangeMailServer: false });
 

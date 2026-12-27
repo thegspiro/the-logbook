@@ -5817,15 +5817,6 @@ class EmailTemplateService:
         | _screening_templates.RAW_HTML_VARIABLES
     )
 
-    @classmethod
-    def markup_variables_in(cls, context: Dict[str, Any]) -> List[str]:
-        """The names in *context* whose values are inserted without escaping.
-
-        Only application code may supply those, so a context that arrived in
-        a request must name none of them.
-        """
-        return sorted(cls._RAW_HTML_VARIABLES & {str(name) for name in context})
-
     def _replace_variables(
         self, text: str, context: Dict[str, Any], escape_html: bool = True
     ) -> str:
@@ -6490,3 +6481,13 @@ class EmailTemplateService:
             created.append(template)
 
         return created
+
+
+def markup_variables_in(context: Dict[str, Any]) -> List[str]:
+    """The names in *context* whose values are inserted without escaping.
+
+    Only application code may supply those, so a context that arrived in a
+    request must name none of them.
+    """
+    raw = EmailTemplateService._RAW_HTML_VARIABLES
+    return sorted(raw & {str(name) for name in context})

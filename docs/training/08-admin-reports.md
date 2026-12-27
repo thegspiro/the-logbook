@@ -2866,7 +2866,8 @@ department's email"). Only the IT Manager has it by default, through full
 access. Every password-reset link and ballot travels through that server, so
 whoever chooses it could read them. Everyone else who can open the section sees
 the platform and its connection details without being able to change them, and
-can still change the **From name**, switch email on or off, and save.
+can still change the **From name**, switch email on or off, and save a new
+password for the same account.
 
 ### The email link address
 

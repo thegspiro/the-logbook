@@ -26,9 +26,9 @@ interface EmailSettingsSectionProps {
   canConfigureServiceAccount?: boolean;
   /**
    * The viewer holds `system.manage_mail_server`. Every reset link and ballot
-   * travels through the server chosen here, so without it the platform and
-   * its connection details are shown and not editable; the backend refuses
-   * the same change.
+   * travels through the server chosen here, so without it the platform,
+   * server and account are shown and not editable; the backend refuses the
+   * same change. A new password for the same account stays editable.
    */
   canChangeMailServer?: boolean;
 }
@@ -215,8 +215,8 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
 
       {!canChangeMailServer && (
         <p className="text-theme-text-secondary text-sm">
-          Only the IT Manager can change the mail server or the account that sends. You can turn email on or off and
-          change the From name.
+          Only the IT Manager can change the mail server or the account that sends. You can turn email on or off, change
+          the From name, and save a new password for the same account.
         </p>
       )}
 
@@ -297,7 +297,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
       </div>
 
       {/* Platform-specific fields */}
-      <fieldset disabled={!canChangeMailServer} className="min-w-0 space-y-6">
+      <div className="space-y-6">
         {appPasswordPlatform && (
           <div className="border-theme-surface-border space-y-4 border-t pt-4">
             <p className="text-theme-text-primary text-sm font-medium">{appPasswordPlatform.heading}</p>
@@ -330,6 +330,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                       key={m.id}
                       type="button"
                       aria-pressed={microsoftAuthMethod === m.id}
+                      disabled={!canChangeMailServer}
                       onClick={() => onEmailSettingsChange((s) => ({ ...s, microsoft_auth_method: m.id }))}
                       className={`flex flex-col items-start gap-0.5 rounded-lg border-2 px-3 py-2.5 text-left text-sm font-medium transition-colors ${
                         microsoftAuthMethod === m.id
@@ -378,7 +379,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                         key={m.id}
                         type="button"
                         aria-pressed={googleAuthMethod === m.id}
-                        disabled={unavailable}
+                        disabled={!canChangeMailServer || unavailable}
                         onClick={() => onEmailSettingsChange((s) => ({ ...s, google_auth_method: m.id }))}
                         className={`flex flex-col items-start gap-0.5 rounded-lg border-2 px-3 py-2.5 text-left text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                           googleAuthMethod === m.id
@@ -472,6 +473,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                     </label>
                     <input
                       id="ms-tenant-id"
+                      disabled={!canChangeMailServer}
                       type="text"
                       autoComplete="off"
                       value={emailSettings.microsoft_tenant_id || ''}
@@ -486,6 +488,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                     </label>
                     <input
                       id="ms-client-id"
+                      disabled={!canChangeMailServer}
                       type="text"
                       autoComplete="off"
                       value={emailSettings.microsoft_client_id || ''}
@@ -624,6 +627,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
               </label>
               <select
                 id="smtp-quick-fill"
+                disabled={!canChangeMailServer}
                 value=""
                 onChange={(e) => {
                   const preset = findSmtpProviderPreset(e.target.value);
@@ -675,6 +679,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                 </label>
                 <input
                   id="email-smtp-host"
+                  disabled={!canChangeMailServer}
                   type="text"
                   value={emailSettings.smtp_host || ''}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_host: e.target.value }))}
@@ -688,6 +693,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                 </label>
                 <input
                   id="email-smtp-port"
+                  disabled={!canChangeMailServer}
                   type="number"
                   min={1}
                   max={65535}
@@ -709,6 +715,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                 </label>
                 <select
                   id="email-smtp-encryption"
+                  disabled={!canChangeMailServer}
                   value={emailSettings.smtp_encryption}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_encryption: e.target.value }))}
                   className="form-input"
@@ -726,6 +733,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                 </label>
                 <input
                   id="email-smtp-user"
+                  disabled={!canChangeMailServer}
                   type="text"
                   value={emailSettings.smtp_user || ''}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, smtp_user: e.target.value }))}
@@ -769,6 +777,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
                 </label>
                 <input
                   id="email-cloudflare-account-id"
+                  disabled={!canChangeMailServer}
                   type="text"
                   value={emailSettings.cloudflare_account_id || ''}
                   onChange={(e) => onEmailSettingsChange((s) => ({ ...s, cloudflare_account_id: e.target.value }))}
@@ -808,7 +817,7 @@ const EmailSettingsSection: React.FC<EmailSettingsSectionProps> = ({
             </div>
           </div>
         )}
-      </fieldset>
+      </div>
 
       {enabledWithoutPlatform && (
         <div className="alert-warning flex items-start gap-3" role="alert">

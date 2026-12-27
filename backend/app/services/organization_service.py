@@ -178,6 +178,12 @@ def _membership_period_year(settings: MembershipIdSettings, today: date) -> int:
     )
 
 
+_MAIL_SERVER_REFUSAL = (
+    "Only the IT Manager can change the mail server or account that sends the "
+    "department's email"
+)
+
+
 class OrganizationService:
     """Service for organization-related business logic"""
 
@@ -669,6 +675,15 @@ class OrganizationService:
         # would carry the encrypted secret forward on every save. Prune them
         # once the section is being written anyway.
         email_section = updated_settings.get("email_service")
+        # SEC (ADV3-2): clearing the whole section forgets the server and its
+        # password, so it needs the same permission as changing them.
+        if (
+            "email_service" in settings_update
+            and not isinstance(email_section, dict)
+            and current_settings.get("email_service")
+            and not may_change_mail_account
+        ):
+            raise PermissionError(_MAIL_SERVER_REFUSAL)
         if "email_service" in settings_update and isinstance(email_section, dict):
             for legacy_key in _LEGACY_EMAIL_OAUTH_FIELDS:
                 email_section.pop(legacy_key, None)
@@ -704,11 +719,13 @@ class OrganizationService:
             # could collect the IT Manager's reset link and take over that
             # account. Judged whether or not email is switched on: a server
             # saved while it is off would take effect at the next switch-on.
-            if identity_changed and not may_change_mail_account:
-                raise PermissionError(
-                    "Only the IT Manager can change the mail server or account "
-                    "that sends the department's email"
-                )
+            # The From address is part of it even where the server signs in as
+            # somebody else, since it is who the mail says it is from.
+            sender_changed = (stored_section.get("from_email") or None) != (
+                email_section.get("from_email") or None
+            )
+            if (identity_changed or sender_changed) and not may_change_mail_account:
+                raise PermissionError(_MAIL_SERVER_REFUSAL)
             # SEC: a delegated service-account key can send as any user in the
             # department's Workspace domain, so choosing it, changing the
             # address it sends as, or replacing the key needs an organization

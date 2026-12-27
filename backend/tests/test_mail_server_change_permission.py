@@ -69,6 +69,7 @@ class TestTheServerIsTheITManagers:
             {"smtp_host": "evil.example", "smtp_password": "x"},
             {"smtp_port": 2525, "smtp_password": "x"},
             {"smtp_user": "me", "smtp_password": "x"},
+            {"from_email": "me@evil.example"},
             {"platform": "gmail", "google_app_password": "abcdefghijklmnop"},
             # Saved while email is off, it would take effect when switched on.
             {"enabled": False, "smtp_host": "evil.example"},
@@ -81,6 +82,19 @@ class TestTheServerIsTheITManagers:
             await _save(org, _section(**change))
 
         assert org.settings["email_service"]["smtp_host"] == "mail.dept.example"
+
+    async def test_an_officer_cannot_clear_it(self):
+        org = _org()
+
+        with pytest.raises(PermissionError, match="IT Manager"):
+            await _save(org, None)
+
+        assert org.settings["email_service"]["smtp_host"] == "mail.dept.example"
+
+    async def test_an_officer_can_save_a_new_password_for_the_same_account(self):
+        stored = await _save(_org(), _section(smtp_password="rotated"))
+
+        assert stored["smtp_password"] not in (None, "enc:saved")
 
     async def test_a_partial_save_naming_only_the_host_is_refused_too(self):
         with pytest.raises(PermissionError):
