@@ -38,6 +38,7 @@ from app.services.screening_cost_forecast import (
     screening_cost_forecast,
     set_chosen_category,
 )
+from app.utils.csv_export import UTF8_BOM
 from app.utils.finance_settings import screening_cost_category_in
 
 
@@ -878,7 +879,7 @@ class TestTheForecast:
         )
 
         lines = response.body.decode().splitlines()
-        assert lines[0].startswith("Month,After year end")
+        assert lines[0].startswith(f"{UTF8_BOM}Month,After year end")
         assert lines[1] == f"{_month(_today())},No,0,0.00,1,150.00,150.00"
         assert lines[-1] == "Total,,,0.00,,150.00,150.00"
 
