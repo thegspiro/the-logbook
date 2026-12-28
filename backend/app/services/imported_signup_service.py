@@ -27,11 +27,12 @@ from typing import (
 )
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import Select, and_, delete, func, or_, select
+from sqlalchemy import Select, and_, delete, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import SessionTransaction
 from sqlalchemy.orm.attributes import flag_modified
 
+from app.core.event_audience import INCLUDE_RESTRICTED
 from app.models.admin_hours import (
     AdminHoursEntry,
     AdminHoursEntryMethod,
@@ -286,7 +287,11 @@ class ImportedSignupService:
         """The query as a locking read once matching is held. ``of`` names the
         one table to lock where others are only joined. Whoever changes a row
         read here and weighs sign-ups again must take the matching lock before
-        that row, or the two deadlock."""
+        that row, or the two deadlock.
+
+        Either way it sees restricted events: what a sign-up rests on does not
+        depend on whether the officer whose work set this off is invited."""
+        query = query.execution_options(**{INCLUDE_RESTRICTED: True})
         return query.with_for_update(of=of) if self._matching else query
 
     # ------------------------------------------------------------------
@@ -605,7 +610,7 @@ class ImportedSignupService:
         list, each with the source system and seat. ``besides`` leaves out one
         import, whose own pairing is being worked out again. A seat imported
         twice is paired by both imports and written by one, so undoing that
-        one frees the hours for both."""
+        one frees the hours for both, and so does deleting the seat it wrote."""
         query = select(
             HistoricalImport.source_system,
             HistoricalImport.results["staffing"][PAIRED_HOURS],
@@ -622,20 +627,33 @@ class ImportedSignupService:
             for record_id, key in paired.items()
         }
         written: Set[Tuple[str, str]] = set()
+        deleted: Set[Tuple[str, str]] = set()
         for keys in _chunks(key for _, key in found.values()):
-            ledger = await self.db.execute(
-                self.current(
-                    select(
-                        ImportedSourceRecord.source_system,
-                        ImportedSourceRecord.source_id,
-                    ).where(
-                        ImportedSourceRecord.organization_id == str(organization_id),
-                        ImportedSourceRecord.source_id.in_(keys),
+            entered = select(
+                ImportedSourceRecord.source_system, ImportedSourceRecord.source_id
+            ).where(
+                ImportedSourceRecord.organization_id == str(organization_id),
+                ImportedSourceRecord.source_id.in_(keys),
+            )
+            ledger = await self.db.execute(self.current(entered))
+            written.update((str(source), str(key)) for source, key in ledger.all())
+            # The ledger keeps a deleted seat's line, so that no later commit
+            # writes the seat again. Not a locking read: deleting a seat locks
+            # its shift first. A seat and its line are saved together, so one
+            # written since this snapshot shows neither here, and stands.
+            gone = await self.db.execute(
+                entered.where(
+                    *(
+                        ~exists().where(
+                            seat.id == ImportedSourceRecord.record_id,
+                            seat.organization_id == str(organization_id),
+                        )
+                        for seat in (ShiftAssignment, EventRSVP)
                     )
                 )
             )
-            written.update((str(source), str(key)) for source, key in ledger.all())
-        return {rid: seat for rid, seat in found.items() if seat in written}
+            deleted.update((str(source), str(key)) for source, key in gone.all())
+        return {rid: seat for rid, seat in found.items() if seat in written - deleted}
 
     async def _taken_attendance(self, organization_id: str) -> Set[str]:
         """Shift attendance that answers a seat without ``held`` knowing: what
@@ -859,6 +877,7 @@ class ImportedSignupService:
                     Event.organization_id == row.organization_id,
                 )
                 .with_for_update()
+                .execution_options(**{INCLUDE_RESTRICTED: True})
             )
         ).first()
         if event is None:
@@ -1025,7 +1044,7 @@ class ImportedSignupService:
                 Event.organization_id == row.organization_id,
             )
             .with_for_update()
-            .execution_options(populate_existing=True)
+            .execution_options(populate_existing=True, **{INCLUDE_RESTRICTED: True})
         )
         earlier = RSVPStatus(answer.status)
         await mark_present(self.db, event, answer, earlier)
@@ -1066,15 +1085,40 @@ class ImportedSignupService:
             if row.created_seat_id:
                 still.created_seat_id = still.created_seat_id or row.created_seat_id
                 row.created_seat_id = None
+            # The check-in is the other sign-up's now, and is recognized later
+            # by its start.
+            answer = await self._written_check_in(row, still.created_time_id)
+            if answer is not None and still.starts_at != row.starts_at:
+                answer.checked_in_at = still.starts_at
+                await self._save_unmarked(answer)
             return
         if row.created_seat_id and await self._remove_answer(row):
             return
-        if wrote is None:
+        answer = await self._written_check_in(row, wrote)
+        if answer is None:
             return
-        answer = await self.db.scalar(
+        await self._withdraw_credit(answer)
+        from app.services.event_service import restore_earlier_answer
+
+        before = answer.answer_before_check_in
+        restore_earlier_answer(answer)
+        if answer.is_volunteer and before is not None:
+            answer.status = RSVPStatus(before)
+        answer.checked_in = False
+        answer.checked_in_at = None
+        await self._save_unmarked(answer)
+
+    async def _written_check_in(
+        self, row: ImportedSignupReview, answer_id: Optional[str]
+    ) -> Optional[EventRSVP]:
+        """The answer matching checked in at this sign-up's start, unless
+        somebody has changed the attendance since."""
+        if answer_id is None:
+            return None
+        answer: Optional[EventRSVP] = await self.db.scalar(
             select(EventRSVP)
             .where(
-                EventRSVP.id == wrote,
+                EventRSVP.id == answer_id,
                 EventRSVP.organization_id == row.organization_id,
                 EventRSVP.event_id == row.event_id,
                 EventRSVP.user_id == row.user_id,
@@ -1089,18 +1133,7 @@ class ImportedSignupService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
-        if answer is None:
-            return
-        await self._withdraw_credit(answer)
-        from app.services.event_service import restore_earlier_answer
-
-        before = answer.answer_before_check_in
-        restore_earlier_answer(answer)
-        if answer.is_volunteer and before is not None:
-            answer.status = RSVPStatus(before)
-        answer.checked_in = False
-        answer.checked_in_at = None
-        await self._save_unmarked(answer)
+        return answer
 
     async def _remove_answer(self, row: ImportedSignupReview) -> bool:
         """Delete the answer ``_check_in`` made for a role, unless somebody has
@@ -1503,24 +1536,28 @@ class ImportedSignupService:
             and str(seat_id) not in kept
             and str(rsvp_id) not in kept
         ]
+        matched: List[ImportedSignupReview] = []
         for ids in _chunks(gone):
-            wrote = await self.db.scalars(
+            found = await self.db.scalars(
                 select(ImportedSignupReview)
                 .where(
                     ImportedSignupReview.organization_id == record.organization_id,
                     ImportedSignupReview.id.in_(ids),
                     ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
-                    # What matching wrote, and so has to take back.
-                    or_(
-                        ImportedSignupReview.created_time_id.isnot(None),
-                        ImportedSignupReview.created_seat_id.isnot(None),
-                    ),
                 )
                 .with_for_update()
                 .execution_options(populate_existing=True)
             )
-            for row in wrote.all():
-                await self.unback(row)
+            matched.extend(found.all())
+        # All of them let go first, or a check-in two of them share is handed
+        # to the one about to be deleted, and stays.
+        for row in matched:
+            await self._release(row)
+        for row in matched:
+            # What matching wrote, and so has to take back.
+            if row.created_time_id or row.created_seat_id:
+                await self._check_out(row)
+        await self.db.flush()
         for ids in _chunks(gone):
             await self.db.execute(
                 delete(ImportedSignupReview)

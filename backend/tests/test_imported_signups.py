@@ -20,6 +20,7 @@ from fastapi import UploadFile
 from sqlalchemy import delete, func, select, update
 
 from app.api.v1.endpoints import training as training_api
+from app.core.event_audience import EventViewer, reset_event_viewer, set_viewer
 from app.models.admin_hours import (
     AdminHoursCategory,
     AdminHoursEntry,
@@ -32,6 +33,7 @@ from app.models.external_shift_hours import ExternalShiftHours
 from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSignupReview,
+    ImportedSourceRecord,
     SignupReviewKind,
 )
 from app.models.training import (
@@ -531,6 +533,53 @@ class TestUndoingTheRoster:
         assert await signups.recheck_records(org, {entry: alice}) == 1
         await db_session.commit()
         assert (await _party_rsvp(db_session, org, alice)).checked_in is True
+
+        await _undo_roster(db_session, org, import_id, admin)
+
+        assert await _rows(db_session, org) == []
+        rsvp = await _party_rsvp(db_session, org, alice)
+        assert (rsvp.checked_in, rsvp.status) == (False, RSVPStatus.MAYBE)
+
+    async def test_two_roles_backed_apart_take_their_check_in_together(
+        self, db_session
+    ):
+        org, admin, import_id, alice, _, _ = await _committed(db_session)
+        role = await _one(db_session, org, "Birthday Party", alice)
+        event_id, starts_at, ends_at = role.event_id, role.starts_at, role.ends_at
+        db_session.add(
+            EventRSVP(
+                organization_id=org,
+                event_id=event_id,
+                user_id=alice,
+                status=RSVPStatus.MAYBE,
+            )
+        )
+        await db_session.commit()
+        entries = [
+            await _office_time(db_session, org, alice, _at(7, 14), _at(7, 17)),
+            await _office_time(db_session, org, alice, _at(8, 14), _at(8, 17)),
+        ]
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entries[0]: alice}) == 1
+        db_session.add(
+            ImportedSignupReview(
+                organization_id=org,
+                historical_import_id=import_id,
+                source_system=role.source_system,
+                seat_key="staff-seat:second-role",
+                kind=SignupReviewKind.EVENT.value,
+                status="matched",
+                user_id=alice,
+                event_id=event_id,
+                activity="Birthday Party",
+                title="Second role",
+                starts_at=starts_at,
+                ends_at=ends_at,
+                matched_kind=ImportedRecordKind.ADMIN_HOURS_ENTRY.value,
+                matched_record_id=entries[1],
+            )
+        )
+        await db_session.commit()
 
         await _undo_roster(db_session, org, import_id, admin)
 
@@ -2747,6 +2796,75 @@ class TestWhatAnAnswerRestsOn:
         service = SignupReviewService(db_session)
         assert await service.mark_absent(org, [review_id], BOTH, admin) == 1
 
+    @pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+    async def test_a_check_in_shared_by_sign_ups_that_start_apart(
+        self, db_session, order
+    ):
+        """Whichever loses its time last takes the check-in with it."""
+        org, _, _, _, bob, _ = await _committed(db_session)
+        signups = ImportedSignupService(db_session)
+        entries = [
+            await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17)),
+            await _office_time(db_session, org, bob, _at(8, 14), _at(8, 17)),
+        ]
+        assert await signups.recheck_records(org, {entries[0]: bob}) == 1
+        row = await _one(db_session, org, "Birthday Party", bob)
+        later = as_utc(row.starts_at) + timedelta(hours=1)
+        db_session.add(
+            ImportedSignupReview(
+                organization_id=org,
+                source_system="Retimed DB",
+                seat_key="retimed",
+                kind=SignupReviewKind.EVENT.value,
+                status="matched",
+                user_id=bob,
+                event_id=row.event_id,
+                activity="Birthday Party again",
+                title="Attendee",
+                starts_at=later,
+                ends_at=row.ends_at,
+                matched_kind=ImportedRecordKind.ADMIN_HOURS_ENTRY.value,
+                matched_record_id=entries[1],
+            )
+        )
+        await db_session.commit()
+
+        for lost, left in zip(order, (True, False)):
+            await db_session.execute(
+                AdminHoursEntry.__table__.delete().where(
+                    AdminHoursEntry.id == entries[lost]
+                )
+            )
+            assert await signups.reopen_unbacked(org, entries[lost]) == 1
+            assert (await _party_rsvp(db_session, org, bob)).checked_in is left
+
+    @pytest.mark.parametrize("listed", [False, True])
+    async def test_a_restricted_event_called_off_takes_no_check_in(
+        self, db_session, listed
+    ):
+        """Whoever approves the time, invited to the event or not."""
+        org, _, _, alice, bob, _ = await _committed(db_session)
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        row = await _one(db_session, org, "Birthday Party", bob)
+        event = await db_session.get(Event, row.event_id)
+        event.is_restricted = True
+        event.attendance_finalized_at = None
+        event.is_cancelled = True
+        await db_session.commit()
+        signups = ImportedSignupService(db_session)
+
+        token = set_viewer(EventViewer(alice, sees_all=False))
+        try:
+            if listed:
+                assert await signups.shut_out_seats([row]) == {str(row.id)}
+            else:
+                assert await signups._attendance_closed(row) is True
+                assert await signups.recheck_records(org, {entry: bob}) == 0
+        finally:
+            reset_event_viewer(token)
+
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
     async def test_undoing_a_check_in_takes_back_the_hours_it_credited(
         self, db_session
     ):
@@ -3147,6 +3265,39 @@ class TestWhatAnAnswerRestsOn:
         assert len(await signups.paired_by_rosters(org)) == 1
 
         await _undo_roster(db_session, org, import_id, admin)
+
+        assert await signups.paired_by_rosters(org) == {}
+        party = await _second_roster(
+            db_session,
+            org,
+            admin,
+            "Events DB",
+            ["900,90,Attendee,101,Alice Ng,0"],
+            ["900,2016-05-02,1000,1300,Meeting Hall,Birthday Party"],
+        )
+        await service.commit(org, party, admin)
+        assert (await _one(db_session, org, "Birthday Party", alice)).status == (
+            "matched"
+        )
+
+    async def test_deleting_a_seat_frees_the_hours_it_was_given(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        alice = await _user(db_session, org, "101")
+        await _hours_entry(db_session, org, alice, _at(2, 12), _at(2, 22))
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        signups = ImportedSignupService(db_session)
+        [(_, seat_key)] = (await signups.paired_by_rosters(org)).values()
+        seat_id = await db_session.scalar(
+            select(ImportedSourceRecord.record_id).where(
+                ImportedSourceRecord.organization_id == org,
+                ImportedSourceRecord.source_id == seat_key,
+            )
+        )
+
+        # An officer takes the member off the shift.
+        await db_session.delete(await db_session.get(ShiftAssignment, seat_id))
+        await db_session.commit()
 
         assert await signups.paired_by_rosters(org) == {}
         party = await _second_roster(
