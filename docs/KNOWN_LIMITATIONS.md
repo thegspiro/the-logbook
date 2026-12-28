@@ -50,6 +50,20 @@ Chief's requirement override. The decision covered one meeting or one training
 session, so the 2026-11-21 to 2026-11-23 decisions still stand for these three:
 nobody records their own, a lone Chief included.
 
+## Knowledge Tests — Leaving a Test Is Reported by the Member's Own Browser (Owner Decision, 2026-12-28)
+
+Leaving an open knowledge test is counted, and the test is submitted when the
+count reaches its leave limit (#5832). The member's browser makes that report,
+so a member who alters the page's code can keep it from being sent, or send one
+the server ignores as a repeat, and never be counted.
+
+✅ **Owner decision 2026-12-28: accepted.** Counting deters and records; it is
+not a proctor. For a test that must be closed-book, have an officer in the room.
+
+Logging signs of tampering on the server, such as an open test that stops
+checking in, was considered and not built. It takes real effort to alter the
+page, and most gaps would come from a weak connection or a sleeping laptop.
+
 ## Mobile — Time Offline Can Delete Unsent Work (Found 2026-12-27)
 
 Found by the December 26 – 27 documentation pass by reading the code; not run.
