@@ -112,6 +112,53 @@ async def send_not_cleared(
     )
 
 
+async def send_resolved_meanwhile(
+    db: AsyncSession,
+    member: User,
+    officer_name: str,
+    reason: ClearanceReason,
+    note: str,
+    released: Sequence[date],
+    nothing_else: bool,
+) -> bool:
+    """Tell the member about a reason another officer resolved while their
+    shifts were being given back. Their "You are cleared" email has gone, so
+    this one, sent after it, must not say they are held. It still goes: some
+    shifts may already be lost, and no change is silent. Returns whether the
+    email went."""
+    outcome = (
+        "You can take shifts again."
+        if nothing_else
+        else "Something else still holds you. Your profile says what."
+    )
+    parts = [
+        _paragraph(
+            f"{officer_name} marked you as not cleared to staff, and it has "
+            f"already been resolved. {outcome}"
+        ),
+        _quoted("Reason", REASON_LABELS[reason]),
+        _quoted(f"What {officer_name} wrote", note),
+    ]
+    if released:
+        days = ", ".join(_day(day) for day in released)
+        parts.append(
+            _paragraph(
+                f"You were taken off your shifts on: {days}. They are not put "
+                "back, so check the schedule."
+            )
+        )
+    return await _send(
+        db,
+        member,
+        "A reason you were not cleared to staff is resolved",
+        "".join(parts),
+        bell=(
+            "An officer marked you as not cleared to staff, and it has already "
+            f"been resolved. {outcome}"
+        ),
+    )
+
+
 async def send_reason_ended(
     db: AsyncSession,
     member: User,

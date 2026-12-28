@@ -34,6 +34,7 @@ from app.services.member_shift_release_service import release_future_shift_commi
 from app.services.staffing_clearance_notices import (
     send_not_cleared,
     send_reason_ended,
+    send_resolved_meanwhile,
 )
 from app.services.staffing_clearance_service import (
     ClearanceReason,
@@ -244,19 +245,32 @@ async def mark_member_not_cleared(
         keep_training_seats=request.reason.value == ClearanceReason.IN_TRAINING.value,
         still_forbidden=still_held,
     )
+    # Read before the rest, so what the member is told matches it.
+    stands = await still_held(False)
     member = await _member(db, org_id, user_id)
     clearance = await service.on_day(
         org_id, member, await resolve_org_today(db, org_id)
     )
-    email_sent = await send_not_cleared(
-        db,
-        member,
-        viewer.name,
-        ClearanceReason(request.reason.value),
-        request.note,
-        released.released_days,
-        clearance.outside_leave,
-    )
+    if stands:
+        email_sent = await send_not_cleared(
+            db,
+            member,
+            viewer.name,
+            ClearanceReason(request.reason.value),
+            request.note,
+            released.released_days,
+            clearance.outside_leave,
+        )
+    else:
+        email_sent = await send_resolved_meanwhile(
+            db,
+            member,
+            viewer.name,
+            ClearanceReason(request.reason.value),
+            request.note,
+            released.released_days,
+            clearance.outside_leave.cleared,
+        )
     return ClearanceChangeResponse(
         clearance=await _response(db, await _member(db, org_id, user_id), viewer),
         email_sent=email_sent,

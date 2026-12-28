@@ -453,6 +453,11 @@ class TestTheirShifts:
         answer = await bench.place()
         assert answer.json()["shifts_released"] == 0
         assert seat in await bench.seats()
+        # The other officer's "You are cleared" went first, so this one, which
+        # the member reads last, may not say they are held.
+        [mail] = _to_member(bench)
+        assert mail["subject"] == "A reason you were not cleared to staff is resolved"
+        assert "You can take shifts again." in mail["html"]
 
     async def test_any_other_reason_takes_training_seats_too(self, bench):
         _, training = await bench.shift(training=True)
