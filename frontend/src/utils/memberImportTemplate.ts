@@ -14,6 +14,10 @@ import { canAssign, isCommittee, mirrorsRank } from './positions';
  * account starts Active, or Probationary when its membership status is
  * probationary (the backend's account_status_for_membership). A status column
  * would silently discard whatever the department typed.
+ *
+ * `membershipType` is absent too. It packs class and status into one word, so
+ * beside `memberClass` and `memberStatus` nobody could tell which to fill in.
+ * The importer still reads it from a file built on an older template.
  */
 export const TEMPLATE_HEADERS = [
   'firstName',
@@ -30,7 +34,6 @@ export const TEMPLATE_HEADERS = [
   'secondaryPhone',
   'email',
   'joinDate',
-  'membershipType',
   'memberClass',
   'memberStatus',
   'rank',
@@ -117,6 +120,9 @@ const ADMINISTRATIVE_ROLE_SLUGS = ['treasurer', 'secretary', 'assistant_secretar
  * The filled-in rows the template ships with: one member of each kind a roster
  * usually holds, so each column shows the range of values it takes.
  *
+ * A row fills in both `memberClass` and `memberStatus` or neither: one without
+ * the other reads as though the two were alternatives.
+ *
  * Ranks, roles, stations and tiers are the department's own, because those are
  * the columns whose accepted values differ between departments. Every row would
  * pass the import's checks if its member were real; the importer refuses all
@@ -159,7 +165,6 @@ export const templateExamples = (memberRoleName: string, choices: ImportChoices)
       secondaryPhone: '(555) 987-6543',
       email: 'john.doe@example.com',
       joinDate: '2020-01-15',
-      membershipType: 'regular',
       memberClass: MemberClass.OPERATIONAL,
       memberStatus: MemberStatus.REGULAR,
       rank: rankAt(0.85),
@@ -189,7 +194,8 @@ export const templateExamples = (memberRoleName: string, choices: ImportChoices)
       primaryPhone: '555-222-0102',
       email: 'maria.example@example.com',
       joinDate: '2008-06-01',
-      membershipType: 'regular',
+      memberClass: MemberClass.OPERATIONAL,
+      memberStatus: MemberStatus.REGULAR,
       rank: rankAt(0.4),
       role: roleNamed(OFFICER_ROLE_SLUGS),
       station: stationAt(1),
@@ -208,7 +214,8 @@ export const templateExamples = (memberRoleName: string, choices: ImportChoices)
       primaryPhone: '555.222.0104',
       email: 'sam.example@example.com',
       joinDate: '10/1/2026',
-      membershipType: 'probationary',
+      memberClass: MemberClass.OPERATIONAL,
+      memberStatus: MemberStatus.PROBATIONARY,
       rank: rankAt(1),
       role: memberRoleName,
       station: stationAt(0),
@@ -228,7 +235,8 @@ export const templateExamples = (memberRoleName: string, choices: ImportChoices)
       primaryPhone: '555-222-0106 ext 4',
       email: 'ruth.example@example.com',
       joinDate: '1984-09-12',
-      membershipType: 'life',
+      memberClass: MemberClass.OPERATIONAL,
+      memberStatus: MemberStatus.LIFE,
       rank: rankAt(0),
       role: memberRoleName,
       station: stationAt(1),
@@ -242,10 +250,11 @@ export const templateExamples = (memberRoleName: string, choices: ImportChoices)
       primaryPhone: '555-222-0107',
       email: 'priya.example@example.com',
       joinDate: '2019-03-04',
-      membershipType: 'administrative',
+      memberClass: MemberClass.ADMINISTRATIVE,
+      memberStatus: MemberStatus.REGULAR,
       role: roleNamed(ADMINISTRATIVE_ROLE_SLUGS),
     },
-    // From here, the class and status columns say what membershipType cannot.
+    // Class and status are separate facts: an administrative member can be a life member.
     {
       firstName: 'Walter',
       lastName: 'Example',

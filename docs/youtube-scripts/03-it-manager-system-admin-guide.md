@@ -198,9 +198,8 @@ application briefly to show the columns.]**
 > rank, role, station, platoon, and two emergency contacts — plus **memberClass**
 > and **memberStatus**, because a member's standing is two separate questions
 > now: Operational, Administrative or Social for the class, and Probationary,
-> Regular, Life, or one of your own tiers for the status. The older
-> `membershipType` column still works; if you fill in both, the pair wins. Fill
-> this in with your department roster. A few tips:"
+> Regular, Life, or one of your own tiers for the status. Fill
+> in both for each member. Now add your department roster. A few tips:"
 
 **[CALLOUT: Tips list]**
 

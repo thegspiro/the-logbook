@@ -107,9 +107,34 @@ const normalizeHeader = (header: string): string =>
     .toLowerCase()
     .replace(/[\s_-]+/g, '');
 
+/**
+ * The screens label these two "Member class" and "Membership status", so a
+ * column headed with either word is read rather than ignored.
+ */
+const MEMBERSHIP_HEADER_ALIASES: Readonly<Record<string, string>> = {
+  membershipclass: 'memberclass',
+  membershipstatus: 'memberstatus',
+};
+
+/** The normalized header row. An alias yields when the template's own column is there too. */
+const readHeaders = (headerRow: string[]): string[] => {
+  const headers = headerRow.map(normalizeHeader);
+  return headers.map((header) => {
+    const column = MEMBERSHIP_HEADER_ALIASES[header];
+    return column && !headers.includes(column) ? column : header;
+  });
+};
+
 const OPTIONAL_HEADERS = TEMPLATE_HEADERS.filter(
   (h) => !(REQUIRED_HEADERS as readonly string[]).includes(normalizeHeader(h))
 );
+
+/**
+ * The older templates' single column for class and status together. Read so a
+ * file built on one does not import every member as regular, but no longer
+ * offered: see TEMPLATE_HEADERS.
+ */
+const MEMBERSHIP_TYPE_HEADER = 'membershiptype';
 
 /**
  * Every column this importer reads. A column outside this set is dropped, so it
@@ -117,7 +142,11 @@ const OPTIONAL_HEADERS = TEMPLATE_HEADERS.filter(
  * exported from another system routinely carries columns (`status`,
  * `certifications`, `notes`) that look imported because the upload succeeds.
  */
-const RECOGNIZED_HEADERS: readonly string[] = [...TEMPLATE_HEADERS.map(normalizeHeader), ...MEMBERSHIP_NUMBER_HEADERS];
+const RECOGNIZED_HEADERS: readonly string[] = [
+  ...TEMPLATE_HEADERS.map(normalizeHeader),
+  ...MEMBERSHIP_NUMBER_HEADERS,
+  MEMBERSHIP_TYPE_HEADER,
+];
 
 /**
  * `status` earns a specific note instead of the generic one: unlike a stray
@@ -128,9 +157,8 @@ const RECOGNIZED_HEADERS: readonly string[] = [...TEMPLATE_HEADERS.map(normalize
 const STATUS_HEADER = 'status';
 
 /**
- * What the `membershipType` column accepts: the same choices as the Add Member
- * form, which are the ones the create endpoint can express as a class/status
- * pair. `active` is taken as a spelling of `regular`, because the edit page
+ * What the older `membershipType` column accepts: the choices the
+ * create endpoint can express as a class/status pair. `active` is taken as a spelling of `regular`, because the edit page
  * labels that standing "Active". Without the column every imported member was
  * a regular operational member and nothing in the file could say otherwise.
  */
@@ -498,10 +526,6 @@ const validateRow = (data: CSVMemberRow): string[] => {
       `membershipType "${data.membershipType}" is not one of ${MEMBERSHIP_TYPE_HELP} — clear it and use memberStatus for any other standing`
     );
   }
-  const memberClass = data.memberClass?.trim().toLowerCase();
-  if (memberClass && !MEMBER_CLASS_VALUES.includes(memberClass)) {
-    problems.push(`memberClass "${data.memberClass}" is not one of operational, administrative or social`);
-  }
   // The create endpoint refuses this pair; the same helper greys out Add
   // Member's rank field, so the two screens agree on who is administrative.
   if (data.rank?.trim() && isAdministrativeMember(data.memberClass, data.membershipType)) {
@@ -675,10 +699,24 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       );
     }
 
+    const memberClass = data.memberClass?.trim().toLowerCase();
+    if (memberClass && !MEMBER_CLASS_VALUES.includes(memberClass)) {
+      reasons.push(
+        statuses.has(memberClass)
+          ? `memberClass "${data.memberClass}" is a membership status — put it in the memberStatus column instead`
+          : `memberClass "${data.memberClass}" is not one of operational, administrative or social`
+      );
+    }
+
     // Settled to the stored spelling here, so a tier written by its name goes to
     // the server as the id it knows.
-    if (data.memberStatus) {
-      const status = statuses.get(data.memberStatus.trim().toLowerCase()) ?? canonicalMemberStatus(data.memberStatus);
+    const statusWord = data.memberStatus?.trim().toLowerCase() ?? '';
+    if (MEMBER_CLASS_VALUES.includes(statusWord) && !statuses.has(statusWord)) {
+      // Checked first: `administrative` is also a legacy word that means the
+      // regular status, so it would import as an ordinary operational member.
+      reasons.push(`memberStatus "${data.memberStatus}" is a member class — put it in the memberClass column instead`);
+    } else if (data.memberStatus) {
+      const status = statuses.get(statusWord) ?? canonicalMemberStatus(data.memberStatus);
       const known =
         tiers === null ? MEMBER_STATUS_SHAPE.test(status ?? '') : [...statuses.values()].includes(status ?? '');
       if (known) {
@@ -872,7 +910,7 @@ const ImportMembers: React.FC = () => {
       }
 
       const headerRow = headerRecord.cells;
-      const headers = headerRow.map(normalizeHeader);
+      const headers = readHeaders(headerRow);
 
       const missingHeaders = REQUIRED_HEADERS.filter((h) => !headers.includes(h));
       if (missingHeaders.length > 0) {
@@ -908,6 +946,13 @@ const ImportMembers: React.FC = () => {
       if (headers.includes(STATUS_HEADER)) {
         toast(
           'The status column is ignored. Members are created Active, or Probationary when their membership status is probationary. Change a status on the member record after importing.',
+          { icon: '⚠️' }
+        );
+      }
+
+      if (headers.includes(MEMBERSHIP_TYPE_HEADER)) {
+        toast(
+          'membershipType is an older column that memberClass and memberStatus replace. It is still read wherever those two are blank.',
           { icon: '⚠️' }
         );
       }
@@ -974,7 +1019,7 @@ const ImportMembers: React.FC = () => {
       setRanksByName(ladder);
 
       let tiers: MembershipTierName[] | null = null;
-      if (headers.includes('memberstatus')) {
+      if (headers.includes('memberstatus') || headers.includes('memberclass')) {
         try {
           tiers = await memberStatusService.getTierNames();
         } catch (_error) {
@@ -1224,6 +1269,11 @@ const ImportMembers: React.FC = () => {
             <li>
               Role must match a role name configured under Roles; Chief, Captain, Firefighter and the other ranks go in
               the rank column
+            </li>
+            <li>
+              Fill in <strong>memberClass</strong> (what kind of member they are) and <strong>memberStatus</strong>{' '}
+              (where they stand, such as probationary or life) together. They are separate questions, so neither
+              replaces the other
             </li>
             <li>Check any other column under “What each column accepts” below</li>
             <li>Upload your completed CSV file and review the check results</li>

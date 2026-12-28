@@ -198,7 +198,6 @@ describe('ImportMembers', () => {
       'secondaryPhone',
       'email',
       'joinDate',
-      'membershipType',
       'memberClass',
       'memberStatus',
       'rank',
@@ -240,7 +239,7 @@ describe('ImportMembers', () => {
 
     await waitFor(() => {
       expect(mockToast).toHaveBeenCalledWith(
-        'Importing without 26 optional columns: middleName, membershipNumber, username, dateOfBirth and 22 more',
+        'Importing without 25 optional columns: middleName, membershipNumber, username, dateOfBirth and 21 more',
         { icon: '⚠️' }
       );
     });
@@ -1464,6 +1463,83 @@ describe('ImportMembers — the department’s own values', () => {
         /memberStatus "veteran" is not a membership status or tier here — use one of: prospective, .*, Senior Member$/
       )
     ).toBeInTheDocument();
+  });
+
+  it('fills in class and status together on every example that states either', async () => {
+    const [header = '', ...rows] = (await captureTemplate()).trim().split(/\r?\n/);
+    const columns = header.split(',');
+    // The one quoted cell holds the only comma, and sits left of both columns.
+    const pairs = rows.map((row) => {
+      const cells = row.replace(/"[^"]*"/g, 'quoted').split(',');
+      return [cells[columns.indexOf('memberClass')], cells[columns.indexOf('memberStatus')]];
+    });
+
+    expect(pairs).toEqual([
+      ['operational', 'regular'],
+      ['operational', 'regular'],
+      ['operational', 'probationary'],
+      ['operational', 'life'],
+      ['administrative', 'regular'],
+      ['administrative', 'life'],
+      ['social', 'honorary'],
+      ['operational', 'junior'],
+      ['operational', 'Senior Member'],
+      ['', ''],
+    ]);
+  });
+
+  it('points a class typed as a status, and a status typed as a class, at the other column', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberClass,memberStatus\n' +
+        'John,Doe,john@example.com,,Administrative\n' +
+        'Jane,Roe,jane@example.com,Life,\n' +
+        'Jim,Poe,jim@example.com,Senior Member,\n' +
+        'Joe,Low,joe@example.com,rider,'
+    );
+
+    expect(
+      await screen.findByText(
+        'memberStatus "Administrative" is a member class — put it in the memberClass column instead'
+      )
+    ).toBeInTheDocument();
+    for (const word of ['Life', 'Senior Member']) {
+      expect(
+        screen.getByText(`memberClass "${word}" is a membership status — put it in the memberStatus column instead`)
+      ).toBeInTheDocument();
+    }
+    expect(
+      screen.getByText('memberClass "rider" is not one of operational, administrative or social')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
+  });
+
+  it('reads the two columns under the names the screens give them', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,Membership Class,Membership Status\nJohn,Doe,john@example.com,Administrative,Life'
+    );
+    await clickImport();
+
+    await waitFor(() => {
+      expect(mockCreateMember).toHaveBeenCalledWith(
+        expect.objectContaining({ member_class: 'administrative', member_status: 'life' })
+      );
+    });
+    expect(mockToast).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring'), expect.anything());
+  });
+
+  it('says which columns replace membershipType when a file still has it', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,membershipType\nJohn,Doe,john@example.com,life');
+
+    await waitFor(() => {
+      expect(mockToast).toHaveBeenCalledWith(
+        expect.stringContaining('membershipType is an older column that memberClass and memberStatus replace'),
+        { icon: '⚠️' }
+      );
+    });
+    expect(mockToast).not.toHaveBeenCalledWith(expect.stringContaining('Ignoring'), expect.anything());
   });
 
   it('leaves an unknown tier id to the server when the tiers cannot be loaded', async () => {
