@@ -225,7 +225,7 @@ async def _category(db, org):
     return category.id
 
 
-async def _office_time(db, org, user_id, start, end):
+async def _office_time(db, org, user_id, start, end, minutes=None):
     entry = AdminHoursEntry(
         id=_uid(),
         organization_id=org,
@@ -233,7 +233,7 @@ async def _office_time(db, org, user_id, start, end):
         category_id=await _category(db, org),
         clock_in_at=start,
         clock_out_at=end,
-        duration_minutes=int((end - start).total_seconds() // 60),
+        duration_minutes=minutes or int((end - start).total_seconds() // 60),
         entry_method=AdminHoursEntryMethod.IMPORT,
         status=AdminHoursEntryStatus.APPROVED,
     )
@@ -370,6 +370,48 @@ class TestFlagging:
         row = await _one(db_session, org, "Birthday Party", bob)
         assert (row.status, row.matched_record_id) == ("matched", entry)
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    async def test_office_time_credited_less_than_its_span_is_not_placed(
+        self, db_session
+    ):
+        """Two hours of a twelve-hour span need not have been at the party."""
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        await _office_time(db_session, org, bob, _at(7, 8), _at(7, 20), minutes=120)
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert not (await _party_rsvp(db_session, org, bob)).checked_in
+
+    @pytest.mark.parametrize(
+        ("day", "hours", "status"),
+        [
+            # Written from the department's midnight because the row had no times.
+            (7, 3, "matched"),
+            (6, 3, "open"),
+            # More than its day holds: a longer period, summed on one row.
+            (7, 40, "open"),
+            (6, 40, "open"),
+        ],
+    )
+    async def test_office_time_with_no_clock_times_is_compared_by_its_day(
+        self, db_session, day, hours, status
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        begins = datetime(2016, 5, day, tzinfo=ZoneInfo("America/New_York"))
+        begins = begins.astimezone(timezone.utc)
+        await _office_time(
+            db_session, org, bob, begins, begins + timedelta(hours=hours)
+        )
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert row.status == status
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert bool(rsvp.checked_in) is (status == "matched")
 
     async def test_a_dated_class_backs_the_event_but_not_the_shift(self, db_session):
         org, admin, import_id = await _setup(db_session)

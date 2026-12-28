@@ -145,8 +145,11 @@ training. What it finds decides what happens:
   one recorded time answers for one sign-up. A class or office work answers for
   a shift only when it covers at least half of it. Shift hours entered as a
   number at close-out, with no times, answer only what they must have covered:
-  two hours of a twelve-hour shift could be any two. A check-in or check-out on
-  its own is not hours.
+  two hours of a twelve-hour shift could be any two. Imported office hours that
+  credit less than their clock times are read the same way, and ones with no
+  clock times are compared by their day. A row of more than 24 hours with no
+  clock times sums a longer period, so it answers for nothing. A check-in or
+  check-out on its own is not hours.
 - **Nothing backs it.** The seat is kept, but it does not count as attended,
   and it is listed as **Imported Sign-ups** for an officer. Shifts are under
   **Scheduling Administration → Close-Out & History** (`scheduling.manage`) and

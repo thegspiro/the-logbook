@@ -455,6 +455,8 @@ class ImportedSignupService:
                         AdminHoursEntry.clock_out_at,
                         AdminHoursEntry.created_at,
                         AdminHoursEntry.source_crr_activity_id,
+                        AdminHoursEntry.duration_minutes,
+                        AdminHoursEntry.entry_method,
                     ).where(
                         AdminHoursEntry.organization_id == org_id,
                         AdminHoursEntry.user_id.in_(users),
@@ -466,16 +468,38 @@ class ImportedSignupService:
                     AdminHoursEntry,
                 )
             )
-            for rid, user_id, clock_in, clock_out, made, activity in admin.all():
+            for office in admin.all():
+                came, went = as_utc(office.clock_in_at), as_utc(office.clock_out_at)
+                on_day: Optional[date] = None
+                if (
+                    office.entry_method == AdminHoursEntryMethod.IMPORT
+                    and came is not None
+                    and came.astimezone(tz).time() == time(0)
+                ):
+                    # The import writes a row with no clock times from midnight
+                    # (``historical_import_engine.entry_span``), so only its
+                    # day is known. One longer than a day sums a period, and
+                    # says nothing of any day in it.
+                    if (office.duration_minutes or 0) > 24 * 60:
+                        continue
+                    on_day = came.astimezone(tz).date()
+                    came = went = None
                 add(
                     ImportedRecordKind.ADMIN_HOURS_ENTRY,
-                    rid,
-                    user_id,
-                    clock_in,
-                    clock_out,
-                    None,
-                    made,
-                    activity,
+                    office.id,
+                    office.user_id,
+                    came,
+                    went,
+                    on_day,
+                    office.created_at,
+                    office.source_crr_activity_id,
+                    # Outreach split over several entries gives each only its
+                    # share of the hours, though the whole span was worked.
+                    minutes=(
+                        None
+                        if office.source_crr_activity_id
+                        else office.duration_minutes
+                    ),
                 )
 
             training = await self.db.execute(
