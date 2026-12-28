@@ -1122,6 +1122,61 @@ the 27th); this check-in only confirms CI resumed draining on the same
 head after its longest queued stretch yet, not a new actionable state.
 Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~21:50 UTC):** ~2 hours after the ~19:49 tend
+above. Head is unchanged at `f61506c0` (that tend's own commit).
+`commits/f61506c0.../check-runs`: 6 `success` (`Trivy dependency scan`,
+`Build docs site`, `Generate SBOM`, `Gitleaks`, `Claude review`, and
+`Docs Link Check`, which finished at `21:47:19Z` — i.e. in the last few
+minutes), 8 still `queued` and unstarted since `19:50:35Z`
+(`Backend Unit Tests`, `Backend Lint`, both `Frontend Tests` shards,
+`AWS CDK App`, `Migration Chain`, `Changed Areas`, `Build and publish
+image`). So the run that the ~19:49 tend found "resumed draining" has
+since stalled again — only one more job (`Docs Link Check`) cleared in
+two hours. `mergeable: true`, `mergeable_state: blocked` — still
+CI-not-finished, not a conflict. `ccr/review_threads` returns `[]`;
+`gh api .../issues/5837/comments` still shows the same 3 comments as
+every tend since ~15:47 on the 27th. Repo-wide `actions/
+runs?status=queued` returns 31 (one of which is the same abandoned
+`Secret Scan` from 2026-10-12 every tend has excluded; effectively 30),
+`status=in_progress` returns 3 — within the same oscillating range as
+every prior reading, not a new spike. The oldest live queued run
+(`CI` on `claude/project-thread-jnjkfg`, created `15:17:28Z`) has been
+waiting ~6.5 hours. `ListAgents` again reported no reachable agents — the
+dedicated loop session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not
+running on this machine at check-in time; this tend ran from a fresh
+session fired by the "Security Session Running" 30-minute routine. The
+other two `claude/security-review-*` branches ahead of `main` remain
+their already-explained dead ends (PRs #5551, #5719, re-confirmed
+`merged: false`). Exactly one open PR with a `claude/security-review-`
+head — this one. Nothing in the diff to fix, no conflict, no thread to
+resolve, and no push here can shorten a GitHub Actions capacity queue.
+
+**Protocol note, not acted on by pushing this time:** re-reading the
+~19:49 and ~16:49 entries' own observation that every tend's push resets
+this run, that tradeoff was accepted on the reasoning that this file
+isn't load-bearing since Step 0 re-reads GitHub fresh each time. That
+reasoning covers the file's _correctness_, but not this PR's only real
+path to merging: `ccr/auto_merge` was tried once (pass 21's ~19:38 tend on
+the 26th) and denied by this environment's own auto-mode permission
+classifier ("Undermining Oversight") rather than by GitHub, so nothing
+automated here can merge this PR — only a maintainer's direct, manual
+merge can, and only once CI is green _and stays unreset long enough for a
+human to see it and act_. Every tend that pushes a documentation commit
+the instant it observes any state — including a green one, as the ~13:53
+tend's own push onto its own just-finished-green head demonstrated by
+turning around and resetting that same run — removes exactly the window
+such a merge needs. Proposed refinement for whichever tend next finds
+`mergeable_state: clean` on the current head: do **not** push a commit at
+that moment; report it to the owner directly instead (this file's row can
+wait — Step 0 doesn't trust it anyway) and end the turn with the branch
+untouched, so the green state survives until a maintainer merges it or a
+later tend finds it changed. This tend's own push below is not such a
+case — the head is still `blocked`, not `clean`, so nothing favorable is
+being preserved by withholding it, and the established tradeoff still
+applies here. Not re-notifying the owner on the backlog itself: unchanged
+in substance from the ~19:49 tend and every one before it back to the
+~06:43 tend on the 27th. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
