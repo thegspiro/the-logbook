@@ -1580,6 +1580,19 @@ describe('ImportMembers — the department’s own values', () => {
     ).toEqual(['senior', 'veteran']);
   });
 
+  it('asks for the id when the name two tiers share is also a member class', async () => {
+    mockGetTierNames.mockResolvedValue([
+      { id: 'senior', name: 'Administrative' },
+      { id: 'veteran', name: 'Administrative' },
+    ]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,Administrative');
+
+    expect(
+      await screen.findByText(/memberStatus "Administrative" is the name of more than one tier .*: senior, veteran$/)
+    ).toBeInTheDocument();
+  });
+
   it('reads the two columns under the names the screens give them', async () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv(

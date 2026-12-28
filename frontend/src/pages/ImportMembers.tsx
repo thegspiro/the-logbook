@@ -713,9 +713,14 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
     // Settled to the stored spelling here, so a tier written by its name goes to
     // the server as the id it knows.
     const statusWord = data.memberStatus?.trim().toLowerCase() ?? '';
-    if (MEMBER_CLASS_VALUES.includes(statusWord) && !statuses.has(statusWord)) {
-      // Checked first: `administrative` is also a legacy word that means the
-      // regular status, so it would import as an ordinary operational member.
+    const sharing = statuses.has(statusWord) ? [] : tiersSharingName(statusWord, tiers ?? []);
+    if (sharing.length > 0) {
+      reasons.push(
+        `memberStatus "${data.memberStatus}" is the name of more than one tier — use the id of the one you mean: ${oneOf(sharing)}`
+      );
+    } else if (MEMBER_CLASS_VALUES.includes(statusWord) && !statuses.has(statusWord)) {
+      // Checked before the canonical spelling: `administrative` is also a legacy
+      // word for the regular status, so it would import as an operational member.
       reasons.push(`memberStatus "${data.memberStatus}" is a member class — put it in the memberClass column instead`);
     } else if (data.memberStatus) {
       const status = statuses.get(statusWord) ?? canonicalMemberStatus(data.memberStatus);
@@ -724,11 +729,8 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       if (known) {
         data.memberStatus = status;
       } else {
-        const sharing = tiersSharingName(data.memberStatus, tiers ?? []);
         reasons.push(
-          sharing.length > 0
-            ? `memberStatus "${data.memberStatus}" is the name of more than one tier — use the id of the one you mean: ${oneOf(sharing)}`
-            : `memberStatus "${data.memberStatus}" is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
+          `memberStatus "${data.memberStatus}" is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
         );
       }
     }
