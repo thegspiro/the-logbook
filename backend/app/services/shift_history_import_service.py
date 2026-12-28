@@ -65,6 +65,7 @@ from app.models.training import (
 from app.models.user import Organization, User, UserStatus
 from app.services import shift_history_import_engine as engine
 from app.services.call_tracking_service import CallTrackingService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.pre_shift_work_service import PreShiftWorkService
 from app.services.scheduling_service import SchedulingService
 from app.utils.csv_reading import readable_csv, surplus_values_problem
@@ -1263,6 +1264,8 @@ class ShiftHistoryImportService:
         draft.committed_by = str(committed_by)
         draft.committed_at = now
         draft.summary = counts
+        # These hours may answer sign-ups the roster left unbacked.
+        await ImportedSignupService(self.db).recheck(org_id)
         await self.db.commit()
         logger.info(
             "Shift history import {} committed for org {}: {}",

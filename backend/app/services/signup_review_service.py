@@ -1,0 +1,773 @@
+"""
+Imported sign-ups for officers to settle.
+
+A past sign-up the historical import could not back with recorded time is
+listed here (``imported_signup_service`` fills the list). Scheduling managers
+settle shifts and event managers settle events: the member was there, was not
+there, somebody else covered for them, or the question does not matter (owner
+decisions, 2026-12-28). No hours count until one of them says so, and members
+are not asked.
+
+The shifts and events are finalized history, whose own screens refuse changes,
+so this writes the seat, the attendance and the check-in itself, under the
+shift's or event's lock. Each answer can be taken back: the row remembers what
+the answer wrote and what it replaced.
+"""
+
+from datetime import date, datetime, timedelta, timezone
+from typing import Any, Collection, Dict, List, Optional, Sequence, Tuple
+
+from dateutil.relativedelta import relativedelta
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
+
+from app.models.event import Event, EventRSVP, RSVPStatus
+from app.models.historical_import import (
+    ImportedRecordKind,
+    ImportedSignupReview,
+    SignupReviewKind,
+    SignupReviewStatus,
+)
+from app.models.training import (
+    AssignmentStatus,
+    Shift,
+    ShiftAssignment,
+    ShiftAttendance,
+)
+from app.models.user import User
+from app.services import imported_signup_match as signup_match
+from app.services.admin_hours_service import AdminHoursService
+from app.services.event_service import EventService
+from app.services.imported_signup_service import COVER_KEY, ImportedSignupService
+from app.services.pre_shift_work_service import PreShiftWorkService
+from app.utils.edit_window import as_utc
+from app.utils.org_scoping import assert_in_org
+from app.utils.org_timezone import (
+    local_date,
+    local_day_start_utc,
+    resolve_scheduling_timezone,
+    today_in,
+)
+
+#: How far back the list looks unless asked for everything (owner decision,
+#: 2026-12-28): older gaps are kept, but nobody is likely to remember them.
+LOOKBACK = relativedelta(months=18)
+#: A recorded time may start this far from the sign-up. Beyond it the date was
+#: almost certainly mistyped.
+_NEAR = timedelta(days=1)
+_LONGEST = timedelta(hours=48)
+
+OPEN = SignupReviewStatus.OPEN.value
+MATCHED = SignupReviewStatus.MATCHED.value
+RECORDED = SignupReviewStatus.RECORDED.value
+ABSENT = SignupReviewStatus.ABSENT.value
+COVERED = SignupReviewStatus.COVERED.value
+DISMISSED = SignupReviewStatus.DISMISSED.value
+
+VIEW_OPEN = "open"
+VIEW_MATCHED = "matched"
+VIEW_SETTLED = "settled"
+_VIEWS: Dict[str, Tuple[str, ...]] = {
+    VIEW_OPEN: (OPEN,),
+    VIEW_MATCHED: (MATCHED,),
+    VIEW_SETTLED: (RECORDED, ABSENT, COVERED, DISMISSED),
+}
+
+
+class SignupReviewNotFound(LookupError):
+    """No such sign-up in this department, for this kind of officer."""
+
+
+def _name(first: Optional[str], last: Optional[str]) -> str:
+    return " ".join(part for part in (first, last) if part)
+
+
+class SignupReviewService:
+    def __init__(self, db: AsyncSession):
+        self.db = db
+        self.signups = ImportedSignupService(db)
+
+    # ------------------------------------------------------------------
+    # The list
+    # ------------------------------------------------------------------
+
+    async def page(
+        self,
+        organization_id: str,
+        kind: str,
+        *,
+        view: str = VIEW_OPEN,
+        member_id: Optional[str] = None,
+        date_from: Optional[date] = None,
+        date_to: Optional[date] = None,
+        include_older: bool = False,
+        offset: int = 0,
+        limit: int = 50,
+    ) -> Dict[str, Any]:
+        """Sign-ups of one kind, newest first, with how many open ones are
+        older than the default 18 months."""
+        org_id = str(organization_id)
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        since = local_day_start_utc(today_in(tz) - LOOKBACK, tz)
+        scope = [
+            ImportedSignupReview.organization_id == org_id,
+            ImportedSignupReview.kind == kind,
+            ImportedSignupReview.status.in_(_VIEWS[view]),
+        ]
+        if date_from is not None:
+            scope.append(
+                ImportedSignupReview.starts_at >= local_day_start_utc(date_from, tz)
+            )
+        if date_to is not None:
+            scope.append(
+                ImportedSignupReview.starts_at
+                < local_day_start_utc(date_to + timedelta(days=1), tz)
+            )
+        older = 0
+        if not include_older:
+            older = (
+                await self.db.scalar(
+                    select(func.count(ImportedSignupReview.id)).where(
+                        *scope, ImportedSignupReview.starts_at < since
+                    )
+                )
+            ) or 0
+            scope.append(ImportedSignupReview.starts_at >= since)
+
+        named = await self.db.execute(
+            select(User.id, User.first_name, User.last_name)
+            .where(
+                User.organization_id == org_id,
+                User.id.in_(select(ImportedSignupReview.user_id).where(*scope)),
+            )
+            .order_by(User.last_name, User.first_name, User.id)
+        )
+        members = [
+            {"id": str(uid), "name": _name(first, last)}
+            for uid, first, last in named.all()
+        ]
+        if member_id:
+            scope.append(ImportedSignupReview.user_id == str(member_id))
+        total = (
+            await self.db.scalar(
+                select(func.count(ImportedSignupReview.id)).where(*scope)
+            )
+        ) or 0
+        member, cover, officer = aliased(User), aliased(User), aliased(User)
+        rows = await self.db.execute(
+            select(
+                ImportedSignupReview,
+                ShiftAssignment.shift_id,
+                member.first_name,
+                member.last_name,
+                cover.first_name,
+                cover.last_name,
+                officer.first_name,
+                officer.last_name,
+            )
+            .join(member, member.id == ImportedSignupReview.user_id)
+            .outerjoin(cover, cover.id == ImportedSignupReview.covered_by_user_id)
+            .outerjoin(officer, officer.id == ImportedSignupReview.resolved_by)
+            .outerjoin(
+                ShiftAssignment,
+                ShiftAssignment.id == ImportedSignupReview.shift_assignment_id,
+            )
+            .where(*scope)
+            .order_by(ImportedSignupReview.starts_at.desc(), ImportedSignupReview.id)
+            .offset(offset)
+            .limit(limit)
+        )
+        return {
+            "items": [
+                {
+                    "id": row.id,
+                    "kind": row.kind,
+                    "status": row.status,
+                    "member_id": row.user_id,
+                    "member": _name(first, last),
+                    "activity": row.activity,
+                    "title": row.title,
+                    "starts_at": as_utc(row.starts_at),
+                    "ends_at": as_utc(row.ends_at),
+                    "has_times": row.has_times,
+                    # An outreach sheet is not a shift anyone opens.
+                    "shift_id": (
+                        shift_id if row.kind == SignupReviewKind.SHIFT.value else None
+                    ),
+                    "event_id": row.event_id,
+                    "matched_kind": row.matched_kind,
+                    "covered_by": _name(cover_first, cover_last) or None,
+                    "note": row.note,
+                    "resolved_by": _name(by_first, by_last) or None,
+                    "resolved_at": as_utc(row.resolved_at),
+                }
+                for (
+                    row,
+                    shift_id,
+                    first,
+                    last,
+                    cover_first,
+                    cover_last,
+                    by_first,
+                    by_last,
+                ) in rows.all()
+            ],
+            "total": total,
+            "older": older,
+            "members": members,
+        }
+
+    async def members(self, organization_id: str) -> List[Dict[str, str]]:
+        """Everyone who could have covered a sign-up, by name: these are past
+        shifts, so former members still on record are included."""
+        rows = await self.db.execute(
+            select(User.id, User.first_name, User.last_name, User.username)
+            .where(
+                User.organization_id == str(organization_id),
+                User.deleted_at.is_(None),
+            )
+            .order_by(User.last_name, User.first_name, User.id)
+        )
+        return [
+            {"id": str(uid), "name": _name(first, last) or username or ""}
+            for uid, first, last, username in rows.all()
+        ]
+
+    # ------------------------------------------------------------------
+    # Loading
+    # ------------------------------------------------------------------
+
+    async def _row(
+        self, organization_id: str, review_id: str, kinds: Collection[str]
+    ) -> ImportedSignupReview:
+        row = (
+            await self.db.execute(
+                select(ImportedSignupReview)
+                .where(
+                    ImportedSignupReview.id == str(review_id),
+                    ImportedSignupReview.organization_id == str(organization_id),
+                    ImportedSignupReview.kind.in_(list(kinds)),
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if row is None:
+            raise SignupReviewNotFound("Sign-up not found.")
+        return row
+
+    async def _open_row(
+        self, organization_id: str, review_id: str, kinds: Collection[str]
+    ) -> ImportedSignupReview:
+        row = await self._row(organization_id, review_id, kinds)
+        if row.status != OPEN:
+            raise ValueError("This sign-up is already settled.")
+        return row
+
+    async def _seat(self, row: ImportedSignupReview) -> Optional[ShiftAssignment]:
+        if not row.shift_assignment_id:
+            return None
+        return (
+            await self.db.execute(
+                select(ShiftAssignment).where(
+                    ShiftAssignment.id == row.shift_assignment_id,
+                    ShiftAssignment.organization_id == row.organization_id,
+                )
+            )
+        ).scalar_one_or_none()
+
+    async def _lock_shift(self, organization_id: str, shift_id: str) -> Shift:
+        return (
+            await self.db.execute(
+                select(Shift)
+                .where(Shift.id == shift_id, Shift.organization_id == organization_id)
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+
+    async def _lock_event(self, row: ImportedSignupReview) -> Event:
+        return (
+            await self.db.execute(
+                select(Event)
+                .where(
+                    Event.id == row.event_id,
+                    Event.organization_id == row.organization_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+
+    async def _rsvp(
+        self, organization_id: str, event_id: str, user_id: str
+    ) -> Optional[EventRSVP]:
+        return (
+            await self.db.execute(
+                select(EventRSVP)
+                .where(
+                    EventRSVP.organization_id == organization_id,
+                    EventRSVP.event_id == event_id,
+                    EventRSVP.user_id == user_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+
+    async def _attendance(
+        self, shift_id: str, user_id: str
+    ) -> Optional[ShiftAttendance]:
+        return (
+            await self.db.execute(
+                select(ShiftAttendance)
+                .where(
+                    ShiftAttendance.shift_id == shift_id,
+                    ShiftAttendance.user_id == user_id,
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+
+    async def _retotal(self, shift: Shift) -> None:
+        """A finalized shift stores its hours; keep them the sum of its rows."""
+        await self.db.flush()
+        if shift.is_finalized:
+            shift.total_hours = await PreShiftWorkService(self.db).shift_total_hours(
+                str(shift.id)
+            )
+
+    @staticmethod
+    def _settle(
+        row: ImportedSignupReview, status: str, by: str, note: Optional[str]
+    ) -> None:
+        row.status = status
+        row.note = (note or "").strip() or None
+        row.resolved_by = str(by)
+        row.resolved_at = datetime.now(timezone.utc)
+
+    # ------------------------------------------------------------------
+    # Answers
+    # ------------------------------------------------------------------
+
+    async def record_time(
+        self,
+        organization_id: str,
+        review_id: str,
+        kinds: Collection[str],
+        by: str,
+        start: datetime,
+        end: datetime,
+        note: Optional[str] = None,
+    ) -> ImportedSignupReview:
+        """The member was there, from ``start`` to ``end``.
+
+        Nobody records their own time here: these are hours no clock saw, so
+        a second person has to be the one saying so.
+        """
+        row = await self._open_row(organization_id, review_id, kinds)
+        if str(row.user_id) == str(by):
+            raise ValueError("Another officer has to record your own time.")
+        start, end = as_utc(start) or start, as_utc(end) or end
+        if end <= start:
+            raise ValueError("The end time must be after the start time.")
+        if end - start > _LONGEST:
+            raise ValueError("Enter 48 hours or less.")
+        if end > datetime.now(timezone.utc):
+            raise ValueError("The time cannot be in the future.")
+        signed_from = as_utc(row.starts_at) or row.starts_at
+        signed_to = as_utc(row.ends_at) or row.ends_at
+        if start < signed_from - _NEAR or start > signed_to + _NEAR:
+            raise ValueError("The time must be within a day of the sign-up.")
+
+        if row.kind == SignupReviewKind.SHIFT.value:
+            await self._record_on_shift(row, start, end)
+        else:
+            await self._record_at_event(row, by, start, end)
+        self._settle(row, RECORDED, by, note)
+        await self.db.commit()
+        return row
+
+    async def _record_on_shift(
+        self, row: ImportedSignupReview, start: datetime, end: datetime
+    ) -> None:
+        seat = await self._seat(row)
+        if seat is None:
+            raise ValueError("The seat for this sign-up is no longer there.")
+        shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
+        if await self._attendance(str(shift.id), str(row.user_id)) is not None:
+            raise ValueError(
+                "This member already has time on this shift. Dismiss the "
+                "sign-up instead."
+            )
+        attendance = ShiftAttendance(
+            shift_id=str(shift.id),
+            user_id=str(row.user_id),
+            checked_in_at=start,
+            checked_out_at=end,
+            duration_minutes=int((end - start).total_seconds() // 60),
+        )
+        self.db.add(attendance)
+        await self._retotal(shift)
+        row.created_time_id = str(attendance.id)
+
+    async def _record_at_event(
+        self, row: ImportedSignupReview, by: str, start: datetime, end: datetime
+    ) -> None:
+        event = await self._lock_event(row)
+        now = datetime.now(timezone.utc)
+        rsvp = await self._rsvp(row.organization_id, str(event.id), str(row.user_id))
+        if rsvp is not None and rsvp.checked_in:
+            raise ValueError(
+                "This member is already checked in at this event. Dismiss the "
+                "sign-up instead."
+            )
+        if rsvp is None:
+            rsvp = EventRSVP(
+                organization_id=row.organization_id,
+                event_id=str(event.id),
+                user_id=str(row.user_id),
+                status=RSVPStatus.GOING,
+                # A role on the event's sheet: crew, not audience.
+                is_volunteer=row.shift_assignment_id is not None,
+                responded_at=now,
+            )
+            self.db.add(rsvp)
+            await self.db.flush()
+            row.created_seat_id = str(rsvp.id)
+        else:
+            row.previous_status = rsvp.status.value
+            rsvp.status = RSVPStatus.GOING
+        rsvp.checked_in = True
+        rsvp.checked_in_at = start
+        rsvp.override_check_in_at = start
+        rsvp.override_check_out_at = end
+        rsvp.override_duration_minutes = int((end - start).total_seconds() // 60)
+        rsvp.overridden_by = str(by)
+        rsvp.overridden_at = now
+        await self.db.flush()
+        row.created_time_id = str(rsvp.id)
+        # The event was finalized by the import, so nothing else will credit it.
+        await EventService(self.db).credit_admin_hours_for_rsvp(
+            event, rsvp, EventService.effective_end(event) or end
+        )
+
+    async def _mark_absent(self, row: ImportedSignupReview) -> None:
+        seat = await self._seat(row)
+        if seat is not None:
+            row.previous_status = seat.assignment_status.value
+            seat.assignment_status = AssignmentStatus.NO_SHOW
+
+    async def mark_absent(
+        self,
+        organization_id: str,
+        review_ids: Sequence[str],
+        kinds: Collection[str],
+        by: str,
+        note: Optional[str] = None,
+    ) -> int:
+        """The members did not attend. One already settled is passed over, so
+        a list another officer is working through is not refused whole."""
+        return await self._each_open(
+            organization_id, review_ids, kinds, by, note, ABSENT
+        )
+
+    async def dismiss(
+        self,
+        organization_id: str,
+        review_ids: Sequence[str],
+        kinds: Collection[str],
+        by: str,
+        note: Optional[str] = None,
+    ) -> int:
+        """Stop asking. Nothing on record changes, and it is not attendance."""
+        return await self._each_open(
+            organization_id, review_ids, kinds, by, note, DISMISSED
+        )
+
+    async def _each_open(
+        self,
+        organization_id: str,
+        review_ids: Sequence[str],
+        kinds: Collection[str],
+        by: str,
+        note: Optional[str],
+        status: str,
+    ) -> int:
+        changed = 0
+        # In one order, so two officers' overlapping lists cannot deadlock.
+        for review_id in sorted({str(i) for i in review_ids}):
+            row = await self._row(organization_id, review_id, kinds)
+            if row.status != OPEN:
+                continue
+            if status == ABSENT:
+                await self._mark_absent(row)
+            self._settle(row, status, by, note)
+            changed += 1
+        await self.db.commit()
+        return changed
+
+    async def mark_covered(
+        self,
+        organization_id: str,
+        review_id: str,
+        kinds: Collection[str],
+        by: str,
+        covered_by_user_id: str,
+        note: Optional[str] = None,
+    ) -> ImportedSignupReview:
+        """Somebody else took the sign-up. It moves to them, and becomes a
+        question about them unless their own recorded time answers it."""
+        row = await self._open_row(organization_id, review_id, kinds)
+        await assert_in_org(
+            self.db, User, covered_by_user_id, organization_id, label="Member"
+        )
+        cover_id = str(covered_by_user_id)
+        if cover_id == str(row.user_id):
+            raise ValueError("Choose a different member.")
+
+        seat_id: Optional[str] = None
+        rsvp_id: Optional[str] = None
+        there: Optional[str] = None
+        present = False
+        if row.event_id:
+            await self._lock_event(row)
+        seat = await self._seat(row)
+        if seat is not None:
+            shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
+            theirs = (
+                (
+                    await self.db.execute(
+                        select(ShiftAssignment)
+                        .where(
+                            ShiftAssignment.organization_id == row.organization_id,
+                            ShiftAssignment.shift_id == str(shift.id),
+                            ShiftAssignment.user_id == cover_id,
+                        )
+                        .with_for_update()
+                    )
+                )
+                .scalars()
+                .first()
+            )
+            if theirs is None:
+                theirs = ShiftAssignment(
+                    organization_id=row.organization_id,
+                    shift_id=str(shift.id),
+                    user_id=cover_id,
+                    position=seat.position,
+                    outreach_role=seat.outreach_role,
+                    assignment_status=AssignmentStatus.CONFIRMED,
+                    assigned_by=str(by),
+                    confirmed_at=datetime.now(timezone.utc),
+                )
+                self.db.add(theirs)
+                await self.db.flush()
+                row.created_seat_id = str(theirs.id)
+            seat_id = str(theirs.id)
+            row.previous_status = seat.assignment_status.value
+            seat.assignment_status = AssignmentStatus.CANCELLED
+            if row.kind == SignupReviewKind.SHIFT.value:
+                attendance = await self._attendance(str(shift.id), cover_id)
+                there = str(attendance.id) if attendance is not None else None
+        elif row.event_rsvp_id:
+            mine = await self._rsvp(
+                row.organization_id, str(row.event_id), str(row.user_id)
+            )
+            if mine is not None:
+                row.previous_status = mine.status.value
+                mine.status = RSVPStatus.NOT_GOING
+            answer = await self._rsvp(row.organization_id, str(row.event_id), cover_id)
+            if answer is None:
+                answer = EventRSVP(
+                    organization_id=row.organization_id,
+                    event_id=str(row.event_id),
+                    user_id=cover_id,
+                    status=RSVPStatus.GOING,
+                    responded_at=datetime.now(timezone.utc),
+                )
+                self.db.add(answer)
+                await self.db.flush()
+                row.created_seat_id = str(answer.id)
+            rsvp_id = str(answer.id)
+        else:
+            raise ValueError("The seat for this sign-up is no longer there.")
+
+        if row.kind == SignupReviewKind.EVENT.value:
+            answer = await self._rsvp(row.organization_id, str(row.event_id), cover_id)
+            present = answer is not None and answer.checked_in
+
+        row.covered_by_user_id = cover_id
+        self._settle(row, COVERED, by, note)
+        if not present:
+            await self._ask_about_cover(row, cover_id, seat_id, rsvp_id, there)
+        await self.db.commit()
+        return row
+
+    @staticmethod
+    def _cover_key(row: ImportedSignupReview) -> str:
+        return f"{COVER_KEY}{row.id}"
+
+    async def _ask_about_cover(
+        self,
+        row: ImportedSignupReview,
+        cover_id: str,
+        seat_id: Optional[str],
+        rsvp_id: Optional[str],
+        attendance_id: Optional[str],
+    ) -> None:
+        tz = await resolve_scheduling_timezone(self.db, row.organization_id)
+        start = as_utc(row.starts_at) or row.starts_at
+        asked = ImportedSignupReview(
+            organization_id=row.organization_id,
+            historical_import_id=row.historical_import_id,
+            source_system=row.source_system,
+            seat_key=self._cover_key(row),
+            kind=row.kind,
+            status=OPEN,
+            user_id=cover_id,
+            shift_assignment_id=seat_id,
+            event_id=row.event_id,
+            event_rsvp_id=rsvp_id,
+            activity=row.activity,
+            title=row.title,
+            starts_at=row.starts_at,
+            ends_at=row.ends_at,
+            has_times=row.has_times,
+        )
+        self.db.add(asked)
+        await self.db.flush()
+        if attendance_id is not None:
+            asked.status = MATCHED
+            asked.matched_kind = ImportedRecordKind.SHIFT_ATTENDANCE.value
+            asked.matched_record_id = attendance_id
+            return
+        signup = signup_match.OpenSignup(
+            key=str(asked.id),
+            user_id=cover_id,
+            kind=SignupReviewKind(row.kind),
+            start=start,
+            end=as_utc(row.ends_at) or row.ends_at,
+            day=local_date(start, tz),
+            has_times=row.has_times,
+        )
+        found = await self.signups.match(
+            row.organization_id, [signup], tz, include_shifts=True
+        )
+        if signup.key in found:
+            await self.signups.back(asked, found[signup.key])
+
+    # ------------------------------------------------------------------
+    # Taking an answer back
+    # ------------------------------------------------------------------
+
+    async def reopen(
+        self, organization_id: str, review_id: str, kinds: Collection[str]
+    ) -> ImportedSignupReview:
+        """Undo an officer's answer and what it wrote, and ask again."""
+        row = await self._row(organization_id, review_id, kinds)
+        if row.status not in _VIEWS[VIEW_SETTLED]:
+            raise ValueError("This sign-up has not been settled by an officer.")
+        if row.event_id:
+            await self._lock_event(row)
+        if row.status == RECORDED:
+            await self._take_back_time(row)
+        elif row.status == COVERED:
+            await self._take_back_cover(row)
+        if row.status in (ABSENT, COVERED):
+            seat = await self._seat(row)
+            if seat is not None and row.previous_status:
+                seat.assignment_status = AssignmentStatus(row.previous_status)
+        row.status = OPEN
+        row.note = None
+        row.covered_by_user_id = None
+        row.created_seat_id = None
+        row.created_time_id = None
+        row.previous_status = None
+        row.resolved_by = None
+        row.resolved_at = None
+        await self.db.commit()
+        return row
+
+    async def _take_back_time(self, row: ImportedSignupReview) -> None:
+        if row.kind == SignupReviewKind.SHIFT.value:
+            seat = await self._seat(row)
+            if seat is None:
+                return
+            shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
+            attendance = await self._attendance(str(shift.id), str(row.user_id))
+            if attendance is not None and str(attendance.id) == row.created_time_id:
+                await self.db.delete(attendance)
+                await self._retotal(shift)
+            return
+        rsvp = await self._rsvp(
+            row.organization_id, str(row.event_id), str(row.user_id)
+        )
+        if rsvp is None or str(rsvp.id) != row.created_time_id:
+            return
+        await AdminHoursService(self.db).delete_event_attendance_entries(
+            str(rsvp.id), row.organization_id
+        )
+        if str(rsvp.id) == row.created_seat_id:
+            await self.db.delete(rsvp)
+            await self.db.flush()
+            return
+        if row.previous_status:
+            rsvp.status = RSVPStatus(row.previous_status)
+        rsvp.checked_in = False
+        rsvp.checked_in_at = None
+        rsvp.override_check_in_at = None
+        rsvp.override_check_out_at = None
+        rsvp.override_duration_minutes = None
+        rsvp.overridden_by = None
+        rsvp.overridden_at = None
+
+    async def _take_back_cover(self, row: ImportedSignupReview) -> None:
+        asked = (
+            await self.db.execute(
+                select(ImportedSignupReview)
+                .where(
+                    ImportedSignupReview.organization_id == row.organization_id,
+                    ImportedSignupReview.source_system == row.source_system,
+                    ImportedSignupReview.seat_key == self._cover_key(row),
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        if asked is not None:
+            if asked.status in _VIEWS[VIEW_SETTLED]:
+                raise ValueError(
+                    "The covering member's own sign-up has been settled. "
+                    "Reopen that one first."
+                )
+            await self.db.delete(asked)
+            await self.db.flush()
+        if row.created_seat_id:
+            model: Any = ShiftAssignment if row.shift_assignment_id else EventRSVP
+            made = (
+                await self.db.execute(
+                    select(model).where(
+                        model.id == row.created_seat_id,
+                        model.organization_id == row.organization_id,
+                    )
+                )
+            ).scalar_one_or_none()
+            if made is not None and not await self._in_use(row, made):
+                await self.db.delete(made)
+                await self.db.flush()
+        if row.event_rsvp_id and row.previous_status:
+            mine = await self._rsvp(
+                row.organization_id, str(row.event_id), str(row.user_id)
+            )
+            if mine is not None:
+                mine.status = RSVPStatus(row.previous_status)
+
+    async def _in_use(self, row: ImportedSignupReview, made: Any) -> bool:
+        """Whether the covering member's seat has since been given time of its
+        own, by another screen."""
+        if isinstance(made, EventRSVP):
+            return (
+                made.override_check_in_at is not None or made.checked_out_at is not None
+            )
+        return await self._attendance(str(made.shift_id), str(made.user_id)) is not None

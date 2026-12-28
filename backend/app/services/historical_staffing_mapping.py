@@ -237,6 +237,10 @@ class Decisions:
     # Leftovers the reviewer has looked at and accepts as unpaired, so they
     # stop counting as outstanding: "signup:<seat key>" or "hours:<id>".
     reviewed: List[str] = field(default_factory=list)
+    # Whether the events sheet is itself the attendance record, so a name on it
+    # was there. Off: a sign-up counts only once recorded time or an officer
+    # backs it (owner decision, 2026-12-28).
+    signups_are_attendance: bool = False
 
     @classmethod
     def from_stored(cls, stored: Any) -> "Decisions":
@@ -271,6 +275,7 @@ class Decisions:
                     if isinstance(key, str) and key.startswith(LEFTOVER_PREFIXES)
                 }
             ),
+            signups_are_attendance=data.get("signups_are_attendance") is True,
         )
 
     def to_stored(self) -> Dict[str, Any]:
@@ -282,6 +287,7 @@ class Decisions:
             "include_unstaffed": self.include_unstaffed,
             "hours_pairs": dict(self.hours_pairs),
             "reviewed": sorted(set(self.reviewed)),
+            "signups_are_attendance": self.signups_are_attendance,
         }
 
     def mapping(self, list_name: str) -> Dict[str, str]:

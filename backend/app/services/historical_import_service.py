@@ -88,6 +88,7 @@ from app.services.external_course_mapping import (
     normalize_course_title,
 )
 from app.services.historical_import_undo import meeting_content
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.membership_tier_service import current_stint_start
 from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
@@ -1150,6 +1151,8 @@ class HistoricalImportService:
             "committed_by": str(committed_by),
         }
         record.results = results
+        # These hours may answer sign-ups the roster left unbacked.
+        await ImportedSignupService(self.db).recheck(org_id)
         await self.db.commit()
         logger.info(
             "Historical import {} committed {} admin hours entries for org {}",
@@ -1618,6 +1621,8 @@ class HistoricalImportService:
             "committed_by": str(committed_by),
         }
         record.results = results
+        # These hours may answer sign-ups the roster left unbacked.
+        await ImportedSignupService(self.db).recheck(org_id)
         await self.db.commit()
         logger.info(
             "Historical import {} committed {} training records for org {}",

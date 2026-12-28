@@ -112,6 +112,7 @@ from app.api.v1.endpoints import (
     shift_evaluations,
     shift_history_import,
     short_links,
+    signup_reviews,
     skill_evaluations,
     skills_testing,
     station_documents,
@@ -154,7 +155,10 @@ def module_gate(module: str, label: str | None = None) -> list:
       and tag scanning for apparatus, facilities, prospects and members
       alike), ``email_templates`` (the templates behind mail the app sends
       regardless of which screens exist), and ``analytics`` and ``compliance``
-      (which read across several modules at once).
+      (which read across several modules at once), and ``signup_reviews``
+      (imported shift and event sign-ups, each held to its own module's
+      permission; turning Integrations off once an import is finished must not
+      hide the questions it left).
     * **Platform and session surfaces** — auth, onboarding, audit, errors,
       security, platform analytics, scheduled tasks, and the dashboard and
       admin hub, which gate their own contents block by block because they
@@ -596,6 +600,9 @@ api_router.include_router(
     prefix="/integrations/historical-imports",
     tags=["integrations"],
     dependencies=module_gate("integrations", "Integrations"),
+)
+api_router.include_router(
+    signup_reviews.router, prefix="/signup-reviews", tags=["signup-reviews"]
 )
 api_router.include_router(
     integrations.router,

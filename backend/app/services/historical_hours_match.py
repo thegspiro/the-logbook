@@ -63,7 +63,9 @@ class HoursMatch:
     pinned: Set[str] = field(default_factory=set)
 
 
-def overlap(a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime):
+def overlap(
+    a_start: datetime, a_end: datetime, b_start: datetime, b_end: datetime
+) -> timedelta:
     """How long two spans share, never negative."""
     return max(timedelta(0), min(a_end, b_end) - max(a_start, b_start))
 

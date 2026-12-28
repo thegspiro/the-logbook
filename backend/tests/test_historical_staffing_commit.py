@@ -227,7 +227,8 @@ class TestWritingTheRoster:
         assert counts["seats_added"] == 2  # Bob on LA106, Alice on A106E
         assert counts["events_created"] == 3  # party, Santamobile, hall rental
         assert counts["upcoming_events_created"] == 1
-        assert counts["check_ins"] == 1
+        # Bob signed up to attend; no recorded time says he did.
+        assert (counts.get("check_ins", 0), counts["unconfirmed_signups"]) == (0, 1)
         assert counts["outreach_seats"] == 2
 
         seats = dict(
@@ -257,7 +258,7 @@ class TestWritingTheRoster:
                 select(EventRSVP).where(EventRSVP.event_id == party.id)
             )
         ).scalar_one()
-        assert (rsvp.user_id, rsvp.checked_in) == (bob, True)
+        assert (rsvp.user_id, rsvp.checked_in) == (bob, False)
         sheet_roles = (
             await db_session.execute(
                 select(ShiftAssignment.user_id, ShiftAssignment.outreach_role)
@@ -327,7 +328,7 @@ class TestWritingTheRoster:
         org, admin, import_id = await _setup(db_session)
         service = HistoricalStaffingCommitService(db_session)
 
-        await service.set_include_unstaffed(org, import_id, False)
+        await service.set_options(org, import_id, include_unstaffed=False)
         counts = await service.commit(org, import_id, admin)
 
         assert counts["events_created"] == 2
@@ -400,7 +401,7 @@ class TestWritingTheRoster:
     async def test_nothing_decided_writes_nothing(self, db_session):
         org, admin, import_id = await _setup(db_session, decided=False)
         service = HistoricalStaffingCommitService(db_session)
-        await service.set_include_unstaffed(org, import_id, False)
+        await service.set_options(org, import_id, include_unstaffed=False)
 
         with pytest.raises(HistoricalImportNotReady, match="Nothing to write"):
             await service.commit(org, import_id, admin)
