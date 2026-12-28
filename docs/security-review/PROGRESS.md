@@ -931,6 +931,39 @@ repo-wide CI backlog, so this check-in does not repeat that notification;
 the ~3-hour gap in tend cadence noted above is flagged separately.
 Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~10:45 UTC):** ~3 hours after the ~07:49 tend
+above — another gap past this routine's normal 30-minute cadence, with no
+commit on this branch and no Log entry for the interval; noted, not
+escalated, since nothing below needed fixing. Head is still `5c570d9b82`
+(the ~07:49 tend's own commit) — unchanged. That commit's own `CI` run (id
+`52251247284`, created `2026-12-28T07:50:36Z`, ~3 hours ago) is still
+overall `queued`, but has progressed since the last tend: 18
+`completed`/`success` or correctly `skipped` (up from 15), 1
+`in_progress` (`Backend Integration Tests (MySQL 8.0 2/3)`, started
+`10:23:18Z`), and only 4 still `queued` since `09:16:28Z`
+(`Backend Integration Tests (MySQL 8.0 1/3 and 3/3)`, `Backend Type
+Check`, `Backend API Contract Tests (MySQL 8.0)`) — down from 7 queued at
+the last tend. No failed job, no stuck-`in_progress` job, no superseded
+run left occupying a slot (`08fe049653`'s own check-runs are all
+`completed`). `mergeable: null`, `mergeable_state: unknown` (GitHub had
+not recomputed it at check time) — re-fetched after a few seconds with
+the same result; read as CI-not-finished rather than a conflict, since no
+base-branch commit touches this PR's three files. `ccr/review_threads`
+still returns `[]`; `gh api .../issues/5837/comments` still shows the
+same 3 comments as every tend since ~15:47 on the 27th — nothing new.
+Repo-wide, `.../actions/runs?status=queued` returns **25**,
+`status=in_progress` shows **1** — smaller than the ~07:49 tend's 36/2,
+consistent with the backlog draining rather than growing.
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished. No new feature started, per Step 0. PR #5837 is now
+~39 hours old, still blocked only on CI finishing, not on a conflict or a
+review comment — already reported to the owner as a repo-wide CI
+backlog, so this check-in does not repeat that notification.
+Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
