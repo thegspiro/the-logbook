@@ -25,7 +25,6 @@ from app.models.event import Event
 from app.models.meeting import (
     Meeting,
     MeetingStatus,
-    settle_review_on_approval,
     unlock_review_on_reopen,
 )
 from app.models.minute import (
@@ -1750,7 +1749,6 @@ class MinuteService:
         meeting.status = MeetingStatus.APPROVED
         meeting.approved_by = str(approved_by)
         meeting.approved_at = approved_at
-        settle_review_on_approval(meeting, approved_by, approved_at)
 
     async def _reopen_linked_meeting(
         self, minutes: MeetingMinutes, organization_id: UUID | str

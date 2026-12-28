@@ -208,6 +208,8 @@ def attendance_counts() -> ColumnElement[bool]:
     An imported meeting counts only once a secretary has confirmed it (owner
     decision, 2026-12-28): an incomplete export would otherwise mark a member
     absent from a meeting the minutes say they attended, and cost them a vote.
+    Approving the meeting or adopting its minutes does not confirm it: minutes
+    carry their own roll, and it may not be the one the import wrote.
     """
     return or_(
         Meeting.attendance_review.is_(None),
@@ -215,15 +217,9 @@ def attendance_counts() -> ColumnElement[bool]:
     )
 
 
-def settle_review_on_approval(
-    meeting: Meeting, approved_by: object, approved_at: datetime
-) -> None:
-    """Approving a meeting settles its attendance, so an unchecked past
-    meeting is confirmed with it. No effect on any other meeting."""
-    if meeting.attendance_review == AttendanceReview.PENDING:
-        meeting.attendance_review = AttendanceReview.CONFIRMED
-        meeting.attendance_confirmed_by = str(approved_by)
-        meeting.attendance_confirmed_at = approved_at
+def attendance_is_confirmed(meeting: Meeting) -> bool:
+    """``attendance_counts`` for one loaded meeting."""
+    return meeting.attendance_review in (None, AttendanceReview.CONFIRMED)
 
 
 def unlock_review_on_reopen(meeting: Meeting) -> None:

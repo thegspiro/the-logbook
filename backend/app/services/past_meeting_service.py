@@ -282,8 +282,12 @@ class PastMeetingService:
                     "excused": reason is not None,
                     "excused_reason": reason,
                     "joined_after": joined_after,
+                    # Said of a present member too: confirm() keeps the
+                    # request's excusal if they are unticked.
                     "excused_by_request": bool(
-                        reason is not None and record and record.waiver_request_id
+                        record
+                        and record.waiver_request_id
+                        and record.waiver_reason is not None
                     ),
                 }
             )
@@ -313,6 +317,7 @@ class PastMeetingService:
                     m.first_name or "",
                     m.last_name or "",
                     m.preferred_name or "",
+                    m.middle_name or "",
                 )
                 for m in members
             ],
@@ -507,7 +512,9 @@ class PastMeetingService:
                 if dismissed
                 else "This meeting is already on the list"
             )
-        if meeting.status == MeetingStatus.APPROVED:
+        # Only setting one aside: a meeting set aside and approved since has to
+        # be able to come back, or its attendance could never be confirmed.
+        if dismissed and meeting.status == MeetingStatus.APPROVED:
             raise ValueError("This meeting is approved, so it was a meeting")
         meeting.attendance_review = new
         await self.db.commit()

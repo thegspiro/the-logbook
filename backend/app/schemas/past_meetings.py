@@ -64,7 +64,9 @@ class PastMeetingMember(BaseModel):
         "it is not counted for or against them",
     )
     excused_by_request: bool = Field(
-        False, description="Excused through a request the department approved"
+        False,
+        description="The department approved a request excusing them, which "
+        "applies whenever they are not marked present",
     )
 
 

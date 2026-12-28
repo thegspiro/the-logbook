@@ -23,7 +23,6 @@ from app.models.meeting import (
     MeetingAttendee,
     MeetingStatus,
     MeetingType,
-    settle_review_on_approval,
     unlock_review_on_reopen,
 )
 from app.models.minute import MeetingMinutes, MinutesStatus
@@ -463,6 +462,10 @@ class MeetingsService:
         Meetings have no active/archived flag to fall back on, so this is a
         refusal rather than a deactivation.
         """
+        # Judged under the row's lock: a confirmation saved in the meantime
+        # must refuse the delete, not vanish with it (pitfall #27).
+        if await self._lock_meeting(meeting_id, organization_id) is None:
+            return False, "Meeting not found"
         meeting = await self.get_meeting_by_id(meeting_id, organization_id)
         if not meeting:
             return False, "Meeting not found"
@@ -501,7 +504,6 @@ class MeetingsService:
             meeting.status = MeetingStatus.APPROVED
             meeting.approved_by = str(approved_by)
             meeting.approved_at = datetime.now(timezone.utc)
-            settle_review_on_approval(meeting, approved_by, meeting.approved_at)
 
             await self.db.commit()
             await self.db.refresh(meeting)

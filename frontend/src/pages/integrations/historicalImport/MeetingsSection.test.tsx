@@ -21,6 +21,20 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
   },
 }));
 
+const mockIsModuleOn = vi.fn();
+vi.mock('../../../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({
+    enabledModules: null,
+    isModuleOn: (key: string) => mockIsModuleOn(key) as boolean,
+    isLoading: false,
+  }),
+}));
+
+const mockCheckPermission = vi.fn();
+vi.mock('../../../stores/authStore', () => ({
+  useAuthStore: () => ({ checkPermission: (p: string) => mockCheckPermission(p) as boolean }),
+}));
+
 vi.mock('react-hot-toast', () => ({
   default: { success: vi.fn(), error: vi.fn() },
 }));
@@ -100,6 +114,8 @@ const openSection = async (found = /23 meetings/) => {
 describe('MeetingsSection', () => {
   beforeEach(() => {
     for (const mock of [mockPreview, mockSettings, mockCommit, mockUndoPreview, mockUndo]) mock.mockReset();
+    mockIsModuleOn.mockReset().mockReturnValue(true);
+    mockCheckPermission.mockReset().mockReturnValue(true);
     mockUndoPreview.mockRejectedValue(new Error('not in this test'));
     mockPreview.mockResolvedValue(preview());
     mockSettings.mockResolvedValue(preview());
@@ -241,6 +257,24 @@ describe('MeetingsSection', () => {
     expect(await screen.findByText(/23 meetings created/)).toBeInTheDocument();
   });
 
+  it('links to the page where the meetings are confirmed', async () => {
+    mockPreview.mockResolvedValue(preview({ meetings_created: 23 }));
+    await openSection();
+    expect(screen.getByRole('link', { name: 'Confirm past meetings' })).toHaveAttribute(
+      'href',
+      '/elections/past-meetings'
+    );
+    expect(screen.queryByText(/Elections module is off/)).not.toBeInTheDocument();
+  });
+
+  it('says Elections must be turned on instead of linking to a page that is off', async () => {
+    mockIsModuleOn.mockImplementation((key: string) => key !== 'elections');
+    mockPreview.mockResolvedValue(preview({ meetings_created: 23 }));
+    await openSection();
+    expect(screen.getByText(/The Elections module is off/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Confirm past meetings' })).not.toBeInTheDocument();
+  });
+
   it('reads the undo control again once the meetings are made', async () => {
     const user = await openSection();
     const before = mockUndoPreview.mock.calls.length;
@@ -284,9 +318,11 @@ describe('MeetingsSection', () => {
     };
     const user = userEvent.setup();
     render(
-      <ConfirmProvider>
-        <MeetingsSection detail={detail} />
-      </ConfirmProvider>
+      <MemoryRouter>
+        <ConfirmProvider>
+          <MeetingsSection detail={detail} />
+        </ConfirmProvider>
+      </MemoryRouter>
     );
     await user.click(screen.getByRole('button', { name: 'Set up meetings' }));
 

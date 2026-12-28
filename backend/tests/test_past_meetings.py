@@ -8,15 +8,22 @@ which the audit trail then says.
 """
 
 import uuid
-from datetime import date
+from datetime import date, datetime, time, timezone
 
 import pytest
 from dateutil.relativedelta import relativedelta
 from fastapi import HTTPException
 from pydantic import ValidationError
+from sqlalchemy import event as sa_event
 from sqlalchemy import select
 
 from app.api.v1.endpoints import past_meetings as api
+from app.api.v1.endpoints.elections import import_meeting_attendees
+from app.models.attendance_waiver import (
+    AttendanceWaiverRequest,
+    AttendanceWaiverStatus,
+    AttendanceWaiverWorkflow,
+)
 from app.models.audit import AuditLog
 from app.models.meeting import (
     AttendanceRecordedVia,
@@ -26,6 +33,7 @@ from app.models.meeting import (
     MeetingStatus,
     MeetingType,
 )
+from app.models.minute import MeetingMinutes, MinutesStatus
 from app.models.user import UserStatus
 from app.schemas.past_meetings import (
     PastMeetingConfirm,
@@ -36,6 +44,7 @@ from app.schemas.past_meetings import (
 from app.services import past_meeting_service
 from app.services.meetings_service import MeetingDeleteRefusedError, MeetingsService
 from app.services.membership_tier_service import MembershipTierService
+from app.services.minute_service import MinuteService
 from app.services.past_meeting_service import PastMeetingService
 from app.utils.org_timezone import org_today
 from tests.test_election_attendance import _attend, _election, _member, _org
@@ -311,14 +320,17 @@ class TestReopenAndDismiss:
         await api.restore_past_meeting(dept.id, db_session, dept.sec)
         assert (await api.get_pending_count(db_session, dept.sec)) == {"pending": 1}
 
-    async def test_approving_the_meeting_settles_it_and_reopening_unlocks(
+    async def test_approving_the_meeting_leaves_it_to_be_confirmed(
         self, db_session, dept
     ):
         dept.meeting.status = MeetingStatus.PENDING_APPROVAL
         await db_session.flush()
         service = MeetingsService(db_session)
         await service.approve_meeting(dept.id, dept.org.id, dept.sec.id)
-        assert dept.meeting.attendance_review == AttendanceReview.CONFIRMED
+        assert dept.meeting.attendance_review == AttendanceReview.PENDING
+        assert await _pct(db_session, dept, dept.ben) == 100.0
+
+        await _confirm(db_session, dept, dept.ann)
         assert await _pct(db_session, dept, dept.ben) == 0.0
         assert "Minutes page" in await _refused(
             api.reopen_past_meeting(
@@ -327,6 +339,98 @@ class TestReopenAndDismiss:
         )
         await service.reopen_meeting(dept.id, dept.org.id)
         assert dept.meeting.attendance_review == AttendanceReview.PENDING
+
+    async def test_adopting_minutes_does_not_confirm_the_imported_roll(
+        self, db_session, dept
+    ):
+        """The minutes' roll is their own: here they name Ben, whom the import
+        has absent, and adopting them must not cost him the meeting."""
+        minutes = MeetingMinutes(
+            organization_id=dept.org.id,
+            title="Business Meeting",
+            meeting_date=datetime.combine(
+                dept.meeting.meeting_date, time(19), tzinfo=timezone.utc
+            ),
+            status=MinutesStatus.DRAFT,
+            meeting_id=dept.meeting.id,
+            attendees=[{"user_id": dept.ben.id, "name": "Ben", "present": True}],
+        )
+        db_session.add(minutes)
+        await db_session.flush()
+        service = MinuteService(db_session)
+        await service.submit_for_approval(minutes.id, dept.org.id, dept.sec.id)
+        await service.approve_minutes(minutes.id, dept.org.id, dept.ann.id)
+
+        await db_session.refresh(dept.meeting)
+        assert dept.meeting.status == MeetingStatus.APPROVED
+        assert dept.meeting.attendance_review == AttendanceReview.PENDING
+        assert await _pct(db_session, dept, dept.ben) == 100.0
+
+        await _confirm(db_session, dept, dept.ann, dept.ben)
+        assert await _pct(db_session, dept, dept.ben) == 100.0
+
+    async def test_an_approved_meeting_set_aside_can_be_put_back(
+        self, db_session, dept
+    ):
+        await api.dismiss_past_meeting(dept.id, db_session, dept.sec)
+        dept.meeting.status = MeetingStatus.APPROVED
+        await db_session.flush()
+        await api.restore_past_meeting(dept.id, db_session, dept.sec)
+        assert dept.meeting.attendance_review == AttendanceReview.PENDING
+        assert "it was a meeting" in await _refused(
+            api.dismiss_past_meeting(dept.id, db_session, dept.sec)
+        )
+
+    async def test_a_delete_judges_the_review_under_the_meetings_lock(
+        self, db_session, dept
+    ):
+        """A confirmation saved while a delete is being judged must be seen by
+        it, so the first read of the meeting is the locking one."""
+        statements: list[str] = []
+
+        def capture(conn, cursor, statement, *args):
+            statements.append(" ".join(statement.split()))
+
+        sync_conn = (await db_session.connection()).sync_connection
+        sa_event.listen(sync_conn, "before_cursor_execute", capture)
+        try:
+            deleted, _ = await MeetingsService(db_session).delete_meeting(
+                dept.id, dept.org.id
+            )
+        finally:
+            sa_event.remove(sync_conn, "before_cursor_execute", capture)
+
+        assert deleted is True
+        first = next(s for s in statements if "FROM meetings" in s)
+        assert "FOR UPDATE" in first
+
+
+class TestElectionCheckIn:
+    """Copying the linked meeting's roll into an election as check-ins."""
+
+    async def _import(self, db, d):
+        election = await _election(db, d.org, d.sec)
+        election.meeting_id = d.meeting.id
+        await db.flush()
+        response = await import_meeting_attendees(
+            uuid.UUID(election.id), db=db, current_user=d.sec
+        )
+        return response.imported
+
+    @pytest.mark.parametrize(
+        "state", [AttendanceReview.PENDING, AttendanceReview.DISMISSED]
+    )
+    async def test_refused_until_confirmed(self, db_session, dept, state):
+        dept.meeting.attendance_review = state
+        await db_session.flush()
+        detail = await _refused(self._import(db_session, dept))
+        assert "has not been confirmed" in detail
+
+    @pytest.mark.parametrize("state", [AttendanceReview.CONFIRMED, None])
+    async def test_a_meeting_that_counts_is_copied(self, db_session, dept, state):
+        dept.meeting.attendance_review = state
+        await db_session.flush()
+        assert await self._import(db_session, dept) == 1
 
 
 class TestAdd:
@@ -379,6 +483,34 @@ class TestReading:
         (event,) = await _audits(db_session, "meeting_attendance_waivers_read")
         assert event["member_ids"] == [dept.ben.id]
         assert "Surgery" not in str(event)
+
+    async def test_an_approved_excusal_shows_beside_a_member_marked_present(
+        self, db_session, dept
+    ):
+        """Unticking them saves that excusal, so the page has to know of it."""
+        request = AttendanceWaiverRequest(
+            organization_id=dept.org.id,
+            user_id=dept.ann.id,
+            workflow=AttendanceWaiverWorkflow.BUSINESS_MEETING,
+            event_title_snapshot="Business Meeting",
+            event_start_snapshot=datetime.combine(
+                dept.meeting.meeting_date, time(19), tzinfo=timezone.utc
+            ),
+            session_date=dept.meeting.meeting_date,
+            status=AttendanceWaiverStatus.APPROVED,
+            reason="On shift",
+        )
+        db_session.add(request)
+        await db_session.flush()
+        row = await _row(db_session, dept, dept.ann)
+        row.waiver_request_id = request.id
+        row.waiver_reason = "On shift"
+        await db_session.flush()
+
+        detail = await api.get_past_meeting(dept.id, db_session, dept.sec)
+        ann = next(m for m in detail["members"] if m["user_id"] == dept.ann.id)
+        assert (ann["present"], ann["excused"]) == (True, False)
+        assert ann["excused_by_request"] is True
 
     async def test_the_list_says_who_confirmed(self, db_session, dept):
         await _confirm(db_session, dept, dept.ann)

@@ -4,9 +4,9 @@ A secretary confirming a past meeting pastes the roll from its minutes, and the
 members on it are ticked. Minutes are written by people, so the list arrives one
 name to a line, or separated by commas, in "Last, First" order, with offices and
 ranks attached. This reads those shapes and nothing cleverer: a name is
-``matched`` only when a first and last name together fit exactly one member.
-Anything less -- an initial, a surname alone, two members of one name -- is
-returned as a question for the secretary, because a wrong tick can give or cost
+``matched`` only when every word of it fits exactly one member. Anything less --
+an initial, a surname alone, a word the roster does not explain, two members of
+one name -- is returned as a question for the secretary, because a wrong tick can give or cost
 somebody a vote.
 
 Pure functions; no database.
@@ -15,10 +15,12 @@ Pure functions; no database.
 import re
 import unicodedata
 from dataclasses import dataclass, field
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 MAX_TEXT = 20_000
 MAX_NAMES = 500
+# Longer than any name with its title: a paragraph, not an entry on a roll.
+_MAX_WORDS = 12
 
 
 @dataclass(frozen=True)
@@ -27,6 +29,7 @@ class NamedMember:
     first: str
     last: str
     preferred: str = ""
+    middle: str = ""
 
 
 @dataclass
@@ -80,74 +83,96 @@ def _words(value: str) -> List[str]:
     return words
 
 
-def _surname(member: NamedMember) -> str:
-    return " ".join(_words(member.last))
+@dataclass(frozen=True)
+class _Known:
+    """A member with their names already in comparable form."""
+
+    user_id: str
+    firsts: Tuple[Tuple[str, ...], ...]
+    middle: Tuple[str, ...]
 
 
-def _firsts(member: NamedMember) -> List[str]:
-    return [k for k in (_key(member.first), _key(member.preferred)) if k]
+# The members of each surname, so a pasted name is compared with those alone.
+_Roster = Dict[str, List[_Known]]
 
 
-def _exact(first: str, last: str, members: Sequence[NamedMember]) -> List[NamedMember]:
-    return [m for m in members if _surname(m) == last and first in _firsts(m)]
+def _index(members: Sequence[NamedMember]) -> _Roster:
+    roster: _Roster = {}
+    for m in members:
+        surname = " ".join(_words(m.last))
+        if surname:
+            firsts = tuple(
+                tuple(k.split()) for k in (_key(m.first), _key(m.preferred)) if k
+            )
+            known = _Known(m.user_id, firsts, tuple(_key(m.middle).split()))
+            roster.setdefault(surname, []).append(known)
+    return roster
 
 
-def _full_matches(
-    words: List[str], members: Sequence[NamedMember]
-) -> List[NamedMember]:
-    """Members whose first and last names are ``words``, a middle name or
-    initial between them allowed."""
-    found: dict[str, NamedMember] = {}
+def _explains(middle: Sequence[str], member: _Known) -> bool:
+    """Whether the words between a first and last name fit this member.
+
+    Their own middle name does, and so does its initial. An initial is let
+    through when no middle name is on file. Any other word is unexplained: it
+    may be the first half of a double surname, which is somebody else.
+    """
+    if not middle or tuple(middle) == member.middle:
+        return True
+    if any(len(word) > 1 for word in middle):
+        return False
+    return not member.middle or list(middle) == [w[0] for w in member.middle]
+
+
+def _full_matches(words: List[str], roster: _Roster) -> List[_Known]:
+    """Members whose first and last names, with nothing left over, are
+    ``words``."""
+    found: Dict[str, _Known] = {}
     for split in range(1, len(words)):
-        last = " ".join(words[split:])
-        for end in range(1, split + 1):
-            for member in _exact(" ".join(words[:end]), last, members):
-                found[member.user_id] = member
+        for member in roster.get(" ".join(words[split:]), ()):
+            for first in member.firsts:
+                if tuple(words[: len(first)]) == first and len(first) <= split:
+                    if _explains(words[len(first) : split], member):
+                        found[member.user_id] = member
     return list(found.values())
 
 
-def _possible(words: List[str], members: Sequence[NamedMember]) -> List[NamedMember]:
+def _possible(words: List[str], roster: _Roster) -> List[_Known]:
     """Members a partial name could mean: a surname alone, or an initial or
     short first name with it, in either order."""
-    whole = " ".join(words)
-    found: dict[str, NamedMember] = {}
-    for member in members:
-        surname = _surname(member)
-        if not surname:
-            continue
-        if whole == surname:
-            found[member.user_id] = member
-            continue
-        rest = ""
-        if whole.endswith(f" {surname}"):
-            rest = whole[: -len(surname) - 1]
-        elif whole.startswith(f"{surname} "):
-            rest = whole[len(surname) + 1 :]
-        if not rest:
-            continue
-        given = rest.split()[0]
-        if any(f.startswith(given) or given.startswith(f) for f in _firsts(member)):
-            found[member.user_id] = member
+    found = {m.user_id: m for m in roster.get(" ".join(words), ())}
+    for split in range(1, len(words)):
+        for given, surname in (
+            (words[0], words[split:]),
+            (words[split], words[:split]),
+        ):
+            for member in roster.get(" ".join(surname), ()):
+                firsts = [" ".join(f) for f in member.firsts]
+                if any(f.startswith(given) or given.startswith(f) for f in firsts):
+                    found[member.user_id] = member
     return list(found.values())
 
 
-def _read(words: List[str], text: str, members: Sequence[NamedMember]) -> NameMatch:
-    exact = _full_matches(words, members)
+def _read(words: List[str], text: str, roster: _Roster) -> NameMatch:
+    if len(words) > _MAX_WORDS:
+        return NameMatch(text)
+    exact = _full_matches(words, roster)
     if len(exact) == 1:
         return NameMatch(text, user_id=exact[0].user_id)
-    hits = exact or _possible(words, members)
+    hits = exact or _possible(words, roster)
     return NameMatch(text, candidate_ids=[m.user_id for m in hits])
 
 
-def _reversed_match(
-    last: str, first: str, members: Sequence[NamedMember]
-) -> Optional[NameMatch]:
+def _reversed_match(last: str, first: str, roster: _Roster) -> Optional[NameMatch]:
     """``last, first`` as one name, if a member answers to it."""
     last_words, first_words = _words(last), _words(first)
     if not last_words or not first_words:
         return None
+    # "J. Adams, Tom Baker" is two people. The first half must be a surname and
+    # the second must not be a member's whole name.
+    if " ".join(last_words) not in roster or _full_matches(first_words, roster):
+        return None
     match = _read(
-        [*first_words, *last_words], f"{last.strip()}, {first.strip()}", members
+        [*first_words, *last_words], f"{last.strip()}, {first.strip()}", roster
     )
     return match if match.user_id or match.candidate_ids else None
 
@@ -161,6 +186,7 @@ def match_names(text: str, members: Sequence[NamedMember]) -> List[NameMatch]:
     """Each name in ``text``, once, in the order written."""
     results: List[NameMatch] = []
     seen: set[str] = set()
+    roster = _index(members)
 
     def add(match: NameMatch) -> None:
         key = match.user_id or _key(match.text)
@@ -169,6 +195,9 @@ def match_names(text: str, members: Sequence[NamedMember]) -> List[NameMatch]:
             results.append(match)
 
     for line in re.split(r"[\n\r;\t]+", text[:MAX_TEXT]):
+        # Runs of spaces are collapsed first: the patterns below would try
+        # every one of them.
+        line = " ".join(line.split())
         parts = [
             cleaned
             for chunk in _LABEL.sub("", line).split(",")
@@ -176,7 +205,7 @@ def match_names(text: str, members: Sequence[NamedMember]) -> List[NameMatch]:
             if (cleaned := _clean(piece))
         ]
         index = 0
-        while index < len(parts):
+        while index < len(parts) and len(results) < MAX_NAMES:
             words = _words(parts[index])
             following = parts[index + 1] if index + 1 < len(parts) else None
             if following and _key(following) in _SUFFIXES:
@@ -184,14 +213,14 @@ def match_names(text: str, members: Sequence[NamedMember]) -> List[NameMatch]:
                 parts.pop(index + 1)
                 continue
             if words and (len(words) > 1 or words[0] not in _TITLES):
-                single = _read(words, parts[index], members)
+                single = _read(words, parts[index], roster)
                 # A whole name on its own is never half of "Last, First".
                 pair: Optional[Tuple[str, str]] = (
                     (parts[index], following)
                     if following and single.user_id is None
                     else None
                 )
-                joined = _reversed_match(*pair, members) if pair else None
+                joined = _reversed_match(*pair, roster) if pair else None
                 if joined is not None:
                     add(joined)
                     index += 2

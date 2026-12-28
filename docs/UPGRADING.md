@@ -169,7 +169,7 @@ changes who may vote:
 
 - Business meetings created by the Historical Data Import are marked as
   waiting to be confirmed, and voter rules leave them out until someone does.
-  Imported meetings that were already approved are marked confirmed.
+  This includes imported meetings that were already approved.
 - **Before the next election**, have the secretary confirm them at **Elections
   → Meeting Attendance → Past meetings**. The Elections pages show how many are
   left.

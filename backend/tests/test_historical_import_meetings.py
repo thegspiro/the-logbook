@@ -50,6 +50,10 @@ from app.services.historical_import_service import (
     HistoricalImportNotReady,
     HistoricalImportService,
 )
+from app.services.historical_import_undo import (
+    STEP_MEETINGS,
+    HistoricalImportUndoService,
+)
 from app.services.membership_tier_service import MembershipTierService
 from app.utils.edit_window import as_utc
 from app.utils.org_timezone import today_in
@@ -1049,3 +1053,33 @@ class TestDepartmentTimezone:
         preview = await service.meeting_preview(record, today=TODAY)
 
         assert (preview["qualifying_dates"], preview["short_dates"]) == (0, [])
+
+
+@pytest.mark.integration
+async def test_undo_judges_each_meeting_under_its_lock(db_session):
+    """A confirmation saved while the undo is planned must be seen by it, or
+    the undo deletes the roll a secretary has just confirmed (pitfall #27).
+    The preview decides nothing and takes no lock."""
+    service, org, admin, record, _, _ = await _meeting_world(db_session)
+    await service.commit_meetings(org, record.id, admin, today=TODAY)
+    record = await service.get(org, record.id, for_update=True)
+    undo = HistoricalImportUndoService(db_session)
+    reads: list[str] = []
+
+    def capture(conn, cursor, statement, *args):
+        flat = " ".join(statement.split())
+        if flat.startswith("SELECT") and "FROM meetings" in flat:
+            reads.append(flat)
+
+    sync_conn = (await db_session.connection()).sync_connection
+    sa_event.listen(sync_conn, "before_cursor_execute", capture)
+    try:
+        await undo.plan(record, STEP_MEETINGS)
+        assert "FOR UPDATE" not in reads[0]
+        reads.clear()
+        await undo.undo(record, STEP_MEETINGS, admin)
+    finally:
+        sa_event.remove(sync_conn, "before_cursor_execute", capture)
+
+    assert "FOR UPDATE" in reads[0]
+    assert await _meetings(db_session, org) == []

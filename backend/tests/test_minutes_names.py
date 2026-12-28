@@ -1,5 +1,7 @@
 """Reading a roll pasted from meeting minutes: only a certain name is matched."""
 
+import time
+
 import pytest
 
 from app.utils.minutes_names import MAX_NAMES, NamedMember, match_names
@@ -16,6 +18,7 @@ MEMBERS = [
     NamedMember("pat1", "Pat", "Reed"),
     NamedMember("pat2", "Patricia", "Reed", "Pat"),
     NamedMember("obrien", "Kelly", "O'Brien Jr."),
+    NamedMember("alex", "Alex", "López", middle="Marie"),
 ]
 
 
@@ -39,6 +42,8 @@ def _read(text):
         ("Jose Nunez-Ortiz", "jose"),
         ("Kelly O\u2019Brien", "obrien"),
         ("Kelly O'Brien, Jr.", "obrien"),
+        ("Alex M. Lopez", "alex"),
+        ("Lopez, Alex Marie", "alex"),
     ],
 )
 def test_a_whole_name_matches(text, user_id):
@@ -57,6 +62,11 @@ def test_a_whole_name_matches(text, user_id):
         ("Johnny Adams", ["john"]),
         ("Priya Shah", []),
         ("Kevin Baker", []),
+        # A word nothing on the roster explains may be half of a surname, or
+        # somebody else's middle name.
+        ("Alex García López", ["alex"]),
+        ("Alex B. Lopez", ["alex"]),
+        ("John Quincy Adams", ["john"]),
     ],
 )
 def test_anything_less_is_a_question(text, candidates):
@@ -85,6 +95,25 @@ def test_a_list_of_surnames_is_not_read_as_last_first_pairs():
     ]
 
 
+def test_a_partial_name_does_not_swallow_the_next_one():
+    """ "J. Adams, Tom Baker" is two people, whoever else is on the roster:
+    joined up it would read as Tom Adams."""
+    members = [
+        NamedMember("john", "John", "Adams"),
+        NamedMember("tomadams", "Tom", "Adams"),
+        NamedMember("tom", "Tom", "Baker"),
+    ]
+    for text, second in (
+        ("J. Adams, Tom Baker", ("tom", [])),
+        ("Adams, Tom Baker", ("tom", [])),
+        ("J. Adams, T. Baker", (None, ["tom"])),
+    ):
+        first, last = match_names(text, members)
+        assert first.user_id is None
+        assert "john" in first.candidate_ids
+        assert (last.user_id, last.candidate_ids) == second
+
+
 def test_a_heading_alone_names_nobody():
     assert _read("Members present:\n\n") == []
 
@@ -92,3 +121,21 @@ def test_a_heading_alone_names_nobody():
 def test_a_long_paste_is_bounded():
     text = "\n".join(f"Person{i} Nobody{i}" for i in range(MAX_NAMES + 50))
     assert len(match_names(text, MEMBERS)) <= MAX_NAMES
+
+
+def test_one_long_entry_is_not_read_as_a_name():
+    """Text with no line breaks is not a roll, and trying every way to split
+    it into a first and last name would hold up the server."""
+    roster = [NamedMember(str(i), f"First{i}", f"Last{i}") for i in range(500)]
+    started = time.perf_counter()
+    (match,) = match_names("ab " * 6_000, roster)
+    assert (match.user_id, match.candidate_ids) == (None, [])
+    assert time.perf_counter() - started < 2
+
+
+def test_many_short_entries_are_read_quickly():
+    roster = [NamedMember(str(i), f"First{i}", f"Last{i}") for i in range(2_000)]
+    text = "\n".join(f"a{i:x} b" for i in range(2_800))
+    started = time.perf_counter()
+    assert len(match_names(text, roster)) == MAX_NAMES
+    assert time.perf_counter() - started < 2

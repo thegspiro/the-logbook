@@ -1449,19 +1449,22 @@ why it must be done **before the next election**:
   `attendance_counts()` in `models/meeting.py` keeps NULL and `confirmed`; the
   voter rules, tier attendance, the attendance dashboard, this module's
   attendance page and evaluation data all apply it.
-- The migration marks meetings already imported `pending`, and approved ones
-  `confirmed`.
+- The migration marks every meeting already imported `pending`, approved or
+  not.
 - **API** (`/api/v1/past-meetings`, all `meetings.manage` except as noted):
   `GET` lists one `state` with counts; `GET /pending-count`
   (`elections.manage` or `meetings.manage`); `POST` adds one; `GET /{id}` is the
   roll; `POST /{id}/match-names` reads pasted names and writes nothing;
   `POST /{id}/confirm` writes the whole roll and locks it; `/reopen` needs a
   reason; `/dismiss` and `/restore`.
-- **Name matching** (`app/utils/minutes_names.py`) ticks a member only when one
-  current member fits; anything less certain is returned as candidates.
+- **Name matching** (`app/utils/minutes_names.py`) ticks a member only when every
+  word of the name fits one current member; anything less certain is returned as candidates.
 - **Locking.** Confirmed attendance refuses edits, and a meeting ever confirmed
-  cannot be deleted. Approving the meeting confirms it; reopening an approved
-  one puts it back to `pending`.
+  cannot be deleted. Approving the meeting or adopting its minutes does not
+  confirm it, because minutes carry their own roll; reopening an approved
+  meeting puts a confirmed one back to `pending`.
+- **Election check-in.** `POST /elections/{id}/import-meeting-attendees` refuses
+  a linked meeting that is `pending` or `dismissed`.
 - **Self-excusal** follows the meeting waiver rule: only the office that
   approves excusals may excuse itself.
 - **Audit:** `past_meeting_added`, `past_meeting_attendance_confirmed` (with

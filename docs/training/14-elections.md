@@ -2493,6 +2493,10 @@ When the import already agrees with the minutes, step 6 is all there is to do.
   **Reopen to correct it** and give a reason. It stops counting until you
   confirm it again. If the meeting itself is approved, reopen it on the
   Minutes page instead.
+- **Approving a meeting or its minutes does not confirm it.** The minutes keep
+  their own list of who was there, so compare it here and confirm.
+- **An election linked to one of these meetings** cannot copy its attendance
+  as check-ins until the meeting is confirmed.
 - **Joined after this meeting** lists members whose membership began later.
   They are left off the record unless you tick them. If the minutes name one,
   their join date may be wrong.

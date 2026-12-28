@@ -84,7 +84,7 @@ def test_existing_meetings_are_settled_and_a_rerun_keeps_confirmations(conn):
     _run(conn, MIGRATION.upgrade)
     assert _states(conn) == {
         "imported": ("pending", None, 0),
-        "settled": ("confirmed", "boss", 1),
+        "settled": ("pending", None, 0),
         "live": (None, None, 0),
     }
 

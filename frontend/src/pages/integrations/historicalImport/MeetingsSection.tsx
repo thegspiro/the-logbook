@@ -30,6 +30,7 @@ import type {
 import { HistoricalUndoStep, MeetingMode } from '../../../modules/integrations/types/historicalImport';
 import { PAST_MEETINGS_PATH } from '../../../modules/elections/components/pastMeetings/paths';
 import { useAuthStore } from '../../../stores/authStore';
+import { useEnabledModules } from '../../../hooks/useEnabledModules';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { countOf } from '../../../utils/countOf';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
@@ -58,7 +59,9 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
   const tz = useTimezone();
   const importId = detail.import.id;
   const { checkPermission } = useAuthStore();
-  const canConfirm = checkPermission('meetings.manage');
+  const { isModuleOn } = useEnabledModules();
+  const electionsOn = isModuleOn('elections');
+  const canConfirm = electionsOn && checkPermission('meetings.manage');
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState<MeetingPreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -201,6 +204,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
                 <strong>Next: confirm who was there, before the next election.</strong> These meetings do not count
                 toward voting until your secretary compares each one with the minutes
                 {canConfirm ? '.' : ', on the Past Meetings page under Elections.'}
+                {!electionsOn && ' The Elections module is off, so an administrator needs to turn it on first.'}
               </p>
               {canConfirm && (
                 <Link

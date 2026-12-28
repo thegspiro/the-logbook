@@ -7,8 +7,8 @@ gains ``attendance_review`` (NULL for every ordinary meeting, else ``pending``,
 ``confirmed`` or ``dismissed``) and who confirmed it and when.
 
 **Existing rows.** A meeting an import made is put to ``pending``, so it stops
-counting until it is confirmed; one that has since been approved is already the
-department's settled record and becomes ``confirmed`` under its approval stamp.
+counting until it is confirmed. An approved one is too: its minutes may name a
+different roll from the one the import wrote, and nobody has compared them.
 Import meetings are found through ``imported_source_records``. Every other
 meeting keeps NULL and counts as before. Only rows still NULL are touched, so a
 second run never undoes a confirmation.
@@ -84,21 +84,13 @@ def upgrade() -> None:
         op.create_index(INDEX, MEETINGS, ["organization_id", "attendance_review"])
 
     if _inspector().has_table(LEDGER):
-        # MySQL assigns left to right, and nothing here reads a column set
-        # earlier in the same statement.
         op.execute(sa.text(f"""
                 UPDATE {MEETINGS} m
                 JOIN {LEDGER} l
                   ON l.record_id = m.id
                  AND l.record_kind = 'meeting'
                  AND l.organization_id = m.organization_id
-                SET m.attendance_confirmed_by =
-                        CASE WHEN m.status = 'approved' THEN m.approved_by END,
-                    m.attendance_confirmed_at =
-                        CASE WHEN m.status = 'approved' THEN m.approved_at END,
-                    m.attendance_review =
-                        CASE WHEN m.status = 'approved'
-                             THEN 'confirmed' ELSE 'pending' END,
+                SET m.attendance_review = 'pending',
                     m.updated_at = m.updated_at
                 WHERE m.attendance_review IS NULL
                 """))
