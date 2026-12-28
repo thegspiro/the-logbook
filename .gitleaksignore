@@ -41,3 +41,19 @@ c9cc55b140d960cc583dcc1c6e699e2397410814:frontend/src/e2e/elections-journey.spec
 # reviewed 2026-12-21.
 ac42da0a2939a5d25a0ef991378e41f9b55a85ac:infrastructure/aws/cdk.out/TheLogbook.assets.json:generic-api-key:13
 ac42da0a2939a5d25a0ef991378e41f9b55a85ac:infrastructure/aws/cdk.out/TheLogbook.template.json:generic-api-key:1086
+
+# Six NFPA 1582 component keys (such as "nfpa1582.physical_exam") that the
+# start-from-a-standard video short expects in a mocked adopt request; flagged
+# only because the property is named `key`. Not credentials; reviewed
+# 2026-12-28.
+1b655e04983709476db4235adeced16e3c6ce052:video-production/shorts/8db-start-from-a-standard/capture.spec.ts:generic-api-key:319
+1b655e04983709476db4235adeced16e3c6ce052:video-production/shorts/8db-start-from-a-standard/capture.spec.ts:generic-api-key:320
+1b655e04983709476db4235adeced16e3c6ce052:video-production/shorts/8db-start-from-a-standard/capture.spec.ts:generic-api-key:322
+1b655e04983709476db4235adeced16e3c6ce052:video-production/shorts/8db-start-from-a-standard/capture.spec.ts:generic-api-key:323
+1b655e04983709476db4235adeced16e3c6ce052:video-production/shorts/8db-start-from-a-standard/capture.spec.ts:generic-api-key:325
+1b655e04983709476db4235adeced16e3c6ce052:video-production/shorts/8db-start-from-a-standard/capture.spec.ts:generic-api-key:326
+
+# A normalized course name ("hazardousmaterialsawareness2026") in the mocked
+# data of the course-links video short; flagged only because the property is
+# named `key`. Not a credential; reviewed 2026-12-28.
+e321d62fde3b26a2ad1b804982e38df4f4893af9:video-production/shorts/8ff-course-links/capture.spec.ts:generic-api-key:117

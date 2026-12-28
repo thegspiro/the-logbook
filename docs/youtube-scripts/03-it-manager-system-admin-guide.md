@@ -312,8 +312,8 @@ errorReason column]**
 > **Production note:** (2026-12-14) Footage of Audit History and Edit Member
 > taken before this date shows a **Back to …** link above the title. Both pages
 > now open under the shared Administration header: a trail starting
-> "Administration > Members > Members Administration", the small
-> ADMINISTRATION label, and the title. Re-record the shot if the top of the
+> "Administration > Members > Members Administration", and the title. (The small
+> ADMINISTRATION label was removed on 2026-12-27.) Re-record the shot if the top of the
 > page is in frame; the narration is unaffected.
 
 **[CALLOUT: "Audit trail is HIPAA-compliant — every change is logged"]**
@@ -2335,8 +2335,8 @@ docker compose exec mysql mysqldump -u root -p intranet_db > backup_$(date +%Y%m
 > are stored in the uploads volume. Back this up alongside the database."
 
 > "**Encrypted at rest:** personal phone numbers, postal addresses, email
-> addresses, dates of birth, emergency contacts and leave reasons are stored as
-> ciphertext, and the upgrade encrypts the existing values in place. Screens and
+> addresses, dates of birth, emergency contacts, leave reasons, performance
+> evaluations and the notes officers keep about people are stored as ciphertext, and the upgrade encrypts the existing values in place. Screens and
 > exports look the same. Two consequences: **backups taken before the upgrade
 > still hold the plain values** for as long as you keep them, so expire or
 > re-encrypt them on your data-protection schedule; and losing `ENCRYPTION_KEY`
