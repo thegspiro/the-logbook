@@ -47,7 +47,7 @@ for (const { name, width, height } of VIEWPORTS) {
         sent.push(body.settings.about_text);
         await route.fulfill({
           contentType: 'text/html',
-          body: `<!doctype html><main style="height: 2000px">${body.settings.about_text}</main>`,
+          body: `<!doctype html><main style="height: 2000px"><h1>About us</h1><p>${body.settings.about_text}</p></main>`,
         });
       });
       await page.getByLabel(/^About text/).fill('Founded in 1931.');
@@ -59,6 +59,9 @@ for (const { name, width, height } of VIEWPORTS) {
 
       const picture = page.getByRole('region', { name: 'Picture of the About page' });
       await expect(picture.frameLocator('iframe').getByText('Founded in 1931.')).toBeVisible();
+      // The picture is hidden from a screen reader, which reads its words beside it.
+      await expect(picture.getByRole('heading', { name: 'About us', level: 3 })).toBeAttached();
+      await expect(picture.getByRole('paragraph').filter({ hasText: 'Founded in 1931.' })).toBeAttached();
       // The whole page can be reached, not only its first screen.
       await expect
         .poll(() => picture.locator('iframe').evaluate((frame) => (frame as HTMLIFrameElement).offsetHeight))

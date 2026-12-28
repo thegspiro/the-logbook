@@ -5,6 +5,7 @@
 
 import React, { useState } from 'react';
 import type { Drawing } from '../hooks/useDraft';
+import { pageWords, type PageLine } from '../pageWords';
 
 /** A visitor's screen, in pixels. */
 const SITE_SCREENS = {
@@ -18,7 +19,10 @@ interface DraftPictureProps {
   /** The width to draw it at. */
   width: number;
   siteScreen: SiteScreen;
-  /** Show the whole page, however long; left out, only what fits a visitor's screen. */
+  /**
+   * Show the whole page, however long, with its words for a screen reader;
+   * left out, only what fits a visitor's screen and nothing to read.
+   */
   whole?: boolean;
 }
 
@@ -27,17 +31,35 @@ export const DraftPicture: React.FC<DraftPictureProps> = ({ drawing, width, site
   const scale = width / site.width;
   // The page on show stays until the next one has loaded, so a redraw swaps
   // one for the other and never blanks the picture.
-  const [shown, setShown] = useState<{ drawing: Drawing; height: number } | null>(null);
+  const [shown, setShown] = useState<{ drawing: Drawing; height: number; words: PageLine[] } | null>(null);
   const frames = shown && shown.drawing.id !== drawing.id ? [shown.drawing, drawing] : [drawing];
   const height = whole && shown ? shown.height : site.height;
 
   const loaded = (frame: HTMLIFrameElement, which: Drawing) => {
-    const page = frame.contentDocument?.documentElement;
-    setShown({ drawing: which, height: Math.max(page?.scrollHeight ?? 0, site.height) });
+    const page = frame.contentDocument;
+    setShown({
+      drawing: which,
+      height: Math.max(page?.documentElement.scrollHeight ?? 0, site.height),
+      words: whole && page ? pageWords(page) : [],
+    });
   };
 
   return (
     <div className="relative overflow-hidden bg-white" style={{ width, height: height * scale }}>
+      {shown && shown.words.length > 0 && (
+        <div className="sr-only">
+          {shown.words.map(({ text, level }, index) =>
+            level ? (
+              // Under the editor's own "Preview" heading, not beside its title.
+              <div key={index} role="heading" aria-level={Math.min(level + 2, 6)}>
+                {text}
+              </div>
+            ) : (
+              <p key={index}>{text}</p>
+            )
+          )}
+        </div>
+      )}
       {frames.map((which) => {
         const onShow = which.id === shown?.drawing.id;
         return (
