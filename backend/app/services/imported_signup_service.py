@@ -34,7 +34,7 @@ from app.models.admin_hours import (
     AdminHoursEntryMethod,
     AdminHoursEntryStatus,
 )
-from app.models.event import EventRSVP
+from app.models.event import Event, EventRSVP
 from app.models.external_shift_hours import (
     ExternalShiftHours,
     ExternalShiftHoursStatus,
@@ -61,6 +61,18 @@ _CHUNK = 500
 _MARGIN = timedelta(days=2)
 #: Where a roster commit keeps, in its results, the shift attendance it paired.
 PAIRED_HOURS = "paired_hours"
+#: The import closes an event as it makes it; the clocks of the app and the
+#: database can differ by a little.
+_IMPORT_CLOSES_WITHIN = timedelta(minutes=1)
+
+
+def closed_since_import(closed: Optional[datetime], made: Optional[datetime]) -> bool:
+    """Whether an imported event's attendance was closed by an officer after
+    the import, which closes the past events it makes itself. Changing it then
+    takes ``events.reopen_attendance``, as for any event."""
+    closed, made = as_utc(closed), as_utc(made)
+    return bool(closed and made and closed > made + _IMPORT_CLOSES_WITHIN)
+
 
 # Begins the key of the question an officer's "someone else covered" asks about
 # the covering member, whose seat the roster never wrote.
@@ -445,14 +457,36 @@ class ImportedSignupService:
         await self.db.flush()
         return opened
 
+    async def _attendance_closed(self, row: ImportedSignupReview) -> bool:
+        """Whether an officer has closed the event's attendance since the
+        import, so that nothing here may change it."""
+        if not row.event_id:
+            return False
+        event = (
+            await self.db.execute(
+                select(Event.attendance_finalized_at, Event.created_at)
+                .where(
+                    Event.id == row.event_id,
+                    Event.organization_id == row.organization_id,
+                )
+                .with_for_update()
+            )
+        ).first()
+        return event is not None and closed_since_import(*event)
+
     async def back(
         self, row: ImportedSignupReview, entry: signup_match.TimeEntry
-    ) -> None:
-        """Settle an open sign-up with the recorded time that answers it."""
+    ) -> bool:
+        """Settle an open sign-up with the recorded time that answers it. One
+        at an event an officer has closed since stays open: settling it would
+        check the member in there."""
+        if await self._attendance_closed(row):
+            return False
         row.status = SignupReviewStatus.MATCHED.value
         row.matched_kind = entry.kind.value
         row.matched_record_id = entry.record_id
         await self._check_in(row)
+        return True
 
     async def _unback(self, row: ImportedSignupReview) -> None:
         """Ask again: the time that answered this sign-up no longer does."""
@@ -489,7 +523,7 @@ class ImportedSignupService:
     async def _check_out(self, row: ImportedSignupReview) -> None:
         """Clear the check-in an import wrote, never one an officer or the
         event itself recorded, and not while other time still backs it."""
-        if not row.event_id:
+        if not row.event_id or await self._attendance_closed(row):
             return
         still = await self.db.scalar(
             select(ImportedSignupReview.id)
@@ -589,13 +623,22 @@ class ImportedSignupService:
             include_shifts=True,
             only=None if records is None else records.keys(),
         )
+        settled = 0
         for row in rows:
             entry = matched.get(row.id)
-            if entry is None:
-                continue
-            await self.back(row, entry)
+            if entry is not None:
+                settled += await self.back(row, entry)
         await self.db.flush()
-        return len(matched)
+        return settled
+
+    async def record_changed(
+        self, organization_id: str, record_id: str, user_id: str
+    ) -> None:
+        """Weigh a record again after its date, times or standing were edited:
+        what it answered before, then what it may answer now. The caller
+        commits."""
+        await self.reopen_unbacked(organization_id, record_id, changed=True)
+        await self.recheck_records(organization_id, {record_id: user_id})
 
     async def _standing(self, kind: str, record_ids: Iterable[str]) -> Set[str]:
         """Which of these records still count as recorded time, by the same
@@ -625,13 +668,18 @@ class ImportedSignupService:
         return standing
 
     async def reopen_unbacked(
-        self, organization_id: str, record_id: Optional[str] = None
+        self,
+        organization_id: str,
+        record_id: Optional[str] = None,
+        *,
+        changed: bool = False,
     ) -> int:
         """Open again every sign-up whose backing record is gone or no longer
         counts, unless other recorded time answers it, and return how many.
 
         Called when an import of hours is undone, and with ``record_id`` when
-        one record is voided, rejected or deleted. The caller commits.
+        one record is voided, rejected or deleted. ``changed`` says the record
+        still counts but is not what was matched. The caller commits.
         """
         org_id = str(organization_id)
         await self.db.flush()
@@ -658,7 +706,9 @@ class ImportedSignupService:
             standing = await self._standing(
                 kind, [str(r.matched_record_id) for r in mine]
             )
-            lost += [r for r in mine if str(r.matched_record_id) not in standing]
+            lost += [
+                r for r in mine if changed or str(r.matched_record_id) not in standing
+            ]
         if not lost:
             return 0
         for row in lost:
@@ -672,11 +722,12 @@ class ImportedSignupService:
             tz,
             include_shifts=True,
         )
+        opened = len(lost)
         for row in lost:
             if row.id in found:
-                await self.back(row, found[row.id])
+                opened -= await self.back(row, found[row.id])
         await self.db.flush()
-        return len(lost) - len(found)
+        return opened
 
     # ------------------------------------------------------------------
     # Undoing the roster

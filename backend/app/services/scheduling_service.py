@@ -90,6 +90,7 @@ from app.services.equipment_occasion_service import (
 )
 from app.services.evaluation_credit_retry import record_resync_failure
 from app.services.external_shift_hours_service import ExternalShiftHoursService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_leave_service import MemberLeaveService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.notifications_service import NotificationsService
@@ -4398,6 +4399,10 @@ class SchedulingService:
                 # clear is the officer's figure.
                 attendance.duration_minutes = None
 
+            # An imported sign-up these hours answered is weighed again.
+            await ImportedSignupService(self.db).reopen_unbacked(
+                str(organization_id), str(attendance_id), changed=True
+            )
             await self.db.commit()
             await self._sync_outreach_credit(attendance.shift_id, organization_id)
             await self.db.refresh(attendance)
@@ -4815,6 +4820,9 @@ class SchedulingService:
 
             shift_id = attendance.shift_id
             await self.db.delete(attendance)
+            await ImportedSignupService(self.db).reopen_unbacked(
+                str(organization_id), str(attendance_id)
+            )
             await self.db.commit()
             await self._sync_outreach_credit(shift_id, organization_id)
             return True, None

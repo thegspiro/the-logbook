@@ -49,6 +49,7 @@ from app.services.historical_staffing_service import HistoricalStaffingService
 from app.services.imported_signup_match import OpenSignup, TimeEntry, match
 from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_anonymization_service import MemberAnonymizationService
+from app.services.scheduling_service import SchedulingService
 from app.services.signup_review_service import (
     SignupReviewNotFound,
     SignupReviewService,
@@ -170,6 +171,26 @@ async def _office_time(db, org, user_id, start, end):
         duration_minutes=int((end - start).total_seconds() // 60),
         entry_method=AdminHoursEntryMethod.IMPORT,
         status=AdminHoursEntryStatus.APPROVED,
+    )
+    db.add(entry)
+    await db.commit()
+    return entry.id
+
+
+async def _outside_shift(db, org, user_id):
+    """A shift with another agency over the party, entered before the import."""
+    entry = ExternalShiftHours(
+        id=_uid(),
+        organization_id=org,
+        user_id=user_id,
+        shift_date=date(2016, 5, 7),
+        start_at=_at(7, 14),
+        end_at=_at(7, 17),
+        duration_minutes=180,
+        agency_name="Neighbouring FD",
+        apparatus_name="Engine 1",
+        status="counted",
+        created_at=NOW - timedelta(days=1),
     )
     db.add(entry)
     await db.commit()
@@ -821,22 +842,7 @@ class TestWhatAnAnswerRestsOn:
     async def test_an_outside_shift_rejected_and_restored(self, db_session):
         org, admin, import_id = await _setup(db_session)
         bob = await _user(db_session, org, "102")
-        entry = ExternalShiftHours(
-            id=_uid(),
-            organization_id=org,
-            user_id=bob,
-            shift_date=date(2016, 5, 7),
-            start_at=_at(7, 14),
-            end_at=_at(7, 17),
-            duration_minutes=180,
-            agency_name="Neighbouring FD",
-            apparatus_name="Engine 1",
-            status="counted",
-            created_at=NOW - timedelta(days=1),
-        )
-        db_session.add(entry)
-        await db_session.commit()
-        entry_id = entry.id
+        entry_id = await _outside_shift(db_session, org, bob)
         await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
         service = ExternalShiftHoursService(db_session)
 
@@ -848,6 +854,108 @@ class TestWhatAnAnswerRestsOn:
         row = await _one(db_session, org, "Birthday Party", bob)
         assert (row.status, row.matched_record_id) == ("matched", entry_id)
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    async def test_a_settled_cover_is_reopened_before_the_seat_under_it_goes(
+        self, db_session
+    ):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        role = (await _one(db_session, org, "Birthday Party", alice)).id
+        place = (await _one(db_session, org, "Birthday Party", bob)).id
+        service = SignupReviewService(db_session)
+        await service.mark_covered(org, place, BOTH, admin, admin)
+        await service.mark_covered(org, role, BOTH, admin, admin)
+        asked = (await _one(db_session, org, "Birthday Party", admin)).id
+        await service.mark_covered(org, asked, BOTH, admin, alice)
+
+        with pytest.raises(ValueError, match="Reopen that one first"):
+            await service.reopen(org, place, BOTH)
+        await db_session.rollback()
+
+        await service.reopen(org, asked, BOTH)
+        await service.reopen(org, place, BOTH)
+        await service.reopen(org, role, BOTH)
+        assert {
+            r.user_id
+            for r in await _rows(db_session, org)
+            if r.activity == "Birthday Party"
+        } == {alice, bob}
+
+    async def test_an_outside_shift_moved_to_another_day(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        entry_id = await _outside_shift(db_session, org, bob)
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+
+        await ExternalShiftHoursService(db_session).update_own(
+            org, bob, entry_id, {"shift_date": date(2016, 5, 2), "hours": 10}
+        )
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    async def test_a_class_corrected_to_the_day_of_the_event(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        record = TrainingRecord(
+            id=_uid(),
+            organization_id=org,
+            user_id=bob,
+            course_name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=date(2016, 5, 7),
+            hours_completed=3,
+            status=TrainingStatus.COMPLETED,
+        )
+        db_session.add(record)
+        await db_session.commit()
+        signups = ImportedSignupService(db_session)
+
+        await signups.record_changed(org, record.id, bob)
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+
+        record.completion_date = date(2016, 5, 20)
+        await signups.record_changed(org, record.id, bob)
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    @pytest.mark.parametrize("removed", [True, False])
+    async def test_shift_hours_corrected_after_they_answered(self, db_session, removed):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        shift.is_finalized = False
+        await db_session.commit()
+        assert await ImportedSignupService(db_session).recheck(org) == 1
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert row.matched_kind == "shift_attendance"
+        service = SchedulingService(db_session)
+
+        if removed:
+            done, error = await service.remove_attendance(row.matched_record_id, org)
+        else:
+            done, error = await service.update_attendance(
+                row.matched_record_id,
+                org,
+                {"checked_in_at": _at(7, 20), "checked_out_at": _at(7, 23)},
+            )
+        assert (bool(done), error) == (True, None)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    async def test_approving_hours_leaves_a_closed_event_alone(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        event = await db_session.get(Event, row.event_id)
+        event.attendance_finalized_at = as_utc(event.created_at) + timedelta(hours=1)
+        await db_session.commit()
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+
+        assert (
+            await ImportedSignupService(db_session).recheck_records(org, {entry: bob})
+            == 0
+        )
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
 
     async def test_a_voided_class_no_longer_answers(self, db_session):
         org, admin, import_id = await _setup(db_session)

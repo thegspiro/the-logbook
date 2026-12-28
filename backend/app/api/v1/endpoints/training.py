@@ -1834,6 +1834,16 @@ async def update_record(
         )
     if record.expiration_date != expiry_before:
         restart_expiry_alerts(record)
+    if {
+        "status",
+        "completion_date",
+        "start_time",
+        "hours_completed",
+    } & update_fields.keys():
+        # It may answer a different imported sign-up now, or none.
+        await ImportedSignupService(db).record_changed(
+            str(current_user.organization_id), str(record.id), str(record.user_id)
+        )
 
     await db.commit()
     await db.refresh(record)

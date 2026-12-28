@@ -522,6 +522,9 @@ class ExternalShiftHoursService:
                 entry.reviewed_by = None
                 entry.reviewed_at = None
                 sent_back = True
+        await ImportedSignupService(self.db).record_changed(
+            str(organization_id), str(entry.id), str(entry.user_id)
+        )
         await self.db.commit()
         await self.db.refresh(entry)
         if sent_back:

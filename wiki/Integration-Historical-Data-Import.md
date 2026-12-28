@@ -167,11 +167,14 @@ recorded. Time somebody has corrected since cannot be taken back here: change it
 on the shift or the event instead.
 
 Hours, administrative hours or training imported _after_ the roster answer the
-open sign-ups they match, which then move to **Matched to other time**. Undoing
-that import, or voiding or removing the entry, opens them again unless other
-recorded time still covers them. Hours still waiting for
-approval count once an officer approves them. Undoing the roster removes its open questions and
-keeps every seat an officer has answered.
+open sign-ups they match, which then move to **Matched to other time**. Hours
+still waiting for approval count once an officer approves them. Undoing that
+import, or correcting, voiding or removing the entry, opens them again unless
+other recorded time still covers them. Undoing the roster removes its open
+questions and keeps every seat an officer has answered.
+
+Once somebody reopens an imported event and closes its attendance again, its
+sign-ups can no longer change who attended. Reopen the event first.
 
 - **Is your events sheet already the attendance record?** Tick **The events
   sheet lists who attended, not who signed up** before writing the roster.

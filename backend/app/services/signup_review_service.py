@@ -39,7 +39,11 @@ from app.models.user import User
 from app.services import imported_signup_match as signup_match
 from app.services.admin_hours_service import AdminHoursService
 from app.services.event_service import EventService
-from app.services.imported_signup_service import COVER_KEY, ImportedSignupService
+from app.services.imported_signup_service import (
+    COVER_KEY,
+    ImportedSignupService,
+    closed_since_import,
+)
 from app.services.pre_shift_work_service import PreShiftWorkService
 from app.utils.edit_window import as_utc
 from app.utils.org_scoping import assert_in_org
@@ -53,9 +57,6 @@ from app.utils.org_timezone import (
 #: How far back the list looks unless asked for everything (owner decision,
 #: 2026-12-28): older gaps are kept, but nobody is likely to remember them.
 LOOKBACK = relativedelta(months=18)
-#: The import closes an event as it makes it; the clocks of the app and the
-#: database can differ by a little.
-_IMPORT_CLOSES_WITHIN = timedelta(minutes=1)
 #: A recorded time may start this far from the sign-up. Beyond it the date was
 #: almost certainly mistyped.
 _NEAR = timedelta(days=1)
@@ -309,9 +310,7 @@ class SignupReviewService:
                 .execution_options(populate_existing=True)
             )
         ).scalar_one()
-        closed = as_utc(event.attendance_finalized_at)
-        made = as_utc(event.created_at)
-        if closed and made and closed > made + _IMPORT_CLOSES_WITHIN:
+        if closed_since_import(event.attendance_finalized_at, event.created_at):
             raise ValueError(
                 "Attendance for this event has been finalized since the import. "
                 "Reopen it on the event first."
@@ -816,16 +815,14 @@ class SignupReviewService:
                 other.created_seat_id = other.created_seat_id or row.created_seat_id
                 row.created_seat_id = None
             elif asked is not None:
+                # What an answer would undo belongs to the seat it was about.
+                self._refuse_settled(asked)
                 await self._move_to_seat_of(asked, other)
             if asked is not None:
                 asked.seat_key = self._cover_key(other)
             await self.db.flush()
         elif asked is not None:
-            if asked.status in _VIEWS[VIEW_SETTLED]:
-                raise ValueError(
-                    "The covering member's own sign-up has been settled. "
-                    "Reopen that one first."
-                )
+            self._refuse_settled(asked)
             await self.db.delete(asked)
             await self.db.flush()
         if row.created_seat_id:
@@ -847,6 +844,14 @@ class SignupReviewService:
             )
             if mine is not None:
                 mine.status = RSVPStatus(row.previous_status)
+
+    @staticmethod
+    def _refuse_settled(asked: ImportedSignupReview) -> None:
+        if asked.status in _VIEWS[VIEW_SETTLED]:
+            raise ValueError(
+                "The covering member's own sign-up has been settled. "
+                "Reopen that one first."
+            )
 
     async def _move_to_seat_of(
         self, asked: ImportedSignupReview, cover: ImportedSignupReview
