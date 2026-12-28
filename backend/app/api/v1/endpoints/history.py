@@ -447,6 +447,14 @@ async def replace_service_periods(
         ),
         _PERSON,
     )
+    if payload.expected_revision_number != person.revision_number:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This record was changed after you opened it. Reload to see "
+                "the changes, then make yours again."
+            ),
+        )
     async with handle_service_errors("Could not save the service periods"):
         person = await HistoryService(db).replace_periods(
             person,

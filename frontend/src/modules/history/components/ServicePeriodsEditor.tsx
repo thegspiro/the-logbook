@@ -94,6 +94,9 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
   const [editNote, setEditNote] = useState('');
   const [saving, setSaving] = useState(false);
   const [initial] = useState(periods);
+  // The revision these periods were copied from, even if the page reloads the
+  // record while the form is open.
+  const [openedRevision] = useState(person.revision_number);
   const requestCancel = useDiscardGuard({ isDirty: periods !== initial, onClose: onCancel });
 
   // The list may have failed to load, but the record names what it holds.
@@ -147,6 +150,7 @@ export const ServicePeriodsEditor: React.FC<ServicePeriodsEditorProps> = ({
       const saved = await historyService.replacePeriods(
         person.id,
         periods.map((p) => ({ ...p, notes: p.notes?.trim() || null })),
+        openedRevision,
         editKind,
         editNote.trim() || undefined
       );

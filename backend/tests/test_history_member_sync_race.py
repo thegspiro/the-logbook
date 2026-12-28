@@ -15,8 +15,10 @@ import asyncio
 from datetime import date, datetime, timedelta, timezone
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import delete, select, text
 
+from app.api.v1.endpoints.history import replace_service_periods
 from app.core.database import database_manager
 from app.models.history import (
     DatePrecision,
@@ -27,10 +29,11 @@ from app.models.history import (
 )
 from app.models.member_position_term import MemberPositionTerm
 from app.models.user import MemberServicePeriod, User
+from app.schemas.history import ServicePeriodsReplace
 from app.services.history_member_sync import HistoryMemberSync
 from app.services.history_service import HistoryService
 from tests.test_history_member_sync import _held, _modules, _spans
-from tests.test_history_module import _org, _user
+from tests.test_history_module import _org, _position, _user
 
 pytestmark = pytest.mark.integration
 
@@ -451,3 +454,40 @@ async def test_an_edit_and_a_departure_at_once_both_save(dropped):
     finally:
         await leaving.close()
         await historian.close()
+
+
+async def test_a_form_opened_before_another_change_cannot_undo_it(dropped):
+    """The form replaces the whole list, so an older one would drop it."""
+    person_id = await _record_with_a_copied_office(dropped)
+    session = database_manager.session_factory()
+    try:
+        opened = await HistoryService(session).get_person(dropped["org"], person_id)
+        form = ServicePeriodsReplace(
+            periods=_as_the_editor_sends(opened),
+            expected_revision_number=opened.revision_number,
+            edit_kind="minor",
+        )
+        # Somebody else's change is saved while the form is open.
+        periods = _as_the_editor_sends(opened)
+        periods[-1]["notes"] = "Left for the coast"
+        await HistoryService(session).replace_periods(
+            opened,
+            periods,
+            edit_kind="substantial",
+            edit_note=None,
+            actor_id=dropped["historian"],
+        )
+        await session.commit()
+        position_id = await _position(
+            session, dropped["org"], "Historian", ["history.manage"]
+        )
+        historian = await _user(session, dropped["org"], "Hugo", position_id)
+
+        with pytest.raises(HTTPException) as refused:
+            await replace_service_periods(person_id, form, session, historian)
+        assert refused.value.status_code == 409
+        await session.rollback()
+        saved = await HistoryService(session).get_person(dropped["org"], person_id)
+        assert saved.service_periods[-1].notes == "Left for the coast"
+    finally:
+        await session.close()
