@@ -751,11 +751,11 @@ member's **Rank** field, not as a position.
 are for someone who does office work for the Chief or the President and is not
 operational. Each starts with what every member has, plus:
 
-| They can                                                                                                                   | They can't                                                         |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Run events, meetings, minutes, documents and forms, including minutes of closed sessions and folders limited to leadership | Change member records or give out positions                        |
-| See members' contact details                                                                                               | See or approve the department's money                              |
-| Read reports and members' compliance. The Chief's aide can also read apparatus and facility records                        | Assign crews or shifts, see medical screenings, or change settings |
+| They can                                                                                                                   | They can't                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Run events, meetings, minutes, documents and forms, including minutes of closed sessions and folders limited to leadership | Change member records or give out positions                                     |
+| See members' contact details                                                                                               | See or approve the department's money                                           |
+| Read reports and members' compliance. The Chief's aide can also read apparatus and facility records                        | Assign crews or shifts, see medical screenings, or change organization settings |
 
 Setup creates both positions, and an update adds them to a department that is
 already running. Nobody holds either until you give it to someone.
@@ -765,6 +765,10 @@ already running. Nobody holds either until you give it to someone.
    check it.
 2. Give them **Administrative Aide to the Chief** or **Administrative Aide to
    the President**.
+
+Running events and meetings includes their own settings: like anyone else who
+runs them, an aide can change the event settings and the rules for excusing
+members from business meetings.
 
 An aide is asked to decide a member's request to be excused from a business
 meeting only when the department has nobody else set to decide it, such as a

@@ -141,6 +141,20 @@ class TestMigration:
         assert rows["own", CHIEF].id == "theirs"
         assert json.loads(rows["own", CHIEF].permissions) == ["events.view"]
 
+    def test_a_position_of_the_same_name_is_not_doubled(self, engine):
+        """The positions screen derives its own slug from the name."""
+        with engine.begin() as connection:
+            connection.execute(
+                sa.text(
+                    "INSERT INTO positions (id, organization_id, name, slug) VALUES "
+                    "('named', 'a', ' administrative aide to the CHIEF ', "
+                    "'administrative_aide_to_the_chief')"
+                )
+            )
+        _run(engine, "upgrade")
+        slugs = {slug for org, slug in _rows(engine) if org == "a"}
+        assert slugs == {"administrative_aide_to_the_chief", PRESIDENT}
+
     def test_the_downgrade_keeps_the_positions(self, engine):
         _run(engine, "upgrade")
         before = _rows(engine)

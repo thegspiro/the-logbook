@@ -215,9 +215,9 @@ a calendar feed or sign a guest in without an account.
 Nothing blocks a restart, and nobody's access changes. Migration
 `3f9b6d20c8e7` inserts an **Administrative Aide to the Chief** and an
 **Administrative Aide to the President** position for every department that has
-none under the slugs `chief_administrative_aide` and
+none with that name or under the slugs `chief_administrative_aide` and
 `president_administrative_aide`. Both are assigned to nobody. A position the
-department already has under either slug is left alone. The downgrade keeps the
+department already has under either slug or name is left alone. The downgrade keeps the
 positions, so nothing linked to them is lost.
 
 ### Critical security alerts are emailed as they are raised (2026-12-23)

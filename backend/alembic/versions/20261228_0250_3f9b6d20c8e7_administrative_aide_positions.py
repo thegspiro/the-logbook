@@ -4,8 +4,8 @@ Owner decision of 2026-12-28. Every organization without a position under the
 slug ``chief_administrative_aide`` or ``president_administrative_aide`` gets
 it, carrying a copy of the baseline ``member`` permissions plus the aide's
 office work and read-only oversight. Nobody is assigned to either. A department
-that already made a position under one of those slugs keeps its own, untouched,
-and no other position gains a grant.
+that already made a position under one of those slugs, or with the same name,
+keeps its own, untouched, and no other position gains a grant.
 
 The registry alone reaches only departments onboarded later (pitfall #23). The
 wording and permissions are inlined rather than imported (pitfall #20), and
@@ -89,11 +89,16 @@ def _has_table(table: str) -> bool:
 def _seed_positions(bind) -> None:
     org_ids = [row[0] for row in bind.execute(sa.text("SELECT id FROM organizations"))]
     for slug, name, description, permissions in _POSITIONS:
+        # The name counts as well as the slug: the positions screen refuses two
+        # of one name, and the member import finds a position by its name.
         having = {
             row[0]
             for row in bind.execute(
-                sa.text("SELECT organization_id FROM positions WHERE slug = :slug"),
-                {"slug": slug},
+                sa.text(
+                    "SELECT organization_id FROM positions "
+                    "WHERE slug = :slug OR LOWER(TRIM(name)) = :name"
+                ),
+                {"slug": slug, "name": name.lower()},
             )
         }
         for org_id in org_ids:
