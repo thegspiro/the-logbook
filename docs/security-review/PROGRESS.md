@@ -964,6 +964,37 @@ review comment — already reported to the owner as a repo-wide CI
 backlog, so this check-in does not repeat that notification.
 Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~11:42 UTC):** ~1 hour after the ~10:45 tend
+above (that tend's own commit is this PR's current head, `9ab51fc4`,
+pushed ~10:50 UTC). Head unchanged since then. That commit's own `CI` run
+(id `52279023212`, created `2026-12-28T10:47:56Z`, ~55 minutes ago) is
+still overall `queued`, and unlike every prior check on this PR, **none**
+of its 8 jobs (`Migration Chain`, `Backend Lint`, both `Frontend Tests`
+shards, `Backend Unit Tests`, `AWS CDK App`, `Docs Link Check`, `Changed
+Areas`) has started — all still `status: queued`, `started_at` unchanged
+at the run's own creation timestamp. The separate `Secret Scan`, `Supply
+Chain`, `Claude PR Review` and `Docs Site` workflows on this same commit
+have run independently: `Supply Chain`, `Claude PR Review` and `Docs
+Site` completed `success`; `Secret Scan` is still `queued`. `mergeable:
+true`, `mergeable_state: blocked` — consistent with CI not yet started,
+not a conflict (no base-branch commit touches this PR's three files).
+`ccr/review_threads` still returns `[]`; `gh api .../issues/5837/comments`
+still shows the same 3 comments as every tend since ~15:47 on the 27th —
+nothing new. Repo-wide, `.../actions/runs?status=queued` returns **41**,
+`status=in_progress` shows **3** — the same order of magnitude as the
+~10:45 tend's 25/1 and the oscillating range seen all through this
+backlog (25–68), not a new spike. `ListAgents` again reported no
+reachable agents — the dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this machine at
+check-in time; this tend ran from a fresh session fired by the "Security
+Session Running" 30-minute routine. Not arming auto-merge — CI has not
+finished. No new feature started, per Step 0. PR #5837 is now ~40 hours
+old, still blocked only on CI finishing, not on a conflict or a review
+comment — already reported to the owner as a repo-wide CI backlog, so
+this check-in does not repeat that notification; the zero-job-started gap
+on this run noted above is a data point for the next tend to compare
+against, not an escalation on its own. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
