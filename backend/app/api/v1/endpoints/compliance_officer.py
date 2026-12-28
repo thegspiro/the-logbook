@@ -26,7 +26,7 @@ from app.services.compliance_officer_service import (
     ISOReadinessService,
     RecordCompletenessService,
 )
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 
 _STANDING_WORDS = {
     "compliant": "Compliant",
@@ -224,7 +224,7 @@ async def export_annual_report(
             )
 
         return StreamingResponse(
-            iter([output.getvalue()]),
+            iter([for_excel(output.getvalue())]),
             media_type="text/csv",
             headers={
                 "Content-Disposition": (

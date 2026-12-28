@@ -23,6 +23,7 @@ from app.api.dependencies import (
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.event_audience import audit_title
 from app.core.utils import ensure_found, handle_service_errors
 from app.models.document import DocumentType
 from app.models.minute import MeetingMinutes, MinutesStatus
@@ -391,15 +392,13 @@ async def create_minutes(
             created_by=current_user.id,
         )
 
-    logger.info(
-        f"Minutes created | id={minutes.id} title={minutes.title!r} by={current_user.id}"
-    )
+    logger.info("Minutes created | id={} by={}", minutes.id, current_user.id)
     await log_audit_event(
         db=db,
         event_type="minutes_created",
         event_category="meetings",
         severity="info",
-        event_data={"minutes_id": minutes.id, "title": minutes.title},
+        event_data={"minutes_id": minutes.id, "title": await audit_title(db, minutes)},
         user_id=str(current_user.id),
     )
 
@@ -508,7 +507,7 @@ async def submit_minutes(
         event_type="minutes_submitted",
         event_category="meetings",
         severity="info",
-        event_data={"minutes_id": minutes_id, "title": minutes.title},
+        event_data={"minutes_id": minutes_id, "title": await audit_title(db, minutes)},
         user_id=str(current_user.id),
     )
 
@@ -575,7 +574,7 @@ async def approve_minutes(
         severity="info",
         event_data={
             "minutes_id": minutes_id,
-            "title": minutes.title,
+            "title": await audit_title(db, minutes),
             "adopted_as_amended": minutes.adopted_as_amended,
             "adopting_minutes_id": minutes.adopting_minutes_id,
         },
@@ -616,7 +615,7 @@ async def reject_minutes(
         severity="warning",
         event_data={
             "minutes_id": minutes_id,
-            "title": minutes.title,
+            "title": await audit_title(db, minutes),
             "reason": data.reason,
         },
         user_id=str(current_user.id),
@@ -665,7 +664,7 @@ async def reopen_minutes(
         severity="warning",
         event_data={
             "minutes_id": minutes_id,
-            "title": minutes.title,
+            "title": await audit_title(db, minutes),
             "reason": data.reason,
             **prior,
         },
@@ -939,7 +938,7 @@ async def publish_minutes(
         event_data={
             "minutes_id": minutes_id,
             "document_id": doc.id,
-            "title": minutes.title,
+            "title": await audit_title(db, minutes),
             "public_posted": outcome.public_copy is not None,
         },
         user_id=str(current_user.id),
@@ -1652,7 +1651,7 @@ async def create_minutes_from_meeting(
         event_data={
             "minutes_id": minutes.id,
             "meeting_id": str(meeting_id),
-            "title": minutes.title,
+            "title": await audit_title(db, minutes),
         },
         user_id=str(current_user.id),
         username=current_user.username,

@@ -74,7 +74,7 @@
     },
     {
       "id": "actions",
-      "say": "Log Training is the thing members do most, so it gets the big button. Take a Shift counts the open shifts, and how many of them are short staffed."
+      "say": "These buttons are for the things members do most. Log Training. Take a Shift, which counts the open shifts and how many of them are short staffed. And Clock In, for administrative hours."
     },
     {
       "id": "next30",
@@ -108,7 +108,7 @@
     },
     {
       "id": "gear",
-      "say": "And My Issued Gear counts what the department has issued you, and anything overdue."
+      "say": "And Gear to Return appears when something is on loan to you. It counts the items, and anything overdue."
     },
     {
       "id": "outro",

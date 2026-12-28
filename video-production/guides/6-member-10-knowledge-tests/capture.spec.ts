@@ -1,4 +1,4 @@
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
@@ -19,9 +19,10 @@ import {
  * Member Guide, Chapter 4 insert — online knowledge tests, as Jordan Reyes,
  * an ordinary member (no training.manage), on a landscape tablet.
  *
- * Training › Knowledge Tests lists the published tests. Start opens a new
- * attempt (`POST …/attempts`); leaving and pressing Continue posts again and
- * the server hands back the same open attempt, as `start_attempt` does.
+ * Training › Knowledge Tests lists the published tests. Start shows the rules;
+ * agreeing to them opens a new attempt (`POST …/attempts`). Switching away
+ * records a leave (`POST …/leave`, asserted) and covers the questions until
+ * Return to the test ends it (`POST …/return`).
  * Ordinary answers save on their own (`PUT …/answers`, asserted); in the
  * locked scenario each answer is sent only by Lock answer and continue, which
  * reveals the next question. The last question is open-ended, so Submit
@@ -36,6 +37,15 @@ import {
 
 const SCREEN = { width: 1180, height: 820 };
 const [Q1, Q2, Q3] = PAPER;
+
+const setVisible = (page: Page, state: 'hidden' | 'visible') =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => value,
+    });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, state);
 
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 
@@ -85,6 +95,13 @@ test('capture 6-member-10-knowledge-tests', async ({ page }) => {
 
     await shot('start', async () => {
       await tap(page, radio.getByRole('button', { name: 'Start' }));
+      const rules = page.getByRole('dialog', {
+        name: `Before you start: ${RADIO_TEST_NAME}`,
+      });
+      await expect(rules.getByRole('button', { name: 'Start the test' })).toBeDisabled();
+      await page.waitForTimeout(2500);
+      await tap(page, rules.getByRole('checkbox', { name: /one sitting/ }));
+      await tap(page, rules.getByRole('button', { name: 'Start the test' }));
       await expect(page).toHaveURL(new RegExp(`/training/knowledge-tests/attempts/${ATTEMPT_ID}$`));
       await expect(main.getByText('1 more scenario question unlocks as you progress.')).toBeVisible();
       await settle(page);
@@ -93,16 +110,19 @@ test('capture 6-member-10-knowledge-tests', async ({ page }) => {
       expect(b.saves.at(-1)).toEqual({ [Q1.id]: ANSWERS[Q1.id] });
     });
 
-    await shot('resume', async () => {
-      await tap(page, nav.getByRole('button', { name: 'Knowledge Tests', exact: true }));
-      await expect(radio).toContainText('In progress');
-      const resume = radio.getByRole('button', { name: 'Continue' });
-      await centre(page, radio);
-      await page.waitForTimeout(1500);
-      await tap(page, resume);
-      await expect(page).toHaveURL(new RegExp(`/training/knowledge-tests/attempts/${ATTEMPT_ID}$`));
-      expect(starts()).toHaveLength(2);
+    await shot('stay', async () => {
+      // Playwright never hides a page, so switching to another app is played by hand.
+      await setVisible(page, 'hidden');
+      await setVisible(page, 'visible');
+      const left = page.getByRole('dialog', { name: 'You left the test' });
+      await expect(left).toBeVisible();
+      await expect(left).toContainText('You have left this test once.');
+      expect(b.leaves).toHaveLength(1);
+      await page.waitForTimeout(6000);
+      await tap(page, left.getByRole('button', { name: 'Return to the test' }));
+      await expect(left).toHaveCount(0);
       await expect(main.getByLabel(Q1.options[0]?.text ?? '')).toBeChecked();
+      expect(starts()).toHaveLength(1);
       await settle(page);
     });
 

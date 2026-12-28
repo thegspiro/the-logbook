@@ -61,8 +61,8 @@
     {
       "id": "backup-service",
       "section": "Backups",
-      "say": "Now backups. The production compose file includes a backup service. Every night at two in the morning, UTC, it saves the database, the uploaded files and the audit archives, and keeps thirty days of them.",
-      "speak": "Now backups. The production compose file includes a backup service. Every night at two in the morning, U T C, it saves the database, the uploaded files and the audit archives, and keeps thirty days of them."
+      "say": "Now backups. The production compose file includes a backup service. Every night at two in the morning, UTC, it saves the database, the uploaded files and the audit archives, and keeps thirty days of them, plus one from each month for a year.",
+      "speak": "Now backups. The production compose file includes a backup service. Every night at two in the morning, U T C, it saves the database, the uploaded files and the audit archives, and keeps thirty days of them, plus one from each month for a year."
     },
     {
       "id": "backup-drill",
@@ -70,7 +70,7 @@
     },
     {
       "id": "backup-encrypt",
-      "say": "This notice stays until backups are encrypted. On the server, run the backup key script once, and keep the private key it prints somewhere other than the server. From the next run, backups are encrypted, and older ones are converted."
+      "say": "This notice stays until backups are encrypted. On the server, run the backup key script once, and keep the private key it prints somewhere other than the server. The script then runs an encrypted backup, which clears this notice and converts the older ones."
     },
     {
       "id": "backup-keys",

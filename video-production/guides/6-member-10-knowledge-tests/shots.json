@@ -21,11 +21,11 @@
     },
     {
       "id": "start",
-      "say": "Press Start. Your answers save as you go."
+      "say": "Press Start, and read the rules. You're agreeing to finish in one sitting. Tick the box, then press Start the test. Your answers save as you go."
     },
     {
-      "id": "resume",
-      "say": "You can leave and come back. The card then says Continue, and opens the same paper."
+      "id": "stay",
+      "say": "Stay with it until you submit. If you switch to another tab or app, the questions are covered until you come back, and it's recorded. Unless your department changed the limit, the third time submits your test as it stands."
     },
     {
       "id": "lock",

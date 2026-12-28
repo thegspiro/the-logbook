@@ -69,6 +69,12 @@ describe('AnonymizeMemberModal', () => {
     expect(screen.getByText('Documents attached to their training records')).toBeInTheDocument();
   });
 
+  it('says a donor record keeps their name and address', () => {
+    renderModal();
+
+    expect(screen.getByText('If they gave money, their donor record with its name and address')).toBeInTheDocument();
+  });
+
   it('names the personal folder and separation letters it erases (LIFE-11)', () => {
     renderModal();
 

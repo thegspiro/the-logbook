@@ -1355,7 +1355,8 @@ department's setting.
    around New Year.
 3. Select **Generate Report** on a card. Selecting the card itself does nothing.
 4. The report opens on screen:
-   - **CSV** downloads it for a spreadsheet;
+   - **CSV** downloads it for a spreadsheet; accented names open correctly in
+     Excel _(2026-12-27)_;
    - _(2026-12-09)_ **Excel** downloads it as an Excel workbook (`.xlsx`) that
      opens in Excel or imports into Google Sheets;
    - **PDF** downloads a PDF with the department's letterhead, page numbers and
@@ -2860,6 +2861,15 @@ Open **Administration > Organization Settings > Organization** and choose
 **Email**. For the email server and domain side of things (SPF, DKIM, DMARC),
 see the [Email Deliverability Guide](../EMAIL_DELIVERABILITY.md).
 
+**Changing the mail server or sending account needs:**
+**system.manage_mail_server** ("Change the mail server or account that sends the
+department's email"). Only the IT Manager has it by default, through full
+access. Every password-reset link and ballot travels through that server, so
+whoever chooses it could read them. Everyone else who can open the section sees
+the platform and its connection details without being able to change them, and
+can still change the **From name**, switch email on or off, and save a new
+password for the same account.
+
 ### The email link address
 
 <!-- video: 8aw-email-links-vertical.mp4 -->
@@ -3129,6 +3139,10 @@ one. If **To (comma-separated emails)**, **CC (comma-separated)** or
 says "Too many addresses for one scheduled email. Split the recipients across
 more than one." under that field, and nothing is queued. Schedule the same
 email twice, each with half the list _(2026-12-11)_.
+
+Some emails cannot be scheduled: those carrying a password, a sign-in link, a
+ballot or an applicant's status link. Send them from the screen they belong to,
+which makes a fresh link each time _(2026-12-27)_.
 
 A scheduled email goes out at most once _(2026-12-22)_. While it is being sent
 it reads **Sending** and can no longer be cancelled. If the server stops in the
@@ -3838,8 +3852,8 @@ where.
 **Who sees it:** officers with **audit.export** ("Export audit logs") as well
 as **audit.view**. Without it the button is not shown.
 
-1. Open **Audit Log** and set **Severity** and **Category** if you want only
-   part of the log.
+1. Open **Audit Log** and set **Severity** and **Category**, or search and
+   select **Apply**, if you want only part of the log.
 2. Select **Export** at the top right, beside **Refresh**. It reads
    **Exporting…** while the file is built.
 3. If you have not confirmed it is you in the last 10 minutes, the
@@ -3850,9 +3864,11 @@ as **audit.view**. Without it the button is not shown.
 
 Things to know:
 
-- **The search box is not applied.** Severity and category are. If a search
-  is on screen, the message says so: "Audit log exported. The search box does
-  not apply to exports; severity and category do."
+- **The file holds what the list shows** _(2026-12-27)_: severity, category
+  and the applied search all count. Before, the search was left out of the
+  file.
+- **To check the whole chain, export with no filter or search.** A filtered
+  file leaves entries out, so it cannot show that none were removed.
 - **The file is for checking the log, not for reading.** It is JSON, with each
   entry's tamper-check values, so your IT administrator or an auditor can
   verify offline that nothing was changed or removed. It covers every entry

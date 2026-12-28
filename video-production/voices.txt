@@ -1,7 +1,10 @@
-# Piper voices make-short.sh may download, pinned to one revision of
-# huggingface.co/rhasspy/piper-voices and checked by SHA-256 before use.
+# Voices make-short.sh may download from huggingface.co, each pinned to one
+# revision (in make-short.sh) and checked by SHA-256 before use. A path ending
+# in .pt is a Kokoro voice (hexgrad/Kokoro-82M); the rest are Piper's
+# (rhasspy/piper-voices).
 # Only voices whose training data permits publishing the output belong here:
 # see "Voice licensing" in README.md before adding one.
 #
-# name                  path under the revision        sha256 (.onnx)                                                    sha256 (.onnx.json)                                               training data licence
+# name                  path under the revision        sha256 (.pt or .onnx)                                             sha256 (.onnx.json)                                               training data licence
+af_heart                voices/af_heart.pt             0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff  -                                                                 permissive-and-synthetic
 en_US-ljspeech-high     en/en_US/ljspeech/high         5d4f08ba6a2a48c44592eed3ce56bf85e9de3dd4e20df90541ae68a8310c029a  7e1f4634af596d83cca997fb7a931ba80b70f8a316a2655ee69c55365e0ace14  public-domain

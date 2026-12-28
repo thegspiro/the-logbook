@@ -2575,7 +2575,7 @@ Nothing was captured by this pass.
 | Guide  | Screen                                                                                                       | Action                                                                             |
 | ------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | 05     | Kit editor with a sized line on **Member's size**; the issue review listing resolved sizes                   | Create; re-check `05-27-equipment-kit-modal.png` and `05-95-kit-issue-confirm.png` |
-| 01     | Members roster with linked names; profile **Status: Active · Change** chip and Change Status dialog          | Re-check `01-29-status-change-modal.png` and the roster shots                      |
+| 01     | Members roster with linked names; profile status badge, **Change status** button and Change Status dialog          | Re-check `01-29-status-change-modal.png` and the roster shots                      |
 | 01     | Remove Member dialog, Permanently Delete tab, with the itemized Records affected list                        | Re-check `01-24-delete-member-modal.png`                                           |
 | 04     | Delete Event dialog with **Delete this and future events in this series**                                    | Replace `04-39-delete-event-series.png`                                            |
 | 02     | Programs list with **Show inactive**, an Inactive badge and **Reactivate**; requirement delete outcome toast | Create                                                                             |

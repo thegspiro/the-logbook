@@ -21,7 +21,7 @@ interface PastPositionsProps {
 export const PastPositions: React.FC<PastPositionsProps> = ({ positions, tz }) => {
   if (positions.length === 0) return null;
   return (
-    <details className="mt-3">
+    <details className="mt-3 first:mt-0">
       <summary className="text-theme-text-muted touch-target-phone cursor-pointer text-xs font-medium uppercase">
         Earlier positions ({positions.length})
       </summary>

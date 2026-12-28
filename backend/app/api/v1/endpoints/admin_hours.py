@@ -51,6 +51,7 @@ from app.schemas.admin_hours import (
 )
 from app.services.admin_hours_service import AdminHoursService, category_mapping_effect
 from app.utils.admin_hours_settings import load_admin_hours_review_settings
+from app.utils.csv_export import stream_for_excel
 from app.utils.org_timezone import resolve_org_today
 
 router = APIRouter()
@@ -990,7 +991,7 @@ async def export_entries(
             end_date=parsed_end,
         )
         return StreamingResponse(
-            chunks,
+            stream_for_excel(chunks),
             media_type="text/csv",
             headers={
                 "Content-Disposition": "attachment; filename=admin_hours_export.csv"
