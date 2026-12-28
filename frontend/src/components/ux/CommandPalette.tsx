@@ -34,6 +34,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
+import { isOverlaySurfaceOpen } from '../../hooks/useOverlaySurface';
 import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
 import { TRAINING_ADMIN_AREAS, isHiddenByPracticalSkills } from '../training/trainingAdminAreas';
 import { usePracticalSkillsMethod } from '../../stores/practicalSkillsStore';
@@ -488,7 +489,10 @@ export const CommandPalette: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        setIsOpen((prev) => !prev);
+        // Not over a dialog: choosing a page there would leave what it holds,
+        // and a confirmation is drawn above the palette.
+        const dialogOpen = isOverlaySurfaceOpen();
+        setIsOpen((prev) => !prev && !dialogOpen);
       }
     };
     document.addEventListener('keydown', handleKeyDown);

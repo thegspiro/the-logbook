@@ -365,6 +365,13 @@ test('tapping a notification moves an open app without reloading it, and asks ov
   await expect(page).toHaveURL(/\/login$/);
   expect(await sameLoad()).toBe(true);
 
+  // The same screen at another address is loaded, and Back still returns to it.
+  await page.goto('/login');
+  await tap('/login?from=notification');
+  await expect(page).toHaveURL(/from=notification$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login$/);
+
   // A page that never answers, as one from an older build would not, is still
   // taken there by a page load.
   await page.goto('/robots.txt');

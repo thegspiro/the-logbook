@@ -1,5 +1,5 @@
 /**
- * Generates the maskable app icon, the iOS launch images and the social-preview
+ * Generates the maskable app icon, the notification badge, the iOS launch images and the social-preview
  * image from the full-size logo. The 1024x1024 source lives outside public/ so
  * Vite does not copy its ~1.7MB into every build — nothing serves it, and the
  * derived assets (logo-128, logo-256, og-image, the maskable icon, splashes)
@@ -97,6 +97,21 @@ async function makeMaskableIcon() {
     .toFile(path.join(PUBLIC, 'pwa-maskable-512x512.png'));
 }
 
+/**
+ * The small mark Android puts in the status bar beside a push notification. It
+ * keeps only the image's transparency and paints the shape one colour, so the
+ * full-colour logo came out as a solid disc. An open book, not the logo, which
+ * is unreadable at 24px. Named outside the `pwa-` prefix because nginx answers
+ * that one with the department's own logo.
+ */
+async function makeNotificationBadge() {
+  const book = `<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 24 24" fill="#fff">
+    <path d="M11.2 6.1C9 4.4 6 3.8 2 4v14.6c3.9-.2 6.9.4 9.2 2z"/>
+    <path d="M12.8 6.1C15 4.4 18 3.8 22 4v14.6c-3.9-.2-6.9.4-9.2 2z"/>
+  </svg>`;
+  await sharp(Buffer.from(book)).png({ compressionLevel: 9 }).toFile(path.join(PUBLIC, 'notification-badge.png'));
+}
+
 async function makeSocialImage() {
   // 1200x630 is the Open Graph standard; the 1024x1024 source is ~1.7MB, far
   // too heavy for a link unfurl that chat clients fetch eagerly.
@@ -114,6 +129,7 @@ for (const target of SPLASH_TARGETS) {
   made.push(await makeSplash(target));
 }
 await makeMaskableIcon();
+await makeNotificationBadge();
 await makeSocialImage();
 
 // Emit the <link> tags so index.html can be kept in sync by hand without
@@ -138,4 +154,6 @@ for (const m of made) {
     ].join('\n')
   );
 }
-console.log(`\ngenerated ${made.length} splash images + pwa-maskable-512x512.png + og-image.png`);
+console.log(
+  `\ngenerated ${made.length} splash images + pwa-maskable-512x512.png + notification-badge.png + og-image.png`
+);

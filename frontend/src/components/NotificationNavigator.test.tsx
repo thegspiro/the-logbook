@@ -7,8 +7,8 @@ import { useOverlaySurface } from '../hooks/useOverlaySurface';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { getCached, setCache } from '../utils/apiCache';
 
-const { loadPage, reloadPage } = vi.hoisted(() => ({ loadPage: vi.fn(), reloadPage: vi.fn() }));
-vi.mock('../utils/browserNavigation', () => ({ loadPage, reloadPage }));
+const { openPage, reloadPage } = vi.hoisted(() => ({ openPage: vi.fn(), reloadPage: vi.fn() }));
+vi.mock('../utils/browserNavigation', () => ({ openPage, reloadPage }));
 
 import { NotificationNavigator } from './NotificationNavigator';
 
@@ -46,7 +46,7 @@ const path = () => screen.getByTestId('path').textContent;
 
 describe('NotificationNavigator', () => {
   beforeEach(() => {
-    loadPage.mockReset();
+    openPage.mockReset();
     reloadPage.mockReset();
     worker = new EventTarget();
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: worker });
@@ -95,7 +95,7 @@ describe('NotificationNavigator', () => {
   it('loads the page when only the rest of its address differs, since it stays mounted', async () => {
     renderPage();
     tapNotification('/training/submit?tab=inbox');
-    await waitFor(() => expect(loadPage).toHaveBeenCalledWith('/training/submit?tab=inbox'));
+    await waitFor(() => expect(openPage).toHaveBeenCalledWith('/training/submit?tab=inbox'));
     expect(path()).toBe('/training/submit');
   });
 
