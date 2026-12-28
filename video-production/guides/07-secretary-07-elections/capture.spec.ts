@@ -793,6 +793,7 @@ async function mock(page: Page) {
       return json(route, { detail: 'Not expected in this capture' }, 400);
     }
   );
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route(
     (url) => url.pathname === '/api/v1/public-site/settings',
     async (route) => {
@@ -1100,14 +1101,23 @@ test('capture 07-secretary-07-elections', async ({ page }) => {
     await shot('website', async () => {
       await expect(main.getByRole('switch', { name: 'Publish the website' })).toHaveAttribute('aria-checked', 'false');
       await page.waitForTimeout(1500);
+      const sections = page.getByRole('navigation', { name: 'Public website sections' });
+      const listed = main.getByRole('region', { name: 'Pages' });
+      await centre(page, listed);
+      await expect(listed.getByRole('listitem')).toHaveCount(9);
+      await page.waitForTimeout(1800);
+      await tap(page, sections.getByRole('button', { name: 'Look' }));
       const look = main.getByRole('radiogroup', { name: 'Look' });
       await centre(page, look);
       await expect(look.getByRole('radio')).toHaveCount(4);
       await expect(look.getByRole('radio', { name: /^Classic/ })).toBeChecked();
       await page.waitForTimeout(1500);
-      await centre(page, main.getByRole('heading', { name: 'Join page' }));
-      await page.waitForTimeout(1200);
-      await centre(page, main.getByRole('heading', { name: 'Support page' }));
+      await tap(page, sections.getByRole('button', { name: 'Pages' }));
+      await tap(
+        page,
+        page.getByRole('navigation', { name: 'Website pages' }).getByRole('button', { name: /^Support/ })
+      );
+      await main.getByRole('heading', { name: 'Support page' }).waitFor();
       await expect(main.getByRole('switch', { name: 'Show the Support page' })).toHaveAttribute(
         'aria-checked',
         'false'

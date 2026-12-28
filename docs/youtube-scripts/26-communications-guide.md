@@ -703,7 +703,7 @@ intake questions, forwarding and the idea board.]**
 
 **[SCREEN: The same picture in History, with the Photo-use consent list beside it. Publish to the public. The warning names the member who declined. Not yet.]**
 
-> "The same answers follow a photo onto your public website. Those pictures come from History. When your historian tags the people in one, their answers show up right beside it."
+> "The same answers follow a History photo onto your public website. When your historian tags the people in one, their answers show up right beside it. A photo you add to a web page yourself, you check yourself."
 
 > "And if somebody tagged said no, or never said, it warns you by name before it goes public. It won't stop you. So choose Not yet, and go and ask."
 
@@ -737,9 +737,9 @@ same page is not covered: nothing on the public website uses it yet.]**
 
 ### SET IT UP (0:21 – 0:36)
 
-**[SCREEN: Look: Modern. A tagline. The switches on the About, Events and News sections.]**
+**[SCREEN: Look: Modern. Pages → Home: a tagline. Overview: the About, Events and News switches.]**
 
-> "Pick a look. Then write a tagline and a short welcome. Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
+> "Pick a look. Then, on the Home page, write a tagline and a short welcome. Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
 
 ### IT KEEPS ITSELF UP TO DATE (0:36 – 0:56)
 
@@ -779,9 +779,9 @@ feature.]**
 
 **[SCREEN: Public Website, the News page switch. Write and manage posts → New post. Title: "Free smoke alarm checks on January 9". Two short paragraphs.]**
 
-> "On the Public Website page, make sure the News page is switched on. Then choose Write and manage posts."
+> "On the Public Website page, open the News page, and make sure it's switched on. Then choose Write and manage posts."
 
-> "Choose New post, and give it a title a neighbor would understand. No call signs. No abbreviations. Then write it in plain words. There are no pictures and no bold, so keep it to a few short paragraphs."
+> "Choose New post, and give it a title a neighbor would understand. No call signs. No abbreviations. Then write it in plain words. There's no bold, so keep it to a few short paragraphs. Once it's saved, you can add a photo."
 
 **[CALLOUT: "Members get messages. The public gets news."]**
 
