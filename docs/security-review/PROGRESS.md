@@ -880,6 +880,57 @@ has not finished and `mergeable_state` is not `clean`. No new feature
 started, per Step 0. Nothing to flag to the owner — the backlog is not
 worsening. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~07:49 UTC):** ~3 hours after the ~04:43 tend
+above — longer than this routine's normal 30-minute cadence, so noted
+explicitly rather than assumed benign; no record of what, if anything, ran
+in between (no new commit on this branch, and this file's own Log carries
+no entry for the gap). Head is still `08fe049653` (the ~04:43 tend's own
+commit) — unchanged. That commit's own `CI` run (id `52226781808`) is
+still in progress: of its check-runs, 15 `completed`/`success` or
+correctly `skipped`, and 7 still `queued` since `06:07:14Z`
+(`Backend Type Check`, `Backend Security Scan`,
+`Backend API Contract Tests (MySQL 8.0)`, `Docker Image Build & Container
+Tests`, all three `Backend Integration Tests (MySQL 8.0)` shards) — no
+failed or stuck-`in_progress` job. `mergeable: true`, `mergeable_state:
+blocked` — still reads as CI-not-finished, not a conflict.
+`ccr/review_threads` returns `[]`; `gh api .../issues/5837/comments`
+still shows the same 3 comments (1 from `chatgpt-codex-connector[bot]`, 2
+from the maintainer) as every tend since ~15:47 — nothing new.
+
+**One concrete action this tend:** the prior head's (`a9891d7b40`) own
+`CI` run (id `52219694548`) was still sitting with its `CI Success` job
+`queued` — every other job on that run had already finished
+(`success`/`cancelled`) once the ~04:47 push superseded it, so that one
+job could never complete and was occupying a runner slot for nothing.
+Cancelled it via `gh api -X POST .../actions/runs/52219694548/cancel`
+(confirmed `{}` response). This is this PR's own branch and its own
+superseded run, so cancelling it is this rotation's "fixing CI" to do.
+
+Repo-wide, `.../actions/runs?status=queued` returns **36**,
+`status=in_progress` shows **2** at the instant checked — comparable to
+the ~04:43 tend's **42**, read as the same fluctuating-but-not-unbounded
+backlog rather than a new condition. The migration-heads fork flagged at
+the 2026-12-27 ~12:42 tend is resolved: PR #5861 merged (confirmed
+`merged: true`) and the duplicate bot PR #5862 closed unmerged
+(redundant once #5861 landed) — `Migration Chain` on this PR's own head
+shows `success`, confirming no collision. `gh api
+.../pulls?state=open&per_page=100` filtered to `claude/security-review-`
+heads returns only this PR. The two dead-end branches
+(`-apparatus-nfc-p29`, `-apparatus-p29`) remain closed, unmerged —
+re-confirmed via `gh api .../pulls/5551` and `.../pulls/5719`.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. PR #5837 is now ~36 hours old, still blocked only on
+CI finishing (not a conflict, not a review comment) and ultimately a
+maintainer's direct merge once green — already reported to the owner as a
+repo-wide CI backlog, so this check-in does not repeat that notification;
+the ~3-hour gap in tend cadence noted above is flagged separately.
+Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
