@@ -645,7 +645,7 @@ Alerts are raised automatically for:
 
 #### Default Positions
 
-37 system positions are seeded (`DEFAULT_POSITIONS` in
+39 system positions are seeded (`DEFAULT_POSITIONS` in
 `backend/app/core/permissions.py`; an EMS-only department gets fewer) —
 command ranks (Chief through
 Lieutenant), operational ranks (Engineer / Driver Operator, Firefighter, EMT),
