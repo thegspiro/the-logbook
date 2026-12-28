@@ -39,6 +39,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.core.encrypted_types import EncryptedText
 from app.core.utils import generate_uuid
 
 
@@ -446,7 +447,8 @@ class ImportedSignupReview(Base):
         DateTime(timezone=True), nullable=True
     )
     previous_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
-    note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # The officer's own words, encrypted because they can be medical.
+    note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     resolved_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )

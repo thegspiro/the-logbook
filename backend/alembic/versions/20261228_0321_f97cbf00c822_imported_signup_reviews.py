@@ -144,7 +144,8 @@ def upgrade() -> None:
         sa.Column("recorded_start_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("recorded_end_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("previous_status", sa.String(20), nullable=True),
-        sa.Column("note", sa.String(500), nullable=True),
+        # Ciphertext (EncryptedText on the model), longer than the note itself.
+        sa.Column("note", sa.Text(), nullable=True),
         sa.Column(
             "resolved_by",
             sa.String(36),

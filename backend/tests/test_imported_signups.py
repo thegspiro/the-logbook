@@ -17,10 +17,11 @@ from unittest.mock import AsyncMock
 
 import pytest
 from fastapi import UploadFile
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 
 from app.api.v1.endpoints import training as training_api
 from app.core.event_audience import EventViewer, reset_event_viewer, set_viewer
+from app.core.security import decrypt_data
 from app.models.admin_hours import (
     AdminHoursCategory,
     AdminHoursEntry,
@@ -843,6 +844,28 @@ class TestWhoSeesWhat:
             await service.mark_absent(neighbour, [row.id], BOTH, admin)
         with pytest.raises(SignupReviewNotFound):
             await service.mark_absent(org, [row.id], ["event"], admin)
+
+
+@pytest.mark.integration
+async def test_the_officers_note_is_stored_encrypted(db_session):
+    db = db_session
+    org, admin, *_ = await _committed(db)
+    row = next(r for r in await _rows(db, org) if r.status == "open")
+    # The longest note the page accepts, in the widest characters.
+    note = ("Was in hospital " + "\U0001f691" * 500)[:500]
+    await SignupReviewService(db).dismiss(org, [str(row.id)], BOTH, admin, note)
+    await db.flush()
+
+    stored = (
+        await db.execute(
+            text("SELECT note FROM imported_signup_reviews WHERE id = :id"),
+            {"id": str(row.id)},
+        )
+    ).scalar_one()
+    assert "hospital" not in stored
+    assert decrypt_data(stored) == note
+    await db.refresh(row)
+    assert row.note == note
 
 
 @pytest.mark.integration

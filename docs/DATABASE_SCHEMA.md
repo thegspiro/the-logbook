@@ -6694,7 +6694,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `recorded_start_at` | DATETIME | yes |  |  |  |
 | `recorded_end_at` | DATETIME | yes |  |  |  |
 | `previous_status` | VARCHAR(20) | yes |  |  |  |
-| `note` | VARCHAR(500) | yes |  |  |  |
+| `note` | TEXT | yes |  |  |  |
 | `resolved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `resolved_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
