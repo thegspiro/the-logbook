@@ -19,6 +19,7 @@ from app.models.finance import (
 from app.models.user import user_positions
 from app.services.finance_approval_notifications import (
     COVER_REQUESTED,
+    notice_facts,
     send_approval_notices,
 )
 from app.services.finance_service import FinanceService
@@ -142,3 +143,16 @@ class TestTheOwnerIsToldTheirLineIsAsked:
 
         assert outsider.email not in mailer.to(TEMPLATE)
         assert mailer.to(TEMPLATE) == [people["owner"].email]
+
+
+@pytest.mark.unit
+class TestTheFactsWithoutAnAmount:
+    """The cover email leaves the amount out, so a requester whose name is
+    not found (a soft-deleted member) leaves the second row empty, and the
+    renderer refuses an empty row."""
+
+    def test_no_amount_and_no_requester_still_renders(self):
+        html_out = notice_facts({"title": "Hose couplings"}, with_amount=False)
+        assert "Hose couplings" in html_out
+        assert "Amount" not in html_out
+        assert "Requested by" not in html_out
