@@ -384,6 +384,8 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
       if (path === `/knowledge-tests/${TEST_ID}/attempts` && method === 'GET') {
         return reply(state.who === 'officer' ? [jordanFirst, samFirst] : [jordanFirst]);
       }
+      if (path === `/knowledge-tests/${TEST_ID}/retake-unlocks` && method === 'GET')
+        return reply([...state.unlocks].reverse());
       if (path === `/knowledge-tests/${TEST_ID}/retake-unlocks` && method === 'POST') {
         const { user_id: userId, note } = body as { user_id: string; note: string | null };
         if (userId !== JORDAN.id && userId !== SAM.id) return reply({ detail: 'Member not found' }, 400);
@@ -393,6 +395,7 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
           id: uuid(61 + state.unlocks.length),
           test_id: TEST_ID,
           user_id: userId,
+          user_name: userId === SAM.id ? SAM.name : `${JORDAN.first_name} ${JORDAN.last_name}`,
           unlocked_by: TEST_USER.id,
           note: note?.trim() || null,
           used_by_attempt_id: null,

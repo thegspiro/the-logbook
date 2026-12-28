@@ -22,7 +22,7 @@
     },
     {
       "id": "scan",
-      "say": "Open Members. No card handy? Search the name, and press Assign on their row. If they've got their ID card, press Scan Member ID, and scan it."
+      "say": "Start on the Desk. No card handy? Type the name, and press Hand out beside it. If they've got their ID card, press Scan ID card, hold it up to the camera, and then press Hand out."
     },
     {
       "id": "check",

@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "Want your meeting minutes on the department's website? In Public Website settings, turn on Show the Minutes page.",
+      "say": "Want your meeting minutes on the department's website? In Public Website settings, choose the Minutes page, and turn on Show the Minutes page.",
       "caption": "Public Website → Show the Minutes page"
     },
     {

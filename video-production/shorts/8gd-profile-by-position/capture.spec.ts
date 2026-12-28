@@ -246,7 +246,7 @@ test(`capture ${ID}`, async ({ page }) => {
       await tap(page, open);
       await main.getByRole('heading', { name: 'Compliance Settings' }).waitFor();
       await settle(page);
-      await tap(page, main.getByRole('button', { name: 'Profiles', exact: true }));
+      await tap(page, main.getByRole('tab', { name: 'Profiles', exact: true }));
       await operational.waitFor();
       await settle(page);
       await expect(operational).toContainText('Types: Life');

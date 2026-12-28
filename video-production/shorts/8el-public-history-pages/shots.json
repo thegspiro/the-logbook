@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "Want your history on the department's website? In Public Website settings, turn on Show the History pages.",
+      "say": "Want your history on the department's website? In Public Website settings, choose the History page, and turn on Show the History pages.",
       "caption": "Public Website → Show the History pages"
     },
     {
