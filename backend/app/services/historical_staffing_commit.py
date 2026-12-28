@@ -1000,9 +1000,11 @@ class HistoricalStaffingCommitService:
         reseated: Dict[str, Dict[str, Optional[str]]] = copy.deepcopy(
             previous.get("reseated") or {}
         )
-        # Seats left open for clearance or leave, by ledger key. A later
-        # commit leaves them alone too: an officer may have filled the seat
+        # Who was kept off which roster shift for clearance or leave. A later
+        # commit keeps them off too: an officer may have filled the seat
         # since, and once the shift is over the member was still never on it.
+        # By event and member, not the seat's key: that can be a line number,
+        # which is another seat once the file is replaced.
         left_open: set[str] = set(previous.get("left_open") or [])
 
         for index, planned in enumerate(plan.events):
@@ -1188,10 +1190,11 @@ class HistoricalStaffingCommitService:
             if not user_id or user_id not in members:
                 counts["member_missing"] += 1
                 continue
-            if seat_key in left_open or (
+            kept_key = f"{shift_key}|{user_id}"
+            if kept_key in left_open or (
                 planned.upcoming and (user_id, event.day) in kept_off
             ):
-                left_open.add(seat_key)
+                left_open.add(kept_key)
                 counts["seats_left_open_not_cleared"] += 1
                 continue
             entry = paired.get(seat_key)

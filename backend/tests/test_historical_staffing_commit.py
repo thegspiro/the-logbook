@@ -982,3 +982,27 @@ class TestShiftsStillToCome:
 
         assert counts["seats_left_open_not_cleared"] == 1
         assert await self._crew(db_session, org, day) == {bob: "ems"}
+
+    async def test_a_replaced_file_does_not_inherit_the_seats_left_open(
+        self, db_session
+    ):
+        """Without seat ids a seat is known by its line, and the new file has
+        a different member on another shift on that line."""
+        org, admin, import_id, alice, bob = await self._setup(db_session)
+        await self._hold(db_session, org, admin, alice)
+        staffing = HistoricalStaffingService(db_session)
+        service = HistoricalStaffingCommitService(db_session)
+        header = "EventID,Title,VID,Name,MinimumStaffing"
+
+        async def write(row):
+            await staffing.upload(
+                org, import_id, "seats", "s.csv", f"{header}\n{row}", admin
+            )
+            return await service.commit(org, import_id, admin)
+
+        counts = await write("500,Driver,101,Alice Ng,1")
+        assert counts["seats_left_open_not_cleared"] == 1
+
+        counts = await write("501,Driver,102,Bob Diaz,1")
+        assert "seats_left_open_not_cleared" not in counts
+        assert await self._crew(db_session, org, date(2016, 5, 3)) == {bob: "driver"}
