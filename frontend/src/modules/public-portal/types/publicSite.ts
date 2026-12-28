@@ -123,6 +123,10 @@ export interface PublicSiteSettingsUpdate extends PublicSiteSwitches, PublicSite
   theme: string;
 }
 
+/** Every page of the website (PublicSiteDraft in the backend's schemas). */
+export type PublicSitePageName =
+  'home' | 'about' | 'history' | 'events' | 'news' | 'minutes' | 'join' | 'support' | 'contact';
+
 export type PublicSitePostStatus = 'draft' | 'published';
 
 /** A news post for the public website. Its `slug` is its address, /news/<slug>. */

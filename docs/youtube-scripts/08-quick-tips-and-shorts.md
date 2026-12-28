@@ -3888,10 +3888,10 @@ open the preview.]**
 
 **[0:09 — SCREEN: **Tagline** changed from "Serving Oakville since 1952" to
 "Neighbors serving neighbors"; the bar at the bottom now reads "Not
-saved yet: Home. The preview shows what was last saved."]**
+saved yet: Home. “Preview website” opens what was last saved."]**
 
 > "Edit the Home page, and change the tagline. A note says Home is not saved
-> yet. The preview shows only what was last saved."
+> yet. Preview website opens only what was last saved."
 
 **[0:16 — SCREEN: **Save changes**; "Saved. The website is not
 published."]**

@@ -12,6 +12,9 @@ import { LETTERING_MAX_LENGTH } from './components/ApparatusColors';
 import { WEBSITE_PREVIEW_URL } from './services/publicSitePreview';
 import type {
   PublicSiteFormLinks,
+  PublicSitePageName,
+  PublicSitePhotos,
+  PublicSitePhotoSlot,
   PublicSiteSettings,
   PublicSiteSettingsUpdate,
   PublicSiteSwitches,
@@ -76,19 +79,23 @@ export const APPARATUS_FIELDS = [
 
 export type SectionKey = 'overview' | 'look' | 'pages';
 
-export type PageKey =
-  'home' | 'about' | 'history' | 'events' | 'news' | 'minutes' | 'join' | 'support' | 'contact' | 'every-page';
+export type PageKey = PublicSitePageName | 'every-page';
 
 /** One screen of the editor. */
 export type ScreenKey = Exclude<SectionKey, 'pages'> | PageKey;
 
-export interface WebsitePage {
+interface EditorPage {
   key: PageKey;
   label: string;
   /** The page's own switch; the home page has none. */
   shown?: SwitchField;
   /** Where the page is on the website, under its home address. */
   path?: string;
+}
+
+/** A page of the website itself. */
+export interface WebsitePage extends EditorPage {
+  key: PublicSitePageName;
 }
 
 /** The website's pages, in the order of its own menu (_PAGES in backend/app/api/public/site.py). */
@@ -105,9 +112,9 @@ export const WEBSITE_PAGES: readonly WebsitePage[] = [
 ];
 
 /** What every page of the website carries, edited beside the pages themselves. */
-const EVERY_PAGE: WebsitePage = { key: 'every-page', label: 'Every page' };
+const EVERY_PAGE: EditorPage = { key: 'every-page', label: 'Every page' };
 
-const EDITOR_PAGES: readonly WebsitePage[] = [...WEBSITE_PAGES, EVERY_PAGE];
+const EDITOR_PAGES: readonly EditorPage[] = [...WEBSITE_PAGES, EVERY_PAGE];
 
 /** The screen each setting is edited on. A setting left out does not compile. */
 const SCREEN_OF: Record<keyof WebsiteForm, ScreenKey> = {
@@ -187,12 +194,18 @@ export const PAGE_STATE_LABEL: Record<PageState, string> = {
   empty: 'On, with nothing to show',
 };
 
+/** Why a page that is switched on is still left off the website. */
+export const EMPTY_REASON: Partial<Record<PublicSitePageName, string>> = {
+  minutes: 'Your department does not post its minutes publicly',
+  history: 'History has nothing switched on for the public',
+};
+
 /**
  * Whether a page is on the website. "empty" is switched on, and still left off
  * the website, because the module it draws from has made nothing public.
  */
 export const pageState = (
-  page: WebsitePage,
+  page: EditorPage,
   switches: PublicSiteSwitches,
   settings: Pick<PublicSiteSettings, 'minutes_posted_publicly' | 'history_parts_public'>
 ): PageState => {
@@ -236,8 +249,47 @@ export const websiteSections = (
   },
 ];
 
+/** The place for a photo on each page that has one. */
+export const PHOTO_ON: Partial<Record<ScreenKey, PublicSitePhotoSlot>> = {
+  home: 'main',
+  about: 'about',
+  events: 'visit',
+  join: 'join',
+  support: 'support',
+};
+
+/** Changes when any of the photos, or how one is shown, does. */
+export const photoKey = (photos: PublicSitePhotos | null): string =>
+  Object.entries(photos ?? {})
+    .map(([slot, photo]) => [slot, photo.id, photo.version, photo.focus].join(' '))
+    .sort()
+    .join();
+
 /**
- * The preview of the page a screen edits. The preview draws what is saved, so
+ * What is drawn beside a screen's boxes: the page it edits, or the home page
+ * for one whose settings show on every page. The Overview has its gallery.
+ */
+export const draftOf = (
+  screen: ScreenKey,
+  form: WebsiteForm,
+  settings: PublicSiteSettings
+): { page: PublicSitePageName; label: string; note?: string; drawable: boolean } | null => {
+  if (screen === 'overview') return null;
+  const page = WEBSITE_PAGES.find((candidate) => candidate.key === screen);
+  if (!page) return { page: 'home', label: 'Home', drawable: true };
+  const { key, label } = page;
+  // Asked as if it were on: a page is written before it is shown.
+  const on = page.shown ? { ...form, [page.shown]: true } : form;
+  if (pageState(page, on, settings) === 'empty') {
+    return { page: key, label, note: 'Nothing to show: this page is not on the website.', drawable: false };
+  }
+  return pageState(page, form, settings) === 'off'
+    ? { page: key, label, note: 'This page is off. Visitors see it once you switch it on.', drawable: true }
+    : { page: key, label, drawable: true };
+};
+
+/**
+ * The preview of the page a screen edits, in a tab of its own. That preview draws what is saved, so
  * a page that is not saved as on has none and the home page is opened instead.
  */
 export const previewOf = (screen: ScreenKey, settings: PublicSiteSettings): { url: string; label: string } => {
