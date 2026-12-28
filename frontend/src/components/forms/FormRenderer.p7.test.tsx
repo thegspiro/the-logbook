@@ -118,13 +118,14 @@ describe('FormRenderer, pass 7', () => {
       default_value: 'data:image/png;base64,AAAA',
       validation_pattern: '\\d{5}',
     };
-    const onSubmit = vi.fn().mockResolvedValue(true);
+    mockGetForm.mockResolvedValue({ id: 'f1', name: 'Gear', fields: [signature] });
+    mockSubmitForm.mockResolvedValue({ id: 's1' });
     const user = userEvent.setup();
-    render(<FormRenderer fields={[signature]} onSubmit={onSubmit} />);
+    render(<FormRenderer formId="f1" />);
 
-    await user.click(screen.getByRole('button', { name: /^submit$/i }));
+    await user.click(await screen.findByRole('button', { name: /^submit$/i }));
 
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    await waitFor(() => expect(mockSubmitForm).toHaveBeenCalled());
   });
 
   it('shows the error count, not a previous refusal, on a failed check', async () => {
