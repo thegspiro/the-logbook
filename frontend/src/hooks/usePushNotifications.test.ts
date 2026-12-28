@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act, waitFor } from '@testing-library/react';
 
 const mockGet = vi.fn();
@@ -59,6 +59,41 @@ describe('usePushNotifications', () => {
     await waitFor(() => expect(result.current.supported).toBe(false));
   });
 
+  describe('in an iPhone browser tab, which has no push API', () => {
+    const originalUserAgent = navigator.userAgent;
+
+    beforeEach(() => {
+      Reflect.deleteProperty(window, 'PushManager');
+      Reflect.deleteProperty(window, 'Notification');
+      Object.defineProperty(navigator, 'userAgent', {
+        value:
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1',
+        configurable: true,
+      });
+    });
+
+    afterEach(() => {
+      Object.defineProperty(navigator, 'userAgent', { value: originalUserAgent, configurable: true });
+    });
+
+    it('says the app must be installed when the server sends push', async () => {
+      const { result } = renderHook(() => usePushNotifications());
+      await waitFor(() => expect(result.current.needsInstall).toBe(true));
+      expect(result.current.supported).toBe(false);
+    });
+
+    it('promises nothing when the server does not send push', async () => {
+      const answer = Promise.resolve({ data: { enabled: false, public_key: null } });
+      mockGet.mockReturnValue(answer);
+      const { result } = renderHook(() => usePushNotifications());
+      await act(async () => {
+        await answer;
+      });
+      expect(mockGet).toHaveBeenCalledWith('/notifications/push/config');
+      expect(result.current.needsInstall).toBe(false);
+    });
+  });
+
   it('does not call push endpoints while disabled', async () => {
     installServiceWorker(SUB);
     const { result, rerender } = renderHook(({ enabled }) => usePushNotifications(enabled), {
@@ -82,6 +117,7 @@ describe('usePushNotifications', () => {
     const { result } = renderHook(() => usePushNotifications());
     await waitFor(() => expect(result.current.supported).toBe(true));
     expect(result.current.subscribed).toBe(false);
+    expect(result.current.needsInstall).toBe(false);
   });
 
   it('treats an unreachable config endpoint as push unavailable', async () => {

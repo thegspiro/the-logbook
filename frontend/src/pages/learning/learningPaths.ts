@@ -220,7 +220,7 @@ export const learningPaths: LearningPath[] = [
         path: '/account?tab=notifications',
         why: 'A notice you read three days late is the same as one you never got. Push puts notices on your lock screen as they arrive, on top of the email.',
         how: [
-          'On your phone, turn on Push Notifications on This Device and accept the browser prompt. The switch only appears if your browser supports push and your department has set it up.',
+          'On your phone, turn on Push Notifications on This Device and accept the browser prompt. The switch only appears if your browser supports push and your department has set it up. On an iPhone or iPad, install the app first and open it from its icon.',
           'Under Emails you can turn off, choose which emails you want, then press Save Preferences. Turning one off stops the email; the notice still appears in your bell.',
           'Optionally switch on Urgent Text Messages, which adds a text when an officer marks a department message urgent. It needs a mobile number on the Account tab, and you are emailed either way.',
         ],

@@ -41,6 +41,20 @@ function isStandalone(): boolean {
   );
 }
 
+/** Whether this is an iPhone or iPad browser tab whose missing push support
+ *  would arrive with installation. iOS exposes push only to an app on the Home
+ *  Screen, and only since 16.4: on an older version installing would not help,
+ *  so nothing is promised there. */
+export function pushNeedsHomeScreenInstall(): boolean {
+  if (!canAddToIOSHomeScreen() || isStandalone()) return false;
+  // Safari's own version tracks the system's. Other browsers carry no
+  // `Version/` token, and canAddToIOSHomeScreen has already held them to 16.4.
+  const safari = /Version\/(\d+)(?:\.(\d+))?/.exec(navigator.userAgent);
+  if (!safari) return true;
+  const major = Number(safari[1] ?? '0');
+  return major > 16 || (major === 16 && Number(safari[2] ?? '0') >= 4);
+}
+
 export function usePWAInstall() {
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstalled, setIsInstalled] = useState(false);

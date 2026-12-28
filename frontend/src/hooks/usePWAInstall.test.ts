@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, act } from '@testing-library/react';
-import { usePWAInstall } from './usePWAInstall';
+import { pushNeedsHomeScreenInstall, usePWAInstall } from './usePWAInstall';
 
 const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
@@ -103,5 +103,34 @@ describe('usePWAInstall', () => {
 
     expect(result.current.isInstalled).toBe(true);
     expect(result.current.needsManualInstall).toBe(false);
+  });
+});
+
+describe('pushNeedsHomeScreenInstall', () => {
+  beforeEach(() => {
+    setStandalone(false);
+    delete (navigator as Navigator & { standalone?: boolean }).standalone;
+  });
+
+  it.each([
+    ['Safari on iOS 17.5', IPHONE_SAFARI, true],
+    ['Safari on iOS 16.4, the first with push', IPHONE_SAFARI.replace('Version/17.5', 'Version/16.4'), true],
+    [
+      'Safari on iOS 16.3, where installing brings no push',
+      IPHONE_SAFARI.replace('Version/17.5', 'Version/16.3'),
+      false,
+    ],
+    ['Chrome on iOS 17.5', IPHONE_CHROME, true],
+    ["another app's built-in browser", IPHONE_IN_APP, false],
+    ['Chrome on Android', ANDROID_CHROME, false],
+  ])('answers for %s', (_where, ua, expected) => {
+    setUserAgent(ua);
+    expect(pushNeedsHomeScreenInstall()).toBe(expected);
+  });
+
+  it('is false in the installed app', () => {
+    setUserAgent(IPHONE_SAFARI);
+    setStandalone(true);
+    expect(pushNeedsHomeScreenInstall()).toBe(false);
   });
 });
