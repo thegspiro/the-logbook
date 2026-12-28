@@ -199,9 +199,15 @@ async def _subject_row(
     return subject, requester_id
 
 
-def notice_facts(subject: dict, step_name: Optional[str] = None) -> str:
+def notice_facts(
+    subject: dict, step_name: Optional[str] = None, *, with_amount: bool = True
+) -> str:
     rows = [[fact("Request", html.escape(str(subject["title"] or "")))]]
-    second = [fact("Amount", html.escape(money_text(subject["amount"])))]
+    second = (
+        [fact("Amount", html.escape(money_text(subject["amount"])))]
+        if with_amount
+        else []
+    )
     if subject.get("requester_name"):
         second.append(fact("Requested by", html.escape(subject["requester_name"])))
     rows.append(second)
@@ -277,10 +283,11 @@ async def _notify_step_reached(db: AsyncSession, notice: ApprovalNotice) -> int:
 async def _notify_cover_requested(db: AsyncSession, notice: ApprovalNotice) -> int:
     """Tell the cover line's owner that a request asks to use their line.
 
-    Never the grant/cover split: the request's amount less the cover's share
-    is what the grant has left, which the owner may not hold the grant to see
-    (``cover_approval_subjects``). The link is the approvals queue, where the
-    owner decides, rather than the request, which the owner may not read.
+    No amount (owner decision of 2026-12-28): the owner's line shows the
+    cover share once the split is fixed, and the request's amount less that
+    share is what the grant has left, which the owner may not hold the grant
+    to see (``FinanceService.reads_only_as_cover_owner``). The link is the
+    approvals queue, where the owner decides.
     """
     from app.services.finance_budget_ownership import effective_owner_column
     from app.services.finance_budget_request_notifications import position_holders
@@ -336,7 +343,10 @@ async def _notify_cover_requested(db: AsyncSession, notice: ApprovalNotice) -> i
         f"<p>A {noun} names your budget line to cover whatever its grant "
         "line cannot pay. It waits for your decision before it goes on for "
         "approval.</p>"
-        + notice_facts(subject)
+        # SEC (owner decision of 2026-12-28): no amount. The owner's line
+        # shows the cover share once the split is fixed, and the request's
+        # amount less that share is what the grant line had left.
+        + notice_facts(subject, with_amount=False)
         + facts([[fact("Your budget line", html.escape(line))]])
         + action(html.escape(link), "Review and decide")
     )
@@ -344,7 +354,7 @@ async def _notify_cover_requested(db: AsyncSession, notice: ApprovalNotice) -> i
         f"A {noun} names your budget line to cover whatever its grant line "
         "cannot pay. It waits for your decision before it goes on for "
         "approval.\n\n"
-        f"Request: {title}\nAmount: {money_text(subject['amount'])}\n"
+        f"Request: {title}\n"
         + (
             f"Requested by: {subject['requester_name']}\n"
             if subject.get("requester_name")

@@ -4167,9 +4167,11 @@ async def get_pending_cover_approvals(
     A cover approval asks the owner of a department budget line to let it
     cover what a grant line cannot pay for a request. The list holds those
     whose line resolves to a position the caller holds, and every pending one
-    for an approvals administrator, except those for the caller's own requests. Each says what it asks to fund: the
-    request's title, number, requester and amount, never the grant/cover
-    split.
+    for an approvals administrator, except those for the caller's own
+    requests. Each says what it asks to fund: the request's title, number and
+    requester, and its amount only to a caller with a grant-figure permission
+    (the amount less the cover share the owner's line later shows is what the
+    grant had left). Never the grant/cover split.
 
     **Authentication required**
     **Requires permission: finance.request or finance.approve**
@@ -4183,6 +4185,9 @@ async def get_pending_cover_approvals(
         row = CoverApprovalResponse.model_validate(approval)
         for field, value in subjects.get(str(approval.id), {}).items():
             setattr(row, field, value)
+        # SEC (owner decision of 2026-12-28): see reads_only_as_cover_owner.
+        if not viewer_sees_grant_figures(current_user):
+            row.entity_amount = None
         rows.append(row)
     return rows
 
@@ -4834,6 +4839,36 @@ async def _readable_check_request(
     return cr
 
 
+# Every figure a purchase or check request response carries. Withheld whole
+# from a reader who sees the document only as its cover line's owner.
+_DOCUMENT_AMOUNT_FIELDS = (
+    "estimated_amount",
+    "actual_amount",
+    "reapproval_from_amount",
+    "paid_difference",
+    "amount",
+    "fund_shortfall",
+    "grant_portion",
+    "cover_portion",
+)
+
+
+def _withhold_document_amounts(payload):
+    """``payload`` with no dollar figure on it, for a cover-only reader
+    (``FinanceService.reads_only_as_cover_owner``). The receipt goes too: it
+    shows what was paid. A field added to these responses that carries money
+    belongs in ``_DOCUMENT_AMOUNT_FIELDS``."""
+    for field in _DOCUMENT_AMOUNT_FIELDS + (
+        "receipt_url",
+        "receipt_document_id",
+        "receipt_file_url",
+    ):
+        if field in type(payload).model_fields:
+            setattr(payload, field, None)
+    payload.amounts_withheld = True
+    return payload
+
+
 @router.get("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
 async def get_purchase_request(
     pr_id: str,
@@ -4855,7 +4890,9 @@ async def get_purchase_request(
     can read what they are asked to fund. ``finance.approve`` opens the route
     to an approver who raises no requests (an approvals administrator sent
     here from a cover approval); which request they may read is still
-    ``reviews_entity``'s answer.
+    ``reviews_entity``'s answer. A reader who sees it only as the cover
+    line's owner, without a grant-figure permission, gets no amounts and no
+    receipt (``amountsWithheld``).
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -4870,9 +4907,14 @@ async def get_purchase_request(
         str(current_user.organization_id),
         current_user,
     )
-    return await _with_reimbursement_links(
+    payload = await _with_reimbursement_links(
         service, payload, KIND_PURCHASE, pr, str(current_user.organization_id)
     )
+    if await service.reads_only_as_cover_owner(
+        current_user, ApprovalEntityType.PURCHASE_REQUEST, pr, org_id
+    ):
+        _withhold_document_amounts(payload)
+    return payload
 
 
 @router.put("/purchase-requests/{pr_id}", response_model=PurchaseRequestResponse)
@@ -5800,7 +5842,9 @@ async def get_check_request(
     can read what they are asked to fund. ``finance.approve`` opens the route
     to an approver who raises no requests (an approvals administrator sent
     here from a cover approval); which request they may read is still
-    ``reviews_entity``'s answer.
+    ``reviews_entity``'s answer. A reader who sees it only as the cover
+    line's owner, without a grant-figure permission, gets no amounts and no
+    receipt (``amountsWithheld``).
     """
     service = FinanceService(db)
     org_id = str(current_user.organization_id)
@@ -5815,9 +5859,14 @@ async def get_check_request(
         str(current_user.organization_id),
         current_user,
     )
-    return await _with_reimbursement_links(
+    payload = await _with_reimbursement_links(
         service, payload, KIND_CHECK, cr, str(current_user.organization_id)
     )
+    if await service.reads_only_as_cover_owner(
+        current_user, ApprovalEntityType.CHECK_REQUEST, cr, org_id
+    ):
+        _withhold_document_amounts(payload)
+    return payload
 
 
 @router.put("/check-requests/{cr_id}", response_model=CheckRequestResponse)
@@ -7289,13 +7338,19 @@ async def download_purchase_request_receipt(
 
     **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
-    Readable by whoever may read the request itself.
+    Readable by whoever may read the request itself, except a reader who
+    sees it only as its cover line's owner: a receipt shows what was paid.
     """
     org_id = str(current_user.organization_id)
-    pr = await _readable_purchase_request(
-        FinanceService(db), current_user, pr_id, org_id
-    )
-    if not pr or not pr.receipt_document_id:
+    service = FinanceService(db)
+    pr = await _readable_purchase_request(service, current_user, pr_id, org_id)
+    if (
+        not pr
+        or not pr.receipt_document_id
+        or await service.reads_only_as_cover_owner(
+            current_user, ApprovalEntityType.PURCHASE_REQUEST, pr, org_id
+        )
+    ):
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)
     return await module_documents.serve_document(
@@ -7382,11 +7437,19 @@ async def download_check_request_receipt(
 
     **Requires permission: finance.request, finance.view, finance.manage or finance.approve**
 
-    Readable by whoever may read the request itself.
+    Readable by whoever may read the request itself, except a reader who
+    sees it only as its cover line's owner: a receipt shows what was paid.
     """
     org_id = str(current_user.organization_id)
-    cr = await _readable_check_request(FinanceService(db), current_user, cr_id, org_id)
-    if not cr or not cr.receipt_document_id:
+    service = FinanceService(db)
+    cr = await _readable_check_request(service, current_user, cr_id, org_id)
+    if (
+        not cr
+        or not cr.receipt_document_id
+        or await service.reads_only_as_cover_owner(
+            current_user, ApprovalEntityType.CHECK_REQUEST, cr, org_id
+        )
+    ):
         raise HTTPException(status_code=404, detail="Receipt not found")
     tz = await resolve_scheduling_timezone(db, org_id)
     return await module_documents.serve_document(

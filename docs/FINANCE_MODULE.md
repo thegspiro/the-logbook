@@ -1085,9 +1085,9 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   the active members holding the line's owner position who can open the cover
   queue (`finance.request` or `finance.approve`), never the requester
   (`finance_cover_requested`, kind `FINANCE_DUTIES`, email only, sent after the
-  commit and skipped if the cover was decided by then): the request's title,
-  amount and requester and the line's name, with a link to **Approvals**, never
-  the split (owner decision of 2026-12-21). A holder of the
+  commit and skipped if the cover was decided by then): the request's title
+  and requester and the line's name, with a link to **Approvals**, never an
+  amount (owner decisions of 2026-12-21 and 2026-12-28). A holder of the
   line's owner position (resolved at the moment they act, so an owner change
   while pending is honoured) approves or denies it from **Approvals**, never the
   requester, even one who has since come to hold that position. A user who may
@@ -1114,11 +1114,22 @@ bool}` back, never a figure. When short it shows: _"This request is more than
   `GET /finance/approvals/unrouted`, and `ManualApprovalPanel` shows _"This
   request is waiting for the owner of (line) to approve covering what its
   grant line cannot pay. It can be approved once they have."_ with Deny only. Each
-  pending cover shows the request's title, number, requester and its own
-  amount (never the split, which would tell the owner what the grant has
-  left), and the owner counts as one of the document's approvers
-  (`reviews_entity`), so they can open its detail page with the grant figures
-  still withheld.
+  pending cover shows the request's title, number and requester, and the owner
+  counts as one of the document's approvers (`reviews_entity`), so they can
+  open its detail page.
+- **The cover owner sees no amount** _(owner decision, 2026-12-28)_. Once the
+  split is fixed, the cover line's own transactions and committed total show
+  the cover share, and the request's amount less that share is what the grant
+  line had left. So a reader who sees the request only as its cover line's
+  owner (`FinanceService.reads_only_as_cover_owner`: not its requester, not
+  one of its chain approvers, and holding none of `fundraising.view`,
+  `finance.view`, `finance.approve`, `finance.manage`) gets no amount
+  anywhere: the pending list's `entityAmount` is null, the email carries none,
+  and the detail response sets every amount and the receipt fields to null
+  with `amountsWithheld: true`, which the page explains in a note. The receipt
+  download is a 404 to them, since a receipt shows what was paid. An owner
+  whom a chain step also names, or who holds a grant-figure permission, needs
+  or already has the figures and keeps them.
 - **On the detail page.** Purchase and check request details carry
   `coverBudgetName` and `coverApproval` (status, and the reason on a denial),
   which are not figures and are not redacted, so the requester sees what the

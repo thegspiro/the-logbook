@@ -1976,6 +1976,8 @@ class CoverApprovalResponse(UTCResponseBase):
     # grant/cover split, which would tell the owner what the grant has left.
     entity_title: Optional[str] = None
     entity_number: Optional[str] = None
+    # Null for a viewer without a grant-figure permission: the amount less the
+    # cover share the owner's line later shows is what the grant had left.
     entity_amount: Optional[Decimal] = None
     requester_name: Optional[str] = None
 
@@ -2099,7 +2101,10 @@ class PurchaseRequestResponse(UTCResponseBase):
     title: str
     description: Optional[str] = None
     vendor: Optional[str] = None
-    estimated_amount: Decimal
+    # Every amount is null, with ``amounts_withheld``, for a reader who sees
+    # the request only as its cover line's owner (detail responses;
+    # FinanceService.reads_only_as_cover_owner).
+    estimated_amount: Optional[Decimal] = None
     actual_amount: Optional[Decimal] = None
     # The amount approved before a payment more than 10% over it sent the
     # request back for approval at estimated_amount.
@@ -2141,6 +2146,7 @@ class PurchaseRequestResponse(UTCResponseBase):
     created_at: datetime
     updated_at: datetime
     approval_steps: list[ApprovalStepRecordResponse] = []
+    amounts_withheld: bool = False
 
     # A link stored before input validation existed is withheld unless it is
     # HTTP(S), rather than handed to an href.
@@ -2158,7 +2164,11 @@ class PurchaseRequestResponse(UTCResponseBase):
     def _set_paid_difference(self):
         # Only a paid request's actual amount is what was paid: a draft's edit
         # form can also set the column, and that is nobody's payment.
-        if self.status == "paid" and self.actual_amount is not None:
+        if (
+            self.status == "paid"
+            and self.actual_amount is not None
+            and self.estimated_amount is not None
+        ):
             self.paid_difference = self.actual_amount - self.estimated_amount
         return self
 
@@ -2604,7 +2614,10 @@ class CheckRequestResponse(UTCResponseBase):
     can_issue: bool = False
     payee_name: str
     payee_address: Optional[str] = None
-    amount: Decimal
+    # Null, with ``amounts_withheld``, for a reader who sees the request only
+    # as its cover line's owner (detail responses;
+    # FinanceService.reads_only_as_cover_owner).
+    amount: Optional[Decimal] = None
     memo: Optional[str] = None
     purpose: Optional[str] = None
     status: str
@@ -2640,6 +2653,7 @@ class CheckRequestResponse(UTCResponseBase):
     created_at: datetime
     updated_at: datetime
     approval_steps: list[ApprovalStepRecordResponse] = []
+    amounts_withheld: bool = False
 
     @model_validator(mode="after")
     def _set_receipt_fields(self):
