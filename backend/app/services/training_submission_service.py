@@ -35,6 +35,7 @@ from app.models.training import (
 )
 from app.models.user import Role, User, user_roles
 from app.services.file_storage_service import StorageArea
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_files import attachment_paths_by_area
 from app.services.notifications_service import NotificationsService
 from app.services.pending_file_deletions import (
@@ -1248,6 +1249,11 @@ class TrainingSubmissionService:
         if reason:
             note += f": {reason}"
         submission.reviewer_notes = note
+        if voided_record is not None:
+            # An imported sign-up this class answered needs an answer again.
+            await ImportedSignupService(self.db).reopen_unbacked(
+                str(organization_id), str(voided_record.id)
+            )
 
         await self.db.commit()
         if voided_record is not None:

@@ -163,11 +163,13 @@ officer chooses one answer:
 
 Select several to mark them not attended or dismiss them together. **Settled**
 lists the answers given, and **Take back** undoes one, including any time it
-recorded.
+recorded. Time somebody has corrected since cannot be taken back here: change it
+on the shift or the event instead.
 
 Hours, administrative hours or training imported _after_ the roster answer the
 open sign-ups they match, which then move to **Matched to other time**. Undoing
-that import opens them again. Undoing the roster removes its open questions and
+that import, or rejecting or removing the entry, opens them again unless other
+recorded time still covers them. Undoing the roster removes its open questions and
 keeps every seat an officer has answered.
 
 - **Is your events sheet already the attendance record?** Tick **The events

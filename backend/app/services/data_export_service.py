@@ -199,6 +199,8 @@ _SECTION_EXCLUDED: dict[type, frozenset[str]] = {
     KnowledgeTestAttempt: frozenset(
         {"questions_snapshot", "question_results", "credit_note"}
     ),
+    # An officer's remark, shown only to those who settle sign-ups.
+    ImportedSignupReview: frozenset({"note"}),
     KnowledgeTestEvidence: frozenset({"file_path"}),
     StoreOrder: frozenset({"admin_notes"}),
     Suggestion: frozenset({"internal_note", "follow_up_key_hash"}),

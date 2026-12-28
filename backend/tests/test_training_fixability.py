@@ -16,6 +16,7 @@ from uuid import uuid4
 import pytest
 
 from app.models.training import ProgressCreditSource, SubmissionStatus, TrainingStatus
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.qualification_service import QualificationService
 from app.services.training_program_service import TrainingProgramService
 from app.services.training_submission_service import TrainingSubmissionService
@@ -155,12 +156,15 @@ class TestReverseApproval:
         monkeypatch.setattr(
             QualificationService, "sync_from_training_record", requalify
         )
+        reopen = AsyncMock(return_value=0)
+        monkeypatch.setattr(ImportedSignupService, "reopen_unbacked", reopen)
         reviewer_id = str(uuid4())
+        organization_id = str(uuid4())
 
         result = await svc.reverse_approval(
             submission_id="s-1",
             reviewer_id=reviewer_id,
-            organization_id=str(uuid4()),
+            organization_id=organization_id,
             reason="wrong member",
         )
 
@@ -174,6 +178,8 @@ class TestReverseApproval:
         assert record.voided_by == reviewer_id
         assert record.voided_at is not None
         requalify.assert_awaited_once_with(record)
+        # An imported sign-up the record answered is asked about again.
+        reopen.assert_awaited_once_with(organization_id, "rec-1")
         # Credit reversed for BOTH the submission and the record source keys.
         assert reverse_mock.await_count == 2
         reversed_sources = {c.kwargs["source_id"] for c in reverse_mock.await_args_list}

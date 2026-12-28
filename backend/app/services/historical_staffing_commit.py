@@ -827,7 +827,15 @@ class HistoricalStaffingCommitService:
                 if not user_id:
                     continue
                 key = plan_rules.seat_ledger_id(seat.seat)
-                signups.append(hours_match.SignUp(key, user_id, start, end))
+                signups.append(
+                    hours_match.SignUp(
+                        key,
+                        user_id,
+                        start,
+                        end,
+                        timed=planned.event.start is not None,
+                    )
+                )
                 event_of[key] = planned
         if not spans:
             return signups, [], days, event_of
@@ -855,7 +863,13 @@ class HistoricalStaffingCommitService:
             record, plan, member_of
         )
         decisions = mapping_rules.Decisions.from_stored(record.staffing_settings)
-        pairing = hours_match.match(signups, entries, decisions.hours_pairs)
+        pins, barred = await self._held_hours(record, signups, decisions)
+        pairing = hours_match.match(
+            signups,
+            [e for e in entries if e.attendance_id not in barred],
+            {**pins, **decisions.hours_pairs},
+        )
+        pairing.pinned &= set(decisions.hours_pairs)
         # Only a day the roster covers can be missing a sign-up; the window's
         # margin would otherwise count the days either side of it.
         pairing.unmatched_hours = [e for e in pairing.unmatched_hours if e.day in days]
@@ -863,6 +877,33 @@ class HistoricalStaffingCommitService:
             record, plan, member_of, decisions, pairing, signups, event_of
         )
         return pairing, event_of, backing
+
+    async def _held_hours(
+        self,
+        record: HistoricalImport,
+        signups: Sequence[hours_match.SignUp],
+        decisions: mapping_rules.Decisions,
+    ) -> Tuple[Dict[str, str], set[str]]:
+        """Shift hours that already back a listed sign-up: those that stay
+        with this roster's own seat, and those no other seat may take. The
+        reviewer may still move hours between this roster's seats."""
+        keys = {s.key for s in signups}
+        chosen = set(decisions.hours_pairs.values())
+        pins: Dict[str, str] = {}
+        barred: set[str] = set()
+        held = await self.signups.held(record.organization_id)
+        for (kind, record_id), (source, key) in held.items():
+            if kind != ImportedRecordKind.SHIFT_ATTENDANCE.value:
+                continue
+            if source != record.source_system:
+                barred.add(record_id)
+            elif record_id in chosen:
+                continue
+            elif key in keys and key not in decisions.hours_pairs:
+                pins[key] = record_id
+            else:
+                barred.add(record_id)
+        return pins, barred
 
     async def _other_backing(
         self,
@@ -962,8 +1003,18 @@ class HistoricalStaffingCommitService:
         for planned in plan.events:
             if planned.kind == mapping_rules.EVENT and decisions.signups_are_attendance:
                 continue
+            # Shift hours already show this member was there, whatever becomes
+            # of the other time that backs a second seat of theirs.
+            shown = {
+                str(member_of(seat))
+                for seat in planned.seats
+                if plan_rules.seat_ledger_id(seat.seat) in matches
+            }
             for seat in planned.seats:
-                if plan_rules.seat_ledger_id(seat.seat) in backing.other_time:
+                if (
+                    plan_rules.seat_ledger_id(seat.seat) in backing.other_time
+                    and str(member_of(seat)) not in shown
+                ):
                     wanted.append((planned, seat, str(member_of(seat))))
         written = [
             ledger.get(plan_rules.seat_ledger_id(seat.seat)) for _, seat, _ in wanted

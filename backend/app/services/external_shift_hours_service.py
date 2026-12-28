@@ -38,6 +38,7 @@ from app.models.external_shift_hours import (
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services.evaluation_credit_retry import record_resync_failure
 from app.services.external_apparatus_service import ExternalApparatusService
+from app.services.imported_signup_service import ImportedSignupService
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import resolve_scheduling_timezone
@@ -551,6 +552,7 @@ class ExternalShiftHoursService:
             entry.id, organization_id
         )
         await self.db.delete(entry)
+        await ImportedSignupService(self.db).reopen_unbacked(organization_id, entry_id)
         await self.db.commit()
         # An evaluation of a shift that no longer counts stops crediting it.
         # The delete is saved, so a failure here must not report it as failed.
@@ -701,6 +703,8 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = reason
+        # An imported sign-up this shift answered needs an answer again.
+        await ImportedSignupService(self.db).reopen_unbacked(organization_id, entry_id)
         await self.db.commit()
         # A rejected shift no longer counts, so its evaluation stops crediting
         # the member's program; restoring it gives the credit back.

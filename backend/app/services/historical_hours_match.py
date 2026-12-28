@@ -37,6 +37,9 @@ class SignUp:
     user_id: str
     start: datetime
     end: datetime
+    #: False when the roster gave only a date and the span is filler, which
+    #: must not be weighed against real times. Such a seat can still be pinned.
+    timed: bool = True
 
 
 @dataclass(frozen=True)
@@ -112,7 +115,7 @@ def match(
 
     candidates: List[Tuple[timedelta, SignUp, HoursEntry]] = []
     for signup in signups:
-        if signup.key in matched:
+        if signup.key in matched or not signup.timed:
             continue
         for entry in by_user.get(signup.user_id, ()):
             shared = overlap(signup.start, signup.end, entry.start, entry.end)

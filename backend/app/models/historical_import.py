@@ -434,6 +434,14 @@ class ImportedSignupReview(Base):
     # Ids without foreign keys: the records can be deleted on their own.
     created_seat_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     created_time_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
+    # What the answer recorded. Different values on the record now mean somebody
+    # has corrected it since, and taking the answer back must not erase that.
+    recorded_start_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    recorded_end_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     previous_status: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
     note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
     resolved_by: Mapped[Optional[str]] = mapped_column(

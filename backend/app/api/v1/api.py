@@ -157,8 +157,9 @@ def module_gate(module: str, label: str | None = None) -> list:
       regardless of which screens exist), and ``analytics`` and ``compliance``
       (which read across several modules at once), and ``signup_reviews``
       (imported shift and event sign-ups, each held to its own module's
-      permission; turning Integrations off once an import is finished must not
-      hide the questions it left).
+      permission, and the shifts left out while Scheduling is switched off;
+      turning Integrations off once an import is finished must not hide the
+      questions it left).
     * **Platform and session surfaces** — auth, onboarding, audit, errors,
       security, platform analytics, scheduled tasks, and the dashboard and
       admin hub, which gate their own contents block by block because they

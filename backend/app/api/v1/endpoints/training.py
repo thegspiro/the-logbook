@@ -119,6 +119,7 @@ from app.services.event_audience_service import (
     mask_training_record,
     masked_training_record_ids,
 )
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_service_history_service import MemberServiceHistoryService
 from app.services.member_supervisor_service import MemberSupervisorService
 from app.services.qualification_service import (
@@ -1966,6 +1967,10 @@ async def void_record(
     record.void_reason = reason
     void_note = f"[VOIDED by {current_user.username}: {reason}]"
     record.notes = f"{record.notes}\n{void_note}" if record.notes else void_note
+    # An imported sign-up this class answered needs an answer again.
+    await ImportedSignupService(db).reopen_unbacked(
+        str(current_user.organization_id), str(record_id)
+    )
 
     await db.commit()
 

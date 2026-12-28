@@ -8,7 +8,7 @@ answered (``reopen_unbacked``). What an officer decides is
 ``signup_review_service``; nothing here changes a row an officer has settled.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
 from zoneinfo import ZoneInfo
@@ -196,6 +196,8 @@ class ImportedSignupService:
                     TrainingRecord.user_id.in_(users),
                     TrainingRecord.status == TrainingStatus.COMPLETED,
                     TrainingRecord.voided_at.is_(None),
+                    # A record of no hours is valid, and shows no time spent.
+                    TrainingRecord.hours_completed > 0,
                     TrainingRecord.completion_date.between(first, last),
                 )
             )
@@ -250,25 +252,26 @@ class ImportedSignupService:
                     )
         return found
 
-    async def spoken_for(
-        self, organization_id: str, roster: Optional[HistoricalImport] = None
-    ) -> Set[Tuple[str, str]]:
-        """Records already backing a flagged sign-up: one entry backs one
-        sign-up. A roster's own rows are left out when it is the one being
-        matched again, or its second look would find its first in the way."""
-        query = select(
-            ImportedSignupReview.matched_kind,
-            ImportedSignupReview.matched_record_id,
-        ).where(
-            ImportedSignupReview.organization_id == str(organization_id),
-            ImportedSignupReview.matched_record_id.isnot(None),
-        )
-        if roster is not None:
-            query = query.where(
-                ImportedSignupReview.source_system != roster.source_system
+    async def held(
+        self, organization_id: str
+    ) -> Dict[Tuple[str, str], Tuple[str, str]]:
+        """Records already backing a listed sign-up, each with the source
+        system and seat it backs: one entry backs one sign-up."""
+        rows = await self.db.execute(
+            select(
+                ImportedSignupReview.matched_kind,
+                ImportedSignupReview.matched_record_id,
+                ImportedSignupReview.source_system,
+                ImportedSignupReview.seat_key,
+            ).where(
+                ImportedSignupReview.organization_id == str(organization_id),
+                ImportedSignupReview.matched_record_id.isnot(None),
             )
-        rows = await self.db.execute(query)
-        return {(str(kind), str(rid)) for kind, rid in rows.all()}
+        )
+        return {
+            (str(kind), str(rid)): (str(source), str(key))
+            for kind, rid, source, key in rows.all()
+        }
 
     async def answered_keys(self, roster: HistoricalImport) -> Set[str]:
         """The roster's seats that are listed and no longer open: hours
@@ -292,7 +295,9 @@ class ImportedSignupService:
         extra: Sequence[signup_match.TimeEntry] = (),
         roster: Optional[HistoricalImport] = None,
     ) -> Dict[str, signup_match.TimeEntry]:
-        """Which of these sign-ups other recorded time backs."""
+        """Which of these sign-ups other recorded time backs. A ``roster``
+        matched again keeps the time its seats were already given, so a seat
+        added since cannot take it and leave both counted."""
         if not signups:
             return {}
         entries = await self.time_entries(
@@ -303,10 +308,25 @@ class ImportedSignupService:
             tz,
             include_shifts=include_shifts,
         )
-        taken = await self.spoken_for(organization_id, roster)
-        return signup_match.match(
-            signups, [e for e in [*entries, *extra] if e.ref not in taken]
+        usable = [*entries, *extra]
+        held = await self.held(organization_id)
+        by_ref = {e.ref: e for e in usable}
+        backed: Dict[str, signup_match.TimeEntry] = {}
+        if roster is not None:
+            mine = {
+                key: ref
+                for ref, (source, key) in held.items()
+                if source == roster.source_system
+            }
+            for signup in signups:
+                entry = by_ref.get(mine.get(signup.key, ("", "")))
+                if entry is not None and entry.user_id == signup.user_id:
+                    backed[signup.key] = entry
+        fresh = signup_match.match(
+            [s for s in signups if s.key not in backed],
+            [e for e in usable if e.ref not in held],
         )
+        return {**backed, **fresh}
 
     # ------------------------------------------------------------------
     # Writing the list
@@ -321,8 +341,11 @@ class ImportedSignupService:
         """List the seats, open or already backed, and return how many this
         adds as open. A seat an earlier commit listed is not listed twice
         (pitfall #36); if it is still open and ``matched`` now answers it,
-        because the reviewer has paired it since, it is settled."""
+        because the reviewer has paired it since, it is settled. One whose
+        time the reviewer has moved to another seat is open again."""
         listed: Set[str] = set()
+        claimed = {entry.ref: key for key, entry in matched.items()}
+        opened = 0
         rows = await self.db.execute(
             select(ImportedSignupReview)
             .where(
@@ -334,10 +357,16 @@ class ImportedSignupService:
         )
         for row in rows.scalars().all():
             listed.add(row.seat_key)
+            ref = (str(row.matched_kind), str(row.matched_record_id))
+            if (
+                row.status == SignupReviewStatus.MATCHED.value
+                and claimed.get(ref, row.seat_key) != row.seat_key
+            ):
+                await self._unback(row)
+                opened += row.seat_key not in matched
             backing = matched.get(row.seat_key)
             if backing and row.status == SignupReviewStatus.OPEN.value:
                 await self.back(row, backing)
-        opened = 0
         for seat in seats:
             signup = seat.signup
             if signup.key in listed:
@@ -379,26 +408,70 @@ class ImportedSignupService:
         row.status = SignupReviewStatus.MATCHED.value
         row.matched_kind = entry.kind.value
         row.matched_record_id = entry.record_id
-        if row.event_rsvp_id:
-            await self._set_checked_in(
-                row.organization_id, row.event_rsvp_id, row.starts_at
-            )
+        await self._check_in(row)
 
-    async def _set_checked_in(
-        self, organization_id: str, rsvp_id: str, at: Optional[datetime]
-    ) -> None:
-        """Check an imported attendee in, or out again. ``updated_at`` is held
-        where it was: it is how undo tells an officer's edit from an import's
-        own write."""
+    async def _unback(self, row: ImportedSignupReview) -> None:
+        """Ask again: the time that answered this sign-up no longer does."""
+        row.status = SignupReviewStatus.OPEN.value
+        row.matched_kind = None
+        row.matched_record_id = None
+        await self.db.flush()
+        await self._check_out(row)
+
+    # Both find the member's answer by event, not by the review's own seat: a
+    # member can hold a role and a place at one event and is asked about once.
+    # ``updated_at`` is held where it was, because it is how undo tells an
+    # officer's edit from an import's own write.
+
+    async def _check_in(self, row: ImportedSignupReview) -> None:
+        if not row.event_id:
+            return
         await self.db.execute(
             update(EventRSVP)
             .where(
-                EventRSVP.organization_id == str(organization_id),
-                EventRSVP.id == rsvp_id,
+                EventRSVP.organization_id == row.organization_id,
+                EventRSVP.event_id == row.event_id,
+                EventRSVP.user_id == row.user_id,
+                EventRSVP.checked_in.is_(False),
             )
             .values(
-                checked_in=at is not None,
-                checked_in_at=at,
+                checked_in=True,
+                checked_in_at=row.starts_at,
+                updated_at=EventRSVP.updated_at,
+            )
+            .execution_options(synchronize_session=False)
+        )
+
+    async def _check_out(self, row: ImportedSignupReview) -> None:
+        """Clear the check-in an import wrote, never one an officer or the
+        event itself recorded, and not while other time still backs it."""
+        if not row.event_id:
+            return
+        still = await self.db.scalar(
+            select(ImportedSignupReview.id)
+            .where(
+                ImportedSignupReview.organization_id == row.organization_id,
+                ImportedSignupReview.event_id == row.event_id,
+                ImportedSignupReview.user_id == row.user_id,
+                ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
+            )
+            .limit(1)
+        )
+        if still is not None:
+            return
+        await self.db.execute(
+            update(EventRSVP)
+            .where(
+                EventRSVP.organization_id == row.organization_id,
+                EventRSVP.event_id == row.event_id,
+                EventRSVP.user_id == row.user_id,
+                EventRSVP.checked_in_at == row.starts_at,
+                EventRSVP.checked_out_at.is_(None),
+                EventRSVP.override_check_in_at.is_(None),
+            )
+            .values(
+                checked_in=False,
+                checked_in_at=None,
                 updated_at=EventRSVP.updated_at,
             )
             .execution_options(synchronize_session=False)
@@ -452,68 +525,112 @@ class ImportedSignupService:
         await self.db.flush()
         return len(matched)
 
-    async def reopen_unbacked(self, organization_id: str) -> int:
-        """Open again every sign-up whose backing record is gone, once an
-        import of hours has been undone. The caller commits."""
+    async def _standing(self, kind: str, record_ids: Iterable[str]) -> Set[str]:
+        """Which of these records still count as recorded time, by the same
+        rules ``time_entries`` reads them with."""
+        model: Any
+        counts: List[Any] = []
+        if kind == ImportedRecordKind.SHIFT_ATTENDANCE.value:
+            model = ShiftAttendance
+        elif kind == ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value:
+            model = ExternalShiftHours
+            counts = [model.status == ExternalShiftHoursStatus.COUNTED.value]
+        elif kind == ImportedRecordKind.ADMIN_HOURS_ENTRY.value:
+            model = AdminHoursEntry
+            counts = [
+                model.status.in_(
+                    [AdminHoursEntryStatus.PENDING, AdminHoursEntryStatus.APPROVED]
+                )
+            ]
+        else:
+            model = TrainingRecord
+            counts = [
+                model.status == TrainingStatus.COMPLETED,
+                model.voided_at.is_(None),
+            ]
+        standing: Set[str] = set()
+        for ids in _chunks(record_ids):
+            found = await self.db.execute(
+                select(model.id).where(model.id.in_(ids), *counts)
+            )
+            standing.update(str(i) for i in found.scalars().all())
+        return standing
+
+    async def reopen_unbacked(
+        self, organization_id: str, record_id: Optional[str] = None
+    ) -> int:
+        """Open again every sign-up whose backing record is gone or no longer
+        counts, unless other recorded time answers it, and return how many.
+
+        Called when an import of hours is undone, and with ``record_id`` when
+        one record is voided, rejected or deleted. The caller commits.
+        """
         org_id = str(organization_id)
-        models: Dict[str, Any] = {
-            ImportedRecordKind.SHIFT_ATTENDANCE.value: ShiftAttendance,
-            ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value: ExternalShiftHours,
-            ImportedRecordKind.ADMIN_HOURS_ENTRY.value: AdminHoursEntry,
-            ImportedRecordKind.TRAINING_RECORD.value: TrainingRecord,
-        }
+        await self.db.flush()
+        query = select(ImportedSignupReview).where(
+            ImportedSignupReview.organization_id == org_id,
+            ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
+        )
+        if record_id is not None:
+            query = query.where(
+                ImportedSignupReview.matched_record_id == str(record_id)
+            )
         rows = (
             (
                 await self.db.execute(
-                    select(ImportedSignupReview)
-                    .where(
-                        ImportedSignupReview.organization_id == org_id,
-                        ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
-                    )
-                    .with_for_update()
-                    .execution_options(populate_existing=True)
+                    query.with_for_update().execution_options(populate_existing=True)
                 )
             )
             .scalars()
             .all()
         )
-        reopened = 0
-        for kind, model in models.items():
+        lost: List[ImportedSignupReview] = []
+        for kind in sorted({str(r.matched_kind) for r in rows}):
             mine = [r for r in rows if r.matched_kind == kind]
-            standing: Set[str] = set()
-            for ids in _chunks(str(r.matched_record_id) for r in mine):
-                found = await self.db.execute(select(model.id).where(model.id.in_(ids)))
-                standing.update(str(i) for i in found.scalars().all())
-            for row in mine:
-                if str(row.matched_record_id) in standing:
-                    continue
-                row.status = SignupReviewStatus.OPEN.value
-                row.matched_kind = None
-                row.matched_record_id = None
-                if row.event_rsvp_id:
-                    await self._set_checked_in(org_id, row.event_rsvp_id, None)
-                reopened += 1
+            standing = await self._standing(
+                kind, [str(r.matched_record_id) for r in mine]
+            )
+            lost += [r for r in mine if str(r.matched_record_id) not in standing]
+        if not lost:
+            return 0
+        for row in lost:
+            await self._unback(row)
+        tz = await resolve_scheduling_timezone(self.db, org_id)
+        # Time older than the question was weighed when it was first asked, but
+        # may have lost to the record that has just gone.
+        found = await self.match(
+            org_id,
+            [replace(self._as_signup(r, tz), flagged_at=None) for r in lost],
+            tz,
+            include_shifts=True,
+        )
+        for row in lost:
+            if row.id in found:
+                await self.back(row, found[row.id])
         await self.db.flush()
-        return reopened
+        return len(lost) - len(found)
 
     # ------------------------------------------------------------------
     # Undoing the roster
     # ------------------------------------------------------------------
 
     async def settled_record_ids(self, record: HistoricalImport) -> Set[str]:
-        """The seats and check-ins officers have answered for: undo keeps them
-        as an officer's work, however soon after the import the answer came."""
+        """The seats, check-ins and events officers have answered for: undo
+        keeps them as an officer's work, however soon after the import the
+        answer came. The event is kept with a role on its sheet too, since the
+        answer goes when its event does."""
         rows = await self.db.execute(
             select(
                 ImportedSignupReview.shift_assignment_id,
                 ImportedSignupReview.event_rsvp_id,
+                ImportedSignupReview.event_id,
             ).where(
                 ImportedSignupReview.organization_id == record.organization_id,
                 ImportedSignupReview.historical_import_id == record.id,
                 ImportedSignupReview.status.in_(SETTLED),
             )
         )
-        return {str(rid) for pair in rows.all() for rid in pair if rid}
+        return {str(rid) for found in rows.all() for rid in found if rid}
 
     async def forget(self, record: HistoricalImport, kept: Set[str]) -> None:
         """Drop the undone roster's questions. One whose seat stays keeps its

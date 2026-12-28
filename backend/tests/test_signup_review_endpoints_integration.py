@@ -17,7 +17,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import select, text
 
-from app.api.dependencies import get_current_user
+from app.api.dependencies import get_current_user, get_request_enabled_modules
 from app.api.v1.endpoints import signup_reviews
 from app.core.database import get_db
 from app.models.audit import AuditLog
@@ -116,6 +116,8 @@ async def bench(db_session) -> AsyncGenerator[Any]:
 
     app.dependency_overrides[get_db] = _db
     app.dependency_overrides[get_current_user] = _me
+    enabled = {"modules": frozenset({"scheduling"})}
+    app.dependency_overrides[get_request_enabled_modules] = lambda: enabled["modules"]
     async with AsyncClient(
         transport=ASGITransport(app=app), base_url="http://test"
     ) as client:
@@ -125,6 +127,7 @@ async def bench(db_session) -> AsyncGenerator[Any]:
             member=member,
             officers=officers,
             rows={k: str(r.id) for k, r in rows.items()},
+            switch_off_scheduling=lambda: enabled.update(modules=frozenset()),
             sign_in=lambda kind: who.update(user=officers[kind]),
         )
 
@@ -207,3 +210,18 @@ class TestOverHttp:
         )
         assert answer.status_code == 422
         assert await _status(bench, "shift") == "open"
+
+    async def test_shifts_go_when_scheduling_is_switched_off(self, bench):
+        bench.switch_off_scheduling()
+        listed = await bench.client.get("/signup-reviews?kind=shift")
+        assert listed.status_code == 403
+        bulk = await bench.client.post(
+            "/signup-reviews/bulk",
+            json={"ids": [bench.rows["shift"]], "action": "absent"},
+        )
+        assert bulk.status_code == 403
+        assert await _status(bench, "shift") == "open"
+
+        bench.sign_in("event")
+        listed = await bench.client.get("/signup-reviews?kind=event")
+        assert listed.status_code == 200

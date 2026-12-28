@@ -8,13 +8,17 @@ theirs covers.
 """
 
 from datetime import date
-from typing import Any, Dict, List, Literal, Optional
+from typing import Any, Dict, FrozenSet, List, Literal, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission, user_has_permission
+from app.api.dependencies import (
+    get_request_enabled_modules,
+    require_permission,
+    user_has_permission,
+)
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.utils import safe_error_detail
@@ -41,8 +45,21 @@ _PERMISSIONS = {
 }
 
 
-def _kinds(user: User) -> List[str]:
-    return [k for k, p in _PERMISSIONS.items() if user_has_permission(user, p)]
+async def get_signup_kinds(
+    current_user: User = Depends(
+        require_permission("scheduling.manage", "events.manage")
+    ),
+    enabled: Optional[FrozenSet[str]] = Depends(get_request_enabled_modules),
+) -> List[str]:
+    """The kinds of sign-up the caller may settle. Shifts belong to
+    Scheduling, so they go when the department switches it off; events cannot
+    be switched off."""
+    kinds = [k for k, p in _PERMISSIONS.items() if user_has_permission(current_user, p)]
+    if enabled is not None and "scheduling" not in enabled:
+        kinds = [k for k in kinds if k != SignupReviewKind.SHIFT.value]
+    if not kinds:
+        raise HTTPException(status_code=403, detail="Insufficient permissions")
+    return kinds
 
 
 def _http_error(exc: Exception) -> HTTPException:
@@ -81,10 +98,11 @@ async def list_signup_reviews(
     current_user: User = Depends(
         require_permission("scheduling.manage", "events.manage")
     ),
+    kinds: List[str] = Depends(get_signup_kinds),
 ):
     """Imported sign-ups with no recorded time, newest first. Those older than
     18 months are counted, and listed only when asked for."""
-    if kind not in _kinds(current_user):
+    if kind not in kinds:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     try:
         return await SignupReviewService(db).page(
@@ -108,6 +126,7 @@ async def list_signup_cover_members(
     current_user: User = Depends(
         require_permission("scheduling.manage", "events.manage")
     ),
+    kinds: List[str] = Depends(get_signup_kinds),
 ):
     """Who can be named as having covered a sign-up: the department's members,
     former ones included. Names only."""
@@ -124,6 +143,7 @@ async def settle_signup_reviews(
     current_user: User = Depends(
         require_permission("scheduling.manage", "events.manage")
     ),
+    kinds: List[str] = Depends(get_signup_kinds),
 ):
     """Mark sign-ups as not attended, or dismiss them."""
     service = SignupReviewService(db)
@@ -133,7 +153,7 @@ async def settle_signup_reviews(
         changed = await settle(
             str(current_user.organization_id),
             ids,
-            _kinds(current_user),
+            kinds,
             str(current_user.id),
             payload.note,
         )
@@ -156,6 +176,7 @@ async def record_signup_time(
     current_user: User = Depends(
         require_permission("scheduling.manage", "events.manage")
     ),
+    kinds: List[str] = Depends(get_signup_kinds),
 ):
     """Record the time the member was there. Not for the caller's own
     sign-up."""
@@ -163,7 +184,7 @@ async def record_signup_time(
         row = await SignupReviewService(db).record_time(
             str(current_user.organization_id),
             str(review_id),
-            _kinds(current_user),
+            kinds,
             str(current_user.id),
             payload.start_at,
             payload.end_at,
@@ -193,13 +214,14 @@ async def cover_signup(
     current_user: User = Depends(
         require_permission("scheduling.manage", "events.manage")
     ),
+    kinds: List[str] = Depends(get_signup_kinds),
 ):
     """Move the sign-up to the member who covered it."""
     try:
         await SignupReviewService(db).mark_covered(
             str(current_user.organization_id),
             str(review_id),
-            _kinds(current_user),
+            kinds,
             str(current_user.id),
             str(payload.covered_by_user_id),
             payload.note,
@@ -225,11 +247,12 @@ async def reopen_signup(
     current_user: User = Depends(
         require_permission("scheduling.manage", "events.manage")
     ),
+    kinds: List[str] = Depends(get_signup_kinds),
 ):
     """Take back an officer's answer, and any time it recorded."""
     try:
         await SignupReviewService(db).reopen(
-            str(current_user.organization_id), str(review_id), _kinds(current_user)
+            str(current_user.organization_id), str(review_id), kinds
         )
     except Exception as exc:
         raise _http_error(exc)

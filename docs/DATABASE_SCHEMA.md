@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**482 tables · 7340 columns · 1604 foreign keys**
+**482 tables · 7342 columns · 1604 foreign keys**
 
 ---
 
@@ -398,7 +398,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`historical_imports`](#historical_imports) | `HistoricalImport` | 23 | One uploaded export and the decisions about how to read it. |
 | [`historical_staffing_files`](#historical_staffing_files) | `HistoricalStaffingFile` | 11 | A staffing export attached to a historical import, while it is mapped. |
 | [`historical_staffing_rows`](#historical_staffing_rows) | `HistoricalStaffingRow` | 4 | One data row of a staffing file, exactly as read. |
-| [`imported_signup_reviews`](#imported_signup_reviews) | `ImportedSignupReview` | 27 | An imported sign-up that no recorded shift time backs. |
+| [`imported_signup_reviews`](#imported_signup_reviews) | `ImportedSignupReview` | 29 | An imported sign-up that no recorded shift time backs. |
 | [`imported_source_records`](#imported_source_records) | `ImportedSourceRecord` | 8 | A source row that an import has turned into a record. |
 
 ### History
@@ -6690,6 +6690,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `covered_by_user_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_seat_id` | VARCHAR(36) | yes |  |  |  |
 | `created_time_id` | VARCHAR(36) | yes |  |  |  |
+| `recorded_start_at` | DATETIME | yes |  |  |  |
+| `recorded_end_at` | DATETIME | yes |  |  |  |
 | `previous_status` | VARCHAR(20) | yes |  |  |  |
 | `note` | VARCHAR(500) | yes |  |  |  |
 | `resolved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |

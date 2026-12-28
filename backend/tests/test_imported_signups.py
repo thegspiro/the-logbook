@@ -37,9 +37,13 @@ from app.models.training import (
     TrainingType,
 )
 from app.models.user import User
+from app.services import historical_hours_match as hours_match
+from app.services.admin_hours_service import AdminHoursService
+from app.services.data_export_service import DataExportService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.historical_import_undo import HistoricalImportUndoService
 from app.services.historical_staffing_commit import HistoricalStaffingCommitService
+from app.services.historical_staffing_service import HistoricalStaffingService
 from app.services.imported_signup_match import OpenSignup, TimeEntry, match
 from app.services.imported_signup_service import ImportedSignupService
 from app.services.member_anonymization_service import MemberAnonymizationService
@@ -47,6 +51,8 @@ from app.services.signup_review_service import (
     SignupReviewNotFound,
     SignupReviewService,
 )
+from app.utils.edit_window import as_utc
+from tests import test_historical_staffing_commit as staffing_sample
 from tests.clock_support import reread_each_test
 from tests.test_historical_import import _uid
 from tests.test_historical_staffing_commit import _hours_entry, _setup, _user
@@ -275,6 +281,28 @@ class TestFlagging:
 
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
         assert (await _one(db_session, org, "LA106 Day Staff", bob)).status == "open"
+
+    async def test_a_class_of_no_hours_is_not_evidence(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        db_session.add(
+            TrainingRecord(
+                id=_uid(),
+                organization_id=org,
+                user_id=bob,
+                course_name="Pump Operations",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                completion_date=date(2016, 5, 7),
+                hours_completed=0,
+                status=TrainingStatus.COMPLETED,
+            )
+        )
+        await db_session.commit()
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert not (await _party_rsvp(db_session, org, bob)).checked_in
 
     async def test_a_seat_with_shift_hours_is_not_listed(self, db_session):
         org, admin, import_id = await _setup(db_session)
@@ -601,3 +629,263 @@ async def test_anonymizing_clears_the_officers_note_and_keeps_the_answer(db_sess
     assert summary["imported_signup_notes_scrubbed"] >= 1
     await db.refresh(row)
     assert (row.status, row.note) == ("dismissed", None)
+
+
+def _roster(monkeypatch, *, drop=(), seats=(), events=()):
+    """The sample roster with seats dropped or seats and events added."""
+    kept = [
+        line
+        for line in staffing_sample.SEATS_CSV.splitlines()
+        if line.split(",")[1] not in drop
+    ]
+    monkeypatch.setattr(staffing_sample, "SEATS_CSV", "\n".join([*kept, *seats]))
+    monkeypatch.setattr(
+        staffing_sample,
+        "EVENTS_CSV",
+        "\n".join([staffing_sample.EVENTS_CSV, *events]),
+    )
+
+
+@pytest.mark.integration
+class TestWhatAnAnswerRestsOn:
+    async def test_undo_keeps_an_answered_outreach_only_event(
+        self, db_session, monkeypatch
+    ):
+        # Nobody but the volunteer, so no RSVP would keep the event.
+        _roster(monkeypatch, drop={"6"})
+        org, admin, import_id, alice, *_ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", alice)
+        event_id = row.event_id
+        await SignupReviewService(db_session).mark_absent(org, [row.id], BOTH, admin)
+
+        await _undo_roster(db_session, org, import_id, admin)
+
+        assert [r.status for r in await _rows(db_session, org)] == ["absent"]
+        assert await db_session.get(Event, event_id, populate_existing=True)
+
+    async def test_event_time_corrected_since_is_not_erased(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        service = SignupReviewService(db_session)
+        await service.record_time(org, row.id, BOTH, admin, _at(7, 14), _at(7, 15))
+        rsvp = await _party_rsvp(db_session, org, bob)
+        rsvp.override_check_out_at = _at(7, 16)
+        await db_session.commit()
+
+        with pytest.raises(ValueError, match="Correct it on the event"):
+            await service.reopen(org, row.id, BOTH)
+        await db_session.rollback()
+
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert rsvp.checked_in is True
+        assert as_utc(rsvp.override_check_out_at) == _at(7, 16)
+
+    async def test_shift_time_corrected_since_is_not_erased(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        service = SignupReviewService(db_session)
+        await service.record_time(org, row.id, BOTH, admin, _at(2, 12), _at(2, 20))
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        attendance = await db_session.get(ShiftAttendance, row.created_time_id)
+        attendance.call_count = 4
+        await db_session.commit()
+
+        with pytest.raises(ValueError, match="Correct it on the shift"):
+            await service.reopen(org, row.id, BOTH)
+
+    async def test_a_cover_already_listed_is_asked_about_once(self, db_session):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "LA106 Day Staff", alice)
+        service = SignupReviewService(db_session)
+
+        await service.mark_covered(org, row.id, BOTH, admin, bob)
+
+        async def _bobs():
+            return [
+                r.status
+                for r in await _rows(db_session, org)
+                if (r.activity, r.user_id) == ("LA106 Day Staff", bob)
+            ]
+
+        assert await _bobs() == ["open"]
+        await service.reopen(org, row.id, BOTH)
+        assert await _bobs() == ["open"]
+
+    async def test_one_member_covering_two_sign_ups(self, db_session):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        ids = [
+            (await _one(db_session, org, "LA106 Day Staff", who)).id
+            for who in (alice, bob)
+        ]
+        service = SignupReviewService(db_session)
+        for review_id in ids:
+            await service.mark_covered(org, review_id, BOTH, admin, admin)
+
+        async def _asked():
+            return [r for r in await _rows(db_session, org) if r.user_id == admin]
+
+        asked = await _asked()
+        assert len(asked) == 1
+        seat_id = asked[0].shift_assignment_id
+
+        await service.reopen(org, ids[0], BOTH)
+        assert [r.status for r in await _asked()] == ["open"]
+        await service.reopen(org, ids[1], BOTH)
+        assert await _asked() == []
+        assert (
+            await db_session.get(ShiftAssignment, seat_id, populate_existing=True)
+        ) is None
+
+    async def test_taking_back_time_keeps_a_place_another_answer_is_about(
+        self, db_session
+    ):
+        # Alice's volunteer time made her RSVP; she then covers for Bob too.
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        hers = await _one(db_session, org, "Birthday Party", alice)
+        his = await _one(db_session, org, "Birthday Party", bob)
+        hers_id, his_id = hers.id, his.id
+        service = SignupReviewService(db_session)
+        await service.record_time(org, hers_id, BOTH, admin, _at(7, 14), _at(7, 17))
+        rsvp_id = (await _party_rsvp(db_session, org, alice)).id
+        await db_session.execute(
+            update(ImportedSignupReview)
+            .where(ImportedSignupReview.id == his_id)
+            .values(event_rsvp_id=rsvp_id)
+        )
+        await db_session.commit()
+
+        await service.reopen(org, hers_id, BOTH)
+
+        assert his_id in {r.id for r in await _rows(db_session, org)}
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is False
+
+    async def test_a_voided_class_no_longer_answers(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        record = TrainingRecord(
+            id=_uid(),
+            organization_id=org,
+            user_id=bob,
+            course_name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=date(2016, 5, 7),
+            hours_completed=3,
+            status=TrainingStatus.COMPLETED,
+        )
+        db_session.add(record)
+        await db_session.commit()
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        signups = ImportedSignupService(db_session)
+        assert await signups.reopen_unbacked(org) == 0
+
+        record.status = TrainingStatus.CANCELLED
+        record.voided_at = NOW
+        assert await signups.reopen_unbacked(org, record.id) == 1
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    async def test_rejected_hours_leave_it_to_other_time(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        first = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        second = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 15))
+        await db_session.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id.in_([first, second]))
+            .values(status=AdminHoursEntryStatus.PENDING)
+        )
+        await db_session.commit()
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        hours = AdminHoursService(db_session)
+
+        await hours.approve_or_reject(first, org, admin, "reject", "Duplicate")
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert (row.status, row.matched_record_id) == ("matched", second)
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+        await hours.approve_or_reject(second, org, admin, "reject", "Duplicate")
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    @pytest.mark.parametrize("before", [True, False])
+    async def test_a_role_and_a_place_at_one_event(
+        self, db_session, monkeypatch, before
+    ):
+        _roster(monkeypatch, seats=["502,8,Attendee,101,Alice Ng,0"])
+        org, admin, import_id = await _setup(db_session)
+        alice = await _user(db_session, org, "101")
+        service = HistoricalStaffingCommitService(db_session)
+        signups = ImportedSignupService(db_session)
+        if not before:
+            await service.commit(org, import_id, admin)
+        entry = await _office_time(db_session, org, alice, _at(7, 14), _at(7, 17))
+        if before:
+            await service.commit(org, import_id, admin)
+        else:
+            assert await signups.recheck(org) == 1
+        row = await _one(db_session, org, "Birthday Party", alice)
+        assert (row.status, row.event_rsvp_id) == ("matched", None)
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is True
+
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+        )
+        await signups.reopen_unbacked(org)
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is False
+
+    async def test_a_seat_added_later_does_not_take_time_already_given(
+        self, db_session, monkeypatch
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        # Two hours of the party, and all three of the event added later.
+        entry = await _office_time(db_session, org, bob, _at(7, 15), _at(7, 19))
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-07,1200,1500,Meeting Hall,Birthday Party"],
+        )
+        staffing = HistoricalStaffingService(db_session)
+        for role, text_ in (
+            ("seats", staffing_sample.SEATS_CSV),
+            ("events", staffing_sample.EVENTS_CSV),
+        ):
+            await staffing.upload(org, import_id, role, f"{role}.csv", text_, admin)
+        await service.commit(org, import_id, admin)
+
+        mine = [
+            (r.status, r.matched_record_id, as_utc(r.starts_at))
+            for r in await _rows(db_session, org)
+            if (r.activity, r.user_id) == ("Birthday Party", bob)
+        ]
+        assert mine == [
+            ("matched", entry, _at(7, 14)),
+            ("open", None, _at(7, 16)),
+        ]
+
+    async def test_a_members_download_leaves_out_the_officers_note(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        await SignupReviewService(db_session).dismiss(
+            org, [row.id], BOTH, admin, "Unreliable"
+        )
+        member = await db_session.get(User, bob)
+
+        export = await DataExportService(db_session).export_user_data(member)
+
+        mine = export["imported_signups"]
+        assert "dismissed" in {r["status"] for r in mine}
+        assert all("note" not in r for r in mine)
+
+
+@pytest.mark.unit
+def test_filler_times_are_not_weighed_but_can_be_pinned():
+    # A date-only seat's midnight filler falls inside the night shift before.
+    seat = hours_match.SignUp("s", "alice", _at(2, 4), _at(2, 5), timed=False)
+    night = hours_match.HoursEntry("a", "shift", "alice", _at(1, 23), _at(2, 11))
+    assert hours_match.match([seat], [night]).matched == {}
+    assert hours_match.match([seat], [night], {"s": "a"}).matched == {"s": night}

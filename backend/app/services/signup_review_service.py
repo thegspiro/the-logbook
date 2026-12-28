@@ -385,6 +385,7 @@ class SignupReviewService:
             await self._record_on_shift(row, start, end)
         else:
             await self._record_at_event(row, by, start, end)
+        row.recorded_start_at, row.recorded_end_at = start, end
         self._settle(row, RECORDED, by, note)
         await self.db.commit()
         return row
@@ -600,10 +601,32 @@ class SignupReviewService:
 
         row.covered_by_user_id = cover_id
         self._settle(row, COVERED, by, note)
-        if not present:
+        if not present and not await self._already_asked(row, cover_id, seat_id):
             await self._ask_about_cover(row, cover_id, seat_id, rsvp_id, there)
         await self.db.commit()
         return row
+
+    async def _already_asked(
+        self, row: ImportedSignupReview, cover_id: str, seat_id: Optional[str]
+    ) -> bool:
+        """Whether the covering member is already listed for this seat or
+        event. Asking twice would let two answers contradict each other."""
+        same: Any = (
+            ImportedSignupReview.event_id == row.event_id
+            if row.event_id
+            else ImportedSignupReview.shift_assignment_id == seat_id
+        )
+        found = await self.db.scalar(
+            select(ImportedSignupReview.id)
+            .where(
+                ImportedSignupReview.organization_id == row.organization_id,
+                ImportedSignupReview.kind == row.kind,
+                ImportedSignupReview.user_id == cover_id,
+                same,
+            )
+            .limit(1)
+        )
+        return found is not None
 
     @staticmethod
     def _cover_key(row: ImportedSignupReview) -> str:
@@ -684,11 +707,31 @@ class SignupReviewService:
         row.covered_by_user_id = None
         row.created_seat_id = None
         row.created_time_id = None
+        row.recorded_start_at = None
+        row.recorded_end_at = None
         row.previous_status = None
         row.resolved_by = None
         row.resolved_at = None
         await self.db.commit()
         return row
+
+    @staticmethod
+    def _unchanged(
+        row: ImportedSignupReview,
+        start: Optional[datetime],
+        end: Optional[datetime],
+        *,
+        corrected: bool = False,
+    ) -> None:
+        """Refuse to take back time that has been corrected since."""
+        if corrected or (as_utc(start), as_utc(end)) != (
+            as_utc(row.recorded_start_at),
+            as_utc(row.recorded_end_at),
+        ):
+            raise ValueError(
+                "This time has been changed since it was recorded here. "
+                f"Correct it on the {row.kind} instead."
+            )
 
     async def _take_back_time(self, row: ImportedSignupReview) -> None:
         if row.kind == SignupReviewKind.SHIFT.value:
@@ -698,6 +741,13 @@ class SignupReviewService:
             shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
             attendance = await self._attendance(str(shift.id), str(row.user_id))
             if attendance is not None and str(attendance.id) == row.created_time_id:
+                self._unchanged(
+                    row,
+                    attendance.checked_in_at,
+                    attendance.checked_out_at,
+                    # Calls are only ever put on it afterwards.
+                    corrected=attendance.call_count is not None,
+                )
                 await self.db.delete(attendance)
                 await self._retotal(shift)
             return
@@ -706,10 +756,13 @@ class SignupReviewService:
         )
         if rsvp is None or str(rsvp.id) != row.created_time_id:
             return
+        self._unchanged(row, rsvp.override_check_in_at, rsvp.override_check_out_at)
         await AdminHoursService(self.db).delete_event_attendance_entries(
             str(rsvp.id), row.organization_id
         )
-        if str(rsvp.id) == row.created_seat_id:
+        if str(rsvp.id) == row.created_seat_id and not await self._asked_about(
+            row, rsvp
+        ):
             await self.db.delete(rsvp)
             await self.db.flush()
             return
@@ -735,7 +788,16 @@ class SignupReviewService:
                 .with_for_update()
             )
         ).scalar_one_or_none()
-        if asked is not None:
+        other = await self._other_cover(row)
+        if other is not None and (asked is not None or row.created_seat_id):
+            # The same member covered a second sign-up here, and it now rests
+            # on the seat and question this one made: hand them over.
+            if asked is not None:
+                asked.seat_key = self._cover_key(other)
+            other.created_seat_id = other.created_seat_id or row.created_seat_id
+            row.created_seat_id = None
+            await self.db.flush()
+        elif asked is not None:
             if asked.status in _VIEWS[VIEW_SETTLED]:
                 raise ValueError(
                     "The covering member's own sign-up has been settled. "
@@ -763,9 +825,60 @@ class SignupReviewService:
             if mine is not None:
                 mine.status = RSVPStatus(row.previous_status)
 
+    async def _other_cover(
+        self, row: ImportedSignupReview
+    ) -> Optional[ImportedSignupReview]:
+        """Another sign-up here that the same member is said to have covered."""
+        query = select(ImportedSignupReview).where(
+            ImportedSignupReview.organization_id == row.organization_id,
+            ImportedSignupReview.source_system == row.source_system,
+            ImportedSignupReview.kind == row.kind,
+            ImportedSignupReview.status == COVERED,
+            ImportedSignupReview.covered_by_user_id == row.covered_by_user_id,
+            ImportedSignupReview.id != row.id,
+        )
+        if row.event_id:
+            query = query.where(ImportedSignupReview.event_id == row.event_id)
+        else:
+            seat = await self._seat(row)
+            if seat is None:
+                return None
+            query = query.join(
+                ShiftAssignment,
+                ShiftAssignment.id == ImportedSignupReview.shift_assignment_id,
+            ).where(ShiftAssignment.shift_id == seat.shift_id)
+        return (
+            await self.db.execute(
+                query.order_by(ImportedSignupReview.id)
+                .limit(1)
+                .with_for_update(of=ImportedSignupReview)
+            )
+        ).scalar_one_or_none()
+
+    async def _asked_about(self, row: ImportedSignupReview, made: Any) -> bool:
+        """Whether another sign-up is about this seat. Deleting the seat would
+        delete that question, or its answer, with it."""
+        column = (
+            ImportedSignupReview.event_rsvp_id
+            if isinstance(made, EventRSVP)
+            else ImportedSignupReview.shift_assignment_id
+        )
+        found = await self.db.execute(
+            select(ImportedSignupReview.id)
+            .where(
+                ImportedSignupReview.organization_id == row.organization_id,
+                ImportedSignupReview.id != row.id,
+                column == str(made.id),
+            )
+            .limit(1)
+        )
+        return found.scalar_one_or_none() is not None
+
     async def _in_use(self, row: ImportedSignupReview, made: Any) -> bool:
         """Whether the covering member's seat has since been given time of its
-        own, by another screen."""
+        own by another screen, or is what another sign-up is about."""
+        if await self._asked_about(row, made):
+            return True
         if isinstance(made, EventRSVP):
             return (
                 made.override_check_in_at is not None or made.checked_out_at is not None

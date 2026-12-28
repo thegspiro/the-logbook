@@ -34,6 +34,7 @@ from app.models.event import Event
 from app.models.user import Organization, User
 from app.services.event_audience_service import hidden_event_ids
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.separation_of_duties import assert_different_person
 from app.services.training_compliance import admin_hours_profile
 from app.services.training_waiver_service import (
@@ -1319,6 +1320,9 @@ class AdminHoursService:
             )
         entry.status = AdminHoursEntryStatus.WITHDRAWN
         await self.db.flush()
+        await ImportedSignupService(self.db).reopen_unbacked(
+            organization_id, str(entry.id)
+        )
         await self.db.refresh(entry, ["created_at", "updated_at"])
         logger.info("User {} withdrew own entry {}", user_id, entry_id)
         return entry
@@ -1395,6 +1399,11 @@ class AdminHoursService:
             raise ValueError("Action must be 'approve' or 'reject'")
 
         await self.db.flush()
+        if action == "reject":
+            # An imported sign-up these hours answered needs an answer again.
+            await ImportedSignupService(self.db).reopen_unbacked(
+                organization_id, str(entry.id)
+            )
         await self.db.refresh(entry, ["created_at", "updated_at"])
         logger.info("Entry {} reviewed ({}) by {}", entry_id, action, approver_id)
         return entry
