@@ -2893,6 +2893,15 @@ Open **Administration > Organization Settings > Organization** and choose
 **Email**. For the email server and domain side of things (SPF, DKIM, DMARC),
 see the [Email Deliverability Guide](../EMAIL_DELIVERABILITY.md).
 
+**Changing the mail server or sending account needs:**
+**system.manage_mail_server** ("Change the mail server or account that sends the
+department's email"). Only the IT Manager has it by default, through full
+access. Every password-reset link and ballot travels through that server, so
+whoever chooses it could read them. Everyone else who can open the section sees
+the platform and its connection details without being able to change them, and
+can still change the **From name**, switch email on or off, and save a new
+password for the same account.
+
 ### The email link address
 
 <!-- video: 8aw-email-links-vertical.mp4 -->
@@ -3162,6 +3171,10 @@ one. If **To (comma-separated emails)**, **CC (comma-separated)** or
 says "Too many addresses for one scheduled email. Split the recipients across
 more than one." under that field, and nothing is queued. Schedule the same
 email twice, each with half the list _(2026-12-11)_.
+
+Some emails cannot be scheduled: those carrying a password, a sign-in link, a
+ballot or an applicant's status link. Send them from the screen they belong to,
+which makes a fresh link each time _(2026-12-27)_.
 
 A scheduled email goes out at most once _(2026-12-22)_. While it is being sent
 it reads **Sending** and can no longer be cancelled. If the server stops in the

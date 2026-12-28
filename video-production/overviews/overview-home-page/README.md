@@ -60,8 +60,9 @@ code is refused as already used.
 
 ## Rendering
 
-`make-short.sh` installs the Python environment and the voice the first time
-any video is made. Then, from `video-production/`:
+`make-short.sh` installs the Python environment the first time any video is
+made. This video is still read by the older Piper voice, so make any short once
+with `VOICE=en_US-ljspeech-high` to download it. Then, from `video-production/`:
 
 ```bash
 B=build/overviews/overview-home-page

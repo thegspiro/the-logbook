@@ -16,7 +16,7 @@ previous release already knows every permission in them, and an org chart seat
 or a restricted event may name one before anyone holds it.
 
 Revision ID: 3f9b6d20c8e7
-Revises: 87d438b7c5da
+Revises: c7d25e8f1a36
 Create Date: 2026-12-28 02:50:00.000000
 """
 
@@ -28,7 +28,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "3f9b6d20c8e7"
-down_revision: Union[str, Sequence[str], None] = "87d438b7c5da"
+down_revision: Union[str, Sequence[str], None] = "c7d25e8f1a36"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

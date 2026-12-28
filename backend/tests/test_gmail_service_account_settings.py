@@ -245,6 +245,7 @@ async def _save(org, update, *, admin: bool, confirm=None):
             update,
             may_configure_delegated_email=admin,
             confirm_delegated_email_change=confirm,
+            may_change_mail_account=admin,
         )
 
 
@@ -272,7 +273,7 @@ class TestOnlyAnAdministratorConfiguresTheServiceAccount:
     async def test_settings_manage_cannot_switch_to_it(self):
         org = _app_password_org()
 
-        with pytest.raises(PermissionError, match="administrator"):
+        with pytest.raises(PermissionError, match="IT Manager"):
             await _save(org, {"email_service": sa_section()}, admin=False)
 
         assert "google_service_account_key" not in org.settings["email_service"]
@@ -327,7 +328,7 @@ class TestOnlyAnAdministratorConfiguresTheServiceAccount:
         assert stored["from_name"] == "Renamed FD"
         assert stored["google_service_account_key"] == KEY
 
-    async def test_settings_manage_can_switch_away_from_it(self):
+    async def test_switching_away_from_it_drops_the_key(self):
         org = _service_account_org()
 
         await _save(
@@ -341,7 +342,7 @@ class TestOnlyAnAdministratorConfiguresTheServiceAccount:
                     "from_email": SENDER,
                 }
             },
-            admin=False,
+            admin=True,
         )
 
         stored = decrypt_settings_secrets(org.settings)["email_service"]
@@ -452,6 +453,7 @@ class TestTheServiceAccountChangeReVerifies:
                 "org-id",
                 {"email_service": sa_section()},
                 may_configure_delegated_email=True,
+                may_change_mail_account=True,
             )
 
         assert "google_service_account_key" not in org.settings["email_service"]
@@ -702,6 +704,7 @@ class TestServiceAccountWriteEndToEnd:
             {"email_service": sa_section()},
             may_configure_delegated_email=True,
             confirm_delegated_email_change=AsyncMock(),
+            may_change_mail_account=True,
         )
 
         assert updated.email_service.google_auth_method == "service_account"

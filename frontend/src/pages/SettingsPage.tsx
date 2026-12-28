@@ -531,6 +531,7 @@ export const SettingsPage: React.FC = () => {
   });
   const [savingEmail, setSavingEmail] = useState(false);
   const canConfigureServiceAccount = useAuthStore((s) => s.checkPermission)('admin.access');
+  const canChangeMailServer = useAuthStore((s) => s.checkPermission)('system.manage_mail_server');
   // Wrapped rather than passed as a bare method reference: the service is a
   // plain object literal, and handing its method around unbound is what
   // `@typescript-eslint/unbound-method` exists to catch. Stable, so the
@@ -1491,6 +1492,7 @@ export const SettingsPage: React.FC = () => {
             }}
             profileName={profile?.name}
             canConfigureServiceAccount={canConfigureServiceAccount}
+            canChangeMailServer={canChangeMailServer}
           />
         );
 

@@ -269,6 +269,9 @@ async def update_organization_settings(
                 current_user, "admin.access"
             ),
             confirm_delegated_email_change=lambda: ensure_stepup(db, token),
+            may_change_mail_account=user_has_permission(
+                current_user, "system.manage_mail_server"
+            ),
         )
         # The suspension section can be saved here as well as on its own
         # screen, and either way seats it no longer allows are released.
@@ -371,7 +374,10 @@ async def update_email_settings(
     Update email service settings
 
     Configure the email platform (Gmail, Microsoft 365, self-hosted SMTP)
-    and connection details for sending notifications.
+    and connection details for sending notifications. Changing which server
+    or account sends also needs `system.manage_mail_server`; without it, only
+    the sender name, the password for the same account and the on/off switch
+    can be saved.
 
     **Authentication and admin permission required**
     """
@@ -394,6 +400,9 @@ async def update_email_settings(
             # changed; the service decides, as it does the admin check.
             confirm_delegated_email_change=lambda: ensure_stepup(
                 db, access_token_from(authorization, access_token)
+            ),
+            may_change_mail_account=user_has_permission(
+                current_user, "system.manage_mail_server"
             ),
         )
 
