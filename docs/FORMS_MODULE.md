@@ -332,8 +332,12 @@ All form submissions (both public and authenticated) pass through `_sanitize_sub
    `OverflowError` for a huge repeat count) with a 422, and cap it at 500
    characters. A stored pattern that predates the check is skipped with a
    logged warning naming the field id. The in-app renderer tests
-   `^(?:pattern)$` against the untrimmed answer on blur and submit; the public
-   page is not sent the pattern, so there it is checked only on submit. Each match
+   `^(?:pattern)$` against the untrimmed answer on blur and submit; since
+   2026-12-28 the public form, an applicant's follow-up form and outreach feedback
+   are sent the pattern and check it too. All use `failsAnswerFormat`
+   (`frontend/src/utils/answerFormat.ts`), which reports only what the server is
+   sure to refuse and leaves costly or Python-only patterns, and signatures, to
+   the server. Each match
    runs in a separate process that is stopped after two seconds, and the answer
    is then refused with "We couldn't check this answer" _(2026-12-22, FORM2-37)_
 7. **Required fields need a real answer**: A field marked required is only
