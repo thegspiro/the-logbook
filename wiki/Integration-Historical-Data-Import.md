@@ -108,8 +108,9 @@ overlap takes it.
 - **Not over yet?** A shift or event that has not finished when the roster is
   written goes in as scheduled, with nobody checked in, even when it is today.
   A seat on such a shift is left open when its member is not cleared to staff,
-  or is on leave that day. The result counts these. Write the roster again once
-  the member is cleared to fill the seat.
+  or is on leave that day. The result counts these. Writing the roster again does
+  not fill them, since somebody may have covered the seat: assign it on the
+  schedule.
 - **Review every leftover** _(2026-11-26)_. Under the counts, **Review every
   unpaired seat and hours entry** lists all of them, not just the first few. It
   appears when anything is unpaired or you have paired something by hand. Two

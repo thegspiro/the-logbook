@@ -903,7 +903,7 @@ class TestShiftsStillToCome:
         )
         return dict(rows.all())
 
-    async def test_a_held_members_seat_stays_open_until_they_are_cleared(
+    async def test_a_held_members_seat_is_left_for_the_officers_to_fill(
         self, db_session
     ):
         org, admin, import_id, alice, bob = await self._setup(db_session)
@@ -922,9 +922,26 @@ class TestShiftsStillToCome:
             org, alice, str(hold.id), None, await db_session.get(User, admin)
         )
         await db_session.commit()
+        # Somebody may have covered the seat meanwhile, so it is not refilled.
         counts = await service.commit(org, import_id, admin)
-        assert "seats_left_open_not_cleared" not in counts
-        assert await self._crew(db_session, org, day) == {alice: "driver", bob: "ems"}
+        assert counts["seats_left_open_not_cleared"] == 1
+        assert await self._crew(db_session, org, day) == {bob: "ems"}
+
+    async def test_a_seat_left_open_does_not_become_history(
+        self, db_session, monkeypatch
+    ):
+        """Written again once the shift is over, the roster may not record a
+        member who was kept off it as having worked it."""
+        org, admin, import_id, alice, bob = await self._setup(db_session)
+        await self._hold(db_session, org, admin, alice)
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+
+        monkeypatch.setattr(engine.StaffingEvent, "is_upcoming", lambda *_: False)
+        await service.commit(org, import_id, admin)
+
+        crew = await self._crew(db_session, org, date(NEXT_YEAR, 5, 2))
+        assert crew == {bob: "ems"}
 
     async def test_a_held_member_is_not_moved_into_a_crew_seat(self, db_session):
         org, admin, import_id, alice, bob = await self._setup(db_session)

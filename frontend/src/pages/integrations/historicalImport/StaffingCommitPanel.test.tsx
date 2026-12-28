@@ -154,7 +154,7 @@ describe('StaffingCommitPanel', () => {
       await screen.findByText(
         'Last written: 2 sign-ups for upcoming events, 4 already in their seat. ' +
           'Not written: 3 seats whose member is not in the department, ' +
-          '1 upcoming seat whose member is not cleared to staff or is on leave.'
+          '1 seat left open because its member was not cleared to staff or on leave.'
       )
     ).toBeInTheDocument();
   });

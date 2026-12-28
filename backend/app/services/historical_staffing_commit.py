@@ -12,7 +12,7 @@ reviewer assign members to unfilled seats, and writes:
   roster names. No hours or attendance are written: the roster is who was
   scheduled, and the hours file credited the time. A seat on a shift still to
   come is left open when its member is not cleared to staff or is on leave
-  that day, and a later commit fills it once they are.
+  that day, and stays the officers' to fill: see ``left_open`` in the results.
 * an **event** becomes a calendar event. Attendance seats check their members
   in; role seats go on the event's outreach signup sheet in that role. An
   upcoming event is written as scheduled, with nobody checked in.
@@ -1000,6 +1000,10 @@ class HistoricalStaffingCommitService:
         reseated: Dict[str, Dict[str, Optional[str]]] = copy.deepcopy(
             previous.get("reseated") or {}
         )
+        # Seats left open for clearance or leave, by ledger key. A later
+        # commit leaves them alone too: an officer may have filled the seat
+        # since, and once the shift is over the member was still never on it.
+        left_open: set[str] = set(previous.get("left_open") or [])
 
         for index, planned in enumerate(plan.events):
             start, end = self._span(planned.event, tz)
@@ -1022,6 +1026,7 @@ class HistoricalStaffingCommitService:
                     held_by_shift,
                     reseated,
                     kept_off,
+                    left_open,
                 )
             else:
                 await self._write_event(
@@ -1051,6 +1056,7 @@ class HistoricalStaffingCommitService:
         results["staffing"] = {
             **dict(counts),
             "reseated": reseated,
+            "left_open": sorted(left_open),
             "committed_at": now.isoformat(),
             "committed_by": str(committed_by),
         }
@@ -1082,6 +1088,7 @@ class HistoricalStaffingCommitService:
         held_by_shift: Dict[str, Dict[str, ShiftAssignment]],
         reseated: Dict[str, Dict[str, Optional[str]]],
         kept_off: set[Tuple[str, date]],
+        left_open: set[str],
     ) -> None:
         event = planned.event
         org_id = record.organization_id
@@ -1181,9 +1188,10 @@ class HistoricalStaffingCommitService:
             if not user_id or user_id not in members:
                 counts["member_missing"] += 1
                 continue
-            if planned.upcoming and (user_id, event.day) in kept_off:
-                # Not in the ledger, so a commit after they are cleared, or
-                # back from leave, fills it.
+            if seat_key in left_open or (
+                planned.upcoming and (user_id, event.day) in kept_off
+            ):
+                left_open.add(seat_key)
                 counts["seats_left_open_not_cleared"] += 1
                 continue
             entry = paired.get(seat_key)
