@@ -59,6 +59,8 @@ the server ignores as a repeat, and never be counted.
 
 ✅ **Owner decision 2026-12-28: accepted.** Counting deters and records; it is
 not a proctor. For a test that must be closed-book, have an officer in the room.
+[Preventing Cheating on Knowledge Tests](training/02-knowledge-test-cheating.md)
+lists this and the other ways to cheat, with what a department can do.
 
 Logging signs of tampering on the server, such as an open test that stops
 checking in, was considered and not built. It takes real effort to alter the
