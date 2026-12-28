@@ -31,6 +31,7 @@ from app.models.member_position_term import MemberPositionTerm
 from app.models.user import MemberServicePeriod, User
 from app.schemas.history import ServicePeriodsReplace
 from app.services.history_member_sync import HistoryMemberSync
+from app.services.history_merge_service import HistoryMergeService
 from app.services.history_service import HistoryService
 from tests.test_history_member_sync import _held, _modules, _spans
 from tests.test_history_module import _org, _position, _user
@@ -491,3 +492,60 @@ async def test_a_form_opened_before_another_change_cannot_undo_it(dropped):
         assert saved.service_periods[-1].notes == "Left for the coast"
     finally:
         await session.close()
+
+
+async def test_a_merge_does_not_copy_an_office_that_was_removed(dropped):
+    """The office is removed after the merge's request read the database."""
+    copied_id = await _record_with_a_copied_office(dropped)
+    merging = database_manager.session_factory()
+    try:
+        service = HistoryService(merging)
+        copied = await service.get_person(dropped["org"], copied_id)
+        # The same service without the office, so the merge copies the title
+        # and its link across.
+        periods = _as_the_editor_sends(copied)
+        for period, stored in zip(periods, copied.service_periods, strict=True):
+            period.update(
+                end_date=stored.end_date,
+                end_precision=stored.end_precision,
+                is_ongoing=stored.is_ongoing,
+                titles=[],
+            )
+        keep = await service.create_person(
+            dropped["org"],
+            {"last_name": copied.last_name, "first_name": copied.first_name},
+            dropped["historian"],
+        )
+        await service.replace_periods(
+            keep,
+            periods,
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dropped["historian"],
+        )
+        keep_id = keep.id
+        await merging.commit()
+
+        # The request's first read, which fixes what plain reads will show.
+        await merging.scalar(select(User.id).where(User.id == dropped["historian"]))
+        officer = database_manager.session_factory()
+        try:
+            await officer.execute(
+                delete(MemberPositionTerm).where(
+                    MemberPositionTerm.user_id == dropped["member"]
+                )
+            )
+            await officer.commit()
+        finally:
+            await officer.close()
+
+        merged = await HistoryMergeService(merging).merge(
+            dropped["org"], keep_id, copied_id, {}, dropped["historian"]
+        )
+        await merging.commit()
+        titles = [t for p in merged.service_periods for t in p.titles]
+        assert [(t.title.name, t.position_term_id) for t in titles] == [
+            ("Secretary", None)
+        ]
+    finally:
+        await merging.close()

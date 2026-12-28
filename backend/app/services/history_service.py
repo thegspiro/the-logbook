@@ -587,31 +587,40 @@ class HistoryService:
         result = await self.db.execute(query.execution_options(populate_existing=True))
         return result.unique().scalar_one_or_none()
 
-    async def get_person_to_edit_periods(
-        self, organization_id: str, person_id: str
-    ) -> Optional[HistoricalMember]:
-        """The record locked for a change to its periods.
+    async def lock_linked_accounts(
+        self, organization_id: str, person_ids: Iterable[str]
+    ) -> None:
+        """Lock the accounts these records are linked to, before the records.
 
-        The linked member's account is locked first, as every status change and
-        every edit of their offices does. Those go on to lock the periods and
-        the offices in differing orders, so an edit that skipped the account
-        could deadlock with one.
+        Every status change and every edit of a member's offices locks the
+        account first, then the periods and the offices in differing orders.
+        A change to the periods that skipped the account could deadlock with
+        one.
         """
-        user_id = await self.db.scalar(
+        user_ids = await self.db.scalars(
             select(HistoricalMember.user_id).where(
-                HistoricalMember.id == str(person_id),
+                HistoricalMember.id.in_([str(i) for i in person_ids]),
                 HistoricalMember.organization_id == str(organization_id),
+                HistoricalMember.user_id.is_not(None),
             )
         )
-        if user_id:
+        linked = set(user_ids.all())
+        if linked:
             await self.db.execute(
                 select(User.id)
                 .where(
-                    User.id == user_id,
+                    User.id.in_(linked),
                     User.organization_id == str(organization_id),
                 )
+                .order_by(User.id)
                 .with_for_update()
             )
+
+    async def get_person_to_edit_periods(
+        self, organization_id: str, person_id: str
+    ) -> Optional[HistoricalMember]:
+        """The record and its linked account, locked, as they stand now."""
+        await self.lock_linked_accounts(organization_id, [person_id])
         return await self.get_person(organization_id, person_id, for_update=True)
 
     async def get_readable_person(

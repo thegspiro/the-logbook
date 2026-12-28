@@ -290,6 +290,7 @@ class HistoryMergeService:
         choices: dict[str, str],
         actor_id: str,
     ) -> HistoricalMember:
+        await self.history.lock_linked_accounts(organization_id, [keep_id, other_id])
         # Both rows locked, in id order so two merges of the same pair started
         # from opposite ends cannot deadlock.
         await self.db.execute(
@@ -301,8 +302,12 @@ class HistoryMergeService:
             .order_by(HistoricalMember.id)
             .with_for_update()
         )
-        keep = await self.history.get_person(organization_id, keep_id)
-        other = await self.history.get_person(organization_id, other_id)
+        # Locking reads: a plain one could still show an office that has been
+        # removed, and copying that link would fail its foreign key.
+        keep = await self.history.get_person(organization_id, keep_id, for_update=True)
+        other = await self.history.get_person(
+            organization_id, other_id, for_update=True
+        )
         if keep is None or other is None:
             raise LookupError("Person not found")
         refusal = self._refusal(keep, other)
