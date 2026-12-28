@@ -62,6 +62,12 @@ describe('finance hub cards', () => {
     }
   );
 
+  // A treasurer without medical screening rights has no other link to it.
+  it('offers Screening Invoices to the treasurer', () => {
+    const invoices = FINANCE_HUB_CARDS.find((card) => card.id === 'screening-invoices');
+    expect(invoices?.permission).toBe('finance.manage');
+  });
+
   // Named rather than left to the subset check: the route also admits a
   // member's `finance.request`, and the hub is for the officer who decides.
   it('offers Approvals to approvers only', () => {

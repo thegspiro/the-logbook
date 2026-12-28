@@ -60,16 +60,21 @@ async def _member_name(
     return ReimbursementRequestService.requester_name(member)
 
 
-def _lead(owed: Decimal) -> str:
+def _lead(owed: Decimal, paid: bool) -> str:
     if owed > 0:
         return (
             "A member left before finishing the service commitment on their "
             f"reimbursement request, and owes {money_text(owed)} back. Record "
             "what they repay, or waive the rest with a reason."
         )
+    why = (
+        "Under its repayment rule they owe nothing back on what was paid"
+        if paid
+        else "Nothing had been paid, so nothing is owed"
+    )
     return (
         "A member left before finishing the service commitment on their "
-        "reimbursement request. Nothing had been paid, so nothing is owed; "
+        f"reimbursement request. {why}; "
         "its unpaid stages are cancelled and what was set aside is released."
     )
 
@@ -88,7 +93,7 @@ async def _send(db: AsyncSession, request: ReimbursementRequest, owed: Decimal) 
     if not recipients:
         return 0
     name = await _member_name(db, request)
-    lead = _lead(owed)
+    lead = _lead(owed, any(p.paid_at is not None for p in request.payouts))
     link = request_link(ENTITY, request.id)
     body = (
         f"<p>{html.escape(lead)}</p>"

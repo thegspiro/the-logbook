@@ -1757,9 +1757,8 @@ close. Once the date passes, the enrollment becomes **Expired**.
 Expired is not a dead end. An officer can **reopen** an enrollment. This is how
 you give an extension to a member who ran out of time. Give it a new deadline of
 today or later: with the old one already past, reopening is refused with _"The
-deadline has passed. Set a new one to reopen."_ _(2026-12-23)_ The box is
-labelled **New deadline (optional)**, but it can be left blank only while the
-old deadline has not passed.
+deadline has passed. Set a new one to reopen."_ _(2026-12-27)_ **Reopen
+enrollment** stays off until you enter a **New deadline**.
 
 - **Nothing the member finished is lost.** Their completed requirements stay.
 - Overall progress is **worked out again on reopen**. A member who finished the
