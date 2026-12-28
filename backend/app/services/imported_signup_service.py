@@ -26,8 +26,9 @@ from typing import (
 )
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, delete, or_, select, update
+from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.admin_hours import (
     AdminHoursEntry,
@@ -688,7 +689,8 @@ class ImportedSignupService:
             return
         await self.db.flush()
         answer = await self.db.scalar(
-            select(EventRSVP.id).where(
+            select(EventRSVP)
+            .where(
                 EventRSVP.organization_id == row.organization_id,
                 EventRSVP.event_id == row.event_id,
                 EventRSVP.user_id == row.user_id,
@@ -696,6 +698,7 @@ class ImportedSignupService:
             # Sees an answer saved since this transaction's snapshot, which a
             # second one would collide with.
             .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if answer is None:
             if row.shift_assignment_id is None:
@@ -716,21 +719,28 @@ class ImportedSignupService:
             await self.db.flush()
             row.created_seat_id = str(rsvp.id)
             return
-        await self.db.execute(
-            update(EventRSVP)
-            .where(
-                EventRSVP.organization_id == row.organization_id,
-                EventRSVP.event_id == row.event_id,
-                EventRSVP.user_id == row.user_id,
-                EventRSVP.checked_in.is_(False),
+        if answer.checked_in:
+            return
+        # Deferred: event_service imports admin_hours_service, which imports
+        # this module.
+        from app.services.event_service import mark_present
+
+        # The caller holds this event's row lock.
+        event = await self.db.scalar(
+            select(Event).where(
+                Event.id == row.event_id,
+                Event.organization_id == row.organization_id,
             )
-            .values(
-                checked_in=True,
-                checked_in_at=row.starts_at,
-                updated_at=EventRSVP.updated_at,
-            )
-            .execution_options(synchronize_session=False)
         )
+        await mark_present(self.db, event, answer, answer.status)
+        answer.checked_in = True
+        answer.checked_in_at = row.starts_at
+        await self._save_unmarked(answer)
+
+    async def _save_unmarked(self, answer: EventRSVP) -> None:
+        """Save an answer with its ``updated_at`` where it was."""
+        flag_modified(answer, "updated_at")
+        await self.db.flush()
 
     async def _check_out(self, row: ImportedSignupReview) -> None:
         """Clear the check-in an import wrote, never one an officer or the
@@ -754,8 +764,8 @@ class ImportedSignupService:
             return
         if row.created_seat_id and await self._remove_answer(row):
             return
-        await self.db.execute(
-            update(EventRSVP)
+        answer = await self.db.scalar(
+            select(EventRSVP)
             .where(
                 EventRSVP.organization_id == row.organization_id,
                 EventRSVP.event_id == row.event_id,
@@ -766,13 +776,17 @@ class ImportedSignupService:
                 EventRSVP.override_check_out_at.is_(None),
                 EventRSVP.override_duration_minutes.is_(None),
             )
-            .values(
-                checked_in=False,
-                checked_in_at=None,
-                updated_at=EventRSVP.updated_at,
-            )
-            .execution_options(synchronize_session=False)
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
+        if answer is None:
+            return
+        from app.services.event_service import restore_earlier_answer
+
+        restore_earlier_answer(answer)
+        answer.checked_in = False
+        answer.checked_in_at = None
+        await self._save_unmarked(answer)
 
     async def _remove_answer(self, row: ImportedSignupReview) -> bool:
         """Delete the answer ``_check_in`` made for a role, unless somebody has

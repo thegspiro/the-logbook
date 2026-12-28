@@ -1007,8 +1007,11 @@ class SignupReviewService:
         if await self._asked_about(row, made):
             return True
         if isinstance(made, EventRSVP):
+            # Matching's own check-in has been cleared by now, unless another
+            # sign-up still rests on it.
             return (
-                made.override_check_in_at is not None
+                made.checked_in
+                or made.override_check_in_at is not None
                 or made.override_check_out_at is not None
                 or made.override_duration_minutes is not None
                 or made.checked_out_at is not None

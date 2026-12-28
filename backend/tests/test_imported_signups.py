@@ -46,6 +46,7 @@ from app.services import historical_hours_match as hours_match
 from app.services.admin_hours_service import AdminHoursService
 from app.services.crr_activity_service import CrrActivityService
 from app.services.data_export_service import DataExportService
+from app.services.event_service import EventService
 from app.services.external_shift_hours_service import ExternalShiftHoursService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.historical_import_undo import HistoricalImportUndoService
@@ -1384,6 +1385,63 @@ class TestWhatAnAnswerRestsOn:
         rsvp = await _party_rsvp(db_session, org, admin)
         assert (rsvp is not None) is answered
         assert not (rsvp and rsvp.checked_in)
+
+    @pytest.mark.parametrize(
+        "answer", [RSVPStatus.NOT_GOING, RSVPStatus.MAYBE, RSVPStatus.WAITLISTED]
+    )
+    async def test_a_cover_checked_in_by_recorded_time_is_going(
+        self, db_session, answer
+    ):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        place = await _one(db_session, org, "Birthday Party", bob)
+        place_id, event_id = place.id, place.event_id
+        changed = datetime(2020, 1, 1, tzinfo=timezone.utc)
+        db_session.add(
+            EventRSVP(
+                organization_id=org,
+                event_id=event_id,
+                user_id=admin,
+                status=answer,
+                updated_at=changed,
+            )
+        )
+        await _office_time(db_session, org, admin, _at(7, 14), _at(7, 17))
+        service = SignupReviewService(db_session)
+
+        await service.mark_covered(org, place_id, BOTH, admin, admin)
+
+        rsvp = await _party_rsvp(db_session, org, admin)
+        assert (rsvp.checked_in, rsvp.status) == (True, RSVPStatus.GOING)
+        assert as_utc(rsvp.updated_at) == changed
+
+        await service.reopen(org, place_id, BOTH)
+
+        rsvp = await _party_rsvp(db_session, org, admin)
+        assert (rsvp.checked_in, rsvp.status) == (False, answer)
+        assert rsvp.answer_before_check_in is None
+        assert as_utc(rsvp.updated_at) == changed
+
+    async def test_taking_back_a_cover_keeps_a_check_in_made_since(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        place = await _one(db_session, org, "Birthday Party", bob)
+        place_id, event_id = place.id, place.event_id
+        service = SignupReviewService(db_session)
+        await service.mark_covered(org, place_id, BOTH, admin, admin)
+        await db_session.execute(
+            update(Event)
+            .where(Event.id == event_id)
+            .values(attendance_finalized_at=None)
+        )
+        _, problem = await EventService(db_session).manager_add_attendee(
+            event_id, admin, org, bob, checked_in=True
+        )
+        assert problem is None
+
+        await service.reopen(org, place_id, BOTH)
+
+        rsvp = await _party_rsvp(db_session, org, admin)
+        assert rsvp is not None
+        assert rsvp.checked_in is True
 
     async def test_a_matched_cover_of_a_role_and_then_a_place(self, db_session):
         org, admin, _, alice, bob, _ = await _committed(db_session)
