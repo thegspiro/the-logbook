@@ -1008,6 +1008,53 @@ class TestWhatAnAnswerRestsOn:
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
 
+    @pytest.mark.parametrize("way", ["added", "closeout", "finalized"])
+    async def test_shift_hours_an_officer_enters_answer(self, db_session, way):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, alice, _at(7, 14), _at(7, 17))
+        shift.is_finalized = False
+        await db_session.commit()
+        shift_id = shift.id
+        service = SchedulingService(db_session)
+        times = {
+            "user_id": bob,
+            "checked_in_at": _at(7, 14),
+            "checked_out_at": _at(7, 17),
+        }
+
+        if way == "added":
+            done, error = await service.add_attendance(shift_id, org, times)
+        elif way == "closeout":
+            done, error = await service.save_closeout_attendance(shift_id, org, [times])
+        else:
+            done, error = await service.finalize_shift(
+                shift_id, org, admin, manual_hours=[{"user_id": bob, "hours": 3}]
+            )
+        assert (bool(done), error) == (True, None)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    @pytest.mark.parametrize("hours", [None, (20, 23)])
+    async def test_shift_hours_changed_in_the_closeout(self, db_session, hours):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        shift.is_finalized = False
+        await db_session.commit()
+        shift_id = shift.id
+        assert await ImportedSignupService(db_session).recheck(org) == 1
+        came, left = (_at(7, hours[0]), _at(7, hours[1])) if hours else (None, None)
+
+        done, error = await SchedulingService(db_session).save_closeout_attendance(
+            shift_id,
+            org,
+            [{"user_id": bob, "checked_in_at": came, "checked_out_at": left}],
+        )
+        assert (bool(done), error) == (True, None)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
     async def test_shift_hours_corrected_to_nothing_answer_nothing(self, db_session):
         org, _, _, _, bob, _ = await _committed(db_session)
         shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
@@ -1837,10 +1884,6 @@ class TestWhatAnAnswerRestsOn:
             return row.status, (await _party_rsvp(db_session, org, bob)).checked_in
 
         await _credit(7)
-        record_id = await db_session.scalar(
-            select(TrainingRecord.id).where(TrainingRecord.source_event_id == event_id)
-        )
-        await ImportedSignupService(db_session).recheck_records(org, {record_id: bob})
         assert await _standing() == ("matched", True)
 
         await _credit(20)

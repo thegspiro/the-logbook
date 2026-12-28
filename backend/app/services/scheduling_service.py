@@ -4263,6 +4263,8 @@ class SchedulingService:
                 attendance.duration_minutes = int(delta.total_seconds() / 60)
 
             self.db.add(attendance)
+            await self.db.flush()
+            await self._weigh_signups_again(organization_id, [attendance])
             await self.db.commit()
             await self._sync_outreach_credit(shift_id, organization_id)
             await self.db.refresh(attendance)
@@ -4270,6 +4272,17 @@ class SchedulingService:
         except Exception as e:
             await self.db.rollback()
             return None, str(e)
+
+    async def _weigh_signups_again(
+        self, organization_id: UUID | str, rows: Iterable[ShiftAttendance]
+    ) -> None:
+        """Compare imported sign-ups again with attendance an officer has
+        entered or changed. The caller commits."""
+        signups = ImportedSignupService(self.db)
+        for row in rows:
+            await signups.record_changed(
+                str(organization_id), str(row.id), str(row.user_id)
+            )
 
     @staticmethod
     def _attendance_locked_error(shift: Optional[Shift]) -> Optional[str]:
@@ -4399,10 +4412,7 @@ class SchedulingService:
                 # clear is the officer's figure.
                 attendance.duration_minutes = None
 
-            # An imported sign-up these hours answered is weighed again.
-            await ImportedSignupService(self.db).record_changed(
-                str(organization_id), str(attendance_id), str(attendance.user_id)
-            )
+            await self._weigh_signups_again(organization_id, [attendance])
             await self.db.commit()
             await self._sync_outreach_credit(attendance.shift_id, organization_id)
             await self.db.refresh(attendance)
@@ -15078,6 +15088,7 @@ class SchedulingService:
             # concurrent check-in's attendance row committed after that point
             # but before this locking wait resolved would otherwise be
             # invisible here, same as Pitfall #27's second half.
+            entered: List[ShiftAttendance] = []
             if manual_hours:
                 existing = await self.db.execute(
                     select(ShiftAttendance.user_id)
@@ -15104,6 +15115,7 @@ class SchedulingService:
                         checked_out_at=shift.end_time,
                     )
                     self.db.add(att)
+                    entered.append(att)
                 await self.db.flush()
 
             # Auto-close open attendance (checked in, never checked out).
@@ -15125,7 +15137,9 @@ class SchedulingService:
                 if open_att.checked_in_at:
                     delta = open_att.checked_out_at - open_att.checked_in_at
                     open_att.duration_minutes = max(int(delta.total_seconds() / 60), 0)
+                entered.append(open_att)
             await self.db.flush()
+            await self._weigh_signups_again(organization_id, entered)
 
             # A row left with no times and no hours records nobody working:
             # its times were cleared at close-out. Kept, it would count as a
@@ -15539,6 +15553,7 @@ class SchedulingService:
             )
         }
 
+        changed: List[ShiftAttendance] = []
         for entry in entries:
             uid = str(entry["user_id"])
             att = existing.get(uid)
@@ -15602,6 +15617,7 @@ class SchedulingService:
                 return None, (
                     "A member cannot be recorded as leaving before they arrived"
                 )
+            before = (att.checked_in_at, att.checked_out_at, att.duration_minutes)
             att.checked_in_at = checked_in
             att.checked_out_at = checked_out
             if checked_in and checked_out:
@@ -15611,8 +15627,12 @@ class SchedulingService:
                 att.duration_minutes = max(minutes, 0)
             else:
                 att.duration_minutes = None
+            if before != (checked_in, checked_out, att.duration_minutes):
+                changed.append(att)
 
         shift.closeout_step = max(int(shift.closeout_step or 0), 1)
+        await self.db.flush()
+        await self._weigh_signups_again(organization_id, changed)
         await self.db.commit()
         await self._sync_outreach_credit(shift_id, organization_id)
         return await self.get_closeout_state(shift_id, organization_id)

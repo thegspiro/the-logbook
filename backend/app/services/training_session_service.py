@@ -2073,7 +2073,6 @@ class TrainingSessionService:
         records it wrote.
         """
         written: List[TrainingRecord] = []
-        recredited: List[TrainingRecord] = []
         for user_id, minutes in credited.items():
             result = await self.db.execute(
                 EventService.event_training_record_query(
@@ -2092,8 +2091,6 @@ class TrainingSessionService:
                     training_type=TrainingType.CONTINUING_EDUCATION,
                 )
                 self.db.add(record)
-            else:
-                recredited.append(record)
             record.course_name = event.title
             record.course_id = None
             record.course_code = None
@@ -2110,15 +2107,16 @@ class TrainingSessionService:
             record.location = (event.location or "")[:255] or None
             record.updated_at = now
             written.append(record)
-        await self._weigh_signups_again(organization_id, recredited)
+        await self.db.flush()
+        await self._weigh_signups_again(organization_id, written)
         return written
 
     async def _weigh_signups_again(
         self, organization_id: UUID | str, records: Sequence[TrainingRecord]
     ) -> None:
-        """Compare imported sign-ups again with credit given a second time. The
-        class may have moved, which the record itself does not show, so each
-        may answer a different one now, or none."""
+        """Compare imported sign-ups with the credit just given. Credit given
+        a second time is compared again even when the record looks the same:
+        the class may have moved, which only the event shows."""
         signups = ImportedSignupService(self.db)
         for record in records:
             await signups.record_changed(
@@ -3284,7 +3282,6 @@ class TrainingSessionService:
         """
         pipeline_updates: List[Tuple[str, str, str, float, str]] = []
         completed_records: List[Any] = []
-        recredited: List[TrainingRecord] = []
         # Courses whose qualification has to be recomputed because a record
         # stopped pointing at them (the session's course was cleared or
         # changed).
@@ -3417,7 +3414,6 @@ class TrainingSessionService:
             )
 
             if existing_record:
-                recredited.append(existing_record)
                 existing_record.source_event_id = event_id
                 existing_record.hours_completed = hours_completed
                 existing_record.scheduled_date = event_date
@@ -3558,7 +3554,7 @@ class TrainingSessionService:
                     )
                 )
 
-        await self._weigh_signups_again(organization_id, recredited)
+        await self._weigh_signups_again(organization_id, completed_records)
 
         # A member who already holds this class from a self-report or a
         # hand-entered record is flagged for an officer, never merged.
