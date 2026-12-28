@@ -1,7 +1,8 @@
-import { expect } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 
 import { centre, offCamera, settle, tap } from '../../lib/recorder';
 import { PHONE } from '../../lib/recorded';
+import { RECORDING } from '../../lib/replay';
 import { EXAMINER, OFFICER, RECRUIT, step, testingGuide } from '../../lib/testing';
 
 /**
@@ -12,15 +13,39 @@ import { EXAMINER, OFFICER, RECRUIT, step, testingGuide } from '../../lib/testin
  * training officer accepts the result on a phone too.
  */
 
+/**
+ * Answer each autosave with the marks it carried, as the server does. The
+ * recording holds the marks as they stood at each save it saw, and the page
+ * saves on its own timing: on a slower render a recorded answer without the
+ * newest mark would take that mark off the screen.
+ */
+async function echoSaves(page: Page, saved: () => void): Promise<void> {
+  if (RECORDING) return;
+  let test: Record<string, unknown> = {};
+  page.on('response', async (answer) => {
+    const asked = answer.request();
+    if (asked.method() === 'POST' && asked.url().endsWith('/skills-testing/tests'))
+      test = (await answer.json()) as Record<string, unknown>;
+  });
+  await page.route(/\/skills-testing\/tests\/[^/]+$/, async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    const { expected_version: _, ...sent } = route.request().postDataJSON() as Record<string, unknown>;
+    test = { ...test, ...sent, version: Number(test.version ?? 1) + 1 };
+    saved();
+    await route.fulfill({ json: test });
+  });
+}
+
 testingGuide(
   '27-testing-04-skills-test-phone',
   'run a skills test on a phone',
   EXAMINER,
   '/training/skills-testing',
-  async ({ page, shot, open, top, ring, beat, type, mark, later, runTo, program, signInAs }) => {
+  async ({ page, shot, open, top, ring, beat, type, mark, later, runTo, program, signInAs, changed }) => {
     const press = (name: string | RegExp) => tap(page, page.getByRole('button', { name }).first());
     const next = page.getByRole('button', { name: 'Next', exact: true });
 
+    await echoSaves(page, changed);
     await shot('hook', () => beat(3));
     await shot('open', async () => {
       await beat(5);
