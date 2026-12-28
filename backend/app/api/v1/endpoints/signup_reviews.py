@@ -105,7 +105,7 @@ async def list_signup_reviews(
     if kind not in kinds:
         raise HTTPException(status_code=403, detail="Insufficient permissions")
     try:
-        return await SignupReviewService(db).page(
+        page = await SignupReviewService(db).page(
             str(current_user.organization_id),
             kind,
             view=view,
@@ -118,6 +118,18 @@ async def list_signup_reviews(
         )
     except Exception as exc:
         raise _http_error(exc)
+    # A note may be medical: reading another member's is logged as a meeting
+    # waiver's reason is (HIPAA §164.312(b)). Ids only, never the text.
+    read = [
+        str(item["id"])
+        for item in page["items"]
+        if item["note"] and str(item["member_id"]) != str(current_user.id)
+    ]
+    if read:
+        await _audit(
+            db, current_user, "notes_read", {"review_ids": read, "count": len(read)}
+        )
+    return page
 
 
 @router.get("/members", response_model=List[SignupReviewMember])

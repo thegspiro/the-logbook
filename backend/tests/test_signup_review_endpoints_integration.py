@@ -203,6 +203,40 @@ class TestOverHttp:
         ).all()
         assert set(logged) == {"imported_signup_dismissed", "imported_signup_reopened"}
 
+    async def test_reading_a_note_is_audited_without_its_text(self, bench):
+        bench.sign_in("event")
+        params = {"kind": "event", "include_older": True}
+        await bench.client.get("/signup-reviews", params=params)
+        row = await bench.db.get(ImportedSignupReview, bench.rows["event"])
+        row.status, row.note = "dismissed", "Was in hospital"
+        await bench.db.flush()
+
+        async def _reads():
+            return (
+                await bench.db.scalars(
+                    select(AuditLog).where(
+                        AuditLog.event_type == "imported_signup_notes_read"
+                    )
+                )
+            ).all()
+
+        assert await _reads() == []
+        shown = await bench.client.get(
+            "/signup-reviews", params={**params, "view": "settled"}
+        )
+        assert shown.json()["items"][0]["note"] == "Was in hospital"
+
+        (read,) = await _reads()
+        assert read.user_id == str(bench.officers["event"].id)
+        assert bench.rows["event"] in str(read.event_data)
+        assert "hospital" not in str(read.event_data)
+
+        # Their own is theirs to read.
+        row.user_id = str(bench.officers["event"].id)
+        await bench.db.flush()
+        await bench.client.get("/signup-reviews", params={**params, "view": "settled"})
+        assert len(await _reads()) == 1
+
     async def test_a_time_with_no_zone_is_refused(self, bench):
         answer = await bench.client.post(
             f"/signup-reviews/{bench.rows['shift']}/record",
