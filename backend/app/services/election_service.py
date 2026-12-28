@@ -9573,7 +9573,13 @@ class ElectionService:
                 if success_count_user > 0:
                     sent_count += 1
             except Exception as e:
-                logger.error(f"Failed to send {log_label} to {user.email}: {e}")
+                # The type only: a mail server's refusal quotes the address.
+                logger.error(
+                    "Failed to send {} to user {}: {}",
+                    log_label,
+                    user.id,
+                    type(e).__name__,
+                )
                 continue
 
         return sent_count
