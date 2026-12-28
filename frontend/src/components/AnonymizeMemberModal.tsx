@@ -111,6 +111,7 @@ export const AnonymizeMemberModal: React.FC<AnonymizeMemberModalProps> = ({
               <li>Training, attendance and hours</li>
               <li>Equipment custody and dues history</li>
               <li>Store order items, amounts and payment references</li>
+              <li>If they gave money, their donor record with its name and address</li>
               <li>Audit log and election records, unchanged</li>
             </ul>
             <p className="text-theme-text-muted mt-2 text-xs">

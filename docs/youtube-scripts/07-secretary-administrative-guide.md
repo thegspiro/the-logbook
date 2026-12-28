@@ -950,7 +950,7 @@ tab, then **Public Website** with **Publish the website** off.]**
 > history, upcoming public events, news posts you write, the minutes you
 > already post publicly, a Join page that links to your interest form, a
 > Support page with buttons to your PayPal, Venmo or Zeffy page, and Contact,
-> in one of three looks, all off until you publish it. Whoever runs your
+> in one of four looks, all off until you publish it. Whoever runs your
 > server points your public address at it."
 
 **[PRODUCTION NOTE (2026-11-26): the Public Website (#4732) is new. The

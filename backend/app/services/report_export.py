@@ -33,7 +33,7 @@ from app.services.report_tables import (
     display_value,
     is_numeric_column,
 )
-from app.utils.csv_export import FORMULA_PREFIXES, SafeCsvWriter
+from app.utils.csv_export import FORMULA_PREFIXES, SafeCsvWriter, for_excel
 from app.utils.pdf_fonts import BODY_FONT, BOLD_FONT
 from app.utils.pdf_report_kit import (
     CONFIDENTIAL_MEMBER_RECORDS,
@@ -83,7 +83,7 @@ def render_report_csv(table: ExportTable) -> bytes:
     writer.writerow([c.header for c in table.columns])
     for row in table.rows:
         writer.writerow([_csv_cell(row.get(c.key)) for c in table.columns])
-    return out.getvalue().encode("utf-8")
+    return for_excel(out.getvalue()).encode("utf-8")
 
 
 XLSX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

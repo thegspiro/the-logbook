@@ -350,7 +350,7 @@ services.
 | 8eq | Who Tapped a Card                                                                      | Standalone    |
 | 8er | When Nobody Decides a Waiver                                                           | Standalone    |
 | 8es | Remove a File From a Training Record                                                   | Standalone    |
-| 8et | When the Chief Asks to Be Excused                                                      | Standalone    |
+| 8et | When the President Asks to Be Excused                                                  | Standalone    |
 | 8eu | Pause a Shift Pattern                                                                  | Standalone    |
 | 8ev | Find the Requests You Decide                                                           | Standalone    |
 | 8ew | Run Your Own Event's Attendance                                                        | Standalone    |

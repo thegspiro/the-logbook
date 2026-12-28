@@ -1,7 +1,9 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
-import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { SCALE, ZONE, centre, prepare, recordShots, settle, tap, zoneDay } from '../../lib/recorder';
+import type { TrainingDashboardSummary } from '../../../frontend/src/services/trainingServices';
+import { attentionButton, openAttention } from '../../lib/adminHub';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -9,11 +11,12 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * on a landscape tablet.
  *
  * Members, Training, Inventory and Events administration open the same way:
- * four numbers, the Needs attention queue, then the tabs. Each summary is
+ * a line of numbers, the button that opens the Needs attention queue, then the
+ * tabs. Each summary is
  * mocked in the shape and wording `AdminHubService.get_summary` produces —
  * labels from MODULE_REGISTRY, value and context from each metric's resolver,
- * queue titles from each module's attention builder — and the fourth card is
- * always the queue's own count.
+ * queue titles from each module's attention builder — and the fourth
+ * number is always the queue's own count, on the button.
  *
  * Then Members › Settings › Headline metrics: Inactive is swapped for
  * Screenings current, and the department default is saved for everyone (the
@@ -105,7 +108,7 @@ const MEMBER_QUEUE: Item[] = [
 const OTHER: Record<string, { metrics: Metric[]; attention: Item[] }> = {
   training: {
     metrics: [
-      { key: 'compliance_rate', label: 'Compliance', value: '87%', context: '42 of 48 members current' },
+      { key: 'compliance_rate', label: 'Compliance', value: '87.5%', context: '42 of 48 members current' },
       { key: 'hours_this_quarter', label: 'Hours this quarter', value: '1,840', context: 'Q4 2026 to date' },
       { key: 'active_programs', label: 'Active programs', value: '6', context: 'open for enrollment' },
     ],
@@ -247,7 +250,82 @@ function memberSettings() {
   };
 }
 
+/**
+ * GET /training/dashboard-summary, the page under Training Administration's
+ * header: the same compliance, certifications and submissions its header counts.
+ */
+const ymd = (offset: number) => zoneDay(offset).toISOString().slice(0, 10);
+const TRAINING_DASHBOARD: TrainingDashboardSummary = {
+  widget_metadata: {},
+  stats: {
+    total_members: 48,
+    tracked_members: 48,
+    active_requirements: 9,
+    active_courses: 14,
+    training_sessions: 31,
+    active_programs: 6,
+    graded_members: 48,
+    not_applicable_members: 0,
+    compliant_members: 42,
+    compliance_percentage: 87.5,
+    expiring_count: 3,
+    completions_last_30_days: 57,
+    total_hours_this_year: 6912,
+    average_hours_per_member: 144,
+  },
+  expirations: [
+    {
+      id: 'x-1',
+      member_id: 'm-1',
+      member_name: 'Sam Okafor',
+      course_name: 'CPR / BLS Provider',
+      expiration_date: ymd(12),
+      days_left: 12,
+    },
+    {
+      id: 'x-2',
+      member_id: 'm-2',
+      member_name: 'Dana Whitfield',
+      course_name: 'EMT-Basic',
+      expiration_date: ymd(27),
+      days_left: 27,
+    },
+    {
+      id: 'x-3',
+      member_id: 'm-3',
+      member_name: 'Jordan Reyes',
+      course_name: 'Hazmat Operations',
+      expiration_date: ymd(44),
+      days_left: 44,
+    },
+  ],
+  recent_completions: [
+    {
+      id: 'c-1',
+      member_id: 'm-4',
+      member_name: 'Casey Morgan',
+      course_name: 'Hose Line Advancement',
+      completion_date: ymd(-3),
+      hours_completed: 2,
+    },
+    {
+      id: 'c-2',
+      member_id: 'm-5',
+      member_name: 'Riley Park',
+      course_name: 'Hose Line Advancement',
+      completion_date: ymd(-3),
+      hours_completed: 2,
+    },
+  ],
+  requirements: [],
+  members_needing_intervention: [],
+  upcoming_session_capacity: [],
+  pending_validation: { count: 5 },
+  requirements_at_risk: [],
+};
+
 async function mockHubs(page: Page) {
+  await page.route('**/api/v1/training/dashboard-summary**', (route) => json(route, TRAINING_DASHBOARD));
   await page.route('**/api/v1/admin-hub/*/summary**', (route: Route) => {
     const moduleKey = new URL(route.request().url()).pathname.split('/').at(-2) ?? '';
     return json(route, summary(moduleKey));
@@ -273,8 +351,11 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
   await mockHubs(page);
 
   const main = page.getByRole('main');
-  const metricsRow = main.getByRole('region', { name: 'Headline metrics', exact: true });
-  const card = (label: string) => metricsRow.getByRole('group', { name: label, exact: true });
+  const metricsRow = main.getByRole('list', {
+    name: 'Headline metrics',
+    exact: true,
+  });
+  const figure = (label: string) => metricsRow.getByRole('listitem').filter({ hasText: label });
 
   const openHub = async (path: string, title: string) => {
     // The member profile's event attendance requirements. None are set up in
@@ -298,9 +379,10 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
     await shot(
       'members',
       async () => {
-        await expect(card('Probationary')).toBeVisible();
-        await expect(main.getByText('4 members not compliant with medical screening')).toBeVisible();
+        await expect(figure('Probationary')).toBeVisible();
         await page.waitForTimeout(2500);
+        await openAttention(page);
+        await expect(main.getByText('4 members not compliant with medical screening')).toBeVisible();
         await centre(page, main.getByText('2 applications waiting over 14 days'));
         await page.waitForTimeout(1500);
       },
@@ -312,7 +394,8 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
     await shot(
       'training',
       async () => {
-        await expect(card('Hours this quarter')).toBeVisible();
+        await expect(figure('Hours this quarter')).toBeVisible();
+        await openAttention(page);
         await expect(main.getByText('5 training submissions awaiting approval')).toBeVisible();
         await page.waitForTimeout(2000);
       },
@@ -322,10 +405,10 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
     );
 
     await shot('inventory', async () => {
-      await expect(card('Issued to members')).toBeVisible();
+      await expect(figure('Issued to members')).toBeVisible();
       await page.waitForTimeout(1500);
       await openHub('/events/admin', 'Events Administration');
-      await expect(card('Check-ins logged')).toBeVisible();
+      await expect(figure('Check-ins logged')).toBeVisible();
       await page.waitForTimeout(1500);
     });
 
@@ -373,7 +456,7 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
           ]);
         await expect(page.getByText('Headline metrics saved')).toBeVisible();
         await centre(page, metricsRow);
-        await expect(card('Screenings current')).toContainText('92%');
+        await expect(figure('Screenings current')).toContainText('92%');
         await page.waitForTimeout(1500);
       },
       async () => {
@@ -388,9 +471,9 @@ test('capture 04-chief-18-admin-numbers', async ({ page }) => {
     // ── Without medical_screening.view ──
 
     await shot('unknown', async () => {
-      await expect(card('Screenings current')).toContainText('—');
-      await expect(main.getByText('4 members not compliant with medical screening')).toHaveCount(0);
-      await centre(page, card('Screenings current'));
+      await expect(figure('Screenings current')).toContainText('—');
+      await expect(attentionButton(page)).toHaveCount(0);
+      await centre(page, figure('Screenings current'));
       await page.waitForTimeout(3000);
     });
 

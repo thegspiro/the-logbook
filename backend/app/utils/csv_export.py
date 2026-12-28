@@ -10,10 +10,19 @@ to an export must be neutralized.
 
 import csv
 import io
-from typing import Any, AsyncIterable, Iterable, Mapping, Sequence
+from typing import (
+    Any,
+    AsyncIterable,
+    AsyncIterator,
+    Iterable,
+    Mapping,
+    Sequence,
+)
 
 # Characters that make spreadsheet applications interpret a cell as a formula
 FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+UTF8_BOM = "\ufeff"
 
 
 def csv_safe_cell(value: Any) -> Any:
@@ -104,3 +113,28 @@ async def collect_csv(chunks: AsyncIterable[str]) -> str:
     iterator to ``StreamingResponse`` instead.
     """
     return "".join([chunk async for chunk in chunks])
+
+
+def for_excel(text: str) -> str:
+    """Mark a CSV a person will open as UTF-8.
+
+    Excel on Windows reads a CSV without a byte order mark in the machine's
+    legacy code page and garbles accented names. Every importer here decodes
+    ``utf-8-sig``, so a marked file can be uploaded again. A file another
+    program reads (the QuickBooks journal) goes out unmarked, since a mark can
+    become part of its first heading.
+    """
+    return UTF8_BOM + text
+
+
+async def stream_for_excel(
+    chunks: AsyncIterable[str] | Iterable[str],
+) -> AsyncIterator[str]:
+    """``for_excel`` for a streamed export: the mark, then every chunk."""
+    yield UTF8_BOM
+    if isinstance(chunks, AsyncIterable):
+        async for chunk in chunks:
+            yield chunk
+    else:
+        for chunk in chunks:
+            yield chunk

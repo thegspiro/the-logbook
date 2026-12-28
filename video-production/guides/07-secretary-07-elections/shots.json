@@ -44,7 +44,7 @@
     {
       "id": "compose",
       "section": "Communications",
-      "say": "Department Messages, under Forms and Comms, posts announcements. It needs the permission to manage notifications, which the Secretary position doesn't hold by default, so your chief may need to add it. Write a title and the message, set a priority, and choose the audience: everyone, roles, statuses, or specific members."
+      "say": "Department Messages, under Forms and Communications, posts announcements. It needs the permission to manage notifications, which the Secretary position doesn't hold by default, so your chief may need to add it. Write a title and the message, set a priority, and choose the audience: everyone, roles, statuses, or specific members."
     },
     {
       "id": "acknowledge",
@@ -61,7 +61,7 @@
     },
     {
       "id": "website",
-      "say": "The Public Website is a site The Logbook serves for you: home, About, history, public events, news, public minutes, Join, Support with PayPal, Venmo or Zeffy buttons, and Contact, in one of three looks. It's off until you publish it, and whoever runs your server points your address at it."
+      "say": "The Public Website is a site The Logbook serves for you: home, About, history, public events, news, public minutes, Join, Support with PayPal, Venmo or Zeffy buttons, and Contact, in one of four looks. It's off until you publish it, and whoever runs your server points your address at it."
     }
   ]
 }

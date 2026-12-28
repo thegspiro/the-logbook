@@ -42,7 +42,7 @@ from app.api.draft_visibility import can_see_draft, visible_draft_types
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.error_codes import CodedHTTPException, ErrorCode
-from app.core.event_audience import audience_fields
+from app.core.event_audience import audience_fields, audit_title
 from app.core.permissions import position_mirrors_rank
 from app.core.security_middleware import get_client_ip, public_rate_limit
 from app.core.utils import generate_uuid, safe_error_detail
@@ -573,7 +573,8 @@ def _build_event_response(event: Event, **extra_fields) -> EventResponse:
     if event.location_obj:
         location_name = event.location_obj.name
 
-    # Empty where the audience was not loaded; see audience_fields.
+    # Empty for a caller who does not run the meeting, and where the audience
+    # was not loaded; see audience_fields.
     audience = audience_fields(event)
 
     recurrence_pattern_val = None
@@ -1164,7 +1165,7 @@ async def create_event(
             severity="info",
             event_data={
                 "event_id": str(event.id),
-                "title": event.title,
+                "title": await audit_title(db, event),
                 "event_type": event.event_type.value,
             },
             user_id=str(current_user.id),
@@ -1222,7 +1223,7 @@ async def publish_event(
             severity="info",
             event_data={
                 "event_id": str(event.id),
-                "title": event.title,
+                "title": await audit_title(db, event),
             },
             user_id=str(current_user.id),
             username=current_user.username,
@@ -2274,7 +2275,7 @@ async def update_event(
             severity="info",
             event_data={
                 "event_id": str(event_id),
-                "title": event.title,
+                "title": await audit_title(db, event),
                 "acting_as": access,
             },
             user_id=str(current_user.id),
@@ -2477,7 +2478,7 @@ async def duplicate_event(
         event_data={
             "source_event_id": str(event_id),
             "new_event_id": str(new_event.id),
-            "title": new_event.title,
+            "title": await audit_title(db, new_event),
         },
         user_id=str(current_user.id),
         username=current_user.username,
@@ -4189,7 +4190,7 @@ async def reopen_attendance(
         severity="warning",
         event_data={
             "event_id": str(event_id),
-            "title": event.title,
+            "title": await audit_title(db, event),
             "reason": (body.reason or "").strip() or None,
             "acting_as": access,
         },

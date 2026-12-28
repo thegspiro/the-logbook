@@ -35,6 +35,7 @@ from app.services.short_link_service import (
     is_expired,
     short_path,
 )
+from app.utils.csv_export import for_excel
 
 router = APIRouter()
 
@@ -267,7 +268,7 @@ async def export_link_clicks(
         raise HTTPException(status_code=404, detail=_NOT_FOUND)
     content = await service.export_clicks_csv(org_id, link_id)
     return StreamingResponse(
-        iter([content]),
+        iter([for_excel(content)]),
         media_type="text/csv",
         headers={
             "Content-Disposition": f'attachment; filename="clicks-{link.code}.csv"'
