@@ -153,6 +153,8 @@ const InventoryMembersPage: React.FC = () => {
   if (!shell) return null;
 
   const { requests, returns } = shell.data.queues;
+  // An empty queue hides its rows, so one that failed has to be said.
+  const missing = shell.data.failedSources.filter((source) => source === 'gear requests' || source === 'returns');
   const requestsOf = byRequester(requests.items);
   const returnsOf = byRequester(returns.items);
   const listHidden = selectedId !== '' ? 'max-lg:hidden' : '';
@@ -163,6 +165,23 @@ const InventoryMembersPage: React.FC = () => {
       {canManageMembers && (
         <div className={listHidden}>
           <OverduePropertyReturnsPanel tz={tz} hideWhenEmpty />
+        </div>
+      )}
+
+      {missing.length > 0 && (
+        <div className="alert-warning mb-5 flex items-center gap-2 text-sm" role="alert">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">
+            Some of what members are waiting for did not load ({missing.join(', ')}), so more may be waiting than this
+            page shows.
+          </span>
+          <button
+            type="button"
+            className="touch:min-h-11 touch:min-w-11 font-semibold underline"
+            onClick={() => void shell.data.reload()}
+          >
+            Retry
+          </button>
         </div>
       )}
 

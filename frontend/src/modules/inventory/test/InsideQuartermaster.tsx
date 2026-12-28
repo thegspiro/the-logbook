@@ -9,6 +9,8 @@ interface InsideQuartermasterProps {
   shell?: Partial<QuartermasterShell>;
   /** What is waiting, by queue name. */
   queues?: Record<string, unknown[]>;
+  /** The queues that failed to load, as the header names them. */
+  failedSources?: string[];
   children: React.ReactNode;
 }
 
@@ -17,11 +19,12 @@ export const InsideQuartermaster: React.FC<InsideQuartermasterProps> = ({
   reload = () => Promise.resolve(),
   shell: actions = {},
   queues = {},
+  failedSources = [],
   children,
 }) => {
   const [completions, setCompletions] = useState(0);
   const queue = (name: string) => ({ items: queues[name] ?? [], total: queues[name]?.length ?? 0 });
-  const data = { reload, queues: { requests: queue('requests'), returns: queue('returns') } };
+  const data = { reload, failedSources, queues: { requests: queue('requests'), returns: queue('returns') } };
   const shell = { ...actions, completions, data } as unknown as QuartermasterShell;
   return (
     <QuartermasterShellContext.Provider value={shell}>

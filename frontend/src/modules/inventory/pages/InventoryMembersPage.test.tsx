@@ -102,10 +102,15 @@ const takeBack = vi.fn();
 
 const reloadHeader = vi.fn(() => Promise.resolve());
 
-const renderPage = (query = '', queues: Record<string, unknown[]> = {}) => {
+const renderPage = (query = '', queues: Record<string, unknown[]> = {}, failedSources: string[] = []) => {
   window.history.replaceState({}, '', `/inventory/admin/members${query}`);
   return renderWithRouter(
-    <InsideQuartermaster reload={reloadHeader} shell={{ handOut, takeBack }} queues={queues}>
+    <InsideQuartermaster
+      reload={reloadHeader}
+      shell={{ handOut, takeBack }}
+      queues={queues}
+      failedSources={failedSources}
+    >
       <InventoryMembersPage />
     </InsideQuartermaster>
   );
@@ -276,6 +281,16 @@ describe('InventoryMembersPage', () => {
         'href',
         '/inventory/admin/requests?request=r-1'
       );
+    });
+
+    it('says when what they are waiting for did not load, and tries again', async () => {
+      const user = userEvent.setup();
+      renderPage('?user=u-1', {}, ['returns', 'write-offs']);
+      const alert = await screen.findByRole('alert');
+      expect(alert).toHaveTextContent('did not load (returns)');
+      reloadHeader.mockClear();
+      await user.click(within(alert).getByRole('button', { name: 'Retry' }));
+      expect(reloadHeader).toHaveBeenCalledTimes(1);
     });
 
     it('shows the sizes saved, and reads them again after they are edited', async () => {
