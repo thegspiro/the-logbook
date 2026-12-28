@@ -1,0 +1,215 @@
+"""Two rosters picking the same recorded time at the same moment.
+
+One entry answers one imported sign-up. Rosters from two systems, or a roster
+and the hours that settle another, are different rows, so nothing they lock on
+their own keeps them apart: each read the entry as free and both took it. They
+hold one lock per department, and what is taken is read as it stands once the
+lock is held, not from the snapshot the transaction opened before it waited.
+
+REAL, independently committing sessions; see the retake race tests.
+"""
+
+import asyncio
+from datetime import datetime, timedelta, timezone
+
+import pytest
+from sqlalchemy import select, text
+
+from app.core.database import database_manager
+from app.models.admin_hours import (
+    AdminHoursCategory,
+    AdminHoursEntry,
+    AdminHoursEntryMethod,
+    AdminHoursEntryStatus,
+)
+from app.models.historical_import import (
+    HistoricalImport,
+    ImportedRecordKind,
+    ImportedSignupReview,
+    ImportedSourceRecord,
+)
+from app.services.historical_import_service import HistoricalImportService
+from app.services.imported_signup_service import PAIRED_HOURS, ImportedSignupService
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
+from tests.audit_cleanup import discard_committed_audit_rows
+from tests.test_apparatus_files import _org, _user
+
+pytestmark = pytest.mark.integration
+
+START = datetime(2016, 5, 7, 14, tzinfo=timezone.utc)
+END = START + timedelta(hours=3)
+
+
+def _import(org_id, source):
+    return HistoricalImport(
+        organization_id=org_id,
+        source_filename="roster.csv",
+        source_system=source,
+        timezone="UTC",
+        headers=[],
+        column_mapping={},
+        hour_columns={},
+        call_columns={},
+        row_count=0,
+    )
+
+
+def _review(ids, source, **more):
+    return ImportedSignupReview(
+        organization_id=ids["org"],
+        source_system=source,
+        seat_key="staff-seat:1",
+        kind="shift",
+        user_id=ids["user"],
+        activity="Day Staff",
+        title="Rider",
+        starts_at=START,
+        ends_at=END,
+        **more,
+    )
+
+
+@pytest.fixture
+async def department(_initialize_database):
+    """A member with three hours of office time and two imports, committed."""
+    setup = database_manager.session_factory()
+    try:
+        org = await _org(setup)
+        member = await _user(setup, org)
+        category = AdminHoursCategory(
+            organization_id=org.id, name="Office", is_active=True
+        )
+        setup.add(category)
+        await setup.flush()
+        entry = AdminHoursEntry(
+            organization_id=org.id,
+            user_id=member.id,
+            category_id=category.id,
+            clock_in_at=START,
+            clock_out_at=END,
+            duration_minutes=180,
+            entry_method=AdminHoursEntryMethod.IMPORT,
+            status=AdminHoursEntryStatus.APPROVED,
+        )
+        first, second = _import(org.id, "First DB"), _import(org.id, "Second DB")
+        setup.add_all([entry, first, second])
+        await setup.commit()
+        ids = {
+            "org": str(org.id),
+            "user": str(member.id),
+            "entry": str(entry.id),
+            "first": str(first.id),
+            "second": str(second.id),
+        }
+    finally:
+        await setup.close()
+    try:
+        yield ids
+    finally:
+        await discard_committed_audit_rows("user_id = :user", {"user": ids["user"]})
+        cleanup = database_manager.session_factory()
+        try:
+            for table in (
+                "imported_signup_reviews",
+                "imported_source_records",
+                "historical_imports",
+                "admin_hours_entries",
+                "admin_hours_categories",
+                "organization_locks",
+            ):
+                await cleanup.execute(
+                    text(f"DELETE FROM {table} WHERE organization_id = :org"),
+                    {"org": ids["org"]},
+                )
+            for statement in (
+                "DELETE FROM user_positions WHERE user_id = :user",
+                "DELETE FROM users WHERE organization_id = :org",
+                "DELETE FROM positions WHERE organization_id = :org",
+                "DELETE FROM organizations WHERE id = :org",
+            ):
+                await cleanup.execute(
+                    text(statement), {"org": ids["org"], "user": ids["user"]}
+                )
+            await cleanup.commit()
+        finally:
+            await cleanup.close()
+
+
+async def test_time_taken_while_waiting_answers_nothing_else(department):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        holder.add(_review(ids, "First DB"))
+        await holder.commit()
+        # The waiting recheck's snapshot opens while the entry is still free.
+        assert await waiter.scalar(select(ImportedSignupReview.status)) == "open"
+
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        rechecking = asyncio.create_task(
+            ImportedSignupService(waiter).recheck_records(
+                ids["org"], {ids["entry"]: ids["user"]}
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not rechecking.done()
+        holder.add(
+            _review(
+                ids,
+                "Second DB",
+                status="matched",
+                matched_kind=ImportedRecordKind.ADMIN_HOURS_ENTRY.value,
+                matched_record_id=ids["entry"],
+            )
+        )
+        await holder.commit()
+
+        assert await rechecking == 0
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+async def test_a_second_import_waits_and_sees_what_the_first_paired(department):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        await waiter.execute(select(HistoricalImport.results))
+        first = await HistoricalImportService(holder).get(
+            ids["org"], ids["first"], for_update=True
+        )
+        locking = asyncio.create_task(
+            HistoricalImportService(waiter).get(
+                ids["org"], ids["second"], for_update=True
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not locking.done()
+        first.results = {"staffing": {PAIRED_HOURS: {"hours-1": "staff-seat:1"}}}
+        holder.add_all(
+            [
+                ImportedSourceRecord(
+                    organization_id=ids["org"],
+                    source_system="First DB",
+                    source_id="staff-seat:1",
+                    historical_import_id=ids["first"],
+                    record_kind=ImportedRecordKind.SHIFT_ASSIGNMENT.value,
+                    record_id="seat-1",
+                ),
+                _review(ids, "First DB", status="recorded", created_time_id="time-1"),
+            ]
+        )
+        await holder.commit()
+        await locking
+
+        signups = ImportedSignupService(waiter)
+        await signups.lock_matching(ids["org"])
+        seat = ("First DB", "staff-seat:1")
+        assert await signups.paired_by_rosters(ids["org"]) == {"hours-1": seat}
+        assert await signups.recorded_by_officers(ids["org"]) == {"time-1": seat}
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()

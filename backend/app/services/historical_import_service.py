@@ -97,6 +97,7 @@ from app.services.shift_history_import_service import (
 )
 from app.utils.counted import counted
 from app.utils.csv_reading import readable_csv, surplus_values_problem
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import (
     resolve_scheduling_timezone,
     scheduling_timezone,
@@ -341,6 +342,10 @@ class HistoricalImportService:
     async def get(
         self, organization_id: str, import_id: str, *, for_update: bool = False
     ) -> HistoricalImport:
+        if for_update:
+            # Before the row: matching sign-ups holds this and then reads every
+            # import's row, so taking them the other way round would deadlock.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         query = select(HistoricalImport).where(
             HistoricalImport.id == str(import_id),
             HistoricalImport.organization_id == str(organization_id),

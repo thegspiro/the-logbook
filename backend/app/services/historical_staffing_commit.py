@@ -1315,6 +1315,7 @@ class HistoricalStaffingCommitService:
             identity = shift_engine.identity_from_values(seat.seat.member)
             return user_by_key.get(identity.key)
 
+        await self.signups.lock_matching(org_id)
         pairing, _, backing = await self._pair_with_hours(record, plan, member_of)
         confirmed = None if decisions.signups_are_attendance else backing.people
         department_seats = await self._department_seats(org_id)

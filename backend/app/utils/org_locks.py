@@ -24,6 +24,10 @@ INVENTORY_CATEGORY_NAMES = "inventory_category_names"
 CERT_ALERT_RUN = "cert_alert_run"
 KNOWLEDGE_TEST_EVIDENCE = "knowledge_test_evidence"
 MCP_CLIENTS = "mcp_clients"
+# Which recorded time answers which imported sign-up: each entry answers one,
+# and rosters from different systems, and the hours that settle them, pick from
+# the same entries.
+SIGNUP_MATCHING = "signup_matching"
 # Creating the rows a screen starts with the first time anyone reads it. After
 # taking it, look for the rows again with a locking read: a plain one answers
 # from the snapshot the request took before it waited (CLAUDE.md pitfall #27).

@@ -34,6 +34,7 @@ from app.models.training import (
     Shift,
     ShiftAssignment,
     ShiftAttendance,
+    ShiftStatus,
 )
 from app.models.user import User
 from app.services.admin_hours_service import AdminHoursService
@@ -49,6 +50,7 @@ from app.services.imported_signup_service import (
 )
 from app.services.pre_shift_work_service import PreShiftWorkService
 from app.utils.edit_window import as_utc
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import (
     local_day_start_utc,
@@ -254,6 +256,9 @@ class SignupReviewService:
     async def _row(
         self, organization_id: str, review_id: str, kinds: Collection[str]
     ) -> ImportedSignupReview:
+        # Before the row, in the order an import takes them: an answer here
+        # gives a sign-up its time, or frees it.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         row = (
             await self.db.execute(
                 select(ImportedSignupReview)
@@ -334,6 +339,14 @@ class SignupReviewService:
                 f"This event has been {what} since the import, so attendance on "
                 "its imported date cannot be recorded on it. Dismiss the "
                 "sign-up instead."
+            )
+
+    @staticmethod
+    def _refuse_cancelled(shift: Shift) -> None:
+        if shift.status == ShiftStatus.CANCELLED:
+            raise ValueError(
+                "This shift has been cancelled since the import, so attendance "
+                "cannot be recorded on it. Dismiss the sign-up instead."
             )
 
     async def _rsvp(
@@ -465,6 +478,7 @@ class SignupReviewService:
         if seat is None:
             raise ValueError("The seat for this sign-up is no longer there.")
         shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
+        self._refuse_cancelled(shift)
         if await self._time_there(str(shift.id), str(row.user_id)) is not None:
             raise ValueError(
                 "This member already has time on this shift. Dismiss the "
@@ -619,6 +633,7 @@ class SignupReviewService:
         seat = await self._seat(row)
         if seat is not None:
             shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
+            self._refuse_cancelled(shift)
             await self._refuse_if_there(row)
             theirs = (
                 (

@@ -43,6 +43,7 @@ from app.models.training import (
     Shift,
     ShiftAssignment,
     ShiftAttendance,
+    ShiftStatus,
     SubmissionStatus,
     TrainingCourse,
     TrainingRecord,
@@ -85,6 +86,7 @@ from app.services.training_submission_service import TrainingSubmissionService
 from app.utils.edit_window import as_utc
 from tests import test_historical_staffing_commit as staffing_sample
 from tests.clock_support import reread_each_test
+from tests.test_apparatus_files import _org
 from tests.test_historical_import import _uid
 from tests.test_historical_staffing_commit import _hours_entry, _setup, _user
 
@@ -469,6 +471,25 @@ class TestUndoingTheRoster:
         await _undo_roster(db_session, org, import_id, admin)
         assert await _rows(db_session, org) == []
 
+    async def test_a_seat_that_was_there_before_loses_its_check_in(self, db_session):
+        """Undo leaves an answer the roster found already on the event. The
+        check-in matching gave it goes with the question that explains it."""
+        org, admin, import_id, _, bob, _ = await _committed(db_session)
+        rsvp = await _party_rsvp(db_session, org, bob)
+        rsvp_id = rsvp.id
+        rsvp.responded_at = NOW - timedelta(days=30)
+        await db_session.commit()
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entry: bob}) == 1
+        await db_session.commit()
+
+        await _undo_roster(db_session, org, import_id, admin)
+
+        assert await _rows(db_session, org) == []
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert (rsvp.id, rsvp.checked_in, rsvp.checked_in_at) == (rsvp_id, False, None)
+
     async def test_an_officers_answer_stays(self, db_session):
         org, admin, import_id, alice, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "LA106 Day Staff", bob)
@@ -700,9 +721,10 @@ class TestWhoSeesWhat:
     ):
         org, admin, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "LA106 Day Staff", bob)
+        neighbour = str((await _org(db_session)).id)
         service = SignupReviewService(db_session)
         with pytest.raises(SignupReviewNotFound):
-            await service.mark_absent(_uid(), [row.id], BOTH, admin)
+            await service.mark_absent(neighbour, [row.id], BOTH, admin)
         with pytest.raises(SignupReviewNotFound):
             await service.mark_absent(org, [row.id], ["event"], admin)
 
@@ -2442,6 +2464,24 @@ class TestWhatAnAnswerRestsOn:
                 org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
             )
         with pytest.raises(ValueError, match=f"has been {how}"):
+            await service.mark_covered(org, review_id, BOTH, admin, admin)
+        assert await service.dismiss(org, [review_id], BOTH, admin) == 1
+
+    async def test_a_cancelled_shift_takes_no_attendance(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        review_id = row.id
+        seat = await db_session.get(ShiftAssignment, row.shift_assignment_id)
+        shift = await db_session.get(Shift, seat.shift_id)
+        shift.status = ShiftStatus.CANCELLED
+        await db_session.commit()
+        service = SignupReviewService(db_session)
+
+        with pytest.raises(ValueError, match="has been cancelled"):
+            await service.record_time(
+                org, review_id, BOTH, admin, _at(2, 12), _at(2, 20)
+            )
+        with pytest.raises(ValueError, match="has been cancelled"):
             await service.mark_covered(org, review_id, BOTH, admin, admin)
         assert await service.dismiss(org, [review_id], BOTH, admin) == 1
 

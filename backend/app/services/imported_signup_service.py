@@ -27,7 +27,7 @@ from typing import (
 )
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, delete, func, or_, select
+from sqlalchemy import Select, and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -62,6 +62,7 @@ from app.services import imported_signup_match as signup_match
 from app.services.historical_hours_match import unplaced_time
 from app.services.historical_staffing_mapping import Decisions
 from app.utils.edit_window import as_utc, changed_since
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 from app.utils.volunteer_setup import credited_from
 
@@ -245,6 +246,18 @@ class FlaggedSeat:
 class ImportedSignupService:
     def __init__(self, db: AsyncSession):
         self.db = db
+        self._matching = False
+
+    async def lock_matching(self, organization_id: str) -> None:
+        """Hold the department's matching until this transaction ends. One
+        entry answers one sign-up, so whoever picks entries does it alone, and
+        from here on reads what is already taken as it now stands rather than
+        as it stood when the transaction began (pitfall #27)."""
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
+        self._matching = True
+
+    def _current[*Ts](self, query: Select[*Ts]) -> Select[*Ts]:
+        return query.with_for_update() if self._matching else query
 
     # ------------------------------------------------------------------
     # Recorded time
@@ -491,14 +504,16 @@ class ImportedSignupService:
         """Records already backing a listed sign-up, each with the source
         system and seat it backs: one entry backs one sign-up."""
         rows = await self.db.execute(
-            select(
-                ImportedSignupReview.matched_kind,
-                ImportedSignupReview.matched_record_id,
-                ImportedSignupReview.source_system,
-                ImportedSignupReview.seat_key,
-            ).where(
-                ImportedSignupReview.organization_id == str(organization_id),
-                ImportedSignupReview.matched_record_id.isnot(None),
+            self._current(
+                select(
+                    ImportedSignupReview.matched_kind,
+                    ImportedSignupReview.matched_record_id,
+                    ImportedSignupReview.source_system,
+                    ImportedSignupReview.seat_key,
+                ).where(
+                    ImportedSignupReview.organization_id == str(organization_id),
+                    ImportedSignupReview.matched_record_id.isnot(None),
+                )
             )
         )
         return {
@@ -512,14 +527,16 @@ class ImportedSignupService:
         """Shift attendance an officer recorded to settle a sign-up, each with
         the source system and seat it settles."""
         rows = await self.db.execute(
-            select(
-                ImportedSignupReview.created_time_id,
-                ImportedSignupReview.source_system,
-                ImportedSignupReview.seat_key,
-            ).where(
-                ImportedSignupReview.organization_id == str(organization_id),
-                ImportedSignupReview.kind == SignupReviewKind.SHIFT.value,
-                ImportedSignupReview.created_time_id.isnot(None),
+            self._current(
+                select(
+                    ImportedSignupReview.created_time_id,
+                    ImportedSignupReview.source_system,
+                    ImportedSignupReview.seat_key,
+                ).where(
+                    ImportedSignupReview.organization_id == str(organization_id),
+                    ImportedSignupReview.kind == SignupReviewKind.SHIFT.value,
+                    ImportedSignupReview.created_time_id.isnot(None),
+                )
             )
         )
         return {
@@ -541,7 +558,9 @@ class ImportedSignupService:
         ).where(HistoricalImport.organization_id == str(organization_id))
         if besides is not None:
             query = query.where(HistoricalImport.id != str(besides))
-        rows = await self.db.execute(query.order_by(HistoricalImport.created_at))
+        rows = await self.db.execute(
+            self._current(query.order_by(HistoricalImport.created_at))
+        )
         found = {
             str(record_id): (str(source), str(key))
             for source, paired in rows.all()
@@ -551,11 +570,14 @@ class ImportedSignupService:
         written: Set[Tuple[str, str]] = set()
         for keys in _chunks(key for _, key in found.values()):
             ledger = await self.db.execute(
-                select(
-                    ImportedSourceRecord.source_system, ImportedSourceRecord.source_id
-                ).where(
-                    ImportedSourceRecord.organization_id == str(organization_id),
-                    ImportedSourceRecord.source_id.in_(keys),
+                self._current(
+                    select(
+                        ImportedSourceRecord.source_system,
+                        ImportedSourceRecord.source_id,
+                    ).where(
+                        ImportedSourceRecord.organization_id == str(organization_id),
+                        ImportedSourceRecord.source_id.in_(keys),
+                    )
                 )
             )
             written.update((str(source), str(key)) for source, key in ledger.all())
@@ -579,10 +601,12 @@ class ImportedSignupService:
         if by_officers:
             unanswered.append(SignupReviewStatus.MATCHED.value)
         rows = await self.db.execute(
-            select(ImportedSignupReview.seat_key).where(
-                ImportedSignupReview.organization_id == roster.organization_id,
-                ImportedSignupReview.source_system == roster.source_system,
-                ImportedSignupReview.status.notin_(unanswered),
+            self._current(
+                select(ImportedSignupReview.seat_key).where(
+                    ImportedSignupReview.organization_id == roster.organization_id,
+                    ImportedSignupReview.source_system == roster.source_system,
+                    ImportedSignupReview.status.notin_(unanswered),
+                )
             )
         )
         return {str(key) for key in rows.scalars().all()}
@@ -1054,6 +1078,7 @@ class ImportedSignupService:
     async def _recheck(
         self, org_id: str, records: Optional[Mapping[str, str]] = None
     ) -> int:
+        await self.lock_matching(org_id)
         query = select(ImportedSignupReview).where(
             ImportedSignupReview.organization_id == org_id,
             ImportedSignupReview.status == SignupReviewStatus.OPEN.value,
@@ -1099,6 +1124,7 @@ class ImportedSignupService:
         """Settle one open sign-up with any recorded time that answers it,
         however long ago that was entered. The caller commits."""
         await self.db.flush()
+        await self.lock_matching(row.organization_id)
         # A row just written has not read back the times the database set.
         await self.db.refresh(row, ["created_at"])
         tz = await resolve_scheduling_timezone(self.db, row.organization_id)
@@ -1224,6 +1250,7 @@ class ImportedSignupService:
         """
         org_id = str(organization_id)
         await self.db.flush()
+        await self.lock_matching(org_id)
         query = select(ImportedSignupReview).where(
             ImportedSignupReview.organization_id == org_id,
             ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
@@ -1307,7 +1334,8 @@ class ImportedSignupService:
     async def forget(self, record: HistoricalImport, kept: Set[str]) -> None:
         """Drop the undone roster's questions. One whose seat stays keeps its
         row, as does a question about a member an officer said covered, and an
-        officer's answer is never dropped here."""
+        officer's answer is never dropped here. A seat that was there before
+        this roster stays too, without the check-in matching gave it."""
         rows = await self.db.execute(
             select(
                 ImportedSignupReview.id,
@@ -1331,6 +1359,28 @@ class ImportedSignupService:
             and str(seat_id) not in kept
             and str(rsvp_id) not in kept
         ]
+        for ids in _chunks(gone):
+            present = await self.db.scalars(
+                select(ImportedSignupReview)
+                .join(
+                    EventRSVP,
+                    and_(
+                        EventRSVP.organization_id
+                        == ImportedSignupReview.organization_id,
+                        EventRSVP.event_id == ImportedSignupReview.event_id,
+                        EventRSVP.user_id == ImportedSignupReview.user_id,
+                    ),
+                )
+                .where(
+                    ImportedSignupReview.organization_id == record.organization_id,
+                    ImportedSignupReview.id.in_(ids),
+                    ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
+                    EventRSVP.checked_in.is_(True),
+                )
+                .execution_options(populate_existing=True)
+            )
+            for row in present.all():
+                await self.unback(row)
         for ids in _chunks(gone):
             await self.db.execute(
                 delete(ImportedSignupReview)
