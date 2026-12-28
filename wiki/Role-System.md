@@ -361,8 +361,9 @@ groups the Role Management screen shows.
   threshold** cards link to Finance only for `finance.view` holders; with
   `finance.manage` alone they show their figures without a link.
 - **A position's permissions decide what is on its holder's dashboard**
-  _(2026-12-26)_. **Your work** on the **Personal** tab lists what is waiting in
+  _(2026-12-26)_. **Your work** on the **My Department** tab lists what is waiting in
   each area the member's rank and positions manage, with the module switched on.
+  Anyone whose positions carry department work has that tab.
   The section grants nothing: a member still needs the permission the linked
   page asks for. Low stock and expiring items also need `inventory.view`, which
   `inventory.manage` does not include.

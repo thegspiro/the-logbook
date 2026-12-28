@@ -1182,6 +1182,16 @@ test's own passing score if it has one, otherwise the requirement's.
 Retakes can draw a fresh paper, wait out a cooldown, or need an officer's
 one-use unlock. An officer cannot grade their own attempt.
 
+_(2026-12-27, #5832)_ **Members stay in an open test.** Starting shows the rules
+and asks for agreement, then hides the app's menus (full screen on a computer).
+Switching tab, app or window, locking the phone, reloading or going back counts
+as leaving. The server records each one, and at the test's **Leaving the test**
+limit (3 by default, 1 to 20, or blank to record only) it submits the attempt
+with the answers so far. Officers see the count and the time away. Existing
+tests were given the limit of 3; an attempt already open is recorded but never
+submitted for it. This cannot see a second device, so a closed-book test still
+needs an officer in the room.
+
 ---
 
 ## Skills Testing
@@ -1777,9 +1787,8 @@ with `readOnly`: the settings, sections and steps as text, with **Print** and
 there** (#5016). See [Knowledge Tests](#knowledge-tests).
 
 **One Training header** (#5062, owner decisions 2026-12-07). The Training
-sections strip now sits above the admin header on Training Administration and
-Compliance Settings (`TrainingSectionStrip`), and keeps **Course Library**
-marked on the hub's Courses tab. Programs, a program's page, Skills Testing and
+sections strip that #5062 put above the admin header on Training Administration
+and Compliance Settings was removed on 2026-12-27 (#5856). Programs, a program's page, Skills Testing and
 Course Library drop the officer-only crumb through Training Administration; the
 officer-only pages (Cohorts, Log Shift Report, Skills Templates, Approval,
 Compliance Settings) keep it. The waiver pages sit in the page column. A

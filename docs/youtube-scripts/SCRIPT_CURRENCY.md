@@ -1,5 +1,82 @@
 # Script currency
 
+## 2026-12-28 documentation pass
+
+Covers #5856 to #5894. The recorded narration was searched for what changed.
+Footage was not watched, and nothing was recorded. **#5893, merged on
+2026-12-28, rewrites most of what these changes made wrong**, so its scripts were
+left alone here:
+
+- **22 Quartermaster (all 15 episodes) and 23 Inventory manager (1, 14)**: the
+  Issuance & Members and Requests & Approvals areas are gone; that work is under
+  **Quartermaster**.
+- **26 Communications (7)**: only the IT Manager can change the mail server.
+- **Public website**: each page has its own screen.
+- **12 Elections (1), 07 Secretary (7) and 03 Historical import**: confirming past
+  meetings. `07-secretary-07-elections` is **already on YouTube**, without this step, so the upload
+  needs replacing.
+
+**Narration still true, with something to add at the next re-record:**
+
+- **Short 8BB (former member)**: **Restart at zero** now also brings a Life member
+  back as Regular.
+- **`02-setup-03-positions`**: the same line about restarting service.
+
+**Voice:** videos are now narrated with Kokoro's Heart voice (#5871). See
+`video-production/README.md` before recording.
+
+**Edited:** 03 (what is encrypted, the header note), 04 (the header note) and 08
+(8BB).
+
+**Candidate new shorts:** confirming a past meeting from its minutes, handing out
+gear from the Quartermaster's Desk, and taking back a driver exception request.
+
+## 2026-12-27 documentation pass
+
+Covers #5817 and #5823 to #5859. The recorded narration was searched for what
+changed and the matching lines were read. Footage was not watched, and nothing
+was recorded.
+
+**Re-record: the narration is now wrong**
+
+- **`6-member-10-knowledge-tests`**: "You can leave and come back." Leaving is now
+  counted and can submit the test. **Do this one first**: a member who follows it
+  can lose a test.
+- **`27-testing-02-knowledge-test`**: "Press Start, and the clock is running." A
+  rules window comes first.
+- **Shorts 8ID (`8id-fundraising-event`) and 8IP (`8ip-event-results`)**: "It isn't
+  added to the campaign's total." It is now.
+- **Short 8IE (`8ie-create-campaign`)**: "Only completed donations count toward
+  it."
+- **Short 8ET (`8et-requests-from-the-chief`)**: already marked by #5859.
+
+None of these six has a YouTube link yet, so correct them before uploading.
+
+**Filming will stop:** the capture specs for `6-member-10`, `27-testing-02` and
+`09-pipelines-officer-06-journey` press **Start** and expect the questions. Each
+now needs the box ticked and **Start the test** pressed. `6-member-10` also
+leaves the test on purpose. The narration of `09-pipelines-officer-06` is still
+true.
+
+**Updated 2026-12-28:** #5872 has since rewritten the narration and the capture of
+`6-member-10` and `04-chief-01` for the new screens, and #5893 those of
+`27-testing-02`. `6-member-10` and `27-testing-02` were recorded again on
+2026-12-28; `04-chief-01` still needs recording.
+
+**Narration still roughly true, picture out of date:**
+
+- **`6-member-07-profile`**, **already on YouTube**: names class and status as two
+  things on the Membership card. They are now one line. Replace it at the next
+  re-record.
+- **`26-communications-16-website`**: three looks on screen; there are four.
+- **`04-chief-01-dashboard`** (already queued): film **Your work** on **My
+  Department**.
+
+**Edited:** 04, 06, 07, 08 (8ID, 8IE, 8IP), 26 and 27.
+
+**Candidate new shorts:** putting your photos on the public website, choosing your
+apparatus colors, and what to do when the app says **No signal**.
+
 ## 2026-12-26 documentation pass
 
 Covers #5806 to #5822. The recorded narration of the guides below was read

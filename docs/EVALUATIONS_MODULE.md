@@ -617,7 +617,8 @@ goal review prints each goal's target.
 
 **The goals are copied into the evaluation** when it is drafted, under
 `data_snapshot.previous_goals`, and copied again when the figures are
-refreshed, which is allowed until the evaluator locks their part. A review
+refreshed, which is allowed until the evaluator locks their part and never
+on an amended revision. A review
 amended later does not change the copy once locked. Because the copy is part of
 the record:
 

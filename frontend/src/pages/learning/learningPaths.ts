@@ -525,7 +525,8 @@ export const learningPaths: LearningPath[] = [
         why: 'When an online test is linked to a requirement in your program, passing it records the score for you. Nobody has to type it in, so there is nothing to submit afterwards.',
         how: [
           'Open Knowledge Tests. Each test shows its passing score, its time limit if it has one, and your last result once you have taken it.',
-          'Press Start when you have time to finish: a timed test keeps counting down if you leave it. Answers save as you go, and Continue takes you back in.',
+          'Press Start when you have time to finish in one sitting. Read the rules, tick the box, then press Start the test. A timed test starts counting down at that point.',
+          'Stay on the test. Switching to another app or tab, or locking your phone, counts as leaving, and leaving too often submits the test as it stands. The rules say how many times. If the page closes by accident, Continue on the test takes you back in.',
           'Answer each question, then press Submit answers.',
           'Read your result. Some written answers wait for an officer to grade them, so the score can come later.',
         ],

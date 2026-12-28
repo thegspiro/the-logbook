@@ -125,6 +125,11 @@ Once installed, The Logbook runs on its own, outside the browser:
   Android app is different: Android fixes its colour when the app is
   installed. See "The strip under the bottom bar is white" under Installing on
   Android, above.
+- **Room for the notch and the clock on an iPhone or iPad** _(2026-12-26)_. A
+  dark strip sits behind the clock and battery in every theme, Light included,
+  because Apple draws them in white. Menus, dialogs, notices and bottom buttons
+  stay clear of the notch and of the line at the bottom of the screen, also when
+  you turn the phone sideways.
 - **Its own window.** It shows as a separate app in your app switcher, not as a
   browser tab.
 - **You stay signed in** between launches, within your department's sign-in
@@ -676,15 +681,42 @@ connection**.
 
 ### What Works Offline
 
-- **The app opens** and its screens, menus and layout appear, even with no
+- **An app that is already open** keeps working: its screens, menus and layout
+  appear even after the signal drops.
+- **Barcode scanning opens** in an app that is already open, because scanning in
+  a bay with no signal is a real job. Looking up what was scanned still needs a
   connection.
-- **Barcode scanning opens** on a device that starts with no signal, because
-  scanning in a bay with no signal is a real job. Looking up what was scanned
-  still needs a connection.
 - **Seven things are saved on the device and sent later** instead of failing:
   equipment checks (with their photos), shift reports, training submissions,
   event RSVPs, skills-test evaluations, NFC put-aways and shelf audits. See
   [What Happens When You Lose Connection](#what-happens-when-you-lose-connection).
+
+### Opening the app with no signal _(2026-12-27)_
+
+The app has to check your sign-in when it starts, so it needs a connection to
+open. Until it gets one, you see a message instead of your page:
+
+| Message                           | What it means                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------- |
+| **No signal**                     | Nothing answered. The phone has no connection, or cannot reach The Logbook      |
+| **The Logbook is not responding** | The server answered with a fault. Tell whoever runs it if this lasts            |
+| **The Logbook is busy**           | Too many devices on this network checked in at once. It opens in about a minute |
+
+You do not have to do anything. The page you asked for opens by itself once
+there is an answer. **Try again** checks straight away. Before this change, the
+app sent you to the sign-in page and you had to sign in again.
+
+**After a long wait you may still have to sign in.** The server ends a sign-in
+that has not been used for 15 minutes (your department can change this), and
+that time keeps running while you have no signal.
+
+> **Warning: that sign-in can cost you unsent work.** If the time ran out while
+> you were offline, the app clears the device when it reconnects, as it does at
+> any expired sign-in. Unsent equipment checks, shift reports, training
+> submissions, RSVPs, put-aways and shelf audits are deleted. Unsent skills
+> evaluations are kept. Before you go somewhere with no signal for longer than
+> that, send what is waiting. Afterwards, check that anything you saved offline
+> arrived, and enter it again if it did not.
 
 ### What Requires a Connection
 
@@ -847,7 +879,8 @@ first.
 Two things that might look like a sign-out do **not** clear the device:
 
 - **A weak or dropped connection** while the app loads your profile. Your
-  drafts and queued work stay.
+  drafts and queued work stay, unless your sign-in runs out before the
+  connection comes back.
 - **A wrong or expired two-factor sign-in code.** The app asks you to try the
   code again; it does not clear the device or send you back to the sign-in
   page.
@@ -971,6 +1004,13 @@ switches save as soon as you change them.
 **Every in-app notification is also pushed**: event reminders, training expiry,
 schedule changes, apparatus maintenance due, election notices and the rest.
 You do not turn it on per type.
+
+**Tapping a notification opens its page** _(2026-12-28)_. If The Logbook is
+already open, it moves to that page without restarting, and shows the latest
+information. If you have entered something and not saved it, or a window is
+open, it asks **Open the notification?** first: **Stay here** keeps your work,
+and **Open it** loses it. Before, tapping reloaded the app and anything you had
+typed was gone.
 
 **Push is per device, not per account.** If you use the app on your phone and on
 the station tablet, turn it on in both, and you will be reached on both.
@@ -1196,8 +1236,12 @@ Open **Training → Knowledge Tests** and select **Start**. The questions run
 down the screen in one column, and **Submit answers** stays at the bottom with
 the saving status beside it.
 
-- Answers save as you go. Wait for **Saved** before you close the page or lock
-  the phone.
+- **Stay on the test until you submit it** _(2026-12-27)_. Locking the phone,
+  switching to another app, or closing or reloading the page counts as leaving.
+  You are warned, and on most tests the third time submits the test as it
+  stands. Set the phone not to lock itself before you start.
+- Answers save as you go. Wait for **Saved** before you select **Submit
+  answers**.
 - A test needs a signal. If an answer cannot be saved, the page says so and
   offers **Retry save**. Keep the page open until you have a signal, then
   select it.
@@ -1261,32 +1305,33 @@ had open.
 
 ## Troubleshooting
 
-| Problem                                                   | What to do                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Add to Home Screen" missing (iOS)                        | Use **Safari**. Chrome, Firefox and Edge can do it only on iOS 16.4 or later. Also check you are on the real Logbook address, not a redirect page.                                                                                                                                                                                                                                                                                                                          |
-| "Add to Home Screen" missing (Android)                    | Use Chrome. Look in the three-dot menu for "Install app" or "Add to Home screen". Other browsers use different wording.                                                                                                                                                                                                                                                                                                                                                     |
-| Blank screen after installing                             | Close the app completely and reopen it. If it persists, remove it from the home screen, clear the browser's stored data for the site, and install again.                                                                                                                                                                                                                                                                                                                    |
-| App stuck on an old version                               | **My Account → App → Force refresh**. It reloads the app fresh while keeping you signed in, keeping unsent offline work and keeping push on. The same screen shows the version you are running, so you can confirm it worked.                                                                                                                                                                                                                                               |
-| Scanning a QR code does not open the installed app        | On iOS, the camera app opens QR links in Safari, not in the installed app. Check-in still works; it just opens in Safari.                                                                                                                                                                                                                                                                                                                                                   |
-| Member ID scan says "No member found"                     | The card must be one The Logbook issued. Older cards scan only while **Accept old badges** is on (on the ID card printing page). Otherwise, use the search on **Members**.                                                                                                                                                                                                                                                                                                  |
-| Camera does not turn on                                   | Allow camera access for the browser (or the app) in your phone's settings. On a computer, check no other program is using the webcam. The on-screen message names the problem; see [Camera Error Handling](#camera-error-handling).                                                                                                                                                                                                                                         |
-| Scanner tries the rear camera, shows an error, then works | Expected on a computer: the scanner tries a rear camera first, then switches to the front webcam.                                                                                                                                                                                                                                                                                                                                                                           |
-| Signed out too often on a phone                           | How long you stay signed in is set by whoever runs your department's server, not on a settings screen. Ask your IT manager.                                                                                                                                                                                                                                                                                                                                                 |
-| Notifications not appearing                               | Check **My Account → Notifications**. For **lock-screen** alerts, see [Push Notifications on Mobile](#push-notifications-on-mobile): your department must have push on, you switch it on per device, and on iPhone/iPad the app must be installed first.                                                                                                                                                                                                                    |
-| No "Push Notifications on This Device" switch             | On iPhone/iPad: you are in Safari, not the installed app. Install it first, as the note there says. On any device: your department may not have push turned on, or has switched off **In-App Notifications** _(2026-12-07)_.                                                                                                                                                                                                                                                |
-| Push stopped after reinstalling the app                   | Push belongs to that installation on that device. Switch it on again.                                                                                                                                                                                                                                                                                                                                                                                                       |
-| Push is on but nothing ever arrives                       | Ask your IT manager to check the department's push keys. Keys made the wrong way are accepted by the phone but rejected by the push service, so nothing arrives and nothing looks wrong.                                                                                                                                                                                                                                                                                    |
-| "Network error" on a page                                 | Everything that shows or changes information needs a connection. Check your Wi-Fi or mobile signal and try again.                                                                                                                                                                                                                                                                                                                                                           |
-| Offline work did not send                                 | Get back online, open **More**, and select **pending sync — retry**. That sends everything except equipment checks, which it asks the browser to send in the background where it can; if it cannot, open an equipment check. A skills evaluation that was not accepted shows a red banner on the test with the reason. Then check the result where it belongs. Only seven kinds of item are saved offline; anything else must be re-entered.                                |
-| App icon disappeared from the home screen                 | Some phones remove app icons after a system update or storage clean-up. Install it again.                                                                                                                                                                                                                                                                                                                                                                                   |
-| Dark mode not as expected                                 | Choose **Light**, **Dark**, **System** or **High Contrast** in **My Account → Appearance**. **System** follows your phone's setting. The choice is stored on each device separately.                                                                                                                                                                                                                                                                                        |
-| No "new version" bar appears                              | Open **My Account → App → Check for updates**. It answers the question directly, and reloads onto the server's newer version if there is one.                                                                                                                                                                                                                                                                                                                               |
-| A page looks wrong on a phone                             | Use **My Account → App → Force refresh** to load the latest version. For wide tables, turn the phone sideways. If it still scrolls sideways, report the page.                                                                                                                                                                                                                                                                                                               |
-| Sign-in page says "Too many failed attempts"              | Wait for the countdown to finish before trying again.                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| A page shows "could not load" or "Something went wrong"   | Often station Wi-Fi with a sign-in page, or a carrier page, answering instead of The Logbook. Get a proper connection and select retry. If it keeps happening, note the page and report it; your IT manager can see these failures on the **Error Monitor** page.                                                                                                                                                                                                           |
-| Error message after a load, save or delete fails          | An error now says why _(2026-11-18)_. **"Check your connection"** means no answer came back: often station Wi-Fi with a sign-in page; get a proper connection and retry. **"You do not have permission"** is a refusal; ask an administrator. **"The server hit a problem on its end"** is a fault on the server, not your phone; try again in a moment and, if it repeats, give IT the **Error code** shown. Before, most screens blamed the connection for every failure. |
-| A button is hard to hit, or text is too small, on a phone | Every control should be at least 44 pixels on a phone or tablet, and ordinary text at least 12 pixels. If you find one that is not, report it: it is a fault, not a known gap.                                                                                                                                                                                                                                                                                              |
-| The camera preview froze after switching apps             | The scanner releases the camera when you leave and resumes when you return. If it stays frozen, close and reopen the scanner, and report it.                                                                                                                                                                                                                                                                                                                                |
+| Problem                                                      | What to do                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Add to Home Screen" missing (iOS)                           | Use **Safari**. Chrome, Firefox and Edge can do it only on iOS 16.4 or later. Also check you are on the real Logbook address, not a redirect page.                                                                                                                                                                                                                                                                                                                          |
+| "Add to Home Screen" missing (Android)                       | Use Chrome. Look in the three-dot menu for "Install app" or "Add to Home screen". Other browsers use different wording.                                                                                                                                                                                                                                                                                                                                                     |
+| Blank screen after installing                                | Close the app completely and reopen it. If it persists, remove it from the home screen, clear the browser's stored data for the site, and install again.                                                                                                                                                                                                                                                                                                                    |
+| App stuck on an old version                                  | **My Account → App → Force refresh**. It reloads the app fresh while keeping you signed in, keeping unsent offline work and keeping push on. The same screen shows the version you are running, so you can confirm it worked.                                                                                                                                                                                                                                               |
+| Scanning a QR code does not open the installed app           | On iOS, the camera app opens QR links in Safari, not in the installed app. Check-in still works; it just opens in Safari.                                                                                                                                                                                                                                                                                                                                                   |
+| Member ID scan says "No member found"                        | The card must be one The Logbook issued. Older cards scan only while **Accept old badges** is on (on the ID card printing page). Otherwise, use the search on **Members**.                                                                                                                                                                                                                                                                                                  |
+| Camera does not turn on                                      | Allow camera access for the browser (or the app) in your phone's settings. On a computer, check no other program is using the webcam. The on-screen message names the problem; see [Camera Error Handling](#camera-error-handling).                                                                                                                                                                                                                                         |
+| Scanner tries the rear camera, shows an error, then works    | Expected on a computer: the scanner tries a rear camera first, then switches to the front webcam.                                                                                                                                                                                                                                                                                                                                                                           |
+| Signed out too often on a phone                              | How long you stay signed in is set by whoever runs your department's server, not on a settings screen. Ask your IT manager.                                                                                                                                                                                                                                                                                                                                                 |
+| Notifications not appearing                                  | Check **My Account → Notifications**. For **lock-screen** alerts, see [Push Notifications on Mobile](#push-notifications-on-mobile): your department must have push on, you switch it on per device, and on iPhone/iPad the app must be installed first.                                                                                                                                                                                                                    |
+| No "Push Notifications on This Device" switch                | On iPhone/iPad: you are in Safari, not the installed app. Install it first, as the note there says. On any device: your department may not have push turned on, or has switched off **In-App Notifications** _(2026-12-07)_.                                                                                                                                                                                                                                                |
+| Edge on Windows refused to turn push on _(fixed 2026-12-26)_ | Switch it on again under **My Account → Notifications**. The Logbook now accepts the servers Edge uses on Windows.                                                                                                                                                                                                                                                                                                                                                          |
+| Push stopped after reinstalling the app                      | Push belongs to that installation on that device. Switch it on again.                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Push is on but nothing ever arrives                          | Ask your IT manager to check the department's push keys. Keys made the wrong way are accepted by the phone but rejected by the push service, so nothing arrives and nothing looks wrong.                                                                                                                                                                                                                                                                                    |
+| "Network error" on a page                                    | Everything that shows or changes information needs a connection. Check your Wi-Fi or mobile signal and try again.                                                                                                                                                                                                                                                                                                                                                           |
+| Offline work did not send                                    | Get back online, open **More**, and select **pending sync — retry**. That sends everything except equipment checks, which it asks the browser to send in the background where it can; if it cannot, open an equipment check. A skills evaluation that was not accepted shows a red banner on the test with the reason. Then check the result where it belongs. Only seven kinds of item are saved offline; anything else must be re-entered.                                |
+| App icon disappeared from the home screen                    | Some phones remove app icons after a system update or storage clean-up. Install it again.                                                                                                                                                                                                                                                                                                                                                                                   |
+| Dark mode not as expected                                    | Choose **Light**, **Dark**, **System** or **High Contrast** in **My Account → Appearance**. **System** follows your phone's setting. The choice is stored on each device separately.                                                                                                                                                                                                                                                                                        |
+| No "new version" bar appears                                 | Open **My Account → App → Check for updates**. It answers the question directly, and reloads onto the server's newer version if there is one.                                                                                                                                                                                                                                                                                                                               |
+| A page looks wrong on a phone                                | Use **My Account → App → Force refresh** to load the latest version. For wide tables, turn the phone sideways. If it still scrolls sideways, report the page.                                                                                                                                                                                                                                                                                                               |
+| Sign-in page says "Too many failed attempts"                 | Wait for the countdown to finish before trying again.                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| A page shows "could not load" or "Something went wrong"      | Often station Wi-Fi with a sign-in page, or a carrier page, answering instead of The Logbook. Get a proper connection and select retry. If it keeps happening, note the page and report it; your IT manager can see these failures on the **Error Monitor** page.                                                                                                                                                                                                           |
+| Error message after a load, save or delete fails             | An error now says why _(2026-11-18)_. **"Check your connection"** means no answer came back: often station Wi-Fi with a sign-in page; get a proper connection and retry. **"You do not have permission"** is a refusal; ask an administrator. **"The server hit a problem on its end"** is a fault on the server, not your phone; try again in a moment and, if it repeats, give IT the **Error code** shown. Before, most screens blamed the connection for every failure. |
+| A button is hard to hit, or text is too small, on a phone    | Every control should be at least 44 pixels on a phone or tablet, and ordinary text at least 12 pixels. If you find one that is not, report it: it is a fault, not a known gap.                                                                                                                                                                                                                                                                                              |
+| The camera preview froze after switching apps                | The scanner releases the camera when you leave and resumes when you return. If it stays frozen, close and reopen the scanner, and report it.                                                                                                                                                                                                                                                                                                                                |
 
 ---
 
@@ -1355,13 +1400,16 @@ saved on the phone too.
 
 She selects **More**. The bottom of the menu reads **Offline · 2 pending**.
 
-> **Edge case:** Sarah closes the app completely and reopens it 30 minutes
-> later. The menu still reads **Offline · 2 pending**. Saved items are kept on
-> the device, so closing the app does not lose them.
+> **Edge case:** Sarah closes the app completely and reopens it a few minutes
+> later, still with no signal. She sees **No signal** instead of the menu. Her two
+> items are still on the phone. _(Corrected 2026-12-27)_ If she has no signal for
+> longer than the department's time limit (15 minutes unless it was changed), she
+> may have to sign in again, and the two items are then deleted. See
+> [Opening the app with no signal](#opening-the-app-with-no-signal-2026-12-27).
 
-### Part 4: Back Online (Evening)
+### Part 4: Back Online (Minutes Later)
 
-On the drive home her phone gets signal again. The Logbook sends both items by
+A few minutes later her phone gets signal again. The Logbook sends both items by
 itself and shows **"Synced 2 pending items"**.
 
 Sarah checks: her training submission shows **Pending Review** in Training,
@@ -1402,7 +1450,8 @@ have moved, been renamed or work differently.
 ### Works differently now
 
 - **Every screen opens offline after install**, not only the ones you visited
-  while online. The information on them still needs a connection.
+  while online, as long as the app was opened while you had signal. The
+  information on them still needs a connection.
 - **A rejected equipment check shows its real error.** Older versions reported
   it as queued, deleted the draft, and kept re-sending it.
 - **Signing out also clears unfinished equipment-check drafts**, not only
