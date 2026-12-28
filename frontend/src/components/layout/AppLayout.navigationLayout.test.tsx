@@ -124,6 +124,9 @@ describe('the shell arrangement', () => {
   it.each(['left', 'top'])(
     'drops the %s navigation while a focused task shows, without remounting it',
     async (layout) => {
+      // Painted in the department's layout from the start. Switching to it when
+      // the answer arrives remounts the page, which is not what this counts.
+      localStorage.setItem('navigationLayout', layout);
       getBranding.mockResolvedValue({ name: 'Engine Co.', navigation_layout: layout });
       const mounted = vi.fn();
       const Task = () => {
@@ -145,7 +148,6 @@ describe('the shell arrangement', () => {
       );
       const nav = layout === 'left' ? 'side-nav' : 'top-nav';
       expect(await screen.findByTestId(nav)).toBeInTheDocument();
-      const before = mounted.mock.calls.length;
 
       fireEvent.click(screen.getByText('toggle'));
       await waitFor(() => expect(screen.queryByTestId(nav)).not.toBeInTheDocument());
@@ -153,7 +155,7 @@ describe('the shell arrangement', () => {
 
       fireEvent.click(screen.getByText('toggle'));
       expect(await screen.findByTestId(nav)).toBeInTheDocument();
-      expect(mounted).toHaveBeenCalledTimes(before);
+      expect(mounted).toHaveBeenCalledTimes(1);
     }
   );
 
