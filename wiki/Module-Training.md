@@ -1182,6 +1182,16 @@ test's own passing score if it has one, otherwise the requirement's.
 Retakes can draw a fresh paper, wait out a cooldown, or need an officer's
 one-use unlock. An officer cannot grade their own attempt.
 
+_(2026-12-27, #5832)_ **Members stay in an open test.** Starting shows the rules
+and asks for agreement, then hides the app's menus (full screen on a computer).
+Switching tab, app or window, locking the phone, reloading or going back counts
+as leaving. The server records each one, and at the test's **Leaving the test**
+limit (3 by default, 1 to 20, or blank to record only) it submits the attempt
+with the answers so far. Officers see the count and the time away. Existing
+tests were given the limit of 3; an attempt already open is recorded but never
+submitted for it. This cannot see a second device, so a closed-book test still
+needs an officer in the room.
+
 ---
 
 ## Skills Testing

@@ -950,8 +950,13 @@ tab, then **Public Website** with **Publish the website** off.]**
 > history, upcoming public events, news posts you write, the minutes you
 > already post publicly, a Join page that links to your interest form, a
 > Support page with buttons to your PayPal, Venmo or Zeffy page, and Contact,
-> in one of four looks, all off until you publish it. Whoever runs your
-> server points your public address at it."
+> in one of four looks, with your own photos, all off until you publish it.
+> Whoever runs your server points your public address at it."
+
+**[PRODUCTION NOTE (2026-12-27): the line now says four looks and your own
+photos (#5827 added **Fire station** and **Photos**). Re-record it. The
+**Fire station** home page is the better two seconds of the public site if a
+published demo is available.]**
 
 **[PRODUCTION NOTE (2026-11-26): the Public Website (#4732) is new. The
 narration above replaces a line that called the Public Portal "your

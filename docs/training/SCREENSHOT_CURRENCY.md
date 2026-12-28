@@ -8,6 +8,49 @@ member's gear. Open a member who has a loan, assigned gear and saved sizes.
 `05-138-scan-tap-nfc` and `05-139-scan-member-id-tap-card` show the same windows
 as before with the old page behind them.
 
+## Queued by the December 26 – 27 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-26--27-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The two queues below are still open as well; in the December
+25 – 26 one, **Your work** is now on **My Department**, not **Personal** (#5826),
+and its rows were corrected.
+
+**Replace (9 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 01 | `01-01-member-directory`, `01-114-roster-former-tile` | No page buttons and **Per page** above the list |
+| 01 | `01-02-member-profile` | **Membership** shows class and status on two lines; they are now one, **Member type** |
+| 17 | `17-03-profile-as-officer` | **Member type** leaves out the class; it now reads like "Operational · Active member" |
+| 17 | `17-04-profile-as-member`, `17-05-dropped-member-anonymize` | Class and status on two lines. Change the caption of `17-05` with it: it names the two old lines |
+| 02 (knowledge tests) | `02-258-knowledge-test-settings` | No **Leaving the test** setting |
+| 02 (knowledge tests) | `02-158-knowledge-scenario` | The question sits across the top edge of its box; missed by the last pass |
+| 08 | `08-136-public-website-news-list` | No **Add photo** on each post |
+
+`02-262-knowledge-test-phone` is already queued below. Retake it with the app's
+menus hidden, which is how an open test now looks.
+
+**Create (9)**
+
+| Guide | Screen |
+| --- | --- |
+| 02 (knowledge tests) | The **Before you start** window, with the box ticked |
+| 02 (knowledge tests) | **You left the test**, after leaving once |
+| 02 (knowledge tests) | **Questions & results** with the **Left the test** column, one member having left twice |
+| 10 | The **No signal** screen on a phone |
+| 08 | Public Website settings with **Fire station** chosen: the engine drawing, color sets and **Name on the cab** |
+| 08 | The public home page in the **Fire station** look, with no photos |
+| 08 | The **Add photo** window with a picture chosen and described |
+| 04 | Event settings, **Attendance → Meeting waivers** |
+| 01 | Editing **Service History**, the first row saying it is also the hire date |
+
+Use invented members, and photos nobody can be recognized in. Leaving a test in a
+capture counts: use a test made for the purpose.
+
+**Check (2):** `01-79-roster-time-in-seat` and `01-75-member-roster-tablet`
+(page buttons above the list).
+
 ## Queued by the shorter administration header _(2026-12-26)_
 
 **Every picture of an administration page's header is out of date.** The
@@ -31,7 +74,7 @@ with the code. The December 23 – 24 queue below is still open as well.
 
 | Guide | Image | What is out of date |
 | --- | --- | --- |
-| 00, 08 | `00-04-dashboard-overview`, `00-07-dashboard-panels`, `00-20-member-dashboard`, `00-24-dashboard-my-department`, `00-36-mfa-grace-banner`, `08-76-org-dashboard-without-finance`, `08-87-dashboard-next-30-days` | The **Personal** tab: old red **Needs you** panel and large **Log Training** button. An officer's now has **Your work** |
+| 00, 08 | `00-04-dashboard-overview`, `00-07-dashboard-panels`, `00-20-member-dashboard`, `00-24-dashboard-my-department`, `00-36-mfa-grace-banner`, `08-76-org-dashboard-without-finance`, `08-87-dashboard-next-30-days` | The **Personal** tab: old red **Needs you** panel and large **Log Training** button |
 | 10 | `10-04-mobile-dashboard`, `10-10-mobile-minimum-text` | The same, on a phone |
 | 00 | `00-32-dashboard-needs-you-sign-off` | **Needs you** is now a plain card with colored icons and edges |
 | 00 | `00-25-dashboard-organization` | **My Department**: shows removed panels, totals, seven staffing tiles and zero-count asset cards |
@@ -51,7 +94,7 @@ and `02-165` are each used twice; `02-161-evaluation-goal-review` and
 
 | Guide | Screen |
 | --- | --- |
-| 00 | **Your work as Captain** on the **Personal** tab, with an **Urgent** row and **Also waiting** |
+| 00 | **Your work as Captain** on the **My Department** tab, with an **Urgent** row and **Also waiting** |
 | 00 | The same section with **Choose areas** open |
 | 11 | **Payment history** with the **Reverse payment** form open and a reason typed |
 | 11 | **Payment history** with one payment crossed out and marked **Reversed** |
