@@ -17,10 +17,17 @@ export interface RefusedRow {
   reasons: string[];
   fields: FixableField[];
   /**
-   * For a row shifted by an unquoted comma: the street as it reads with the
-   * comma put back. Offered for the uploader to confirm, never assumed.
+   * For a row shifted by an unquoted comma: the ways its address could read.
+   * Offered for the uploader to choose, never assumed.
    */
-  joinedStreet?: string | undefined;
+  readings?: AddressReading[] | undefined;
+}
+
+/** A shifted row's address with the extra comma put back in `column`. */
+export interface AddressReading {
+  column: ImportColumn;
+  street?: string | undefined;
+  city?: string | undefined;
 }
 
 export interface RowCorrection {
@@ -34,7 +41,7 @@ interface ImportRowFixerProps {
   /** The values a column is limited to; undefined when it takes free text. */
   choicesFor: (column: ImportColumn) => string[] | undefined;
   onCorrect: (corrections: RowCorrection[]) => void;
-  onJoinStreet: (line: number) => void;
+  onChooseReading: (line: number, column: ImportColumn) => void;
   disabled: boolean;
   /** Other actions for the refused rows, shown beside the check button. */
   children?: React.ReactNode;
@@ -52,7 +59,7 @@ const ImportRowFixer: React.FC<ImportRowFixerProps> = ({
   rows,
   choicesFor,
   onCorrect,
-  onJoinStreet,
+  onChooseReading,
   disabled,
   children,
 }) => {
@@ -89,7 +96,7 @@ const ImportRowFixer: React.FC<ImportRowFixerProps> = ({
             (other) =>
               other.line !== row.line &&
               other.fields.some((field) => field.column === column && sameValue(field.value, value)) &&
-              drafts.get(keyOf(other.line, column))?.value !== draft
+              sameValue(drafts.get(keyOf(other.line, column))?.value ?? value, value)
           )
         : [];
 
@@ -154,15 +161,23 @@ const ImportRowFixer: React.FC<ImportRowFixerProps> = ({
                 <li key={index}>{reason}</li>
               ))}
             </ul>
-            {row.joinedStreet && (
-              <button
-                type="button"
-                onClick={() => onJoinStreet(row.line)}
-                disabled={disabled}
-                className="btn-secondary mt-3 text-left"
-              >
-                Read “{row.joinedStreet}” as the street
-              </button>
+            {row.readings && row.readings.length > 0 && (
+              <div role="group" aria-label={`Correct address for line ${row.line}`} className="mt-3">
+                <p className="text-theme-text-primary">Choose the correct address:</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {row.readings.map(({ column, street, city }) => (
+                    <button
+                      key={column}
+                      type="button"
+                      onClick={() => onChooseReading(row.line, column)}
+                      disabled={disabled}
+                      className="btn-secondary text-left wrap-anywhere"
+                    >
+                      {[street && `street “${street}”`, city && `city “${city}”`].filter(Boolean).join(', ')}
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
             {row.fields.length > 0 && (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">{row.fields.map((field) => renderField(row, field))}</div>

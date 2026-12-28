@@ -1202,8 +1202,10 @@ edit. You do not have to go back to the spreadsheet.
 4. Import when you are ready.
 
 If a comma in an address pushed a row's values along, and the row makes sense
-with the address put back together, you are offered it: **Read “123 Main St,
-Apt 4” as the street**. Nothing changes until you select it.
+with the address put back together, you are offered it: **street “123 Main St,
+Apt 4”, city “Oakville”**. When the comma could belong to the street or the
+city, both are shown and you select the right one. If neither is right, fix the
+row in the file. Nothing changes until you select one.
 
 Your file on disk is not changed. Correct rows **before** you import: a row
 still wrong at that point is left out, and so is any correction you have typed

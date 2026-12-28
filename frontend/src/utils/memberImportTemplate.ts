@@ -135,6 +135,7 @@ export const statusLookup = (tiers: readonly MembershipTierName[]): Map<string, 
   tiers.forEach((tier) => add(tier.id, canonicalMemberStatus(tier.id)));
   Object.values(MemberStatus).forEach((status) => add(status, status));
   add('active', MemberStatus.REGULAR);
+  add('administrative', MemberStatus.REGULAR);
   return lookup;
 };
 

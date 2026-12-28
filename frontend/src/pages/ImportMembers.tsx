@@ -35,7 +35,7 @@ import {
 import type { ImportChoices } from '../utils/memberImportTemplate';
 import ImportColumnGuide from '../components/members/ImportColumnGuide';
 import ImportRowFixer from '../components/members/ImportRowFixer';
-import type { ImportColumn, RefusedRow, RowCorrection } from '../components/members/ImportRowFixer';
+import type { AddressReading, ImportColumn, RefusedRow, RowCorrection } from '../components/members/ImportRowFixer';
 import { MemberClass } from '../constants/enums';
 
 /**
@@ -605,34 +605,50 @@ interface ImportLists {
    * loaded or none are set up, and the server alone then judges a rank.
    */
   ranksByName: Map<string, OperationalRankResponse>;
+  /** What to call each rank the uploader may give; worked out from the ladder's own order. */
+  rankNames: string[];
   /** Null when the department's tiers could not be loaded. */
   tiers: MembershipTierName[] | null;
   /** Null when the roster could not be loaded, which skips the collision check. */
   existing: ExistingMembers | null;
 }
 
-/**
- * A shifted row with its street put back together, on the guess that the extra
- * comma came from the address -- the one column that routinely holds one. Null
- * unless that leaves the row with fewer cells that do not fit their column (an
- * email, date or phone back where it belongs), the only evidence the row has
- * that the guess is right.
- */
-const joinStreet = (
-  cells: string[],
-  headerRow: string[],
-  headers: string[]
-): { cells: string[]; street: string } | null => {
-  const at = headers.indexOf('street');
+/** The columns that routinely hold a comma, so the ones a shifted row is worth rejoining at. */
+const REJOINABLE_COLUMNS = ['street', 'city'] as const;
+
+/** A shifted row's cells with the extra ones merged back into `column`. */
+const rejoinAt = (cells: string[], headerRow: string[], column: ImportColumn): string[] | null => {
+  const at = headerRow.map(normalizeHeader).indexOf(normalizeHeader(column));
   const extra = cells.length - headerRow.length;
   if (at === -1 || extra <= 0) return null;
-  const street = cells
+  const merged = cells
     .slice(at, at + extra + 1)
     .join(',')
     .trim();
-  const joined = [...cells.slice(0, at), street, ...cells.slice(at + extra + 1)];
+  return [...cells.slice(0, at), merged, ...cells.slice(at + extra + 1)];
+};
+
+/**
+ * The ways a shifted row's address could be put back together. A reading is
+ * offered only when it leaves the row with fewer cells that do not fit their
+ * column (an email, date or phone back where it belongs). A comma in the street
+ * and one in the city restore the later columns equally well, so every reading
+ * that ties for best is offered, with both values, for the uploader to choose.
+ */
+const addressReadings = (cells: string[], headerRow: string[]): AddressReading[] => {
+  const headers = headerRow.map(normalizeHeader);
   const problemsIn = (row: string[]) => validateRow(buildRow(row, headers)).length;
-  return problemsIn(joined) < problemsIn(cells) ? { cells: joined, street } : null;
+  const candidates = REJOINABLE_COLUMNS.flatMap((column) => {
+    const joined = rejoinAt(cells, headerRow, column);
+    if (!joined) return [];
+    const { street, city } = buildRow(joined, headers);
+    return [{ column, street, city, problems: problemsIn(joined) }];
+  });
+  const fewest = Math.min(...candidates.map(({ problems }) => problems));
+  if (fewest >= problemsIn(cells)) return [];
+  return candidates
+    .filter(({ problems }) => problems === fewest)
+    .map(({ column, street, city }) => ({ column, street, city }));
 };
 
 /** The uploaded file as it now stands, corrections included, and what it is judged against. */
@@ -681,10 +697,9 @@ const withCorrections = (file: CheckedFile, corrections: RowCorrection[]): Check
  * any member is created rather than discovering it partway through a write.
  */
 const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string[], lists: ImportLists): Preflight => {
-  const { knownRoles, roleNames, rankNamedRoles, unassignableRoles, ranksByName, tiers, existing } = lists;
-  const rankNames = importableRankNames([...new Set(ranksByName.values())]);
+  const { knownRoles, roleNames, rankNamedRoles, unassignableRoles, ranksByName, rankNames, tiers, existing } = lists;
   const statuses = statusLookup(tiers ?? []);
-  const dataRecords = records.slice(1).filter((record) => !isBlankRow(record.cells));
+  const dataRecords = records.slice(1);
 
   // Cross-row uniqueness. The API answers a repeat with "Email already exists",
   // which is true but says nothing about the collision being with another row
@@ -822,7 +837,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
               column,
               value: asTyped[column] ?? '',
             })),
-        ...(shifted ? { joinedStreet: joinStreet(record.cells, headerRow, headers)?.street } : {}),
+        ...(shifted ? { readings: addressReadings(record.cells, headerRow) } : {}),
         cells: record.cells,
       });
     } else {
@@ -1066,8 +1081,11 @@ const ImportMembers: React.FC = () => {
       setRoleIdsByName(resolvedRoleIds);
 
       let ladder = new Map<string, OperationalRankResponse>();
+      let rankNames: string[] = [];
       try {
-        ladder = rankLookup(await ranksService.getRankLadder({ is_active: true }));
+        const ranks = await ranksService.getRankLadder({ is_active: true });
+        ladder = rankLookup(ranks);
+        rankNames = importableRankNames(ranks);
       } catch (_error) {
         if (headers.includes('rank')) {
           toast('Could not load the ranks, so a rank you cannot give will only be caught during the import.', {
@@ -1108,7 +1126,9 @@ const ImportMembers: React.FC = () => {
       }
 
       const checked: CheckedFile = {
-        records,
+        // Blank lines go here, once: a row emptied by a correction is still a
+        // member the uploader has to hear about.
+        records: records.filter((record, index) => index === 0 || !isBlankRow(record.cells)),
         headerRow,
         lists: {
           knownRoles,
@@ -1116,6 +1136,7 @@ const ImportMembers: React.FC = () => {
           rankNamedRoles,
           unassignableRoles,
           ranksByName: ladder,
+          rankNames,
           tiers,
           existing,
         },
@@ -1172,14 +1193,13 @@ const ImportMembers: React.FC = () => {
     if (checkedFile) recheck(withCorrections(checkedFile, corrections));
   };
 
-  const acceptJoinedStreet = (line: number) => {
+  const acceptReading = (line: number, column: ImportColumn) => {
     if (!checkedFile) return;
-    const headers = checkedFile.headerRow.map(normalizeHeader);
     recheck({
       ...checkedFile,
       records: checkedFile.records.map((record, index) =>
         index > 0 && record.line === line
-          ? { ...record, cells: joinStreet(record.cells, checkedFile.headerRow, headers)?.cells ?? record.cells }
+          ? { ...record, cells: rejoinAt(record.cells, checkedFile.headerRow, column) ?? record.cells }
           : record
       ),
     });
@@ -1188,7 +1208,7 @@ const ImportMembers: React.FC = () => {
   const correctionChoices = (column: ImportColumn): string[] | undefined => {
     const lists = checkedFile?.lists;
     let values: readonly string[] = [];
-    if (column === 'rank') values = importableRankNames([...new Set(lists?.ranksByName.values() ?? [])]);
+    if (column === 'rank') values = lists?.rankNames ?? [];
     else if (column === 'role') values = lists?.roleNames ?? [];
     else if (column === 'memberStatus') values = lists?.tiers ? importableStatuses(lists.tiers) : [];
     else if (column === 'memberClass') values = MEMBER_CLASS_VALUES;
@@ -1575,7 +1595,7 @@ const ImportMembers: React.FC = () => {
                   rows={preflight.invalid}
                   choicesFor={correctionChoices}
                   onCorrect={correctRows}
-                  onJoinStreet={acceptJoinedStreet}
+                  onChooseReading={acceptReading}
                   disabled={importing}
                 >
                   <button

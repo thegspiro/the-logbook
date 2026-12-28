@@ -1639,7 +1639,7 @@ describe('ImportMembers — correcting refused rows on the page', () => {
         'Bo,Diaz,9 Elm St,Springfield,(555) 111-3333,bo@example.org'
     );
 
-    const join = await screen.findByRole('button', { name: 'Read “123 Main St, Apt 4” as the street' });
+    const join = await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Springfield”' });
     expect(screen.queryByLabelText('email, line 2')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Import 0 Members' })).toBeDisabled();
 
@@ -1648,7 +1648,7 @@ describe('ImportMembers — correcting refused rows on the page', () => {
     expect(screen.getByText(/so every column after the extra comma is shifted/)).toBeInTheDocument();
     expect(join).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Read “123 Main St, Apt 4” as the street' }));
+    await user.click(screen.getByRole('button', { name: 'street “123 Main St, Apt 4”, city “Springfield”' }));
     await clickImport();
     await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(2));
     expect(sent()[0]).toEqual(
@@ -1667,7 +1667,9 @@ describe('ImportMembers — correcting refused rows on the page', () => {
       'firstName,lastName,email,street,city,joinDate\nAnn,Lee,ann@example.org,123 Main St, Apt 4,Oakville,2020-01-15'
     );
 
-    expect(await screen.findByRole('button', { name: 'Read “123 Main St, Apt 4” as the street' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Oakville”' })
+    ).toBeInTheDocument();
   });
 
   it('does not guess at a shifted row whose extra comma is not in the street', async () => {
@@ -1675,7 +1677,7 @@ describe('ImportMembers — correcting refused rows on the page', () => {
     await uploadCsv('firstName,lastName,email,street,platoon\nAnn,Lee, Jr,ann@example.org,1 Elm St,A');
 
     expect(await screen.findByText(/so every column after the extra comma is shifted/)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /as the street/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^street/ })).not.toBeInTheDocument();
   });
 
   it('lets a half-filled emergency contact be cleared as well as completed', async () => {
@@ -1697,5 +1699,78 @@ describe('ImportMembers — correcting refused rows on the page', () => {
 
     expect(await screen.findByText(/This is the template's example row/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Correction/ })).not.toBeInTheDocument();
+  });
+
+  it('offers both readings when the comma could be in the street or the city', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,street,city,primaryPhone\nAnn,Lee,ann@example.org,123 Main St,Washington, DC,(555) 111-2222'
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'street “123 Main St,Washington”, city “DC”' })
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'street “123 Main St”, city “Washington, DC”' }));
+    await clickImport();
+    await waitFor(() =>
+      expect(sent()[0]).toEqual(
+        expect.objectContaining({ address_street: '123 Main St', address_city: 'Washington, DC' })
+      )
+    );
+  });
+
+  it('leaves a row already changed by hand out of a bulk correction', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank\nAnn,Lee,ann@example.org,FF\nBea,Roy,bea@example.org,FF\nCal,Poe,cal@example.org,FF'
+    );
+
+    await user.selectOptions(await screen.findByLabelText('rank, line 3'), 'Captain');
+    await user.selectOptions(screen.getByLabelText('rank, line 2'), 'Firefighter');
+    // Lines 2 and 3 both offer it for line 4; the first is line 2's.
+    const [line2Offer] = screen.getAllByRole('button', { name: 'Do the same for 1 other row with “FF”' });
+    await user.click(line2Offer as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Check 3 Corrections' }));
+    await clickImport();
+    await waitFor(() => expect(sent().map((m) => m.rank)).toEqual(['firefighter', 'captain', 'firefighter']));
+  });
+
+  it('gives each of two ranks with the same name when it is picked', async () => {
+    mockGetRankLadder.mockResolvedValue([
+      { rank_code: 'captain', display_name: 'Company Officer', sort_order: 0 },
+      { rank_code: 'engineer', display_name: 'Engineer', sort_order: 1 },
+      { rank_code: 'lieutenant', display_name: 'Company Officer', sort_order: 2 },
+    ]);
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,rank\nAnn,Lee,ann@example.org,Officer\nBea,Roy,bea@example.org,Officer');
+
+    await user.selectOptions(await screen.findByLabelText('rank, line 2'), 'captain');
+    await user.selectOptions(screen.getByLabelText('rank, line 3'), 'Company Officer');
+    await user.click(screen.getByRole('button', { name: 'Check 2 Corrections' }));
+    await clickImport();
+    await waitFor(() => expect(sent().map((m) => m.rank)).toEqual(['captain', 'lieutenant']));
+  });
+
+  it('keeps a row whose last value was cleared, asking for what is missing', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email\n,,not-an-email');
+
+    await user.clear(await screen.findByLabelText('email, line 2'));
+    await user.click(screen.getByRole('button', { name: 'Check 1 Correction' }));
+    expect(await screen.findByText('Missing required fields: firstName, lastName, email')).toBeInTheDocument();
+  });
+
+  it('reads the older status word administrative as regular even when a tier has that name', async () => {
+    mockGetTierNames.mockResolvedValue([{ id: 'senior', name: 'Administrative' }]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberStatus\nAnn,Lee,ann@example.org,administrative\nBea,Roy,bea@example.org,senior'
+    );
+    await clickImport();
+    await waitFor(() => expect(sent().map((m) => m.member_status)).toEqual(['regular', 'senior']));
   });
 });
