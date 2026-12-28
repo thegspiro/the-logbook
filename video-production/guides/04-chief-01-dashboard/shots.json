@@ -43,24 +43,23 @@
     {
       "id": "department",
       "section": "My Department",
-      "say": "Department-wide numbers live on My Department. Department pulse comes first, with the grant and outreach cards. The one period they cover is named once, in the line under the heading. Dues and cash flow cards need a finance grant, which the Chief position does not include."
+      "say": "Department-wide work lives on My Department, and the number on the tab says how much is waiting. At the top is your work, listed because of the positions you hold. A red edge means it's urgent, and the button on each row takes you straight to it."
     },
     {
-      "id": "clear",
-      "say": "Below it are the operations cards. When every count in Critical exceptions is zero, the section folds into a single All clear line. Select it, and each check is still one click away: shifts without an officer, overdue action items, failed equipment checks and failed notifications."
-    },
-    {
-      "id": "cards",
-      "say": "Beside it, Operational readiness counts today's shifts, Membership health counts active members, and Upcoming command dates covers the next thirty days of events, with the date of the next one."
-    },
-    {
-      "id": "overview",
-      "section": "Department overview",
-      "say": "Department overview gives the headline numbers: active members, training compliance, upcoming events, open action items and administrative hours."
+      "id": "more",
+      "say": "Four rows show at first. The rest fold into one button for each area, so select an area to see its rows. And Choose areas lets you put what matters most to you at the top."
     },
     {
       "id": "compliance",
-      "say": "Training compliance is the share of graded members who are compliant. Since November, a month a member spent on leave is excused as soon as they have a single day of leave in it. Your department can go back to a fifteen day rule under Months on leave, in the compliance settings. And a member nothing is asked of reads Not applicable, and is left out of the figure."
+      "say": "Under the list are the figures worth watching. Training compliance is the share of graded members who are compliant. A month a member spent on leave is excused as soon as they have a single day of leave in it, and your department can go back to a fifteen day rule under Months on leave, in the compliance settings. A member nothing is asked of reads Not applicable, and is left out of the figure."
+    },
+    {
+      "id": "pulse",
+      "say": "Department pulse shows progress, like how far a campaign is toward its goal. It covers one period, named under the heading, and it doesn't repeat what your work already lists. Dues and budget cards need a finance grant, which the Chief position does not include."
+    },
+    {
+      "id": "clear",
+      "say": "Next are the checks. When every count in Critical exceptions is zero, the section folds into a single All clear line. Select it, and each check is still one click away: shifts without an officer, overdue action items, failed equipment checks and failed notifications."
     },
     {
       "id": "scheduling",
@@ -68,7 +67,7 @@
     },
     {
       "id": "assets",
-      "say": "Assets and operations counts what needs a look in inventory, apparatus and facilities. Each tile opens the matching list."
+      "say": "Assets and operations covers inventory, apparatus and facilities. It leaves out what your work already lists, and it names the checks that came back clear."
     },
     {
       "id": "ahead",

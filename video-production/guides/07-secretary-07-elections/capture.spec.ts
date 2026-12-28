@@ -602,6 +602,7 @@ const PUBLIC_SITE = {
     { value: 'classic', label: 'Classic', description: 'White pages under a deep red header.' },
     { value: 'modern', label: 'Modern', description: 'Cool greys under a navy header, with blue accents.' },
     { value: 'heritage', label: 'Heritage', description: 'Cream pages, serif headings and a dark green header.' },
+    { value: 'station', label: 'Fire station', description: 'The front of your station, in your colors.' },
   ],
   form_options: [{ id: 'form-membership', name: 'Membership Application' }],
   form_links_available: true,
@@ -1075,7 +1076,7 @@ test('capture 07-secretary-07-elections', async ({ page }) => {
       'portal',
       async () => {
         await page.waitForTimeout(1500);
-        await tap(page, main.getByRole('button', { name: 'Data Control' }));
+        await tap(page, main.getByRole('tab', { name: 'Data Control' }));
         await main.getByRole('heading', { name: 'Data Exposure Control' }).waitFor();
         const location = main.getByRole('checkbox', { name: 'Enable Events location' });
         await expect(location).not.toBeChecked();
@@ -1101,7 +1102,7 @@ test('capture 07-secretary-07-elections', async ({ page }) => {
       await page.waitForTimeout(1500);
       const look = main.getByRole('radiogroup', { name: 'Look' });
       await centre(page, look);
-      await expect(look.getByRole('radio')).toHaveCount(3);
+      await expect(look.getByRole('radio')).toHaveCount(4);
       await expect(look.getByRole('radio', { name: /^Classic/ })).toBeChecked();
       await page.waitForTimeout(1500);
       await centre(page, main.getByRole('heading', { name: 'Join page' }));

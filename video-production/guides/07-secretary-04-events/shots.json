@@ -40,11 +40,11 @@
     {
       "id": "hub",
       "section": "Events Administration",
-      "say": "Events Administration opens with the numbers: events in the next thirty days, RSVPs this week, and check-ins logged. Anything waiting on you, like a public request for an outreach event, is listed under Needs attention."
+      "say": "Events Administration opens with the numbers: events in the next thirty days, RSVPs this week, and check-ins logged. The red button counts what's waiting on you. Press it to see the list, like this public request for an outreach event."
     },
     {
       "id": "areas",
-      "say": "Its pages are grouped into four areas. Events holds Create Event and Past Events. Community Outreach holds outreach requests and what outreach reached. Check-ins shows how people checked in, by QR code or ID card. And Settings holds event types and categories."
+      "say": "Its pages are grouped into four areas, one tab each. Events holds Create Event and Past Events. Community Outreach holds outreach requests and what outreach reached. Check-ins shows how people checked in, by QR code or ID card. And Settings holds event types and categories."
     },
     {
       "id": "past",

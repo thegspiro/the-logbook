@@ -60,15 +60,15 @@
 
 ### WHERE THE WORK IS (0:15 – 0:35)
 
-**[SCREEN: Administration → Events Administration. Highlight the four area cards: Events, Community Outreach, Check-ins, Settings.]**
+**[SCREEN: Administration → Events Administration. Highlight the four area tabs: Events, Community Outreach, Check-ins, Settings.]**
 
 > "Every member sees the Events page. You also have Events Administration. It has four areas. Events is where you create them. Community Outreach is for requests from the public, and it has its own series. Check-ins shows how people signed in. And Settings holds the rules."
 
 ### WHAT NEEDS YOU (0:35 – 1:05)
 
-**[SCREEN: The Needs attention list, with "2 upcoming events with nobody signed up", "1 finished event with no attendance recorded" and "3 attendance requests awaiting a decision".]**
+**[SCREEN: Press **3 need attention**, in the line under the title. The Needs attention list opens, with "2 upcoming events with nobody signed up", "1 finished event with no attendance recorded" and "3 attendance requests awaiting a decision".]**
 
-> "Start with the list called Needs attention. It tells you when an event that asks for RSVPs is coming up in the next two weeks and nobody's going. It tells you when one finished and nobody was checked in. And it tells you when a member is waiting for an answer. What it won't tell you is that a finished event still needs to be closed out. That part you have to remember."
+> "Start with the red button under the title. It says how many things need attention, and it opens the list. It tells you when an event that asks for RSVPs is coming up in the next two weeks and nobody's going. It tells you when one finished and nobody was checked in. And it tells you when a member is waiting for an answer. What it won't tell you is that a finished event still needs to be closed out. That part you have to remember."
 
 **[CALLOUT: "Needs attention first, everything else second"]**
 
@@ -686,7 +686,7 @@ newest first.]**
 
 **[SCREEN: The deadline choices. Tick Limit how many waivers a member can have. Under Who decides, tick Captain. Save.]**
 
-> "Then set the rules. How late people can ask, how many waivers each member gets, and which positions decide. Business meetings have their own settings, under Meeting Attendance."
+> "Then set the rules. How late people can ask, how many waivers each member gets, and which positions decide. Business meetings have their own rules, in Events settings, under Attendance."
 
 ### HOW A MEMBER ASKS (0:32 – 0:47)
 

@@ -15,11 +15,11 @@
     {
       "id": "dashboard",
       "section": "Start of the week",
-      "say": "Here's the secretary's job as one routine. Start each week on the dashboard's My Department tab. It gathers what needs you: public requests awaiting a reply, overdue action items, your active members, and what's coming up in the next thirty days."
+      "say": "Here's the secretary's job as one routine. Start each week on the dashboard's My Department tab. At the top is your work as secretary: overdue action items, and public requests awaiting a reply."
     },
     {
       "id": "overdue",
-      "say": "Two minutes action items are past due. Select that row, and Action Items opens on exactly those two. Riley has handed in the key holder list, so select Mark complete, and it drops off."
+      "say": "Two minutes action items are past due. Select Review items, and Action Items opens on exactly those two. Riley has handed in the key holder list, so select Mark complete, and it drops off."
     },
     {
       "id": "open",
@@ -28,7 +28,7 @@
     {
       "id": "meeting",
       "section": "Before the meeting",
-      "say": "Before a business meeting, go back to the dashboard and select Next thirty days. The meeting is on the list, with fourteen members going. Chapter three covers setting up its event."
+      "say": "Before a business meeting, open Events. The meeting is on the list, with fourteen members going. Chapter three covers setting up its event."
     },
     {
       "id": "minutes",
@@ -42,11 +42,11 @@
     {
       "id": "roster",
       "section": "Every week",
-      "say": "Each week, keep the roster current. The dashboard's Active members row opens this list, probationary members included. Add new members here, and record a leave or a retirement on the member's profile."
+      "say": "Each week, keep the roster current. The Members list, filtered to active, includes probationary members. Add new members here, and record a leave or a retirement on the member's profile."
     },
     {
       "id": "requests",
-      "say": "In Events Administration, check what's coming up, and Needs attention. A public event request is waiting for a reply."
+      "say": "In Events Administration, check what's coming up, then press the red button for what needs attention. A public event request is waiting for a reply."
     },
     {
       "id": "forms",

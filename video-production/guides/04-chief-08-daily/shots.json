@@ -18,16 +18,16 @@
     {
       "id": "hook",
       "section": "Every morning",
-      "say": "Here is the chief's routine, put together. Each morning, open the dashboard's My Department tab. Department overview gives the training compliance number, beside upcoming events and open action items."
+      "say": "Here is the chief's routine, put together. Each morning, open the dashboard's My Department tab. At the top is your work: what's waiting on you as chief, the urgent things first, with training compliance under the list."
     },
     {
       "id": "tonight",
-      "say": "Next thirty days opens Events on what is coming up. Tonight's Hose and Ladder Drill has twelve members going."
+      "say": "Then open Events, for what's coming up. Tonight's Hose and Ladder Drill has twelve members going."
     },
     {
       "id": "swaps",
-      "say": "Shift swaps waiting for a decision are listed on the Overview of Scheduling Administration, under Needs attention. Review requests opens them, as chapter six showed.",
-      "speak": "Shift swaps waiting for a decision are listed on the Overview of Sked-yooling Administration, under Needs attention. Review requests opens them, as chapter six showed."
+      "say": "Shift swaps waiting for a decision are in your work, and in Scheduling Administration too. Press the red button at the top, and the list opens. Review requests opens them, as chapter six showed.",
+      "speak": "Shift swaps waiting for a decision are in your work, and in Sked-yooling Administration too. Press the red button at the top, and the list opens. Review requests opens them, as chapter six showed."
     },
     {
       "id": "event",
@@ -67,7 +67,7 @@
     },
     {
       "id": "actions",
-      "say": "Back on the dashboard, the Action Items tile opens every open item from meetings and minutes, with the earliest due date at the top. One is overdue."
+      "say": "Back on the dashboard, one action item from the minutes is overdue. Review items opens it. Switch the filter to Open for everything still to do, from meetings and minutes, with the earliest due date at the top."
     },
     {
       "id": "certs",
@@ -76,7 +76,7 @@
     },
     {
       "id": "outro",
-      "say": "Then look at the equipment. Maintenance due, on the dashboard, counts apparatus maintenance due in the next thirty days. One place, instead of paper, spreadsheets and group texts. Next, the training officer's view."
+      "say": "Then look at the equipment. On the dashboard, the Apparatus button in your work shows how many are due for maintenance in the next thirty days. One place, instead of paper, spreadsheets and group texts. Next, the training officer's view."
     }
   ]
 }
