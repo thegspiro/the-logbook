@@ -20,7 +20,7 @@ hold and its history is lost, and a member who was not cleared reads as
 cleared: back up first.
 
 Revision ID: a5d17c3e9f42
-Revises: b6d41f0e7c25
+Revises: f3a90c5e7b14
 Create Date: 2026-12-27 17:00:00.000000
 
 """
@@ -32,7 +32,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "a5d17c3e9f42"
-down_revision: Union[str, None] = "b6d41f0e7c25"
+down_revision: Union[str, None] = "f3a90c5e7b14"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
