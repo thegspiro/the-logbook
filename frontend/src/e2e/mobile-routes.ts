@@ -933,7 +933,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxSmallTargets: 0,
     maxTinyText: 0,
     permissions: ['inventory.manage'],
-    expectText: 'Member Equipment',
+    expectText: 'Member Gear',
   },
   {
     path: '/inventory/admin/charges',
