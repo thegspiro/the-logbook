@@ -2305,6 +2305,8 @@ class TestWhatAnAnswerRestsOn:
         org, _, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "Birthday Party", bob)
         row.starts_at, row.ends_at = _at(7, party[0]), _at(7, party[1])
+        held = await db_session.get(Event, row.event_id)
+        held.start_datetime, held.end_datetime = row.starts_at, row.ends_at
         event = Event(
             id=_uid(),
             organization_id=org,
@@ -2483,6 +2485,30 @@ class TestWhatAnAnswerRestsOn:
                 org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
             )
         with pytest.raises(ValueError, match=f"has been {how}"):
+            await service.mark_covered(org, review_id, BOTH, admin, admin)
+        assert await service.dismiss(org, [review_id], BOTH, admin) == 1
+
+    async def test_an_event_moved_in_the_editor_is_not_attended(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        review_id = row.id
+        event = await db_session.get(Event, row.event_id)
+        event.attendance_finalized_at = None
+        event.start_datetime += timedelta(days=30)
+        event.end_datetime += timedelta(days=30)
+        await db_session.commit()
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+
+        assert await signups.recheck_records(org, {entry: bob}) == 0
+        assert await signups.back(row, _entry(OFFICE, entry)) is False
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+        service = SignupReviewService(db_session)
+        with pytest.raises(ValueError, match="has been moved"):
+            await service.record_time(
+                org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
+            )
+        with pytest.raises(ValueError, match="has been moved"):
             await service.mark_covered(org, review_id, BOTH, admin, admin)
         assert await service.dismiss(org, [review_id], BOTH, admin) == 1
 
@@ -2680,6 +2706,37 @@ class TestWhatAnAnswerRestsOn:
             if (r.activity, r.user_id) == ("Birthday Party", bob)
         ]
         assert mine == [(answer, _at(7, 14)), ("matched", _at(7, 16))]
+
+    @pytest.mark.parametrize("paired", [False, True])
+    async def test_a_backed_sign_up_uses_one_record(self, db_session, paired):
+        """Shift hours entered after office time answered a sign-up stay free
+        for another, unless the reviewer pairs them with it themselves. Then
+        the office time is let go."""
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        office = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        key = row.seat_key
+        assert row.matched_record_id == office
+        await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 18))
+        await db_session.commit()
+        hours = await db_session.scalar(
+            select(ShiftAttendance.id).where(ShiftAttendance.user_id == bob)
+        )
+        if paired:
+            await service.update_leftovers(org, import_id, {key: hours}, {})
+
+        await service.commit(org, import_id, admin)
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert (row.status, row.matched_record_id) == (
+            "matched",
+            hours if paired else office,
+        )
+        assert await ImportedSignupService(db_session).paired_by_rosters(org) == {}
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
 
     async def test_shift_hours_that_answered_one_event_do_not_answer_another(
         self, db_session, monkeypatch

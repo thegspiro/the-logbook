@@ -885,11 +885,24 @@ class HistoricalStaffingCommitService:
         # A sign-up an officer has answered keeps that answer whatever is
         # found, so it must not use up time another one could be backed by.
         answered = await self.signups.answered_keys(record, by_officers=True)
+        # Nor must one that other time has answered already take shift hours as
+        # well. ``_other_backing`` gives it back what it has.
+        backed = {
+            key
+            for (kind, _), (source, key) in (
+                await self.signups.held(record.organization_id)
+            ).items()
+            if source == record.source_system
+            and kind != ImportedRecordKind.SHIFT_ATTENDANCE.value
+        }
         pairing = hours_match.match(
-            [s for s in signups if s.key in chosen or s.key not in answered],
+            [s for s in signups if s.key in chosen or s.key not in answered | backed],
             [e for e in entries if e.attendance_id not in barred],
             chosen,
         )
+        pairing.unmatched_signups += [
+            s.key for s in signups if s.key in backed and s.key not in chosen
+        ]
         pairing.pinned &= set(decisions.hours_pairs)
         # Only a day the roster covers can be missing a sign-up; the window's
         # margin would otherwise count the days either side of it.

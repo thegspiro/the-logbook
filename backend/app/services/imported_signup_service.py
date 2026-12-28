@@ -97,6 +97,19 @@ def attendance_is_settled(
     return postponed is not None or bool(cancelled) or closed_since_import(closed, made)
 
 
+def moved_since_import(
+    row: ImportedSignupReview, start: Optional[datetime], end: Optional[datetime]
+) -> bool:
+    """Whether the event now runs at a time the sign-up was not for: an officer
+    moved it in the event editor, which leaves no postponement behind. What was
+    recorded on the old date is not attendance on the new one."""
+    begins, ends = as_utc(start), as_utc(end)
+    signed_from, signed_to = as_utc(row.starts_at), as_utc(row.ends_at)
+    if not (begins and ends and signed_from and signed_to):
+        return False
+    return begins >= signed_to or ends <= signed_from
+
+
 # Recorded time checks members in at events, which only officers may do. So time
 # a member entered for themselves counts only once somebody else has reviewed
 # it, whatever the department asks for before the hours themselves count. An
@@ -685,8 +698,9 @@ class ImportedSignupService:
         """List the seats, open or already backed, and return how many this
         adds as open. A seat an earlier commit listed is not listed twice
         (pitfall #36); if it is still open and ``matched`` now answers it,
-        because the reviewer has paired it since, it is settled. One whose
-        time the reviewer has moved to another seat is open again. ``answers``
+        because the reviewer has paired it since, it is settled. One the
+        reviewer has paired with different time lets go of what it had, and one
+        whose time they have moved to another seat is open again. ``answers``
         are the event answers this commit wrote itself."""
         listed: Set[str] = set()
         claimed = {entry.ref: key for key, entry in matched.items()}
@@ -720,7 +734,16 @@ class ImportedSignupService:
                 await self.unback(row)
                 opened += row.seat_key not in matched
             backing = matched.get(row.seat_key)
-            if backing and row.status == SignupReviewStatus.OPEN.value:
+            if (
+                backing
+                and row.status == SignupReviewStatus.MATCHED.value
+                and backing.ref != ref
+            ):
+                await self.unback(row)
+                opened += 1
+                again = await self.back(row, backing)
+                opened -= again
+            elif backing and row.status == SignupReviewStatus.OPEN.value:
                 await self.back(row, backing)
         for seat in seats:
             signup = seat.signup
@@ -772,7 +795,7 @@ class ImportedSignupService:
         self, row: ImportedSignupReview, *, clearing: bool = False
     ) -> bool:
         """Whether an officer has closed the event's attendance since the
-        import, or called it off, so that nothing here may change it.
+        import, called it off or moved it, so that nothing here may change it.
         ``clearing`` a check-in is still right on a cancelled event, which
         keeps the ones it had."""
         if not row.event_id:
@@ -784,6 +807,8 @@ class ImportedSignupService:
                     Event.created_at,
                     Event.postponed_at,
                     Event.is_cancelled,
+                    Event.start_datetime,
+                    Event.end_datetime,
                 )
                 .where(
                     Event.id == row.event_id,
@@ -794,10 +819,10 @@ class ImportedSignupService:
         ).first()
         if event is None:
             return False
-        closed, made, postponed, cancelled = event
+        closed, made, postponed, cancelled, start, end = event
         return attendance_is_settled(
             closed, made, postponed, cancelled and not clearing
-        )
+        ) or (not clearing and moved_since_import(row, start, end))
 
     async def back(
         self, row: ImportedSignupReview, entry: signup_match.TimeEntry
@@ -831,12 +856,18 @@ class ImportedSignupService:
         return bool(present)
 
     async def _shut_out(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
-        """Which of these no recorded time can settle: an officer has closed
-        or called off the event since the import, without the member checked in. A first
-        sort of a whole list; ``back`` decides each one under the lock."""
+        """Which of these no recorded time can settle: an officer has closed,
+        moved or called off the event since the import, without the member
+        checked in. A first sort of a whole list; ``back`` decides each one
+        under the lock."""
         org_ids = {r.organization_id for r in rows}
-        event_ids = {str(r.event_id) for r in rows if r.event_id}
-        closed: Set[str] = set()
+        about: Dict[str, List[ImportedSignupReview]] = {}
+        for r in rows:
+            if r.event_id:
+                about.setdefault(str(r.event_id), []).append(r)
+        event_ids = about.keys()
+        #: The reviews at an event nothing may change, by their event.
+        closed: Dict[str, Set[str]] = {}
         present: Set[Tuple[str, str]] = set()
         for ids in _chunks(event_ids):
             events = await self.db.execute(
@@ -846,13 +877,19 @@ class ImportedSignupService:
                     Event.created_at,
                     Event.postponed_at,
                     Event.is_cancelled,
+                    Event.start_datetime,
+                    Event.end_datetime,
                 ).where(Event.organization_id.in_(org_ids), Event.id.in_(ids))
             )
-            closed.update(
-                str(event_id)
-                for event_id, shut, made, moved, off in events.all()
-                if attendance_is_settled(shut, made, moved, off)
-            )
+            for event_id, shut, made, postponed, off, start, end in events.all():
+                settled = attendance_is_settled(shut, made, postponed, off)
+                barred = {
+                    str(r.id)
+                    for r in about[str(event_id)]
+                    if settled or moved_since_import(r, start, end)
+                }
+                if barred:
+                    closed[str(event_id)] = barred
         for ids in _chunks(closed):
             here = await self.db.execute(
                 select(EventRSVP.event_id, EventRSVP.user_id).where(
@@ -865,7 +902,7 @@ class ImportedSignupService:
         return {
             str(r.id)
             for r in rows
-            if str(r.event_id) in closed
+            if str(r.id) in closed.get(str(r.event_id), ())
             and (str(r.event_id), str(r.user_id)) not in present
         }
 

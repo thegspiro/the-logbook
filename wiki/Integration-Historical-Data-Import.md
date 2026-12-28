@@ -170,8 +170,9 @@ attended or covered; dismiss that sign-up instead.
 Select several to mark them not attended or dismiss them together. **Settled**
 lists the answers given, and **Take back** undoes one, including any time it
 recorded. Time somebody has corrected since cannot be taken back here: change it
-on the shift or the event instead. A sign-up for an event that has been postponed
-or cancelled since can only be dismissed or marked **Did not attend**: it was not
+on the shift or the event instead. A sign-up for an event that has been postponed,
+cancelled or moved to another time since, or for a shift that has been cancelled,
+can only be dismissed or marked **Did not attend**: it was not
 held on that date.
 
 Hours, administrative hours or training added _after_ the roster answer the
