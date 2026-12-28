@@ -441,7 +441,12 @@ async def replace_service_periods(
 
     **Requires permission: history.manage**
     """
-    person = await _managed_person(db, current_user, person_id)
+    person = ensure_found(
+        await HistoryService(db).get_person_to_edit_periods(
+            str(current_user.organization_id), person_id
+        ),
+        _PERSON,
+    )
     async with handle_service_errors("Could not save the service periods"):
         person = await HistoryService(db).replace_periods(
             person,

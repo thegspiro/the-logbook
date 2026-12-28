@@ -587,6 +587,33 @@ class HistoryService:
         result = await self.db.execute(query.execution_options(populate_existing=True))
         return result.unique().scalar_one_or_none()
 
+    async def get_person_to_edit_periods(
+        self, organization_id: str, person_id: str
+    ) -> Optional[HistoricalMember]:
+        """The record locked for a change to its periods.
+
+        The linked member's account is locked first, as every status change and
+        every edit of their offices does. Those go on to lock the periods and
+        the offices in differing orders, so an edit that skipped the account
+        could deadlock with one.
+        """
+        user_id = await self.db.scalar(
+            select(HistoricalMember.user_id).where(
+                HistoricalMember.id == str(person_id),
+                HistoricalMember.organization_id == str(organization_id),
+            )
+        )
+        if user_id:
+            await self.db.execute(
+                select(User.id)
+                .where(
+                    User.id == user_id,
+                    User.organization_id == str(organization_id),
+                )
+                .with_for_update()
+            )
+        return await self.get_person(organization_id, person_id, for_update=True)
+
     async def get_readable_person(
         self, viewer: Viewer, person_id: str
     ) -> Optional[HistoricalMember]:
@@ -1236,9 +1263,7 @@ class HistoryService:
         """Which of these offices have not been removed, held until the commit.
 
         A locking read: a plain one answers from this request's snapshot and
-        would still show an office an officer has since removed. Taken before
-        the titles are touched, the order in which removing an office locks
-        them, so the two cannot deadlock.
+        would still show an office an officer has since removed.
         """
         if not term_ids:
             return set()

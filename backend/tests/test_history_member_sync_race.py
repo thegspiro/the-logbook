@@ -324,29 +324,57 @@ async def test_an_office_changed_before_the_record_starts_is_read_as_it_is_now(
         await starting.close()
 
 
-async def test_an_edit_outlives_the_office_a_title_was_copied_from(dropped):
-    """The office is removed after the Historian's request read the record."""
+async def _record_with_a_copied_office(ids: dict) -> str:
+    """A record started afresh, with the Secretary office copied to it."""
     setup = database_manager.session_factory()
     try:
-        member = await setup.scalar(select(User).where(User.id == dropped["member"]))
+        member = await setup.scalar(select(User).where(User.id == ids["member"]))
         await _held(
             setup,
-            dropped["org"],
+            ids["org"],
             member,
             "Secretary",
             date(2016, 1, 1),
             date(2017, 1, 1),
         )
         await setup.execute(
-            delete(HistoricalMember).where(HistoricalMember.id == dropped["person"])
+            delete(HistoricalMember).where(HistoricalMember.id == ids["person"])
         )
         person = await HistoryMemberSync(setup).start_record(
-            dropped["org"], dropped["member"], dropped["historian"]
+            ids["org"], ids["member"], ids["historian"]
         )
         person_id = person.id
         await setup.commit()
+        return person_id
     finally:
         await setup.close()
+
+
+def _as_the_editor_sends(person: HistoricalMember) -> list[dict]:
+    return [
+        {
+            "start_date": p.start_date,
+            "start_precision": p.start_precision,
+            "is_ongoing": True,
+            "notes": "Checked against the minutes",
+            "titles": [
+                {
+                    "title_id": t.title_id,
+                    "held_from_date": t.held_from_date,
+                    "held_from_precision": t.held_from_precision,
+                    "held_to_date": t.held_to_date,
+                    "held_to_precision": t.held_to_precision,
+                }
+                for t in p.titles
+            ],
+        }
+        for p in person.service_periods
+    ]
+
+
+async def test_an_edit_outlives_the_office_a_title_was_copied_from(dropped):
+    """The office is removed after the Historian's request read the record."""
+    person_id = await _record_with_a_copied_office(dropped)
 
     historian = database_manager.session_factory()
     try:
@@ -354,25 +382,7 @@ async def test_an_edit_outlives_the_office_a_title_was_copied_from(dropped):
         person = await service.get_person(dropped["org"], person_id)
         copied = [t for p in person.service_periods for t in p.titles]
         assert [t.title.name for t in copied if t.position_term_id] == ["Secretary"]
-        periods = [
-            {
-                "start_date": p.start_date,
-                "start_precision": p.start_precision,
-                "is_ongoing": True,
-                "notes": "Checked against the minutes",
-                "titles": [
-                    {
-                        "title_id": t.title_id,
-                        "held_from_date": t.held_from_date,
-                        "held_from_precision": t.held_from_precision,
-                        "held_to_date": t.held_to_date,
-                        "held_to_precision": t.held_to_precision,
-                    }
-                    for t in p.titles
-                ],
-            }
-            for p in person.service_periods
-        ]
+        periods = _as_the_editor_sends(person)
         officer = database_manager.session_factory()
         try:
             await officer.execute(
@@ -400,4 +410,44 @@ async def test_an_edit_outlives_the_office_a_title_was_copied_from(dropped):
             ("Secretary", None)
         ]
     finally:
+        await historian.close()
+
+
+async def test_an_edit_and_a_departure_at_once_both_save(dropped):
+    """The two lock the record's periods and the offices in differing orders."""
+    person_id = await _record_with_a_copied_office(dropped)
+    leaving = database_manager.session_factory()
+    historian = database_manager.session_factory()
+
+    async def edit():
+        service = HistoryService(historian)
+        person = await service.get_person_to_edit_periods(dropped["org"], person_id)
+        await service.replace_periods(
+            person,
+            _as_the_editor_sends(person),
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dropped["historian"],
+        )
+        await historian.commit()
+
+    try:
+        # As the status change does: the account, then the record.
+        member = await leaving.scalar(
+            select(User).where(User.id == dropped["member"]).with_for_update()
+        )
+        sync = HistoryMemberSync(leaving)
+        await sync._linked_person(member)
+        editing = asyncio.create_task(edit())
+        await asyncio.sleep(0.5)
+        assert not editing.done()
+        await sync.member_left(member, dropped["historian"])
+        await leaving.commit()
+        await editing
+        saved = await HistoryService(leaving).get_person(dropped["org"], person_id)
+        assert [t.title.name for p in saved.service_periods for t in p.titles] == [
+            "Secretary"
+        ]
+    finally:
+        await leaving.close()
         await historian.close()
