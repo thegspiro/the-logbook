@@ -26,7 +26,7 @@ from typing import (
 )
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import delete, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.admin_hours import (
@@ -43,6 +43,7 @@ from app.models.historical_import import (
     HistoricalImport,
     ImportedRecordKind,
     ImportedSignupReview,
+    ImportedSourceRecord,
     SignupReviewKind,
     SignupReviewStatus,
 )
@@ -51,12 +52,14 @@ from app.models.training import (
     ShiftAttendance,
     TrainingRecord,
     TrainingStatus,
+    TrainingSubmission,
 )
 from app.services import imported_signup_match as signup_match
 from app.utils.edit_window import as_utc, changed_since
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 
 _CHUNK = 500
+_REVIEW_SAVES_WITHIN_SECONDS = 5
 # An overnight entry can start the day before the sign-up it backs.
 _MARGIN = timedelta(days=2)
 #: Where a roster commit keeps, in its results, the shift attendance it paired.
@@ -72,6 +75,78 @@ def closed_since_import(closed: Optional[datetime], made: Optional[datetime]) ->
     takes ``events.reopen_attendance``, as for any event."""
     closed, made = as_utc(closed), as_utc(made)
     return bool(closed and made and closed > made + _IMPORT_CLOSES_WITHIN)
+
+
+# Recorded time checks members in at events, which only officers may do. So time
+# a member entered for themselves counts only once somebody else has reviewed
+# it, whatever the department asks for before the hours themselves count. An
+# import is an officer's own statement and needs no further review.
+
+
+def _vouched_outside_hours() -> List[Any]:
+    entry = ExternalShiftHours
+    imported = (
+        select(ImportedSourceRecord.id)
+        .where(
+            ImportedSourceRecord.organization_id == entry.organization_id,
+            ImportedSourceRecord.record_kind
+            == ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value,
+            ImportedSourceRecord.record_id == entry.id,
+        )
+        .correlate(entry)
+        .exists()
+    )
+    # A member can edit an entry after either, so it must be as it was then.
+    # The review's own save stamps ``updated_at`` just after ``reviewed_at``.
+    return [
+        entry.status == ExternalShiftHoursStatus.COUNTED.value,
+        or_(
+            and_(imported, entry.updated_at <= entry.created_at),
+            and_(
+                entry.reviewed_by != entry.user_id,
+                func.timestampdiff(text("SECOND"), entry.reviewed_at, entry.updated_at)
+                <= _REVIEW_SAVES_WITHIN_SECONDS,
+            ),
+        ),
+    ]
+
+
+def _vouched_admin_hours() -> List[Any]:
+    entry = AdminHoursEntry
+    return [
+        entry.status == AdminHoursEntryStatus.APPROVED,
+        or_(
+            and_(
+                entry.entry_method == AdminHoursEntryMethod.IMPORT,
+                entry.times_changed_by_member.is_(False),
+            ),
+            # Null, so never true, when the department's settings approved it
+            # with no reviewer.
+            entry.approved_by != entry.user_id,
+        ),
+    ]
+
+
+def _vouched_training() -> List[Any]:
+    record = TrainingRecord
+    self_reported = (
+        select(TrainingSubmission.id)
+        .where(
+            TrainingSubmission.organization_id == record.organization_id,
+            TrainingSubmission.training_record_id == record.id,
+            or_(
+                TrainingSubmission.reviewed_by.is_(None),
+                TrainingSubmission.reviewed_by == TrainingSubmission.submitted_by,
+            ),
+        )
+        .correlate(record)
+        .exists()
+    )
+    return [
+        record.status == TrainingStatus.COMPLETED,
+        record.voided_at.is_(None),
+        ~self_reported,
+    ]
 
 
 def answer_untouched(rsvp: EventRSVP) -> bool:
@@ -193,7 +268,7 @@ class ImportedSignupService:
                 ).where(
                     ExternalShiftHours.organization_id == org_id,
                     ExternalShiftHours.user_id.in_(users),
-                    ExternalShiftHours.status == ExternalShiftHoursStatus.COUNTED.value,
+                    *_vouched_outside_hours(),
                     ExternalShiftHours.shift_date.between(first, last),
                 )
             )
@@ -210,9 +285,7 @@ class ImportedSignupService:
                 ).where(
                     AdminHoursEntry.organization_id == org_id,
                     AdminHoursEntry.user_id.in_(users),
-                    # Anyone can log a past day; it shows nothing until an
-                    # officer has approved it.
-                    AdminHoursEntry.status == AdminHoursEntryStatus.APPROVED,
+                    *_vouched_admin_hours(),
                     AdminHoursEntry.entry_method
                     != AdminHoursEntryMethod.EVENT_ATTENDANCE,
                     AdminHoursEntry.clock_in_at.between(low, high),
@@ -240,8 +313,7 @@ class ImportedSignupService:
                 ).where(
                     TrainingRecord.organization_id == org_id,
                     TrainingRecord.user_id.in_(users),
-                    TrainingRecord.status == TrainingStatus.COMPLETED,
-                    TrainingRecord.voided_at.is_(None),
+                    *_vouched_training(),
                     # A record of no hours is valid, and shows no time spent.
                     TrainingRecord.hours_completed > 0,
                     TrainingRecord.completion_date.between(first, last),
@@ -762,16 +834,13 @@ class ImportedSignupService:
             model = ShiftAttendance
         elif kind == ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value:
             model = ExternalShiftHours
-            counts = [model.status == ExternalShiftHoursStatus.COUNTED.value]
+            counts = _vouched_outside_hours()
         elif kind == ImportedRecordKind.ADMIN_HOURS_ENTRY.value:
             model = AdminHoursEntry
-            counts = [model.status == AdminHoursEntryStatus.APPROVED]
+            counts = _vouched_admin_hours()
         else:
             model = TrainingRecord
-            counts = [
-                model.status == TrainingStatus.COMPLETED,
-                model.voided_at.is_(None),
-            ]
+            counts = _vouched_training()
         standing: Set[str] = set()
         for ids in _chunks(record_ids):
             found = await self.db.execute(

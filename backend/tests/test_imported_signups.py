@@ -26,6 +26,7 @@ from app.models.external_shift_hours import ExternalShiftHours
 from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSignupReview,
+    ImportedSourceRecord,
     SignupReviewKind,
 )
 from app.models.training import (
@@ -180,8 +181,9 @@ async def _office_time(db, org, user_id, start, end):
     return entry.id
 
 
-async def _outside_shift(db, org, user_id):
+async def _outside_shift(db, org, user_id, reviewed_by=None):
     """A shift with another agency over the party, entered before the import."""
+    entered = NOW - timedelta(days=1)
     entry = ExternalShiftHours(
         id=_uid(),
         organization_id=org,
@@ -193,7 +195,10 @@ async def _outside_shift(db, org, user_id):
         agency_name="Neighbouring FD",
         apparatus_name="Engine 1",
         status="counted",
-        created_at=NOW - timedelta(days=1),
+        reviewed_by=reviewed_by,
+        reviewed_at=entered if reviewed_by else None,
+        created_at=entered,
+        updated_at=entered,
     )
     db.add(entry)
     await db.commit()
@@ -874,7 +879,7 @@ class TestWhatAnAnswerRestsOn:
     async def test_an_outside_shift_rejected_and_restored(self, db_session):
         org, admin, import_id = await _setup(db_session)
         bob = await _user(db_session, org, "102")
-        entry_id = await _outside_shift(db_session, org, bob)
+        entry_id = await _outside_shift(db_session, org, bob, admin)
         await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
         service = ExternalShiftHoursService(db_session)
 
@@ -915,7 +920,7 @@ class TestWhatAnAnswerRestsOn:
     async def test_an_outside_shift_moved_to_another_day(self, db_session):
         org, admin, import_id = await _setup(db_session)
         bob = await _user(db_session, org, "102")
-        entry_id = await _outside_shift(db_session, org, bob)
+        entry_id = await _outside_shift(db_session, org, bob, admin)
         await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
 
@@ -1123,6 +1128,93 @@ class TestWhatAnAnswerRestsOn:
 
         assert await _party_rsvp(db_session, org, admin) is None
         assert admin not in {r.user_id for r in await _rows(db_session, org)}
+
+    async def test_a_members_own_outside_shift_waits_for_an_officer(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        entry_id = await _outside_shift(db_session, org, bob)
+        service = ExternalShiftHoursService(db_session)
+        signups = ImportedSignupService(db_session)
+
+        await service.update_own(
+            org, bob, entry_id, {"shift_date": date(2016, 5, 7), "hours": 3}
+        )
+        # Entered since the question was asked, so only the review is missing.
+        await db_session.execute(
+            update(ExternalShiftHours)
+            .where(ExternalShiftHours.id == entry_id)
+            .values(created_at=NOW + timedelta(hours=1))
+        )
+        assert await signups.recheck(org) == 0
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+        await service.reject(org, entry_id, admin, "Which unit?")
+        await service.restore(org, entry_id, admin)
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+
+    async def test_an_imported_outside_shift_counts_until_the_member_edits_it(
+        self, db_session
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        entry_id = await _outside_shift(db_session, org, bob)
+        db_session.add(
+            ImportedSourceRecord(
+                organization_id=org,
+                source_system="other",
+                source_id="hours-1",
+                record_kind=OUTSIDE.value,
+                record_id=entry_id,
+            )
+        )
+        await db_session.commit()
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+        service = ExternalShiftHoursService(db_session)
+
+        await service.update_own(org, bob, entry_id, {"notes": "With the new crew"})
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+
+        await service.update_own(
+            org, bob, entry_id, {"shift_date": date(2016, 5, 7), "hours": 2}
+        )
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    @pytest.mark.parametrize("reviewer", ["nobody", "themselves"])
+    async def test_office_time_nobody_else_approved_is_not_evidence(
+        self, db_session, reviewer
+    ):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        await db_session.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id == entry)
+            .values(
+                entry_method=AdminHoursEntryMethod.MANUAL,
+                approved_by=bob if reviewer == "themselves" else None,
+            )
+        )
+        assert await ImportedSignupService(db_session).recheck(org) == 0
+
+    async def test_a_class_submission_nobody_reviewed_is_not_evidence(self, db_session):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        service = TrainingSubmissionService(db_session)
+        config = await service.get_config(org)
+        config.require_approval = False
+        await db_session.commit()
+
+        submission = await service.create_submission(
+            organization_id=org,
+            submitted_by=bob,
+            course_name="Pump Operations",
+            training_type="continuing_education",
+            completion_date=date(2016, 5, 7),
+            hours_completed=3,
+        )
+
+        assert submission.training_record_id is not None
+        assert await ImportedSignupService(db_session).recheck(org) == 0
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
 
     async def test_an_approved_class_submission_answers(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)

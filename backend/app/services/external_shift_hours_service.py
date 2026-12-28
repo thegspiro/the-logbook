@@ -513,18 +513,22 @@ class ExternalShiftHoursService:
         # officer saw, so the entry goes back to the queue. A note or role
         # correction leaves it counted.
         sent_back = False
-        if entry.status == _COUNTED and any(
+        corrected = any(
             getattr(entry, field) != value for field, value in before.items()
-        ):
+        )
+        if entry.status == _COUNTED and corrected:
             org = await self._org(organization_id)
             if external_shifts_require_approval(org.settings if org else None):
                 entry.status = _PENDING
                 entry.reviewed_by = None
                 entry.reviewed_at = None
                 sent_back = True
-        await ImportedSignupService(self.db).record_changed(
-            str(organization_id), str(entry.id), str(entry.user_id)
-        )
+        if corrected:
+            # An imported sign-up it answered is asked about again: the new
+            # date or times are the member's word until an officer reviews them.
+            await ImportedSignupService(self.db).reopen_unbacked(
+                str(organization_id), str(entry.id), changed=True
+            )
         await self.db.commit()
         await self.db.refresh(entry)
         if sent_back:

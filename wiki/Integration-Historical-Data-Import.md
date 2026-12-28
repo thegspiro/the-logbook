@@ -167,9 +167,10 @@ recorded. Time somebody has corrected since cannot be taken back here: change it
 on the shift or the event instead.
 
 Hours, administrative hours or training imported _after_ the roster answer the
-open sign-ups they match, which then move to **Matched to other time**. Hours
-still waiting for approval count once an officer approves them. Undoing that
-import, or correcting, voiding or removing the entry, opens them again unless
+open sign-ups they match, which then move to **Matched to other time**. Time a
+member entered for themselves counts here only once somebody else has approved
+it, even where the department lets such hours count without approval, because a
+match checks the member in. Undoing that import, or correcting, voiding or removing the entry, opens them again unless
 other recorded time still covers them. Undoing the roster removes its open
 questions and keeps every seat an officer has answered.
 
