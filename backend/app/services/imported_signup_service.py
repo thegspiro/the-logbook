@@ -129,11 +129,12 @@ def _vouched_training() -> List[Any]:
 
 
 def _recorded_shift_time() -> List[Any]:
-    """An attendance row with neither a check-in nor hours is a place on the
+    """An attendance row with neither a time nor hours is a place on the
     shift, or one an officer cleared; its date alone does not say anybody was there."""
     return [
         or_(
             ShiftAttendance.checked_in_at.isnot(None),
+            ShiftAttendance.checked_out_at.isnot(None),
             ShiftAttendance.duration_minutes > 0,
         )
     ]
@@ -388,6 +389,27 @@ class ImportedSignupService:
             for kind, rid, source, key in rows.all()
         }
 
+    async def recorded_by_officers(
+        self, organization_id: str
+    ) -> Dict[str, Tuple[str, str]]:
+        """Shift attendance an officer recorded to settle a sign-up, each with
+        the source system and seat it settles."""
+        rows = await self.db.execute(
+            select(
+                ImportedSignupReview.created_time_id,
+                ImportedSignupReview.source_system,
+                ImportedSignupReview.seat_key,
+            ).where(
+                ImportedSignupReview.organization_id == str(organization_id),
+                ImportedSignupReview.kind == SignupReviewKind.SHIFT.value,
+                ImportedSignupReview.created_time_id.isnot(None),
+            )
+        )
+        return {
+            str(record_id): (str(source), str(key))
+            for record_id, source, key in rows.all()
+        }
+
     async def _taken_attendance(self, organization_id: str) -> Set[str]:
         """Shift attendance that answers a seat without ``held`` knowing: what
         a roster commit paired with a seat of its own, which is not listed,
@@ -397,19 +419,13 @@ class ImportedSignupService:
                 HistoricalImport.organization_id == str(organization_id)
             )
         )
-        recorded = await self.db.execute(
-            select(ImportedSignupReview.created_time_id).where(
-                ImportedSignupReview.organization_id == str(organization_id),
-                ImportedSignupReview.kind == SignupReviewKind.SHIFT.value,
-                ImportedSignupReview.created_time_id.isnot(None),
-            )
-        )
+        recorded = await self.recorded_by_officers(organization_id)
         return {
             str(record_id)
             for paired in rows.scalars().all()
             if isinstance(paired, list)
             for record_id in paired
-        } | {str(record_id) for record_id in recorded.scalars().all()}
+        } | recorded.keys()
 
     async def answered_keys(self, roster: HistoricalImport) -> Set[str]:
         """The roster's seats that are listed and no longer open: hours

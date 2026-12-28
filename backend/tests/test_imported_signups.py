@@ -1018,6 +1018,70 @@ class TestWhatAnAnswerRestsOn:
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
 
+    async def test_a_shift_with_only_a_check_out_is_time_there(self, db_session):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, bob, _at(7, 6), _at(7, 8))
+        await db_session.execute(
+            update(ShiftAttendance)
+            .where(ShiftAttendance.shift_id == shift.id)
+            .values(checked_in_at=None, duration_minutes=None)
+        )
+        assert await ImportedSignupService(db_session).recheck(org) == 1
+
+    @pytest.mark.parametrize(("hour", "stands"), [(15, True), (20, False)])
+    async def test_shift_hours_already_there_at_the_commit_are_corrected(
+        self, db_session, hour, stands
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        shift.is_finalized = False
+        await db_session.commit()
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+        attendance = await db_session.scalar(
+            select(ShiftAttendance.id).where(ShiftAttendance.shift_id == shift.id)
+        )
+
+        done, error = await SchedulingService(db_session).update_attendance(
+            attendance,
+            org,
+            {"checked_in_at": _at(7, hour), "checked_out_at": _at(7, hour + 3)},
+        )
+        assert (bool(done), error) == (True, None)
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert row.status == ("matched" if stands else "open")
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is stands
+
+    async def test_time_an_officer_recorded_stays_with_its_sign_up(
+        self, db_session, monkeypatch
+    ):
+        org, admin, import_id, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        await SignupReviewService(db_session).record_time(
+            org, row.id, BOTH, admin, _at(2, 14), _at(2, 17)
+        )
+        # An event over the same hours, added to the roster since.
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-02,0700,1800,Meeting Hall,Birthday Party"],
+        )
+        staffing = HistoricalStaffingService(db_session)
+        for role, text_ in (
+            ("seats", staffing_sample.SEATS_CSV),
+            ("events", staffing_sample.EVENTS_CSV),
+        ):
+            await staffing.upload(org, import_id, role, f"{role}.csv", text_, admin)
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert [
+            r.status
+            for r in await _rows(db_session, org)
+            if (r.activity, r.user_id) == ("Birthday Party", bob)
+        ] == ["open", "open"]
+
     async def test_an_event_closed_while_the_time_was_being_matched(
         self, db_session, monkeypatch
     ):
@@ -1633,14 +1697,17 @@ class TestWhatAnAnswerRestsOn:
                 if (r.activity, r.user_id) == ("Birthday Party", bob)
             ]
 
-        assert await _second() == [("matched", entry)]
+        shift_hours = await db_session.scalar(
+            select(ShiftAttendance.id).where(ShiftAttendance.user_id == bob)
+        )
+        assert await _second() == [("matched", shift_hours), ("matched", entry)]
         assert "paired_hours" not in (await service.preview(org, import_id))["result"]
 
         await db_session.execute(
             AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
         )
         await ImportedSignupService(db_session).reopen_unbacked(org, entry)
-        assert await _second() == [("open", None)]
+        assert await _second() == [("matched", shift_hours), ("open", None)]
 
     async def test_a_members_download_leaves_out_the_officers_note(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)

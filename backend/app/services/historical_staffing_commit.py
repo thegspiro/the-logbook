@@ -916,6 +916,19 @@ class HistoricalStaffingCommitService:
                 pins[key] = record_id
             else:
                 barred.add(record_id)
+        # Time an officer recorded answers the seat they recorded it for, and
+        # is not the reviewer's to move.
+        recorded = await self.signups.recorded_by_officers(record.organization_id)
+        for record_id, (source, key) in recorded.items():
+            if (
+                source == record.source_system
+                and key in keys
+                and decisions.hours_pairs.get(key, record_id) == record_id
+                and (record_id not in chosen or key in decisions.hours_pairs)
+            ):
+                pins[key] = record_id
+            else:
+                barred.add(record_id)
         return pins, barred
 
     async def _other_backing(
@@ -1002,8 +1015,9 @@ class HistoricalStaffingCommitService:
         matches: Mapping[str, hours_match.HoursEntry],
     ) -> int:
         """List the seats officers must settle, and keep the ones other time
-        backs so undoing that time opens them again. Returns how many are
-        open.
+        backs so undoing that time opens them again. An event sign-up shift
+        hours back is kept for the same reason; a shift's own hours are on the
+        shift itself. Returns how many are open.
 
         A seat is listed only while what the roster wrote for it is still
         there. One whose member already has attendance on that shift, or was
@@ -1024,10 +1038,10 @@ class HistoricalStaffingCommitService:
                 if plan_rules.seat_ledger_id(seat.seat) in matches
             }
             for seat in planned.seats:
-                if (
-                    plan_rules.seat_ledger_id(seat.seat) in backing.other_time
-                    and str(member_of(seat)) not in shown
-                ):
+                key = plan_rules.seat_ledger_id(seat.seat)
+                if key in backing.other_time and str(member_of(seat)) not in shown:
+                    wanted.append((planned, seat, str(member_of(seat))))
+                elif key in matches and planned.kind == mapping_rules.EVENT:
                     wanted.append((planned, seat, str(member_of(seat))))
         written = [
             ledger.get(plan_rules.seat_ledger_id(seat.seat)) for _, seat, _ in wanted
@@ -1078,6 +1092,10 @@ class HistoricalStaffingCommitService:
             )
             events_there.update(str(e) for e in events.scalars().all())
 
+        answers_now = {
+            **{key: self._as_time_entry(entry, tz) for key, entry in matches.items()},
+            **backing.other_time,
+        }
         flagged: List[FlaggedSeat] = []
         for (planned, seat, user_id), record_id in zip(wanted, written):
             if record_id is None or planned.event.day is None:
@@ -1097,7 +1115,7 @@ class HistoricalStaffingCommitService:
                 if seat.attendance:
                     if record_id not in rsvps_there:
                         continue
-                    if rsvps_there[record_id] and key not in backing.other_time:
+                    if rsvps_there[record_id] and key not in answers_now:
                         continue
                 elif record_id not in seats_there:
                     continue
@@ -1128,12 +1146,7 @@ class HistoricalStaffingCommitService:
                     ),
                 )
             )
-        answers_now = {
-            key: self._as_time_entry(entry, tz) for key, entry in matches.items()
-        }
-        return await self.signups.flag(
-            record, flagged, {**answers_now, **backing.other_time}
-        )
+        return await self.signups.flag(record, flagged, answers_now)
 
     @staticmethod
     def _as_time_entry(
@@ -1338,6 +1351,15 @@ class HistoricalStaffingCommitService:
         counts["signups_to_review"] = await self._flag_unbacked(
             record, plan, ledger, member_of, decisions, backing, pairing.matched
         )
+        # Hours a listed sign-up holds are found there, and are free again once
+        # it lets them go.
+        listed = await self.signups.held(org_id)
+        paired = {
+            e.attendance_id
+            for e in pairing.matched.values()
+            if (ImportedRecordKind.SHIFT_ATTENDANCE.value, e.attendance_id)
+            not in listed
+        }
         counts["signups_backed_by_other_time"] = len(backing.other_time)
         counts["signups_without_hours"] = len(pairing.unmatched_signups)
         counts["hours_without_signup"] = len(pairing.unmatched_hours)
@@ -1345,7 +1367,7 @@ class HistoricalStaffingCommitService:
         results["staffing"] = {
             **dict(counts),
             "reseated": reseated,
-            PAIRED_HOURS: sorted(e.attendance_id for e in pairing.matched.values()),
+            PAIRED_HOURS: sorted(paired),
             "committed_at": now.isoformat(),
             "committed_by": str(committed_by),
         }
