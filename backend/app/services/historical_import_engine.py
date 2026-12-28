@@ -231,10 +231,10 @@ def parse_date_cell(value: str) -> Optional[date]:
     return shift_engine.parse_date(head)
 
 
-def _span_minutes(start: time, end: time) -> int:
+def _span_minutes(start: time, end: time, end_next_day: bool = False) -> int:
     begin = datetime.combine(date(2000, 1, 1), start)
     finish = datetime.combine(date(2000, 1, 1), end)
-    if finish <= begin:
+    if end_next_day or finish <= begin:
         finish += timedelta(days=1)
     return int(round((finish - begin).total_seconds() / 60))
 
@@ -481,8 +481,8 @@ def route_row(row: RowInput, settings: Settings) -> RowRouting:
             notes=list(clean_up),
         )
         if start is not None and end is not None:
-            span = _span_minutes(start, end)
-            if end <= start:
+            span = _span_minutes(start, end, when.end_next_day)
+            if when.end_next_day or end <= start:
                 item.notes.append(("next_day", "Ends the next day."))
             if abs(span - minutes) > _SPAN_TOLERANCE_MINUTES:
                 item.notes.append(
@@ -854,7 +854,7 @@ def entry_span(item: RoutedItem, tz: Any) -> Optional[Tuple[datetime, datetime]]
     else:
         begin = datetime.combine(item.local_date, start_clock)
         finish = datetime.combine(item.local_date, end_clock)
-        if finish <= begin:
+        if item.end_next_day or finish <= begin:
             finish += timedelta(days=1)
     return (
         shift_engine.localize(begin.date(), begin.time(), tz),
