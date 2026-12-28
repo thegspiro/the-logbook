@@ -1076,6 +1076,52 @@ that tradeoff is accepted here as before, not treated as a defect to work
 around, since Step 0 of the skill reads PR/CI state from GitHub fresh on
 every iteration rather than trusting this file. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~19:49 UTC):** ~3 hours after the ~16:49 tend
+above. Head is unchanged at `d33a303c` (that tend's own commit). `gh api
+repos/thegspiro/the-logbook/pulls/5837` reports `mergeable: true`,
+`mergeable_state: blocked` — still CI-not-finished, not a conflict (no
+base-branch commit touches this PR's three files since the last tend).
+`commits/d33a303c.../check-runs`: 10 `success`, 3 correctly `skipped`, 11
+`queued` (all eight backend jobs — Unit Tests, Lint, Type Check, Security
+Scan, both Frontend Tests shards, Docker Image Build, both remaining
+Backend Integration Tests shards). `Migration Chain`, `Changed Areas`,
+`AWS CDK App`, `Docs Link Check`, `Trivy dependency scan`, `Claude
+review`, `Generate SBOM`, `Gitleaks`, `Build and publish image` and
+`Build docs site` had all finished in the few minutes immediately before
+this check (`Changed Areas` at `19:42:10Z`, `Migration Chain` at
+`19:41:39Z`) — the gating jobs clearing is what let the eight heavier
+jobs enter the queue at `19:42:29Z`, so this is the run resuming after
+sitting fully queued since `16:50:35Z` (~3 hours), not a second stall on
+top of the first. Repo-wide `actions/runs?status=queued` returns 63 (was
+38 at the ~16:49 tend — within the same oscillating range this PR's
+history has shown throughout, not a new spike: the two `actions/
+runs?status=queued` reads 20 minutes apart at the start of this check-in
+moved from 69 to 63), `status=in_progress` returns 2. `ccr/review_threads`
+returns `[]`; `gh api .../issues/5837/comments` still shows the same 3
+comments as every tend since ~15:47 on the 27th — nothing new to
+address. `ListAgents` again reported no reachable agents — the dedicated
+loop session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine, the gap from the ~16:49
+tend (3 hours, not 30 minutes) reflecting gaps between firings of that
+routine rather than anything found here. The other two
+`claude/security-review-*` branches ahead of `main`
+(`claude/security-review-apparatus-nfc-p29`,
+`claude/security-review-apparatus-p29`) remain their already-explained
+dead ends — PRs #5551 and #5719, re-confirmed `state: closed`, `merged:
+false`. `gh api .../pulls -f state=open -f per_page=100` found exactly
+one open PR with a `claude/security-review-` head — this one. Nothing in
+this PR's diff to fix, no merge conflict, no review thread to resolve,
+and no code or docs push here can shorten a GitHub Actions capacity
+queue. Not arming auto-merge — CI has not finished and `mergeable_state`
+is not `clean`. No new feature started, per Step 0. Not re-notifying the
+owner: the substance is unchanged from the ~13:53 tend (PR fully
+reviewed, zero findings, zero conflicts, blocked only on CI finishing and
+then a maintainer's direct merge — already reported at the ~06:43 tend on
+the 27th); this check-in only confirms CI resumed draining on the same
+head after its longest queued stretch yet, not a new actionable state.
+Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
