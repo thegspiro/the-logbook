@@ -36,6 +36,20 @@ interface FundSelectProps {
   error?: string | undefined;
 }
 
+// Pickers asking the same question at once share one request. An expense
+// report hands every line charging a fund the same combined total, so each of
+// them would otherwise spend one of the member's ten daily checks on it.
+const checksInFlight = new Map<string, Promise<boolean>>();
+
+const askIsShort = (fundId: string, amount: number): Promise<boolean> => {
+  const key = `${fundId}:${amount.toFixed(2)}`;
+  const pending = checksInFlight.get(key);
+  if (pending) return pending;
+  const check = fundService.isShort(fundId, amount).finally(() => checksInFlight.delete(key));
+  checksInFlight.set(key, check);
+  return check;
+};
+
 interface CheckResult {
   fundId: string;
   amount: number;
@@ -55,8 +69,7 @@ export const FundSelect: React.FC<FundSelectProps> = ({ id, value, onChange, amo
     if (!asks) return;
     let current = true;
     const timer = setTimeout(() => {
-      fundService
-        .isShort(chosenId, amount)
+      askIsShort(chosenId, amount)
         .then((short) => {
           if (!current) return;
           setLimitNote(null);
