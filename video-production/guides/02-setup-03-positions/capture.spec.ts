@@ -618,6 +618,9 @@ test('capture 02-setup-03-positions', async ({ page }) => {
       await centre(page, main.getByRole('heading', { name: 'Available Position Templates' }));
       await page.waitForTimeout(1500);
       await centre(page, main.getByRole('heading', { name: 'Leadership', exact: true }));
+      // Held until the narration reaches the two aides, then moved to them.
+      await page.waitForTimeout(7000);
+      await centre(page, main.getByText('Administrative Aide to the Chief', { exact: true }).first());
       // Regular Member's own category starts collapsed; the selected list shows it.
       await expect(
         main.getByRole('button', { name: 'Regular Member - click to expand permissions', exact: true })
