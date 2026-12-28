@@ -106,12 +106,6 @@ class TestScheduledCopies:
         assert kwargs["bcc_emails"] == ["records@example.org"]
         assert kwargs["apply_template_copies"] is False
 
-    async def test_a_credential_template_keeps_only_the_typed_addresses(self):
-        kwargs = await _send(EmailTemplateType.PASSWORD_RESET)
-
-        assert kwargs["cc_emails"] == ["typed@example.org"]
-        assert kwargs["bcc_emails"] is None
-
     async def test_a_waiver_template_keeps_only_the_typed_addresses(self):
         """App review B10 pass 8, MSG2-34: the task decided copies with
         ``is_always_sent`` alone, so a scheduled attendance-waiver email CC'd

@@ -61,6 +61,7 @@ const OFFICER_GRANTS = [
 const MEMBER_ROWS = {
   'Log something': ['Log training hours', 'Start a rig check', 'Add an action item'],
   'Check in': ['Clock in', 'Check into a shift'],
+  Department: ['Request equipment'],
 };
 const OFFICER_ROWS = {
   'Log something': ['Log training hours', 'Start a rig check', 'Add an action item', 'Log a shift report'],
@@ -249,7 +250,6 @@ test('capture 8hg-quick-add', async ({ page }) => {
 
     await shot('member', async () => {
       expect(await rowsOf(sheet)).toEqual(MEMBER_ROWS);
-      await expect(sheet.getByRole('heading', { name: 'Department' })).toHaveCount(0);
       await page.waitForTimeout(1200);
     });
 

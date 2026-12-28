@@ -533,7 +533,7 @@ exam's settings, Jamie taking it, and Jamie's program page.]**
 > and under Counts toward requirements, picked the Written Exam in Jamie's
 > program. That one link is what carries the score over."
 
-> "Jamie opens Knowledge Tests, under Training, and starts the exam."
+> "Jamie opens Knowledge Tests, under Training, reads the rules, and starts the exam."
 
 > "Jamie answers the questions, and presses Submit."
 

@@ -110,8 +110,8 @@ historianGuide('18-historian-13-share', 'share it with the town', '/history', as
     'theirs',
     async () => {
       await beat(1);
-      const pages = main.getByRole('region', { name: 'History pages' });
-      await centre(page, pages);
+      await tap(page, main.getByRole('button', { name: 'Edit the History page' }));
+      const pages = main.locator('#public-site-form');
       await beat(1.5);
       await tap(page, pages.getByRole('switch', { name: 'Show the History pages' }));
       await ring(pages);

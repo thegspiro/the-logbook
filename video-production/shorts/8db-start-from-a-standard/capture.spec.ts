@@ -258,8 +258,9 @@ test('capture 8db-start-from-a-standard', async ({ page }) => {
   const main = page.getByRole('main');
   const cardOf = (name: string) =>
     main.locator('div.card').filter({ has: page.getByRole('heading', { name, exact: true }) });
+  const requirementCards = main.locator('div.card').filter({ has: page.getByRole('button', { name: /^Edit / }) });
   await cardOf('Hearing (audiometry)').waitFor();
-  await expect(main.locator('div.card')).toHaveCount(3);
+  await expect(requirementCards).toHaveCount(3);
 
   const start = main.getByRole('button', { name: 'Start from a standard' });
   const adopt = page.getByRole('dialog', { name: 'Start from a standard' });
@@ -339,7 +340,7 @@ test('capture 8db-start-from-a-standard', async ({ page }) => {
       });
       await expect(adopt).toBeHidden();
       await expect(page.getByText('Added 10 requirements from NFPA 1582')).toBeVisible();
-      await expect(main.locator('div.card')).toHaveCount(13);
+      await expect(requirementCards).toHaveCount(13);
       await page.waitForTimeout(200);
     });
 

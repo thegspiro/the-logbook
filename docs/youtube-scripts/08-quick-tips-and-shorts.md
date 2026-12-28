@@ -3649,11 +3649,11 @@ than the order ticked.]**
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: **Public Website** settings (`/admin/public-website`), the
-website already published. Scroll to the **Support page** card and turn on
-**Show the Support page**.]**
+website already published. Press **Edit** beside
+**Support** and turn on **Show the Support page**.]**
 
-> "Want your community to help pay for gear? In Public Website settings, find
-> the Support page and turn on Show the Support page."
+> "Want your community to help pay for gear? In Public Website settings,
+> choose the Support page and turn on Show the Support page."
 
 **[0:08 — SCREEN: **Support text** typed in two paragraphs: what gifts pay
 for, and the pancake breakfast.]**
@@ -3879,21 +3879,19 @@ rank, qualifications and completed training. The capture asserts one write:
 
 **[0:00 — SCREEN: **Public Website** settings (`/admin/public-website`), the
 website not published: the card headed "The website is set to not
-published", its switch off, and **Preview website** under it with the hint
-"See the website as a visitor would, whether or not it is published. Only
-members who manage the website can open it."]**
+published", its switch off, and **Preview website** at the top of the
+page. The text beside the switch says only members who manage the website can
+open the preview.]**
 
-> "Want to check your public website before anyone else can see it? In Public
-> Website settings, Preview website sits right under the switch that publishes
-> it."
+> "Want to check your public website before anyone else can see it? In
+> Public Website settings, Preview website sits at the top of the page."
 
 **[0:09 — SCREEN: **Tagline** changed from "Serving Oakville since 1952" to
-"Neighbors serving neighbors"; back at the button, the hint now reads "The
-preview shows the settings as they were last saved, not the changes on this
-screen."]**
+"Neighbors serving neighbors"; the bar at the bottom now reads "Not
+saved yet: Home. The preview shows what was last saved."]**
 
-> "Change the tagline, and the hint beside the button changes. The preview
-> shows the settings as they were last saved."
+> "Edit the Home page, and change the tagline. A note says Home is not saved
+> yet. The preview shows only what was last saved."
 
 **[0:16 — SCREEN: **Save changes**; "Saved. The website is not
 published."]**
@@ -7429,6 +7427,12 @@ by" and **Event check-in** or **Entered on the meeting**; **Excused** with
 > "On any row, the Meetings button lists each one: how it counted, the
 > check-in time, and who recorded it."
 
+**[SCREEN: Back at the top: the yellow notice, "2 past meetings are not
+confirmed", with **Confirm past meetings**.]**
+
+> "See a yellow notice? Past meetings are waiting. They don't count until
+> someone confirms who was there, so finish them before the next election."
+
 **Production:** new footage (`frontend/src/pages/ElectionAttendancePage.tsx`
 at `/elections/attendance`, `elections.manage`, reached from **Meeting
 Attendance** in the Elections pages row, **Attendance** on a phone, or from
@@ -7820,11 +7824,11 @@ section; Minutes Settings → Publishing)
 **Audience:** Website administrators, secretaries, officers
 **Added:** 2026-12-19
 
-**[0:00 — SCREEN: Administration → **Public Website**, the **Minutes page**
-section; **Show the Minutes page** switched on.]**
+**[0:00 — SCREEN: Administration → **Public Website**, **Edit**
+beside **Minutes**; **Show the Minutes page** switched on.]**
 
 > "Want your meeting minutes on the department's website? In Public Website
-> settings, turn on Show the Minutes page."
+> settings, choose the Minutes page, and turn on Show the Minutes page."
 
 **[0:06 — SCREEN: The note under it: "Your department does not post its
 minutes publicly, so this page is not on the website whatever this switch
@@ -7905,11 +7909,11 @@ Clearance**, → Public website)
 **Audience:** Website administrators, department historians, officers
 **Added:** 2026-12-19
 
-**[0:00 — SCREEN: Administration → **Public Website**, the **History pages**
-section; **Show the History pages** switched on.]**
+**[0:00 — SCREEN: Administration → **Public Website**, **Edit**
+beside **History**; **Show the History pages** switched on.]**
 
 > "Want your history on the department's website? In Public Website
-> settings, turn on Show the History pages."
+> settings, choose the History page, and turn on Show the History pages."
 
 **[0:07 — SCREEN: The note under it: "History has no part switched on for the
 public, so there is no History page on the website whatever this switch says.
@@ -8577,7 +8581,7 @@ which the 2026-11-21 section above them contradicts. 45 seconds of narration,
 
 ---
 
-## SHORT 8ET: When the Chief Asks to Be Excused
+## SHORT 8ET: When the President Asks to Be Excused
 
 **Length:** 53 seconds
 **Extracted From:** Standalone (the handbook's "Requests from the Chief or
@@ -8587,25 +8591,26 @@ the President" (2026-11-13), Training, and its meeting counterpart in Events
 Chief and President whose own requests they route
 **Added:** 2026-12-19
 
-**[0:00 — SCREEN: A phone, signed in as the Chief, on the **Ladder
+**[0:00 — SCREEN: A phone, signed in as the President, on the **Ladder
 Operations Drill** session page: **Training**, **Mandatory**, **Counts toward
 attendance**.]**
 
-> "The Chief and the President can decide anyone's request to be excused
-> from training, but not their own."
+> "The Chief can approve their own request to be excused from training. The
+> President can't."
 
 **[0:06 — SCREEN: Scroll down past the date and location to the waiver card.]**
 
-> "The Chief's request goes to the President, and the President's goes to
-> the Chief. The positions under Who decides don't decide either one."
+> "The President's request goes to the Chief, and the Chief's still goes to
+> the President too. The positions under Who decides don't decide either
+> one."
 
 **[0:13 — SCREEN: The card reads "No one can decide this request: your
-department has no President and no alternate is named in the waiver
+department has no Chief and no alternate is named in the waiver
 settings. Ask an officer to name one." There is no **Request to be
 excused**.]**
 
-> "With no President and no alternate named, the Chief can't ask at all. The
-> session page says why."
+> "With no Chief in office and no alternate named, the President can't ask at
+> all. The session page says why."
 
 **[0:22 — SCREEN: Signed in as a training officer: **Training
 Administration**, **Settings & Data** selected, **Session Waivers**
@@ -8627,18 +8632,19 @@ saved**; beside the button, **No unsaved changes**.]**
 > "Then tap the Save button. If that member later leaves, the settings warn
 > you to choose someone else."
 
-**[0:44 — SCREEN: Back as the Chief on the same session page: "This session
+**[0:44 — SCREEN: Back as the President on the same session page: "This session
 counts toward your attendance requirement. Can't make it? Ask to be
 excused.", **Ask by …** and **Request to be excused**.]**
 
-> "Now the Chief can ask to be excused, and the alternate decides."
+> "Now the President can ask to be excused, and the alternate decides."
 
 **Production:** new footage. The routing is `_officer_route` in
 `backend/app/services/attendance_waiver_service.py`: a Chief's request to the
 current President holders, a President's to the Chief holders, the policy's
 `chief_alternate_user_id` when that office has nobody but the requester (and
-only while they are a current member), and otherwise nobody, in which case
-eligibility refuses with `no_decider` and the sentence from
+only while they are a current member), then the Chief themselves for training
+(`self_excusing_slugs`), and otherwise nobody, in which case eligibility
+refuses with `no_decider` and the sentence from
 `_no_decider_refusal`, which `AttendanceWaiverCard` shows. The setting is the
 last card of `frontend/src/pages/training/SessionWaiverSettingsPanel.tsx`,
 saved whole through `PUT /api/v1/training/waivers/requests/policy`; its
@@ -8648,7 +8654,7 @@ choices and the lapsed-alternate warning come from `GET
 does not have.
 
 **[PRODUCTION NOTE — 2026-12-19, as filmed (`8et-requests-from-the-chief`).
-The Chief is filmed with **events.view** and **training.view** only, the
+The President is filmed with **events.view** and **training.view** only, the
 officer with **training.manage**; between them the capture changes who
 `/auth/me` returns, off camera. The officer's screen is opened straight on
 `/training/admin?page=settings&tab=session-waivers` rather than tapped
@@ -8662,11 +8668,12 @@ planned line about the Chief alone approving a denied request (the President
 cannot) and "Only current members are listed" were cut for length. 45
 seconds of narration, 53 with the end card.]**
 
-**[EDITOR — 2026-12-26. RE-RECORD this short. The Chief can now approve their
-own request to be excused from a training session, so "but not their own", the
-refusal at 0:13 and the ending are wrong as filmed. The refusal still appears
-for a President with no Chief in office. Film it signed in as the President,
-or for a business meeting signed in as the Chief.]**
+**[PRODUCTION NOTE — 2026-12-27. Rewritten for the owner's decision of
+2026-12-26 (#5859): the Chief may approve their own request to be excused from
+a training session, so the refusal now stops only a President with no Chief in
+office, and the short follows the President. For a business meeting it is the
+other way round. The first version, filmed signed in as the Chief, is wrong
+and must not be used.]**
 
 ---
 
@@ -9643,8 +9650,9 @@ requirement that stored typed course names)
 count toward no course or certification requirement
 **Added:** 2026-12-19
 
-**[0:00 — SCREEN: An officer's phone, **Training Administration**. Under
-**Needs attention**: "2 training names can be linked to a course", "across 13
+**[0:00 — SCREEN: An officer's phone, **Training Administration**. Tap **1
+needs attention**, in the line under the title. Under **Needs attention**: "2
+training names can be linked to a course", "across 13
 records", **Review links**.]**
 
 > "A training record typed with its own course name counts toward no course
@@ -9740,11 +9748,12 @@ event organizers who wonder why an event is or is not on it
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
-website published. The **Events page** card; tap its switch, **Show the
+website published. Press **Edit** beside **Events**; tap the switch, **Show the
 Events page**, on.]**
 
-> "To put your public events on the department's website, open Public Website
-> settings and turn on Show the Events page."
+> "To put your public events on the department's website, open Public
+> Website settings. Choose the Events page, and turn on Show the Events
+> page."
 
 **[0:07 — SCREEN: The card's explanation: "Lists upcoming events of four
 types: public education, fundraiser, ceremony and social. Drafts, cancelled
@@ -10010,13 +10019,13 @@ Public Website, in Administration & Reports; not the Events page of SHORT
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
-website published. The **News page** card ("Lists the posts you have
+website published. Press **Edit** beside **News** ("Lists the posts you have
 published, newest first, each on a page of its own. The latest three also
 appear on the home page. Drafts are never shown."); tap its switch, **Show the
 News page**, on.]**
 
-> "To post news on your department's website, open Public Website settings
-> and turn on Show the News page."
+> "To post news on your department's website, open Public Website settings.
+> Choose the News page, and turn on Show the News page."
 
 **[0:06 — SCREEN: **Save changes**, "Saved. The website is published."; then
 **Write and manage posts**, and **Website News** opens.]**
@@ -10190,11 +10199,11 @@ recruitment
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
-website published. The **Join page** card; tap its switch, **Show the Join
+website published. Press **Edit** beside **Join**; tap the switch, **Show the Join
 page**, on.]**
 
-> "To recruit from your department's website, open Public Website settings
-> and turn on Show the Join page."
+> "To recruit from your department's website, open Public Website settings.
+> Choose the Join page, and turn on Show the Join page."
 
 **[0:07 — SCREEN: Tap **Join text** ("Plain text. Leave a blank line between
 paragraphs.") and type three short paragraphs: who can join, what is
@@ -14384,7 +14393,7 @@ check**, **Add an action item**. **Check in**: **Clock in**, **Check into a
 shift**. Each row has a one-line description under it.]**
 
 > "Quick Add lists what members log most. Log training hours, start a rig
-> check, add an action item, clock in, or check into a shift."
+> check, add an action item, clock in, check into a shift, or request equipment."
 
 **[0:14 — SCREEN: Hold on the sheet: rows and a close button, no fields.]**
 
@@ -14499,9 +14508,12 @@ Jordan Reyes on Hazmat Awareness Refresher."]**
 > "Tap Confirm unlock, and it's done."
 
 **[0:43 — SCREEN: Back on the member's phone, the card has **Take again**;
-tapped, the new attempt opens with its 30-minute clock.]**
+tapped, the rules open. Tick **I am ready to finish this test in one
+sitting**, tap **Start the test**, and the new attempt opens with its 30-minute
+clock.]**
 
-> "Now Jordan sees Take again, and the new attempt starts."
+> "Now Jordan sees Take again, agrees to the rules, and the new attempt
+> starts."
 
 **Production:** new footage. Settings: `TestSettingsEditor.tsx` (fieldset
 **Retake rules**). Queue and button: `GradingQueuePanel.tsx` — **Filter by

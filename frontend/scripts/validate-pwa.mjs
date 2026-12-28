@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
 
 const frontendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const dist = path.join(frontendRoot, 'dist');
@@ -81,6 +82,20 @@ assert.doesNotMatch(
   'the push worker must be inlined into sw.js, not fetched with importScripts'
 );
 assert.match(serviceWorker, /addEventListener\('push'/, 'the push handler must be inlined into sw.js');
+// Android keeps only a badge's transparency and paints the shape one colour, so
+// a full-colour logo shows as a solid disc. A missing file shows the browser's
+// own icon.
+const badge = /badge: '\/([^']+)'/.exec(serviceWorker)?.[1];
+assert(badge, 'the push handler must name a notification badge');
+await assertDistAsset(badge, 'notification badge');
+const pixels = await sharp(path.join(dist, badge)).ensureAlpha().raw().toBuffer();
+let clear = 0;
+for (let i = 0; i < pixels.length; i += 4) {
+  const [red = 0, green = 0, blue = 0, alpha = 0] = pixels.subarray(i, i + 4);
+  if (alpha === 0) clear += 1;
+  if (alpha > 128) assert(Math.min(red, green, blue) > 250, 'the notification badge must be plain white');
+}
+assert(clear > 0, 'the notification badge must have a transparent background');
 assert.match(
   serviceWorker,
   /addEventListener\('notificationclick'/,

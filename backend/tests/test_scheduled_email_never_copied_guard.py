@@ -69,6 +69,8 @@ class TestNeverCopiedTypesRefuseCcAndBcc:
         ).scalars().first() is None
 
     async def test_a_credential_type_refuses_bcc(self, db_session, officer):
+        # Refused outright, copies or not: see
+        # test_scheduled_email_never_scheduled_guard.py.
         with pytest.raises(HTTPException) as exc_info:
             await email_templates_ep.schedule_email(
                 _body(
@@ -80,7 +82,7 @@ class TestNeverCopiedTypesRefuseCcAndBcc:
             )
 
         assert exc_info.value.status_code == 400
-        assert "cannot be copied" in exc_info.value.detail
+        assert "cannot be scheduled" in exc_info.value.detail
 
     async def test_the_same_recipient_only_type_with_no_copies_still_schedules(
         self, db_session, officer

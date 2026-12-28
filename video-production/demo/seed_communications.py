@@ -384,6 +384,9 @@ class Seeder:
             if message["title"] == SCBA_TITLE:
                 self.scba = message_id
             for username in self.users:
+                # A message is not delivered to whoever wrote it.
+                if username == CHIEF:
+                    continue
                 acknowledged = False
                 if message["title"] == SCBA_TITLE:
                     if username in UNOPENED:

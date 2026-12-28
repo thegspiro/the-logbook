@@ -70,6 +70,15 @@ describe('ReturnItemsModal', () => {
     expect(screen.getByRole('checkbox', { name: 'Return Nitrile Gloves (Issued (Pool))' })).not.toBeChecked();
   });
 
+  it('opens with the one item it was opened for already ticked', async () => {
+    render(
+      <ReturnItemsModal isOpen onClose={vi.fn()} userId="u-1" memberName="Jordan Avery" selectedRecordId="is-1" />
+    );
+    expect(await screen.findByRole('checkbox', { name: 'Return Nitrile Gloves (Issued (Pool))' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'Return Structural Coat (Assigned)' })).not.toBeChecked();
+    expect(screen.getByRole('spinbutton')).toHaveValue(2);
+  });
+
   it('returns an item chosen from the keyboard', async () => {
     const user = userEvent.setup();
     renderModal();

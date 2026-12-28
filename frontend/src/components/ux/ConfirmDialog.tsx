@@ -64,7 +64,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   const Icon = config.icon;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm" aria-describedby={messageId}>
+    <Modal isOpen={isOpen} onClose={onClose} title={title} size="sm" onTop aria-describedby={messageId}>
       <div className="flex flex-col items-center">
         <div className={`h-12 w-12 rounded-full ${config.iconBg} mb-4 flex items-center justify-center`}>
           <Icon className={`h-6 w-6 ${config.iconColor}`} aria-hidden="true" />

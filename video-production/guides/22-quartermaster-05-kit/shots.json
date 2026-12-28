@@ -22,7 +22,7 @@
     },
     {
       "id": "add",
-      "say": "Open Gear Kits, and press Add Kit. Call it New recruit. Then add a line for each thing they get."
+      "say": "Under Kits and Limits, open Gear Kits, and press Add Kit. Call it New recruit. Then add a line for each thing they get."
     },
     {
       "id": "size",
@@ -52,7 +52,7 @@
     {
       "id": "bag",
       "section": "Check the bag",
-      "say": "Then open their record, and check it against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
+      "say": "Then open them in Member Gear, and check the list against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
     }
   ]
 }

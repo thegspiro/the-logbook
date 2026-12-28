@@ -20,7 +20,7 @@
     {
       "id": "sidebar",
       "section": "What the secretary can reach",
-      "say": "Your position decides what you can open. As secretary, the Administration part of the sidebar adds Members, Events Administration, Forms and Comms, and Reports."
+      "say": "Your position decides what you can open. As secretary, the Administration part of the sidebar adds Members, Events Administration, Forms and Communications, and Reports."
     },
     {
       "id": "roster",
@@ -44,7 +44,7 @@
     },
     {
       "id": "forms",
-      "say": "And Forms, under Forms and Comms, builds the department's own forms and collects the answers."
+      "say": "And Forms, under Forms and Communications, builds the department's own forms and collects the answers."
     },
     {
       "id": "grants",

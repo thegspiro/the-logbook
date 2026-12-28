@@ -57,12 +57,19 @@ interface ReturnItemsModalProps {
   onClose: () => void;
   userId: string;
   memberName: string;
+  /** Opens with this assignment, checkout or issuance already ticked. */
+  selectedRecordId?: string | undefined;
   onComplete?: () => void;
 }
 
 // ── Condition options (shared from constants/enums) ──────────────────
 
 const CONDITION_OPTIONS = RETURN_CONDITION_OPTIONS;
+
+const newSelection = (item: HeldItem): ReturnSelection => ({
+  returnCondition: 'good',
+  quantityReturning: item.quantityIssued ?? 1,
+});
 
 // ── Component ──────────────────────────────────────────────────────
 
@@ -71,6 +78,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
   onClose,
   userId,
   memberName,
+  selectedRecordId,
   onComplete,
 }) => {
   const tz = useTimezone();
@@ -147,13 +155,15 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
       });
 
       setHeldItems(items);
+      const chosen = items.find((item) => item.recordId === selectedRecordId);
+      if (chosen) setSelections({ [chosen.recordId]: newSelection(chosen) });
     } catch (err: unknown) {
       if (seq !== loadSeqRef.current) return;
       setError(getErrorMessage(err, 'Failed to load member inventory'));
     } finally {
       if (seq === loadSeqRef.current) setLoading(false);
     }
-  }, [userId, tz]);
+  }, [userId, tz, selectedRecordId]);
 
   useEffect(() => {
     if (isOpen) {
@@ -171,10 +181,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
       if (next[item.recordId]) {
         delete next[item.recordId];
       } else {
-        next[item.recordId] = {
-          returnCondition: 'good',
-          quantityReturning: item.quantityIssued ?? 1,
-        };
+        next[item.recordId] = newSelection(item);
       }
       return next;
     });
@@ -198,10 +205,7 @@ export const ReturnItemsModal: React.FC<ReturnItemsModalProps> = ({
     setSelections((prev) => {
       const next: Record<string, ReturnSelection> = {};
       heldItems.forEach((item) => {
-        next[item.recordId] = prev[item.recordId] ?? {
-          returnCondition: 'good',
-          quantityReturning: item.quantityIssued ?? 1,
-        };
+        next[item.recordId] = prev[item.recordId] ?? newSelection(item);
       });
       return next;
     });

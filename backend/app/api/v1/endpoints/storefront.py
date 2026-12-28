@@ -87,6 +87,7 @@ from app.services.storefront_service import (
     StorefrontService,
 )
 from app.services.upload_scanning import reject_if_malicious
+from app.utils.csv_export import stream_for_excel
 from app.utils.image_processing import optimize_image
 from app.utils.storefront_payments import (
     amount_owed,
@@ -1356,7 +1357,7 @@ async def export_orders(
         username=current_user.username,
     )
     return StreamingResponse(
-        chunks,
+        stream_for_excel(chunks),
         media_type="text/csv",
         headers={"Content-Disposition": "attachment; filename=store_orders.csv"},
     )

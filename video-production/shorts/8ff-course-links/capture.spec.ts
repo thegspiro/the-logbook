@@ -16,6 +16,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { attentionButton, openAttention } from '../../lib/adminHub';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -23,8 +24,8 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * training officer (training.manage). Handbook 02, "Course Links — Records
  * That Name No Course".
  *
- * Training Administration opens on its Overview with the attention row
- * `_course_link_attention` builds (backend/app/services/admin_hub_service.py):
+ * Training Administration opens on its Overview. "1 needs attention", in the
+ * line under its title, opens the row `_course_link_attention` builds (backend/app/services/admin_hub_service.py):
  * "2 training names can be linked to a course", "across 13 records", Review
  * links. Only the two names with a suggestion count, as there. Review links
  * opens Curriculum → Course Links (CourseLinksPanel), whose tab carries the
@@ -352,11 +353,13 @@ test('capture 8ff-course-links', async ({ page }) => {
   const recent = main.getByRole('region', { name: 'Recent links' });
   const dialog = page.getByRole('dialog');
 
-  await queueRow.waitFor();
+  await attentionButton(page).waitFor();
   await settle(page);
 
   await recordShots(page, '8ff-course-links', async (shot) => {
     await shot('hook', async () => {
+      await page.waitForTimeout(1200);
+      await openAttention(page);
       await expect(queueRow).toContainText('2 training names can be linked to a course');
       await expect(queueRow).toContainText('across 13 records');
       await centre(page, queue);

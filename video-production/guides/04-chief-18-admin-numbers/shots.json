@@ -18,7 +18,7 @@
     {
       "id": "members",
       "section": "Four pages, one frame",
-      "say": "Members, Training, Inventory and Events administration all open the same way: four numbers, a Needs attention queue, then the tabs you already know. Each item in the queue names what's waiting, how long, and one button that finishes it."
+      "say": "Members, Training, Inventory and Events administration all open the same way: a line of numbers under the title, a red button that counts what needs attention, then the tabs. Press the red button. Each item in the list names what's waiting and how long, and its button takes you to it."
     },
     {
       "id": "training",
@@ -26,12 +26,12 @@
     },
     {
       "id": "inventory",
-      "say": "So are Inventory and Events. The tabs didn't change. What sits above them did."
+      "say": "So are Inventory and Events. Learn one, and you know them all."
     },
     {
       "id": "settings",
       "section": "Choosing the numbers",
-      "say": "Three of the four numbers are yours to choose, under the page's Settings tab. The fourth is always the count the attention queue is about. You can't set a page up to hide the number its own queue is measuring."
+      "say": "Three of the numbers are yours to choose, under the page's Settings tab. The fourth is always the count of what needs attention. You can't set a page up to hide it."
     },
     {
       "id": "swap",
@@ -44,11 +44,11 @@
     {
       "id": "unknown",
       "section": "Without screening access",
-      "say": "The screening number and the members queue read medical information, so they need the medical screening view permission as well. Without it, the card shows a dash. It doesn't vanish, so nobody hunts for it, and the queue stays empty."
+      "say": "The screening number and the members queue read medical information, so they need the medical screening view permission as well. Without it, the number shows as a dash. It doesn't vanish, so nobody hunts for it, and the list stays empty."
     },
     {
       "id": "outro",
-      "say": "A card that says it can't tell you is still answering the question."
+      "say": "A number that says it can't tell you is still answering the question."
     }
   ]
 }

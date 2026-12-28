@@ -372,9 +372,10 @@ test('capture 05-officer-03-submissions', async ({ page }) => {
 
   await recordShots(page, '05-officer-03-submissions', async (shot) => {
     await shot('queue', async () => {
-      await page.getByText('3 training submissions awaiting approval').first().waitFor();
+      const tab = main.getByRole('tab', { name: 'Submissions to Review 3 need attention' });
+      await tab.waitFor();
       await page.waitForTimeout(1500);
-      await centre(page, main.getByRole('tab', { name: /^Submissions to Review/ }));
+      await centre(page, tab);
       await expect(header('CPR and AED Recertification')).toBeVisible();
     });
     await shot('open', async () => {

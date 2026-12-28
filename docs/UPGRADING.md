@@ -161,6 +161,51 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Reasons for meeting excusals are encrypted (2026-12-28)
+
+Migration `f3a90c5e7b14` encrypts why each member was excused from a meeting.
+Nobody's excusal changes.
+
+- **`ENCRYPTION_KEY` must be set**, as it already must be for the backend to
+  start. The migration checks before changing anything.
+- **Stop the application while it upgrades**, as Docker Compose does.
+- **Backups taken before the upgrade still hold the plain text.** Take a new one
+  once the upgrade has finished.
+- **Going back** needs the same key. `alembic downgrade b6d41f0e7c25` decrypts
+  everything first, and stops without changing anything if the key is wrong or a
+  reason has grown past 64 KB.
+
+### Imported meetings stop counting toward voting until confirmed (2026-12-28)
+
+Migration `b6d41f0e7c25` adds `attendance_review`, `attendance_confirmed_by`
+and `attendance_confirmed_at` to `meetings`. It does not stop startup, but it
+changes who may vote:
+
+- Business meetings created by the Historical Data Import are marked as
+  waiting to be confirmed, and voter rules leave them out until someone does.
+  This includes imported meetings that were already approved.
+- **Before the next election**, have the secretary confirm them at **Elections
+  → Meeting Attendance → Past meetings**. The Elections pages show how many are
+  left.
+- Meetings recorded in The Logbook are unaffected.
+
+Downgrading drops the three columns. The attendance rows stay, every imported
+meeting counts again, and which ones had been confirmed is lost.
+
+### Only the IT Manager can change the mail server (2026-12-27)
+
+A new permission, `system.manage_mail_server`, is needed to change the email
+platform, server or sending account under **Settings → Email**. **No seeded
+position is given it**: the IT Manager holds it through full access. The Chief,
+the President and anyone else with Settings access keep the From name and the
+on/off switch, and see the rest without being able to change it. To let another
+position change it, add the permission to that position. There is no migration
+and nothing saved changes.
+
+Emails that carry a password, a sign-in link, a ballot or an applicant's status
+link can no longer be scheduled for later. One that was already waiting is
+marked cancelled instead of being sent; send it again from its own screen.
+
 ### Sign-in credentials saved in Settings are deleted (2026-12-26)
 
 Migration `a91c5e7d2b48` deletes the client IDs, secrets and server address
@@ -191,6 +236,34 @@ still the way to do it. If you run `alembic downgrade` instead:
 - `c4e8a1d7f253` puts handled Zeffy payments back to **Needs review** and drops
   the notes. The audit log keeps them. A payment that was handled from
   **Awaiting confirmation** also comes back as **Needs review**.
+
+### Evaluations, notes about people and private links are encrypted (2026-12-27)
+
+Migrations `e839afc3b079` and `87d438b7c5da` encrypt what was still plain text:
+performance evaluations, notes and reasons kept about members and applicants, a
+trainee's comments on a shift report, and the links that approve a request, open
+a calendar feed or sign a guest in without an account.
+
+- **`ENCRYPTION_KEY` must be set**, as it already must be for the backend to
+  start. Each migration checks before changing anything.
+- **Stop the application while it upgrades**, as Docker Compose does. Links
+  already sent keep working afterwards.
+- **Backups taken before the upgrade still hold the plain text.** Take a new one
+  once the upgrade has finished, and remove the old ones when you no longer need
+  them to go back.
+- **Going back** needs the same key. `alembic downgrade 82a1258150fe` decrypts
+  everything first and stops, changing nothing, if the key is wrong or a note
+  has grown past the 64 KB the previous release could store.
+
+### Administrative aides to the Chief and the President (2026-12-28)
+
+Nothing blocks a restart, and nobody's access changes. Migration
+`3f9b6d20c8e7` inserts an **Administrative Aide to the Chief** and an
+**Administrative Aide to the President** position for every department that has
+none with that name or under the slugs `chief_administrative_aide` and
+`president_administrative_aide`. Both are assigned to nobody. A position the
+department already has under either slug or name is left alone. The downgrade keeps the
+positions, so nothing linked to them is lost.
 
 ### Critical security alerts are emailed as they are raised (2026-12-23)
 

@@ -382,8 +382,14 @@ Run the commands below from the repository root.
    openssl req -x509 -newkey rsa:2048 -nodes -days 7 -subj "/CN=localhost" \
      -keyout infrastructure/nginx/ssl/privkey.pem \
      -out infrastructure/nginx/ssl/fullchain.pem
+   sudo chown root:root infrastructure/nginx/ssl/privkey.pem
    docker compose up -d
    ```
+
+   The `chown` is needed whenever you are not root. `openssl` makes the key
+   readable only by you, and the nginx container runs without the privilege
+   that lets root open other users' files, so without it nginx restarts
+   forever with `cannot load certificate key ... Permission denied`.
 
 2. **Issue the real certificate.** Certbot writes its challenge into
    `infrastructure/nginx/certbot/`, which the container serves on port 80. The

@@ -144,7 +144,7 @@ class TestTemplateThroughTheRealImport:
         org_id, admin_id = setup_org_and_admin
         data = await _template_csv(_user(org_id, admin_id))
 
-        lines = data.decode().strip().splitlines()
+        lines = data.decode("utf-8-sig").strip().splitlines()
         assert lines[0].split(",")[0] == "Name"
         assert len(lines) == 1 + len(_IMPORT_TEMPLATE_ROWS)
 

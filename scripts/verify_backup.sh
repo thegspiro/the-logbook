@@ -14,7 +14,8 @@
 #   ./scripts/verify_backup.sh ./backups/logbook_backup_YYYYmmdd_HHMMSS.tar.gz
 #
 # An encrypted archive (.tar.gz.enc, with its .enc.key) is opened with the drill
-# key in BACKUP_KEYS_DIR (default /keys), or with the offline private key:
+# key in BACKUP_KEYS_DIR (default /keys in the backup container, else
+# backup-keys in the install directory), or with the offline private key:
 #
 #   ./scripts/verify_backup.sh FILE.tar.gz.enc --private-key /path/to/private.pem
 #
@@ -40,7 +41,13 @@ if [[ -z "$ARCHIVE" || ! -f "$ARCHIVE" ]]; then
     echo "✗ Usage: $0 <backup-archive.tar.gz[.enc]> [--private-key FILE]" >&2
     exit 2
 fi
-export BACKUP_KEYS_DIR="${BACKUP_KEYS_DIR:-/keys}"
+if [[ -z "${BACKUP_KEYS_DIR:-}" ]]; then
+    # /keys is where the backup container mounts them; on the host they are
+    # where backup-keygen.sh wrote them.
+    BACKUP_KEYS_DIR=/keys
+    [[ -d "$BACKUP_KEYS_DIR" ]] || BACKUP_KEYS_DIR="$(dirname "$SCRIPT_DIR")/backup-keys"
+fi
+export BACKUP_KEYS_DIR
 # shellcheck source=backup_crypto.sh
 source "$SCRIPT_DIR/backup_crypto.sh"
 # shellcheck source=db_tls.sh

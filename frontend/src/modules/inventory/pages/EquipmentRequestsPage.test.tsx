@@ -33,6 +33,7 @@ vi.mock('react-hot-toast', () => ({
 }));
 
 import EquipmentRequestsPage from './EquipmentRequestsPage';
+import { InsideQuartermaster } from '../test/InsideQuartermaster';
 
 const makeRequest = (overrides: Record<string, unknown> = {}) => ({
   id: 'req-1',
@@ -243,7 +244,12 @@ describe('EquipmentRequestsPage', () => {
   it('approves a request', async () => {
     const user = userEvent.setup();
     mockReviewEquipmentRequest.mockResolvedValue({});
-    renderWithRouter(<EquipmentRequestsPage />);
+    const reload = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(
+      <InsideQuartermaster reload={reload}>
+        <EquipmentRequestsPage />
+      </InsideQuartermaster>
+    );
     await waitFor(() => {
       expect(screen.getByText('Radio XTS 5000')).toBeInTheDocument();
     });
@@ -258,6 +264,8 @@ describe('EquipmentRequestsPage', () => {
       });
     });
     expect(mockToastSuccess).toHaveBeenCalledWith('Request approved');
+    // The header's figures count what this page just settled.
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
   it('denies a request with notes', async () => {

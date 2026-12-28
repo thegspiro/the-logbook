@@ -57,7 +57,11 @@ const captureTemplate = async (): Promise<string> => {
   class CapturingBlob extends originalBlob {
     constructor(parts: BlobPart[], options?: BlobPropertyBag) {
       super(parts, options);
-      captured = parts.map(String).join('');
+      // Less the byte order mark, which a reader of the file also skips.
+      captured = parts
+        .map(String)
+        .join('')
+        .replace(/^\uFEFF/, '');
     }
   }
   globalThis.Blob = CapturingBlob as unknown as typeof Blob;
@@ -879,7 +883,11 @@ describe('ImportMembers', () => {
       class CapturingBlob extends originalBlob {
         constructor(parts: BlobPart[], options?: BlobPropertyBag) {
           super(parts, options);
-          captured = parts.map(String).join('');
+          // Less the byte order mark, which a reader of the file also skips.
+          captured = parts
+            .map(String)
+            .join('')
+            .replace(/^\uFEFF/, '');
         }
       }
       globalThis.Blob = CapturingBlob as unknown as typeof Blob;

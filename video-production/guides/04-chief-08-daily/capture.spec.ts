@@ -5,6 +5,7 @@ import {
   SCALE,
   ZONE,
   centre,
+  choose,
   dayKey,
   decoyQr,
   prepare,
@@ -14,6 +15,8 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { attentionButton, openAttention } from '../../lib/adminHub';
+import { CHIEF_AREAS, dashboardWork, workRow } from '../../lib/dashboardWork';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -25,12 +28,10 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * routine put together, touching each screen once rather than re-teaching it,
  * and shown as the app does it rather than as the script first described it:
  *
- * - Morning: My Department's Department overview (training compliance, upcoming
- *   events, open action items), then Next 30 days opens Events, where tonight's
- *   drill has twelve going. The dashboard has no swap-request count (its
- *   Scheduling Operations "Pending Changes" counts unconfirmed assignments), so
- *   swaps are shown where they are queued: Scheduling Administration's Overview,
- *   under Needs attention.
+ * - Morning: My Department's "Your work" (what is waiting, and training
+ *   compliance), then Events, where tonight's drill has twelve going. The swaps
+ *   are shown where they are queued: Scheduling Administration's Overview, in
+ *   the list its attention button opens.
  * - Before the event: the drill's summary strip and Attendance tab, and its
  *   Training details card (course, lead instructor, credit hours). There is no
  *   "materials" field; handouts are Attachments.
@@ -42,10 +43,11 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  *   chief holds events.reopen_attendance), and Edit opens the form with the
  *   type, schedule, check-in rules and training details locked under a notice.
  * - Weekly: Events → Attendance Trends, and the Prospective Members board.
- * - Back on the dashboard, the Action Items tile opens the open items, soonest
- *   due first. Monthly: Reports → Compliance → Certification Expiration, whose
- *   generate body carries the type alone (asserted). Last, the apparatus
- *   Maintenance due tile.
+ * - Back on the dashboard, the overdue minutes item opens Action Items, and
+ *   the Open filter lists the rest, soonest due first. Monthly: Reports →
+ *   Compliance → Certification Expiration, whose generate body carries the type
+ *   alone (asserted). Last, the apparatus maintenance row, from the work's
+ *   Apparatus button.
  *
  * The browser's clock is fixed three times on the render day — 7:30 AM, 6:40 PM
  * (the drill's Flexible check-in window opened at 6) and 9:20 PM (the drill
@@ -548,16 +550,7 @@ const EVENTS = [
 
 // ── My Department ───────────────────────────────────────────────────────────
 
-const PULSE_IDS = [
-  'dues',
-  'cash_flow',
-  'budget_threshold',
-  'grant_deadlines',
-  'application_stages',
-  'campaign_progress',
-  'community_engagement',
-  'public_requests',
-];
+const PULSE_IDS = ['dues', 'budget_threshold', 'grant_deadlines', 'campaign_progress', 'public_requests'];
 
 /**
  * get_main_dashboard_widgets for the chief: no finance.manage, so no finance
@@ -573,7 +566,12 @@ const WIDGETS = {
     campaign_raised: 6450,
     campaign_goal: 15000,
   },
-  community: { public_events: 2, member_attendees: 18, external_attendees: 140, pending_public_requests: 1 },
+  community: {
+    public_events: 2,
+    member_attendees: 18,
+    external_attendees: 140,
+    pending_public_requests: 0,
+  },
 };
 
 const ACTIVE_MEMBERS = 38;
@@ -596,21 +594,6 @@ const OPERATIONS = {
   timezone: ZONE,
   sections: [
     {
-      key: 'operational_readiness',
-      title: 'Operational readiness',
-      items: [
-        {
-          key: 'today_shifts',
-          label: "Today's shifts",
-          severity: 'info',
-          count: 3,
-          oldest_age_days: null,
-          most_urgent: null,
-          href: '/scheduling',
-        },
-      ],
-    },
-    {
       key: 'critical_exceptions',
       title: 'Critical exceptions',
       items: [
@@ -619,48 +602,14 @@ const OPERATIONS = {
         {
           key: 'minutes_action_items',
           label: 'Minutes action items',
-          severity: 'warning',
+          severity: 'critical',
           count: 1,
           oldest_age_days: 3,
-          most_urgent: 'Oldest overdue minutes action item · 3 days old',
+          most_urgent: 'Oldest overdue minutes action item',
           href: '/action-items?source=minutes&status=overdue',
         },
-        zero(
-          'equipment_checks',
-          'Failed equipment checks',
-          '/inventory/checklists/log?status=failed,partial,out_of_service&submitted=1'
-        ),
-        zero('notification_failures', 'Notification failures', '/notifications?status=failed'),
-      ],
-    },
-    {
-      key: 'membership_health',
-      title: 'Membership health',
-      items: [
-        {
-          key: 'active_members',
-          label: 'Active members',
-          severity: 'info',
-          count: ACTIVE_MEMBERS,
-          oldest_age_days: null,
-          most_urgent: null,
-          href: '/members?status=active',
-        },
-      ],
-    },
-    {
-      key: 'upcoming_command_dates',
-      title: 'Upcoming command dates',
-      items: [
-        {
-          key: 'command_dates',
-          label: 'Next 30 days',
-          severity: 'info',
-          count: EVENTS.length,
-          oldest_age_days: null,
-          most_urgent: day(0),
-          href: '/events?range=next-30-days',
-        },
+        zero('equipment_checks', 'Failed equipment checks', '/inventory/checklists/log?unresolved=1'),
+        zero('notification_failures', 'Notification failures', '/notifications?status=failed&days=7'),
       ],
     },
   ],
@@ -784,14 +733,6 @@ const asset = (
 /** get_asset_widgets for inventory.manage, apparatus.manage and facilities.manage. */
 const ASSET_WIDGETS = [
   asset(
-    'inventory-summary',
-    'inventory',
-    'Inventory',
-    412,
-    '/inventory',
-    'Add the first inventory item to begin tracking assets.'
-  ),
-  asset(
     'inventory-low-stock',
     'inventory',
     'Low stock',
@@ -836,6 +777,101 @@ const ASSET_WIDGETS = [
     'warning'
   ),
 ];
+
+/** GET /dashboard/work: what the cards below and the scheduling queue count. */
+const URGENT = { severity: 'critical' } as const;
+const WORK = dashboardWork(
+  ['Fire Chief'],
+  CHIEF_AREAS,
+  [
+    workRow(
+      'apparatus-service-status',
+      'apparatus',
+      1,
+      'apparatus out of service',
+      'View apparatus',
+      '/apparatus?serviceStatus=unavailable',
+      URGENT
+    ),
+    workRow(
+      'minutes_action_items',
+      'events',
+      1,
+      'minutes action item overdue',
+      'Review items',
+      '/action-items?source=minutes&status=overdue',
+      { ...URGENT, detail: 'Oldest has waited 3 days' }
+    ),
+    workRow(
+      'apparatus-defects',
+      'apparatus',
+      1,
+      'apparatus with an unresolved defect',
+      'View defects',
+      '/apparatus?hasDeficiency=true',
+      URGENT
+    ),
+    workRow(
+      'scheduling:scheduling_pending_swaps',
+      'scheduling',
+      2,
+      'shift swap requests awaiting review',
+      'Review requests',
+      '/scheduling?tab=requests&requestView=swaps',
+      { detail: 'oldest waiting 2 days' }
+    ),
+    workRow(
+      'apparatus-maintenance',
+      'apparatus',
+      2,
+      'apparatus due for maintenance',
+      'View maintenance',
+      '/apparatus?maintenance=due'
+    ),
+    workRow('inventory-low-stock', 'gear', 3, 'categories low on stock', 'Review stock', '/inventory?stock=low'),
+    workRow(
+      'facilities-maintenance-due',
+      'facilities',
+      1,
+      'maintenance job due within 30 days',
+      'Open maintenance',
+      '/facilities/maintenance?status=due'
+    ),
+    workRow(
+      'grant-deadlines',
+      'grants',
+      2,
+      'grant deadlines within 30 days',
+      'Open grants',
+      '/grants?period=month#deadlines'
+    ),
+    workRow(
+      'scheduling:scheduling_pending_time_off',
+      'scheduling',
+      1,
+      'time-off request awaiting review',
+      'Review requests',
+      '/scheduling?tab=requests&requestView=timeoff',
+      { detail: 'oldest waiting 1 day' }
+    ),
+  ],
+  [
+    {
+      key: 'shifts_needing_closeout',
+      area: 'scheduling',
+      label: 'To close out',
+      value: '1',
+      context: 'oldest waiting 1 day',
+    },
+    {
+      key: 'compliance_rate',
+      area: 'training',
+      label: 'Compliance',
+      value: `${String(COMPLIANCE_PCT)}%`,
+      context: '32 of 37 members current',
+    },
+  ]
+);
 
 // ── Scheduling Administration ───────────────────────────────────────────────
 
@@ -1156,6 +1192,7 @@ async function mock(page: Page) {
     })
   );
   await page.route('**/api/v1/dashboard/widgets**', (route) => json(route, WIDGETS));
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, WORK));
   await page.route('**/api/v1/dashboard/operations**', (route) => json(route, OPERATIONS));
   await page.route('**/api/v1/dashboard/admin-summary**', (route) => json(route, ADMIN_SUMMARY));
   await page.route('**/api/v1/dashboard/asset-widgets**', (route) => json(route, { widgets: ASSET_WIDGETS }));
@@ -1352,8 +1389,8 @@ test('capture 04-chief-08-daily', async ({ page }) => {
 
   const main = page.getByRole('main');
   const tabs = page.getByRole('tablist', { name: 'Dashboard view' });
-  const section = (key: string) => main.locator(`section[aria-labelledby="operations-${key}"]`);
-  const overview = main.getByRole('region', { name: 'Department overview' });
+  const work = main.locator('section[aria-labelledby="your-work-heading"]');
+  const workItem = (text: string) => work.getByRole('listitem').filter({ hasText: text });
   const toasts = page.locator('[data-rht-toaster] [role="status"]');
   /** Move off any toast (a hovered one never closes) and wait for them all to go. */
   const toastsGone = async () => {
@@ -1361,8 +1398,8 @@ test('capture 04-chief-08-daily', async ({ page }) => {
     await expect(toasts).toHaveCount(0, { timeout: 12_000 });
   };
   const openDashboard = async () => {
-    await section('upcoming_command_dates').waitFor({ timeout: 15_000 });
-    await overview.getByRole('button', { name: /^Action Items: / }).waitFor({ timeout: 15_000 });
+    await workItem('minutes action item overdue').waitFor({ timeout: 15_000 });
+    await main.getByRole('heading', { name: 'Scheduling Operations' }).waitFor({ timeout: 15_000 });
     await settle(page);
   };
   const openDrill = async () => {
@@ -1383,26 +1420,23 @@ test('capture 04-chief-08-daily', async ({ page }) => {
   await recordShots(page, '04-chief-08-daily', async (shot) => {
     // ── Every morning ──
     await shot('hook', async () => {
-      await expect(tabs.getByRole('tab', { name: 'My Department' })).toHaveAttribute('aria-selected', 'true');
-      await centre(page, overview);
-      await expect(overview).toContainText('Training Compliance');
-      await expect(overview).toContainText(`${COMPLIANCE_PCT}%`);
-      await expect(overview).toContainText('Upcoming Events');
-      await expect(overview.getByRole('button', { name: 'Action Items: 4 open, 1 overdue' })).toBeVisible();
+      await expect(tabs.getByRole('tab', { name: /^My Department/ })).toHaveAttribute('aria-selected', 'true');
+      await expect(work.getByRole('heading', { name: 'Your work as Fire Chief' })).toBeVisible();
+      await expect(work).toContainText(`${COMPLIANCE_PCT}%`);
+      await page.waitForTimeout(1500);
+      await centre(page, work.getByRole('link', { name: 'Compliance', exact: true }));
       await page.waitForTimeout(1500);
     });
 
     await shot(
       'tonight',
       async () => {
-        const dates = section('upcoming_command_dates');
-        await centre(page, dates);
-        await tap(page, dates.getByRole('button', { name: /^Next 30 days/ }));
-        await page.waitForURL(/\/events\?range=next-30-days$/);
+        const nav = page.getByRole('navigation', { name: 'Side navigation' });
+        await tap(page, nav.getByRole('button', { name: 'Events', exact: true }));
+        await page.waitForURL(/\/events$/);
         const card = main.getByRole('link', { name: new RegExp(`^${DRILL}`) });
         await card.waitFor({ timeout: 15_000 });
         await settle(page);
-        await expect(main.getByRole('button', { name: 'Clear filter: next 30 days' })).toBeVisible();
         await expect(card).toContainText(`${GOING.length} going`);
         await centre(page, card);
         await page.waitForTimeout(900);
@@ -1410,9 +1444,7 @@ test('capture 04-chief-08-daily', async ({ page }) => {
       async () => {
         await page.goto('/scheduling/admin');
         await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor({ timeout: 15_000 });
-        await main
-          .locator('section', { has: page.getByRole('heading', { name: 'Needs attention' }) })
-          .waitFor({ timeout: 15_000 });
+        await attentionButton(page).waitFor();
         await settle(page);
       }
     );
@@ -1425,7 +1457,8 @@ test('capture 04-chief-08-daily', async ({ page }) => {
           'aria-selected',
           'true'
         );
-        const queue = main.locator('section', { has: page.getByRole('heading', { name: 'Needs attention' }) });
+        await page.waitForTimeout(900);
+        const queue = await openAttention(page);
         const swapItem = queue.getByRole('listitem').filter({ hasText: '2 shift swap requests awaiting review' });
         await centre(page, swapItem);
         await expect(swapItem.getByRole('link', { name: 'Review requests' })).toBeVisible();
@@ -1449,9 +1482,9 @@ test('capture 04-chief-08-daily', async ({ page }) => {
       await page.waitForTimeout(900);
     });
 
-    const training = main
-      .locator('div.card')
-      .filter({ has: page.getByRole('heading', { name: 'Training details', level: 2 }) });
+    const training = main.locator('div.card').filter({
+      has: page.getByRole('heading', { name: 'Training details', level: 2 }),
+    });
     await shot(
       'training',
       async () => {
@@ -1622,12 +1655,20 @@ test('capture 04-chief-08-daily', async ({ page }) => {
     await shot(
       'actions',
       async () => {
-        await centre(page, overview);
-        await tap(page, overview.getByRole('button', { name: 'Action Items: 4 open, 1 overdue' }));
-        await page.waitForURL(/\/action-items\?status=open$/);
+        await tap(
+          page,
+          workItem('minutes action item overdue').getByRole('link', {
+            name: /^Review items/,
+          })
+        );
+        await page.waitForURL(/\/action-items\?source=minutes&status=overdue$/);
         const scba = main.getByRole('link', { name: new RegExp(SCBA.replace('.', '\\.')) });
         await scba.waitFor({ timeout: 15_000 });
         await settle(page);
+        await page.waitForTimeout(1200);
+        await choose(page, main.getByRole('combobox', { name: 'Filter action items by status' }), 'open');
+        await choose(page, main.getByRole('combobox', { name: 'Filter action items by source' }), '');
+        await main.getByRole('link', { name: /^Book the hall for the awards banquet/ }).waitFor();
         await expect(main.getByTestId('action-items-open')).toHaveText('4');
         await expect(main.getByTestId('action-items-overdue')).toHaveText('1');
         await expect(scba).toContainText(nameOf(CASEY));
@@ -1672,8 +1713,8 @@ test('capture 04-chief-08-daily', async ({ page }) => {
     );
 
     await shot('outro', async () => {
-      const maintenance = main.getByRole('button', { name: 'Maintenance due: 2. Open filtered results' });
-      await centre(page, main.getByRole('heading', { name: 'Assets & operations' }));
+      await tap(page, work.getByRole('button', { name: /^Apparatus 1/ }));
+      const maintenance = workItem('2 apparatus due for maintenance');
       await expect(maintenance).toBeVisible();
       await page.waitForTimeout(1200);
       await centre(page, maintenance);

@@ -5,6 +5,7 @@
  *   /elections            — Elections list
  *   /elections/settings   — Election Settings (elections.manage)
  *   /elections/attendance — Meeting attendance against an election (elections.manage)
+ *   /elections/past-meetings — Confirm past meetings' attendance (meetings.manage)
  *   /elections/:electionId            — Election overview
  *   /elections/:electionId/<section>  — One section of it (results, ballot, …)
  *
@@ -22,6 +23,7 @@ const ElectionsPage = lazyWithRetry(() => import('../../pages/ElectionsPage'));
 const ElectionDetailRoute = lazyWithRetry(() => import('./ElectionDetailRoute'));
 const ElectionsSettingsPage = lazyWithRetry(() => import('../../pages/ElectionsSettingsPage'));
 const ElectionAttendancePage = lazyWithRetry(() => import('../../pages/ElectionAttendancePage'));
+const PastMeetingsPage = lazyWithRetry(() => import('../../pages/PastMeetingsPage'));
 const BallotVotingPage = lazyWithRetry(() => import('../../pages/BallotVotingPage'));
 
 /** Protected election routes (rendered inside AppLayout). */
@@ -53,6 +55,16 @@ export const getElectionsRoutes = () => (
         <ProtectedRoute requiredModule="elections" moduleLabel="Elections" requiredPermission="elections.manage">
           <Suspense fallback={null}>
             <ElectionAttendancePage />
+          </Suspense>
+        </ProtectedRoute>
+      }
+    />
+    <Route
+      path="/elections/past-meetings"
+      element={
+        <ProtectedRoute requiredModule="elections" moduleLabel="Elections" requiredPermission="meetings.manage">
+          <Suspense fallback={null}>
+            <PastMeetingsPage />
           </Suspense>
         </ProtectedRoute>
       }

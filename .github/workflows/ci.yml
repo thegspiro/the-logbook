@@ -1102,9 +1102,10 @@ jobs:
       group: ${{ github.workflow }}-frontend-test-${{ strategy.job-index }}-${{ github.ref == 'refs/heads/main' && github.run_id || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    # Half of a suite that took 25-31 minutes whole, so about 13-16; 25 leaves
-    # the same margin over a slow run that 35 left the undivided job.
-    timeout-minutes: 25
+    # On 2026-12-28 a shard took 12 to 24 minutes depending on the runner, and
+    # one was stopped at the old limit of 25 with every test finished and only
+    # its report left to upload. 35 leaves a slow runner room.
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: frontend

@@ -652,6 +652,15 @@ tasks: the Eligibility Roster, sending a test ballot, and publishing results]**
 > member; a new election copies them, and you can adjust them on the election's
 > Eligibility tab until voting opens."
 
+**[SCREEN: Elections → the yellow notice → **Confirm past meetings** → **Check attendance**. Paste the names, **Tick these names**, settle "P. Natarajan", **Confirm and next**.]**
+
+> "Do this next part before your next election. Meetings imported from an
+> older system don't count toward voting until you confirm who was there.
+> The yellow notice on Elections opens the list, and Check attendance opens
+> a meeting. Copy the names from the minutes, paste them in, and select Tick
+> these names. Settle any name it can't place, then press Confirm and next,
+> until none are left."
+
 > "Your specific responsibilities usually include verifying the Eligibility
 > Roster is correct before ballots go out — it shows you exactly who will
 > receive a ballot, who won't, and why, item by item. Grant overrides for
@@ -950,7 +959,7 @@ tab, then **Public Website** with **Publish the website** off.]**
 > history, upcoming public events, news posts you write, the minutes you
 > already post publicly, a Join page that links to your interest form, a
 > Support page with buttons to your PayPal, Venmo or Zeffy page, and Contact,
-> in one of three looks, all off until you publish it. Whoever runs your
+> in one of four looks, all off until you publish it. Whoever runs your
 > server points your public address at it."
 
 **[PRODUCTION NOTE (2026-11-26): the Public Website (#4732) is new. The
