@@ -777,6 +777,37 @@ started, per Step 0. Nothing new to flag to the owner beyond the
 already-reported, still-not-worsening backlog condition from the ~06:43
 tend. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~01:42 UTC):** head is still `d5ae15c`
+(the ~00:44 tend's own commit, unchanged — no push from any other session
+in between). CI is now actually moving: of 24 check-runs, 12 `completed`
+(all `success` or correctly `skipped`), 1 `in_progress`
+(`Frontend Tests (2/2)`), 11 still `queued` — up from 0 completed at the
+~00:44 tend, so the backlog is draining rather than stuck. No failed
+check-run. `mergeable: true`, `mergeable_state: blocked` — still reads as
+CI-not-finished, not a conflict. `ccr/review_threads` returns `[]`;
+`gh api .../issues/5837/comments` still shows the same 3 comments as every
+tend since ~15:47 — nothing new.
+
+Repo-wide, `.../actions/runs?status=queued` returns **40** (down from 49 at
+the ~00:44 tend), continuing the easing trend. `gh api
+.../pulls?state=open&per_page=100` filtered to `claude/security-review-`
+heads returns the same two results as every tend since ~20:50: this PR, and
+**#5874** (re-confirmed unrelated — files touched are
+`email_templates.py`, `organizations.py`, `permissions.py`,
+`election_service.py`, etc., entirely outside `docs/security-review/`, and
+nothing in this rotation's own tracking references it). The two dead-end
+branches (`-apparatus-nfc-p29`, `-apparatus-p29`) remain closed, unmerged —
+confirmed again via `gh api .../pulls/5551` and `.../pulls/5719`.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. Nothing new to flag to the owner beyond the
+already-reported, still-not-worsening backlog condition from the ~06:43
+tend. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
