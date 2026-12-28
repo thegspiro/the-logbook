@@ -90,7 +90,7 @@ from app.services.historical_staffing_service import (
 )
 from app.services.shift_history_import_service import decode_upload
 from app.services.upload_scanning import reject_if_malicious
-from app.utils.csv_export import SafeCsvChunks
+from app.utils.csv_export import SafeCsvChunks, stream_for_excel
 from app.utils.upload_limits import read_upload_limited
 
 router = APIRouter()
@@ -326,7 +326,7 @@ async def download_log(
         yield chunks.drain()
 
     return StreamingResponse(
-        stream(),
+        stream_for_excel(stream()),
         media_type="text/csv",
         headers={
             "Content-Disposition": 'attachment; filename="historical_import_log.csv"'

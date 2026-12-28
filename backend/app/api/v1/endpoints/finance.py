@@ -267,7 +267,7 @@ from app.services.screening_invoice_service import ScreeningInvoiceService
 from app.services.separation_of_duties import SeparationOfDutiesError
 from app.services.upload_scanning import reject_if_malicious
 from app.utils import download_names
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 from app.utils.delete_outcome import set_delete_outcome
 from app.utils.finance_settings import DUAL_APPROVAL_TYPES, load_finance_settings
 from app.utils.grant_spending import viewer_sees_grant_figures, warnings_for_viewer
@@ -2365,7 +2365,7 @@ def _csv_download(rows: list[list], filename: str) -> Response:
     output = io.StringIO()
     SafeCsvWriter(output).writerows(rows)
     return Response(
-        content=output.getvalue(),
+        content=for_excel(output.getvalue()),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

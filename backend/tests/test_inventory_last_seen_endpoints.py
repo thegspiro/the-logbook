@@ -17,6 +17,7 @@ from app.api.dependencies import get_current_user
 from app.api.v1.endpoints.inventory_last_seen import router
 from app.core.database import get_db
 from app.models.inventory import ItemStatus
+from app.utils.csv_export import UTF8_BOM
 
 pytestmark = pytest.mark.unit
 
@@ -141,7 +142,7 @@ class TestCsv:
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/csv")
         assert "inventory_not_seen_30d.csv" in response.headers["content-disposition"]
-        parsed = list(csv.reader(io.StringIO(response.text)))
+        parsed = list(csv.reader(io.StringIO(response.text.removeprefix(UTF8_BOM))))
         assert parsed[0][0] == "Name"
         # 03:04 UTC on January 2 is 10:04 PM on January 1 in New York.
         assert parsed[1][6:] == ["2026-01-01 22:04 EST", "Returned", "265"]

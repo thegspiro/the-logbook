@@ -66,6 +66,7 @@ from app.services.training_enhancement_service import (
     TrainingEffectivenessService,
     XAPIService,
 )
+from app.utils.csv_export import stream_for_excel
 from app.utils.training_attachments import (
     REMOVED_DOWNLOAD_DETAIL,
     is_removal_marker,
@@ -804,7 +805,7 @@ async def export_report(
         # Streamed a member (or a batch of records) at a time (AH-16); the
         # request's session stays open until the body has been sent.
         return StreamingResponse(
-            chunks,
+            stream_for_excel(chunks),
             media_type="text/csv",
             headers={
                 "Content-Disposition": (

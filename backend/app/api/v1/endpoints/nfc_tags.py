@@ -53,7 +53,7 @@ from app.services.nfc_card_admin_service import (
     NfcCardAdminService,
 )
 from app.services.nfc_tag_service import NfcTagService
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 from app.utils.nfc_integration import require_nfc_id_cards
 from app.utils.org_timezone import resolve_scheduling_timezone, to_local
 
@@ -213,7 +213,7 @@ async def export_nfc_card_taps(
         username=current_user.username,
     )
     return Response(
-        content=output.getvalue(),
+        content=for_excel(output.getvalue()),
         media_type="text/csv",
         headers={"Content-Disposition": 'attachment; filename="id_card_taps.csv"'},
     )

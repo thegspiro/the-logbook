@@ -37,6 +37,7 @@ from app.services.cash_advances import (
 from app.services.finance_report_service import FinanceReportService
 from app.services.finance_service import FinanceService
 from app.services.separation_of_duties import SeparationOfDutiesError
+from app.utils.csv_export import UTF8_BOM
 from tests.test_finance_quickbooks_export import (
     PAID,
     RANGE,
@@ -615,7 +616,7 @@ class TestAdvancesReport:
         assert body["overdueOutstanding"] == "300.00"
         assert download.status_code == 200
         assert download.headers["content-type"].startswith("text/csv")
-        lines = download.text.strip().splitlines()
+        lines = download.text.removeprefix(UTF8_BOM).strip().splitlines()
         assert lines[0].startswith("Advance,Member,Purpose,Issued,Due")
         assert lines[1].startswith(f"{dept['advance'].request_number},Tess Treasurer")
         assert lines[1].endswith("300.00,yes")

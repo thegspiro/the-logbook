@@ -123,6 +123,7 @@ from app.services.attendance_waiver_service import (
     SeriesApproval,
 )
 from app.services.compliance_config_service import ComplianceConfigService
+from app.utils.csv_export import stream_for_excel
 
 router = APIRouter()
 
@@ -255,7 +256,7 @@ async def report_export(
                 yield chunk
 
     return StreamingResponse(
-        body(),
+        stream_for_excel(body()),
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": f"attachment; filename={filename}",

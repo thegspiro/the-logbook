@@ -1355,7 +1355,8 @@ department's setting.
    around New Year.
 3. Select **Generate Report** on a card. Selecting the card itself does nothing.
 4. The report opens on screen:
-   - **CSV** downloads it for a spreadsheet;
+   - **CSV** downloads it for a spreadsheet; accented names open correctly in
+     Excel _(2026-12-27)_;
    - _(2026-12-09)_ **Excel** downloads it as an Excel workbook (`.xlsx`) that
      opens in Excel or imports into Google Sheets;
    - **PDF** downloads a PDF with the department's letterhead, page numbers and
@@ -3838,8 +3839,8 @@ where.
 **Who sees it:** officers with **audit.export** ("Export audit logs") as well
 as **audit.view**. Without it the button is not shown.
 
-1. Open **Audit Log** and set **Severity** and **Category** if you want only
-   part of the log.
+1. Open **Audit Log** and set **Severity** and **Category**, or search and
+   select **Apply**, if you want only part of the log.
 2. Select **Export** at the top right, beside **Refresh**. It reads
    **Exporting…** while the file is built.
 3. If you have not confirmed it is you in the last 10 minutes, the
@@ -3850,9 +3851,11 @@ as **audit.view**. Without it the button is not shown.
 
 Things to know:
 
-- **The search box is not applied.** Severity and category are. If a search
-  is on screen, the message says so: "Audit log exported. The search box does
-  not apply to exports; severity and category do."
+- **The file holds what the list shows** _(2026-12-27)_: severity, category
+  and the applied search all count. Before, the search was left out of the
+  file.
+- **To check the whole chain, export with no filter or search.** A filtered
+  file leaves entries out, so it cannot show that none were removed.
 - **The file is for checking the log, not for reading.** It is JSON, with each
   entry's tamper-check values, so your IT administrator or an auditor can
   verify offline that nothing was changed or removed. It covers every entry

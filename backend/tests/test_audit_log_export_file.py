@@ -146,10 +146,17 @@ async def _open_download(rows: _Rows, events: list, last_id=7, **filters):
             filters.get("event_type"),
             filters.get("event_category"),
             filters.get("severity"),
+            filters.get("search"),
             db,
             _user(),
         )
     return response, audit
+
+
+def _sql(query) -> str:
+    return str(
+        query.compile(dialect=mysql.dialect(), compile_kwargs={"literal_binds": True})
+    ).lower()
 
 
 class TestExportFile:
@@ -195,11 +202,7 @@ class TestExportFile:
         events: list = []
         rows = _Rows([[_row(1)]], events)
         _, body, _ = await _download(rows, events, last_id=41)
-        sql = str(
-            rows.query.compile(
-                dialect=mysql.dialect(), compile_kwargs={"literal_binds": True}
-            )
-        ).lower()
+        sql = _sql(rows.query)
         assert "audit_logs.id <=" not in sql
         assert json.loads(body)["chain_seq_through"] == 41
 
@@ -222,6 +225,26 @@ class TestExportFile:
         ).lower()
         assert "audit_logs.chain_seq <= 41" in sql
         assert "order by audit_logs.chain_seq" in sql
+        # No search: the whole chain, medical rows as withheld stubs.
+        assert "join users" not in sql
+        assert "not in" not in sql
+
+    async def test_a_search_exports_the_rows_the_screen_lists(self):
+        """The page's search box: the actor's username or the event type."""
+        events: list = []
+        rows = _Rows([[_row(1)]], events)
+        _, _, audit = await _download(rows, events, search="jor%dan")
+
+        sql = _sql(rows.query)
+        assert "left outer join users" in sql
+        assert "users.organization_id = 'org-1'" in sql
+        # The wildcard is matched as typed.
+        assert "lower('%jor" in sql.replace("%%", "%")
+        assert "audit_logs.event_type) like" in sql
+        # A search is not a chain to verify, so a medical row this reader may
+        # not see is left out, as the screen leaves it out.
+        assert "audit_logs.event_type not in" in sql
+        assert audit.await_args.kwargs["event_data"]["filters"]["search"] == "jor%dan"
 
     async def test_an_empty_log_is_still_a_valid_document(self):
         events: list = []
@@ -267,6 +290,7 @@ class TestExportFile:
             "event_type": None,
             "event_category": None,
             "severity": "critical",
+            "search": None,
         }
 
 
@@ -444,7 +468,7 @@ class TestAnAbandonedDownloadFreesTheSlot:
             pytest.raises(RuntimeError),
         ):
             await security_monitoring.download_audit_log_export(
-                MagicMock(), None, None, None, db, _user()
+                MagicMock(), None, None, None, None, db, _user()
             )
         assert security_monitoring._local_export_claims == {}
 
