@@ -7904,7 +7904,9 @@ heading.
 5. **Amending.** An evaluations manager may reopen a finalized evaluation with a
    written reason (not their own). It becomes a new revision: the evaluator's
    part returns as a draft with their earlier answers, and calibration,
-   approvals and acknowledgement run again. The earlier text and PDF are
+   approvals and acknowledgement run again. The figures stay as they were
+   first taken, and **Update figures** is not offered _(2026-12-28; before,
+   it replaced them with today's)_. The earlier text and PDF are
    **not kept**; the reason and who amended it are shown on the evaluation and
    printed in the next PDF. _(2026-12-05)_ Because amending throws away the
    signed PDF and any response, you are asked to confirm your identity
