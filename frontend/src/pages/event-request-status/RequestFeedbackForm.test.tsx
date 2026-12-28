@@ -80,6 +80,20 @@ describe('RequestFeedbackForm', () => {
     expect(sendPublicFeedback).not.toHaveBeenCalled();
   });
 
+  it('asks for an answer in the format the question wants before sending', async () => {
+    getPublicFeedbackForm.mockResolvedValue({
+      ...FORM,
+      fields: [field({ id: 'zip', label: 'ZIP code', validation_pattern: '\\d{5}' })],
+    });
+    render(<RequestFeedbackForm token="tok" onSent={vi.fn()} />);
+    await userEvent.type(await screen.findByLabelText('ZIP code'), '2204');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+    expect(await screen.findByText("Doesn't match the required format")).toBeInTheDocument();
+    expect(sendPublicFeedback).not.toHaveBeenCalled();
+  });
+
   it('sends only the answers still showing, then reports the response sent', async () => {
     const onSent = vi.fn();
     render(<RequestFeedbackForm token="tok" onSent={onSent} />);

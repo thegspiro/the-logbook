@@ -175,6 +175,22 @@ describe('FollowUpFormPage', () => {
     expect(screen.getByText('Do you hold a driver licence? is required')).toBeInTheDocument();
   });
 
+  it('will not submit an answer in the wrong format', async () => {
+    mockGetForm.mockResolvedValue({
+      ...structuredClone(form),
+      fields: [field('zip', 'ZIP code', { validation_pattern: '\\d{5}' })],
+      values: { zip: '2204' },
+    });
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByLabelText('ZIP code');
+
+    await user.click(screen.getByRole('button', { name: /submit/i }));
+
+    expect(await screen.findByText("Doesn't match the required format")).toBeInTheDocument();
+    expect(mockSubmit).not.toHaveBeenCalled();
+  });
+
   it('shows the reason the department gave for refusing an answer', async () => {
     mockSubmit.mockRejectedValue(
       Object.assign(new Error('Bad request'), {

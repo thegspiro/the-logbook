@@ -11,11 +11,13 @@ import DateTimeQuarterHour from '../components/ux/DateTimeQuarterHour';
 import FileAnswerInput from '../components/forms/FileAnswerInput';
 import SignaturePad from '../components/forms/SignaturePad';
 import { useCaptcha } from '../hooks/useCaptcha';
+import { ANSWER_FORMAT_MESSAGE, failsAnswerFormat } from '../utils/answerFormat';
 import { getVisibleFieldIds } from '../utils/formVisibility';
 import { useEmbedHeight } from '../hooks/useEmbedHeight';
 import { newSubmissionKey } from '../utils/submissionKey';
 
 const fieldInputId = (fieldId: string): string => `public-field-${fieldId}`;
+const formatErrorId = (fieldId: string): string => `${fieldInputId(fieldId)}-format`;
 
 /** Rendered as a fieldset of several controls, named by its legend. */
 const GROUPED_FIELD_TYPES: readonly string[] = [
@@ -50,6 +52,9 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitMessage, setSubmitMessage] = useState('');
+  // Questions whose answer breaks their validation pattern: marked when the
+  // box is left or the form is submitted, cleared by the next edit.
+  const [badFormatIds, setBadFormatIds] = useState<ReadonlySet<string>>(new Set());
   // Honeypot ref - hidden from real users, bots will fill it
   const honeypotRef = useRef<HTMLInputElement>(null);
   const submitInFlight = useRef(false);
@@ -127,6 +132,12 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
   const visibleFieldIds = useMemo(() => getVisibleFieldIds(form?.fields ?? [], formData), [form, formData]);
   const isFieldVisible = (field: PublicFormField): boolean => visibleFieldIds.has(field.id);
 
+  // A file or signature answer is an upload, not text to match.
+  const hasBadFormat = (field: PublicFormField): boolean =>
+    field.field_type !== FieldType.FILE &&
+    field.field_type !== FieldType.SIGNATURE &&
+    failsAnswerFormat(field.validation_pattern, formData[field.id] ?? '');
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form || submitInFlight.current) return;
@@ -138,6 +149,14 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
         setError(`"${field.label}" is required.`);
         return;
       }
+    }
+
+    const badFormat = form.fields.filter((field) => isFieldVisible(field) && hasBadFormat(field));
+    setBadFormatIds(new Set(badFormat.map((field) => field.id)));
+    if (badFormat[0]) {
+      setError('Some answers need attention before the form can be sent.');
+      document.getElementById(fieldInputId(badFormat[0].id))?.focus();
+      return;
     }
 
     // Held from before the challenge: reCAPTCHA's token is a network call, and
@@ -194,6 +213,11 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
 
   const handleFieldChange = (fieldId: string, value: string) => {
     setFormData((prev) => ({ ...prev, [fieldId]: value }));
+    setBadFormatIds((prev) => (prev.has(fieldId) ? new Set([...prev].filter((id) => id !== fieldId)) : prev));
+  };
+
+  const handleFieldBlur = (field: PublicFormField) => {
+    if (hasBadFormat(field)) setBadFormatIds((prev) => new Set([...prev, field.id]));
   };
 
   const renderField = (field: PublicFormField) => {
@@ -203,6 +227,12 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
     // every field on a public form announced as a blank edit box (workflow
     // review W22).
     const inputId = fieldInputId(field.id);
+    const formatProps = {
+      onBlur: () => handleFieldBlur(field),
+      ...(badFormatIds.has(field.id)
+        ? { 'aria-invalid': true as const, 'aria-describedby': formatErrorId(field.id) }
+        : {}),
+    };
 
     switch (field.field_type) {
       case FieldType.TEXT:
@@ -219,6 +249,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
             required={field.required}
             minLength={field.min_length ?? undefined}
             maxLength={field.max_length ?? undefined}
+            {...formatProps}
           />
         );
 
@@ -248,6 +279,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
             required={field.required}
             minLength={field.min_length ?? undefined}
             maxLength={field.max_length ?? undefined}
+            {...formatProps}
           />
         );
 
@@ -621,6 +653,15 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
                       </p>
                     )}
                     {renderField(field)}
+                    {badFormatIds.has(field.id) && (
+                      <p
+                        id={formatErrorId(field.id)}
+                        className="mt-1 text-sm text-red-700 dark:text-red-400"
+                        role="alert"
+                      >
+                        {ANSWER_FORMAT_MESSAGE}
+                      </p>
+                    )}
                   </div>
                 );
               })}

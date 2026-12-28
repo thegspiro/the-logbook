@@ -1774,8 +1774,15 @@ guides against the code. The guide describes the behaviour as it stands.
   (#4839). The field editor's hint used to claim a browser check everywhere;
   this pass corrected the hint, not the behaviour. Sending the pattern to the
   public page would let it mark the field as the member types, at the cost of
-  showing the department's pattern to anyone with the link. **Owner decision
-  needed:** send it, or keep checking on send only.
+  showing the department's pattern to anyone with the link.
+
+  ✅ **Resolved 2026-12-28 (owner decision: check before submitting).** The
+  pages with no sign-in are sent the pattern and mark a wrong answer before the
+  form goes: `failsAnswerFormat` (`frontend/src/utils/answerFormat.ts`) is the
+  one rule for the form's link, **Preview & Submit**, an applicant's follow-up
+  form and outreach feedback. It reports only what the server is sure to
+  refuse, and leaves syntax or accented answers the two read differently to the
+  server, whose check is unchanged.
 
 ## Found by the November 29 – 30 Documentation Pass (2026-11-30)
 

@@ -460,6 +460,7 @@ class PublicFormFieldResponse(BaseModel):
     max_length: Optional[int] = None
     min_value: Optional[int] = None
     max_value: Optional[int] = None
+    validation_pattern: Optional[str] = None
     options: Optional[List[FormFieldOption]] = None
     condition_field_id: Optional[str] = None
     condition_operator: Optional[str] = None

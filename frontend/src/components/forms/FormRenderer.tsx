@@ -23,6 +23,7 @@ import type { FieldDefinition } from './FieldRenderer';
 import type { FormDetailDef, FormSubmission } from '../../services/api';
 import { FieldType } from '../../constants/enums';
 import { getErrorMessage } from '../../utils/errorHandling';
+import { ANSWER_FORMAT_MESSAGE, failsAnswerFormat } from '../../utils/answerFormat';
 import { getVisibleFieldIds } from '../../utils/formVisibility';
 
 export interface FormRendererProps {
@@ -199,19 +200,8 @@ const FormRenderer = ({
       if (val && field.field_type === FieldType.EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
         return 'Enter a valid email address';
       }
-      if (val && field.validation_pattern) {
-        try {
-          // The whole answer, as the server (re.fullmatch) and the browser's
-          // pattern attribute check it; an unanchored test passed 12345abc.
-          const regex = new RegExp(`^(?:${field.validation_pattern})$`);
-          // Tested untrimmed: the answer is sent as typed, and the server
-          // matches it exactly, so "12345 " must be refused here too.
-          if (!regex.test(formData[field.id] ?? '')) {
-            return "Doesn't match the required format";
-          }
-        } catch {
-          // Skip invalid regex patterns
-        }
+      if (failsAnswerFormat(field.validation_pattern, formData[field.id] ?? '')) {
+        return ANSWER_FORMAT_MESSAGE;
       }
       return null;
     },

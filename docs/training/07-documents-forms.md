@@ -510,10 +510,15 @@ For each field you can set:
   Keep to simple syntax: letters and digits, classes such as `\d` and `[A-Z]`,
   and counts such as `{5}`. A pattern that is not a valid regular expression
   cannot be saved (_"This isn't a valid regular expression"_). In **Preview &
-  Submit** a wrong answer is marked "Doesn't match the required format" when
-  you leave the box. On the form's link the answer is checked only when the form is sent,
-  which is then refused with _"Value for '…' does not match the required
-  format"_. Spaces count: `12345 ` with a trailing space does not match
+  Submit** and on the form's link a wrong answer is marked "Doesn't match the
+  required format" when you leave the box, and the form is not sent until it is
+  corrected _(2026-12-28; before, the form's link checked only once the form
+  was sent)_. An applicant's follow-up form and an outreach feedback form mark
+  it when **Submit** or **Send feedback** is pressed. The answer is checked
+  again when the form is sent, and refused with _"Value for '…' does not match
+  the required format"_ if the browser could not check it. To do this the page
+  carries the pattern, so anyone with the form's link can find it: never put
+  anything secret in one. Spaces count: `12345 ` with a trailing space does not match
   `\d{5}`;
 
   > **Caution: avoid a repeat inside a repeat.** A pattern such as `(a+)+$`, or
