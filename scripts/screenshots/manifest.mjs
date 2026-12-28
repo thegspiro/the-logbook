@@ -264,6 +264,15 @@ export const DEMO_TREASURER_CREDENTIALS = {
   password: "DemoMember!2026",
 };
 
+/** On the Quartermaster's Member Gear page, open one member: the first listed, or the one named. */
+async function openGearOfMember(page, name = /./) {
+  await page
+    .getByRole("list", { name: "Members", exact: true })
+    .getByRole("link", { name })
+    .first()
+    .click({ timeout: 20_000 });
+}
+
 /**
  * Click a control by its visible label.
  *
@@ -15186,8 +15195,8 @@ export const SHOTS = [
     allowEmptyState:
       '"Former members still holding property" is correctly empty: no demo member has been dropped.',
     prepare: async (page) => {
-      // "Assign items to <member>" since #2821; the visible text is still Assign.
-      await clickByName(/^Assign items to /)(page);
+      await openGearOfMember(page);
+      await clickByName(/^Hand out gear to /)(page);
       // Staged through the live search rather than the camera: a headless
       // browser has no camera, and the typed path is the one a desk assignment
       // actually uses. Two items, so the staged list reads as a list.
@@ -15224,10 +15233,9 @@ export const SHOTS = [
     prepare: async (page) => {
       // The member the seeder issues a full kit to. Any other row holds one
       // item, and a "batch" return of one row shows none of the mechanism.
-      // The row buttons carry the member's name since #2821 ("Return items
-      // from <member>"), so the button finds the row by itself.
+      await openGearOfMember(page, /Nadia Belhaj/);
       await page
-        .getByRole("button", { name: /^Return items from Nadia Belhaj/ })
+        .getByRole("button", { name: /^Take back gear from Nadia Belhaj/ })
         .first()
         .click({ timeout: 15_000 });
       await page.waitForTimeout(1200);
@@ -22650,11 +22658,12 @@ export const SHOTS = [
     line: 765,
     anchor:
       "Screenshot of the Members inventory tab showing a list of members with",
-    alt: "Members inventory tab listing each member and their assigned item count",
+    alt: "Member Gear: the member list beside one member's sizes, loans and assigned gear",
     route: "/inventory/admin/members",
     allowEmptyState:
       '"Former members still holding property" is correctly empty: no demo member has been dropped.',
-    expect: "Member Equipment",
+    prepare: (page) => openGearOfMember(page, /Nadia Belhaj/),
+    expect: "Member Gear",
   },
   {
     id: "05-25-admin-hub",
@@ -30021,8 +30030,10 @@ export const SHOTS = [
       'Screenshot of the Size Preferences modal titled "Sizes — Jane Doe"',
     alt: "Size preferences modal for one member",
     route: "/inventory/admin/members",
-    // "Edit sizes for <member>" since #2821; the visible text is still Sizes.
-    prepare: clickByName(/^Edit sizes for /),
+    prepare: async (page) => {
+      await openGearOfMember(page);
+      await clickByName(/^Edit sizes for /)(page);
+    },
     fullPage: false,
   },
   {
@@ -38243,8 +38254,9 @@ export const SHOTS = [
     prepare: withInventoryNfc(async (page) => {
       await page.evaluate(() => sessionStorage.setItem("shots:web-nfc", "on"));
       await page.reload({ waitUntil: "domcontentloaded" });
+      await openGearOfMember(page);
       await page
-        .getByRole("button", { name: /^Assign items to / })
+        .getByRole("button", { name: /^Hand out gear to / })
         .first()
         .click({ timeout: 20_000 });
       await page
@@ -38297,7 +38309,7 @@ export const SHOTS = [
       await page.evaluate(() => sessionStorage.setItem("shots:web-nfc", "on"));
       await page.reload({ waitUntil: "domcontentloaded" });
       await page
-        .getByRole("button", { name: /^Scan( Member ID)?$/ })
+        .getByRole("button", { name: /^Scan ID card$/ })
         .first()
         .click({ timeout: 20_000 });
       await page

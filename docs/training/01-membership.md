@@ -2694,7 +2694,7 @@ date 35 days back gets its 30-day reminder at the next daily check.
 panel lists every dropped member with items still out. It shows when they
 were dropped (the effective date), how many items, their value, which reminders
 have gone and which came due but could not be emailed. You
-find it on the Inventory **Member Equipment** page and on **Members Admin →
+find it on **Quartermaster → Member Gear** and on **Members Admin →
 Member Management**. Select a name to open the member's profile.
 
 **Send due reminders** runs the same check as the daily one, after asking you
@@ -3434,20 +3434,20 @@ chooses the numbers on the hub's **Settings** tab. See
 
 ### Where Each Lifecycle Task Lives
 
-| Task                                         | Where to do it                                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                 |
-| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                  |
-| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                        |
-| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                  |
-| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                            |
-| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                    |
-| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))      |
-| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                          |
-| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                  |
-| **Chase property a former member still has** | Inventory → Member Equipment, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
-| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                              |
-| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                  |
+| Task                                         | Where to do it                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                |
+| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                 |
+| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                       |
+| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                 |
+| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                           |
+| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                   |
+| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))     |
+| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                         |
+| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                 |
+| **Chase property a former member still has** | Quartermaster → Member Gear, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
+| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                             |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                 |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is

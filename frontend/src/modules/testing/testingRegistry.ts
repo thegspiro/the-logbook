@@ -838,7 +838,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       {
         path: '/inventory/admin/members',
-        label: 'Admin — member issue',
+        label: 'Admin — member gear',
         permission: 'inventory.manage',
         module: 'inventory',
       },
