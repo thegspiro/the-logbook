@@ -433,12 +433,27 @@ class TestTheirShifts:
         await bench.place(reason="in_training")
         assert flagged not in await bench.seats()
 
+    @pytest.mark.parametrize("on_leave", [False, True])
     async def test_a_seat_is_kept_once_another_officer_has_cleared_them(
-        self, bench, monkeypatch
+        self, bench, monkeypatch, on_leave
     ):
         """The other officer's clearance lands while this release waits for the
         shift, so the hold has to be read after the shift is locked."""
         _, seat = await bench.shift()
+        today = datetime.now(timezone.utc).date()
+        leave_end = today + timedelta(days=1)
+        if on_leave:
+            bench.db.add(
+                MemberLeaveOfAbsence(
+                    organization_id=bench.org_id,
+                    user_id=bench.ids["alice"],
+                    leave_type="leave_of_absence",
+                    start_date=today - timedelta(days=1),
+                    end_date=leave_end,
+                    active=True,
+                )
+            )
+            await bench.db.commit()
         read_shift = SchedulingService.get_shift_by_id
 
         async def cleared_meanwhile(self, *args, **kwargs):
@@ -457,7 +472,15 @@ class TestTheirShifts:
         # the member reads last, may not say they are held.
         [mail] = _to_member(bench)
         assert mail["subject"] == "A reason you were not cleared to staff is resolved"
-        assert "You can take shifts again." in mail["html"]
+        if on_leave:
+            # The hold is over but the leave still refuses them today.
+            assert "You can take shifts again." not in mail["html"]
+            assert (
+                "You can take shifts again once your leave of absence ends on "
+                f"{leave_end.strftime('%B %d, %Y')}." in mail["html"]
+            )
+        else:
+            assert "You can take shifts again." in mail["html"]
 
     async def test_any_other_reason_takes_training_seats_too(self, bench):
         _, training = await bench.shift(training=True)

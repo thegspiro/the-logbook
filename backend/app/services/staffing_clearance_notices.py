@@ -119,18 +119,21 @@ async def send_resolved_meanwhile(
     reason: ClearanceReason,
     note: str,
     released: Sequence[date],
-    nothing_else: bool,
+    clearance: Clearance,
+    leave_end: Optional[date],
 ) -> bool:
     """Tell the member about a reason another officer resolved while their
     shifts were being given back. Their "You are cleared" email has gone, so
     this one, sent after it, must not say they are held. It still goes: some
     shifts may already be lost, and no change is silent. Returns whether the
     email went."""
-    outcome = (
-        "You can take shifts again."
-        if nothing_else
-        else "Something else still holds you. Your profile says what."
-    )
+    if not clearance.stops_crew_seat:
+        outcome = "You can take shifts again."
+    elif clearance.outside_leave.cleared:
+        ends = f" on {_day(leave_end)}" if leave_end else ""
+        outcome = f"You can take shifts again once your leave of absence ends{ends}."
+    else:
+        outcome = "Something else still holds you. Your profile says what."
     parts = [
         _paragraph(
             f"{officer_name} marked you as not cleared to staff, and it has "

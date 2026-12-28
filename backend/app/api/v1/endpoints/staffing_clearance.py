@@ -248,9 +248,8 @@ async def mark_member_not_cleared(
     # Read before the rest, so what the member is told matches it.
     stands = await still_held(False)
     member = await _member(db, org_id, user_id)
-    clearance = await service.on_day(
-        org_id, member, await resolve_org_today(db, org_id)
-    )
+    today = await resolve_org_today(db, org_id)
+    clearance = await service.on_day(org_id, member, today)
     if stands:
         email_sent = await send_not_cleared(
             db,
@@ -262,6 +261,7 @@ async def mark_member_not_cleared(
             clearance.outside_leave,
         )
     else:
+        leave = await service.leave_on(org_id, str(user_id), today)
         email_sent = await send_resolved_meanwhile(
             db,
             member,
@@ -269,7 +269,8 @@ async def mark_member_not_cleared(
             ClearanceReason(request.reason.value),
             request.note,
             released.released_days,
-            clearance.outside_leave.cleared,
+            clearance,
+            leave[1] if leave else None,
         )
     return ClearanceChangeResponse(
         clearance=await _response(db, await _member(db, org_id, user_id), viewer),
