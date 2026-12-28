@@ -15,20 +15,20 @@ export const ANSWER_FORMAT_MESSAGE = "Doesn't match the required format";
  * letters here), `{,3}` (literal text here) and a class that opens with its own
  * closing bracket, `[]x]`.
  */
-const READ_DIFFERENTLY = /\\(?![bBdDsSwWfnrtvxu])[A-Za-z]|\{,\d|\[\^?\]/;
+const READ_DIFFERENTLY = /(?:^|[^\\])(?:\\\\)*\\(?![bBdDsSwWfnrtvxu])[A-Za-z]|\{,\d|\[\^?\]/;
 
 /** Backtracking steps this page may risk; well under a second of matching. */
-const MAX_STEPS = 1e8;
+const MAX_STEPS = 1e7;
 
 /**
  * Whether matching could take long enough to freeze the page. A match here has
  * no time limit; the server's has. A repeated group can take exponential time,
- * and otherwise each open repeat multiplies the worst case by the answer's
- * length and each `?` by two. Overestimates, which only leaves more to the
- * server.
+ * and a back-reference or lookaround adds work not counted here. Otherwise each
+ * open repeat multiplies the worst case by the answer's length and each `?` by
+ * two. Overestimates, which only leaves more to the server.
  */
 function mayRunLong(pattern: string, answer: string): boolean {
-  if (/\)[*+{]/.test(pattern)) return true;
+  if (/\)[*+{]|\(\?<?[=!]|\\[1-9]/.test(pattern)) return true;
   const repeats = pattern.match(/[*+]|\{\d*,\d*\}/g)?.length ?? 0;
   const optionals = pattern.match(/\?/g)?.length ?? 0;
   return answer.length ** repeats * 2 ** optionals > MAX_STEPS;

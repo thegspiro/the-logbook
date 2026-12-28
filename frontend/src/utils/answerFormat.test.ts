@@ -40,10 +40,18 @@ describe('failsAnswerFormat', () => {
   it.each([
     ['a repeated group', '(a+)+$', `${'a'.repeat(24)}!`],
     ['many repeats over a long answer', '.*.*.*x', 'a'.repeat(5000)],
+    ['a back-reference', '(a+)(a*?\\1b)', 'a'.repeat(60)],
+    ['a lookahead', '(a+)(?=a*b)c', 'a'.repeat(60)],
+    ['two repeats over a long answer', '.*.*x', 'a'.repeat(5000)],
     ['many optional parts', `${'a?'.repeat(27)}${'a'.repeat(27)}`, `${'a'.repeat(26)}!`],
   ])('leaves %s to the server, which has a time limit', (_what, pattern, answer) => {
     // Matching any of these here would hold up the visitor's tab.
     expect(failsAnswerFormat(pattern, answer)).toBe(false);
+  });
+
+  it('reads a doubled backslash as a backslash, not as an escape', () => {
+    expect(failsAnswerFormat('C:\\\\Users\\\\[a-z]+', 'C:\\Users\\123')).toBe(true);
+    expect(failsAnswerFormat('C:\\\\Users\\\\[a-z]+', 'C:\\Users\\pat')).toBe(false);
   });
 
   it('leaves an accented answer to the server, whose \\w includes accented letters', () => {
