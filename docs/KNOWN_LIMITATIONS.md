@@ -54,8 +54,7 @@ nobody records their own, a lone Chief included.
 
 Leaving an open knowledge test is counted, and the test is submitted when the
 count reaches its leave limit (#5832). The member's browser makes that report,
-so a member who alters the page's code can keep it from being sent, or send one
-the server ignores as a repeat, and never be counted.
+so a member with the skill to alter the page can avoid being counted.
 
 ✅ **Owner decision 2026-12-28: accepted.** Counting deters and records; it is
 not a proctor. For a test that must be closed-book, have an officer in the room.
