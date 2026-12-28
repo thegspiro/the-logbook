@@ -2445,6 +2445,27 @@ class TestWhatAnAnswerRestsOn:
             await service.mark_covered(org, review_id, BOTH, admin, admin)
         assert await service.dismiss(org, [review_id], BOTH, admin) == 1
 
+    async def test_a_cancelled_event_still_gives_up_a_check_in(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entry: bob}) == 1
+        row = await _one(db_session, org, "Birthday Party", bob)
+        review_id = row.id
+        event = await db_session.get(Event, row.event_id)
+        event.attendance_finalized_at = None
+        event.is_cancelled = True
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+        )
+        await db_session.commit()
+
+        assert await signups.reopen_unbacked(org, entry) == 1
+
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+        service = SignupReviewService(db_session)
+        assert await service.mark_absent(org, [review_id], BOTH, admin) == 1
+
     async def test_undoing_a_check_in_takes_back_the_hours_it_credited(
         self, db_session
     ):

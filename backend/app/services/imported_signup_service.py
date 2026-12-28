@@ -723,9 +723,13 @@ class ImportedSignupService:
         await self.db.flush()
         return opened
 
-    async def _attendance_closed(self, row: ImportedSignupReview) -> bool:
+    async def _attendance_closed(
+        self, row: ImportedSignupReview, *, clearing: bool = False
+    ) -> bool:
         """Whether an officer has closed the event's attendance since the
-        import, or called it off, so that nothing here may change it."""
+        import, or called it off, so that nothing here may change it.
+        ``clearing`` a check-in is still right on a cancelled event, which
+        keeps the ones it had."""
         if not row.event_id:
             return False
         event = (
@@ -743,7 +747,12 @@ class ImportedSignupService:
                 .with_for_update()
             )
         ).first()
-        return event is not None and attendance_is_settled(*event)
+        if event is None:
+            return False
+        closed, made, postponed, cancelled = event
+        return attendance_is_settled(
+            closed, made, postponed, cancelled and not clearing
+        )
 
     async def back(
         self, row: ImportedSignupReview, entry: signup_match.TimeEntry
@@ -894,7 +903,7 @@ class ImportedSignupService:
     async def _check_out(self, row: ImportedSignupReview) -> None:
         """Clear the check-in an import wrote, never one an officer or the
         event itself recorded, and not while other time still backs it."""
-        if not row.event_id or await self._attendance_closed(row):
+        if not row.event_id or await self._attendance_closed(row, clearing=True):
             return
         still = await self.db.scalar(
             select(ImportedSignupReview)
