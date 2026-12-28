@@ -109,6 +109,25 @@ describe('FormRenderer, pass 7', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
+  it('does not match a signature, which is an upload, against a pattern', async () => {
+    const signature: FieldDefinition = {
+      ...unit,
+      id: 'sig',
+      label: 'Signature',
+      field_type: 'signature',
+      default_value: 'data:image/png;base64,AAAA',
+      validation_pattern: '\\d{5}',
+    };
+    mockGetForm.mockResolvedValue({ id: 'f1', name: 'Gear', fields: [signature] });
+    mockSubmitForm.mockResolvedValue({ id: 's1' });
+    const user = userEvent.setup();
+    render(<FormRenderer formId="f1" />);
+
+    await user.click(await screen.findByRole('button', { name: /^submit$/i }));
+
+    await waitFor(() => expect(mockSubmitForm).toHaveBeenCalled());
+  });
+
   it('shows the error count, not a previous refusal, on a failed check', async () => {
     // The summary read `error || "Fix N errors"`, so a server refusal from an
     // earlier submit replaced the count on the next failed check.

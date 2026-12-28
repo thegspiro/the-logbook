@@ -11,6 +11,7 @@ import type {
   KnowledgeTest,
   KnowledgeTestDetail,
 } from '../../../frontend/src/types/knowledgeTest';
+import { mockHubFigures } from '../../lib/adminHub';
 import {
   SCALE,
   SCREEN,
@@ -420,6 +421,7 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
   await page.clock.setFixedTime(NOW);
   await signIn(page, { permissions: MEMBER_PERMISSIONS });
   await mock(page);
+  await mockHubFigures(page, 'training');
   await page.goto('/training/knowledge-tests');
 
   const main = page.getByRole('main');

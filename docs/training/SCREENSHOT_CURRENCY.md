@@ -16,7 +16,7 @@ with the code. The two queues below are still open as well; in the December
 25 – 26 one, **Your work** is now on **My Department**, not **Personal** (#5826),
 and its rows were corrected.
 
-**Replace (10 images)**
+**Replace (9 images)**
 
 | Guide | Image | What is out of date |
 | --- | --- | --- |
@@ -26,7 +26,6 @@ and its rows were corrected.
 | 17 | `17-04-profile-as-member`, `17-05-dropped-member-anonymize` | Class and status on two lines. Change the caption of `17-05` with it: it names the two old lines |
 | 02 (knowledge tests) | `02-258-knowledge-test-settings` | No **Leaving the test** setting |
 | 02 (knowledge tests) | `02-158-knowledge-scenario` | The question sits across the top edge of its box; missed by the last pass |
-| 08 | `08-131-public-website-settings` | Three looks, and no **Photos** card |
 | 08 | `08-136-public-website-news-list` | No **Add photo** on each post |
 
 `02-262-knowledge-test-phone` is already queued below. Retake it with the app's

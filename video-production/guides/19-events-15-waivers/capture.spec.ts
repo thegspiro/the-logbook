@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import { mockHubFigures } from '../../lib/adminHub';
 import { SCALE, ZONE, centre, choose, recordShots, settle, tap } from '../../lib/recorder';
 import {
   BAY,
@@ -238,6 +239,7 @@ test(`capture ${ID}`, async ({ page }) => {
   test.setTimeout(600_000);
   const main = page.getByRole('main');
   await dept.open(page, '/events');
+  await mockHubFigures(page, 'training');
   await waiverRoutes(page);
   await openEvent(page, drill);
   await main.getByRole('button', { name: 'Request to be excused' }).waitFor();
