@@ -60,7 +60,7 @@ thing.
 27. [Departure Clearance](#departure-clearance)
 28. [NFPA 1851/1852 Compliance Tracking](#nfpa-18511852-compliance-tracking)
 29. [Impact Planner](#impact-planner)
-30. [Inventory Administration Hub](#inventory-administration-hub)
+30. [Quartermaster](#quartermaster) and [Inventory Administration Hub](#inventory-administration-hub)
 31. [Equipment Checklists](#equipment-checklists)
 32. [Medical Supplies](#medical-supplies)
 33. [Realistic Example: Departure Clearance for a Departing Member](#realistic-example-departure-clearance-for-a-departing-member)
@@ -78,13 +78,14 @@ thing.
 
 Members and quartermasters use different screens:
 
-| Screen                        | Who uses it                              | What it is for                                                                                                |
-| ----------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                                             |
-| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                                                |
-| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                                              |
-| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                                      |
-| **Inventory Administration**  | Quartermasters and some other officers   | The hub that links to every inventory tool. See [Inventory Administration Hub](#inventory-administration-hub) |
+| Screen                        | Who uses it                              | What it is for                                                                                  |
+| ----------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| **My Issued Gear**            | Every member                             | Your own gear, your temporary loans, your requests and your sizes                               |
+| **Inventory** (the item list) | Officers who can manage inventory        | Every item in the department, with search, filters and sorting                                  |
+| **Item detail**               | Officers, and members opening their gear | One item's full record: barcode, history, inspections, NFPA data                                |
+| **Storage Areas**             | Officers who can manage inventory        | Racks, shelves and bins inside each room                                                        |
+| **Quartermaster**             | Officers who can manage inventory        | Handing gear out, taking it back, and what members ask for. See [Quartermaster](#quartermaster) |
+| **Inventory Administration**  | Quartermasters and some other officers   | The catalog, stock and setup. See [Inventory Administration Hub](#inventory-administration-hub) |
 
 The item list needs the **Manage gear, uniforms and equipment** permission.
 Members do not browse the whole list. They see their own gear and ask for more
@@ -448,11 +449,11 @@ of gloves saved that way could not be issued by count.
 There is no single panel showing on hand, issued and available side by side.
 Read them like this:
 
-| Number                    | Where to find it                                                         | Example: Class B shirt |
-| ------------------------- | ------------------------------------------------------------------------ | ---------------------- |
-| On hand                   | The **Qty** column on the item list, left of the slash                   | 11                     |
-| Total the department owns | The same column, right of the slash                                      | 12                     |
-| Issued                    | The difference, and per member on **Inventory Administration → Members** | 1                      |
+| Number                    | Where to find it                                                  | Example: Class B shirt |
+| ------------------------- | ----------------------------------------------------------------- | ---------------------- |
+| On hand                   | The **Qty** column on the item list, left of the slash            | 11                     |
+| Total the department owns | The same column, right of the slash                               | 12                     |
+| Issued                    | The difference, and per member on **Quartermaster → Member Gear** | 1                      |
 
 **On hand and available are the same number.** Issuing lowers the on-hand
 count and a return raises it, so what is on the shelf is exactly what you can
@@ -620,7 +621,7 @@ A **gear kit** bundles several items into one named package, so you can hand
 them out in one step. For example, a "New Recruit PPE Kit" with a coat, pants,
 helmet, gloves and boots.
 
-Kits live on **Inventory Administration → Gear Kits** and need the **Manage
+Kits live on **Quartermaster → Kits & Limits → Gear Kits** and need the **Manage
 gear, uniforms and equipment** permission.
 
 ![Equipment kits admin page listing kits with their component counts](./images/05-31-equipment-kits.png)
@@ -712,8 +713,8 @@ Members can record their uniform and PPE sizes. Quartermasters use them when
 planning orders, and the request form uses them to pick the right size.
 
 - **Members** edit their own sizes from **My Issued Gear** → **My Sizes**.
-- **Quartermasters** edit any member's sizes from **Inventory Administration →
-  Members** → **Sizes** on the member's row. Seeing or changing another
+- **Quartermasters** edit any member's sizes from **Quartermaster →
+  Member Gear**: open the member, then select **Edit sizes**. Seeing or changing another
   member's sizes needs the **Manage gear, uniforms and equipment** permission.
 
 ### Recording Size Preferences
@@ -835,7 +836,7 @@ in, depending on whether you start from the item or from the person.
    no notes or condition field.
 
 **Temporary** here makes a temporary loan _(2026-12-06)_. The item is listed
-under **Inventory Administration → Temporary Loans**, is checked in from there,
+under **Quartermaster → Loans**, is checked in from there,
 and its **Assignment** card reads "Currently on a temporary loan". The
 **Return date** must be in the future. Before 2026-12-06 it was saved as a
 temporary assignment instead, which never reached the Temporary Loans list.
@@ -867,8 +868,8 @@ choose the person first, then work on their gear.
 <!-- video: 22-quartermaster-03-hand.mp4 -->
 <!-- /video -->
 
-1. Go to **Inventory Administration → Members** and select **Assign** on the
-   member's row. Or select **Assign to Member** at the top of **Inventory
+1. Go to **Quartermaster → Member Gear**, open the member and select **Hand
+   out**. Or select **Assign to Member** at the top of **Inventory
    Administration** and pick the member there. The **Distribute Items** window
    opens.
 2. Under **Intended duration**, choose one:
@@ -913,7 +914,7 @@ new holder.
 ![The member picker opened from Assign to Member, with its search field and roster](./images/05-55-member-picker.png)
 
 Under each name, the picker says what that member already holds, by kind, in
-the same words as the **Members** page: for example "1 permanent · 2 issued", or
+the same words as the Quartermaster's **Desk**: for example "1 permanent · 2 issued", or
 "3 checked out". Pool stock issued to a member counts as **issued**, not as an
 assigned item.
 
@@ -922,10 +923,11 @@ assigned item.
 <!-- video: 22-quartermaster-10-back.mp4 -->
 <!-- /video -->
 
-1. Go to **Inventory Administration → Members**.
-2. Select **Return** on the member's row. The **Return Items** window lists
-   everything they hold, with nothing selected. Tick what came back, or use
-   **Select All**.
+1. Go to **Quartermaster → Member Gear** and open the member.
+2. Select **Take back**. The **Return Items** window lists everything they hold,
+   with nothing selected. Tick what came back, or use **Select All**. For one
+   item, select **Return** (or **Check in**, for a loan) beside it instead: the
+   window opens with that item already ticked.
 3. Set a return condition for each item: **Excellent**, **Good**, **Fair**,
    **Poor** or **Damaged**. Each one starts at **Good**. For pool items you can return fewer than were
    issued.
@@ -950,7 +952,7 @@ assigned item.
 A temporary loan is a tracked item lent to a member until a set date. You
 create one with **Temporary loan** in [Item Distribution](#item-distribution).
 
-**Inventory Administration → Temporary Loans** lists them, with **Active** and
+**Quartermaster → Loans** lists them, with **Active** and
 **Overdue** tabs and a search box. The number on each tab counts every loan. The
 page shows at most 200 at once, and says so when there are more.
 
@@ -1012,8 +1014,8 @@ the quartermaster denies the notice, or after they receive the item.
 _(2026-12-22)_ The quartermaster also gets a bell notice and an email (see
 [What the quartermaster is told](#what-the-quartermaster-is-told)).
 
-The notice appears on **Inventory Administration → Return Requests**, and as a
-"Pending return" row in **Waiting for action**. When the gear arrives:
+The notice appears on **Quartermaster → Requests & Returns → Return Requests**, and
+under **Coming back** on the Quartermaster's **Desk**. When the gear arrives:
 
 1. Open the notice and receive it.
 2. Choose the condition you see.
@@ -1042,7 +1044,7 @@ item and would end every other member's issuance.
 
 ![Receive Item for Nadia Belhaj's return of two pairs of Firefighting Gloves: Good chosen as the observed condition, the quantity box empty with the hint that the count must match the 2 the member reported, and Receive disabled](./images/05-96-receive-pool-return.png)
 
-![The top of Inventory Administration: Waiting for action with a Pending return row for Nadia Belhaj's Firefighting Gloves and its Review action, and the Return Requests card under Requests & Approvals carrying its count of one](./images/05-97-needs-attention-pending-return.png)
+![The Quartermaster's Desk: the Coming back list with Nadia Belhaj's Firefighting Gloves and its Review action, and the Requests & Returns tab carrying its count of one](./images/05-97-needs-attention-pending-return.png)
 
 > **What if the gear came back another way?** If you take the item back through
 > **Return** on the members page, a pool return or a loan check-in, the
@@ -1066,7 +1068,7 @@ item and would end every other member's issuance.
 <!-- video: 22-quartermaster-11-damaged.mp4 -->
 <!-- /video -->
 
-**Inventory Administration → Charges** recovers the cost of damaged gear. A row
+**Quartermaster → Losses & Charges → Charges** recovers the cost of damaged gear. A row
 appears here only when a pool item's return notice is received as poor, damaged
 or out of service with **Charge review** chosen as the safety follow-up. There is
 no way to start a charge for a tracked item, or for a loss with nothing returned.
@@ -1098,23 +1100,40 @@ You can enter another amount before you apply the charge.
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
-**Inventory Administration → Members** opens the **Member Equipment** page, a
-view of every member's gear. For each member it shows:
+**Quartermaster → Member Gear** shows the member list beside one member's gear
+_(2026-12-28)_. On a phone you see the list first, then the member you choose;
+**All members** goes back.
 
-- Counts of permanent assignments, active loans, issued items and anything
-  overdue.
-- A row you can expand to see each item. Loans are listed under **Active
-  Checkouts**.
-- **Assign**, **Return** and **Sizes** buttons. Each is named for the member
-  ("Assign items to _name_"), so a screen reader can tell them apart.
+**The list.** Search by name or membership number, or change the order to **Most
+items**, **Overdue first** or **Most assigned to keep**. Each row says how many
+items the member holds, how many are overdue, and what they have asked for or are
+bringing back.
+
+**The member.** Select a row to see, on one screen:
+
+- Their rank, membership number and station. Select the name to open their
+  profile.
+- **Hand out** (see [Item Distribution](#item-distribution)) and **Take back**
+  (see [Batch Return](#batch-return)).
+- The sizes they have saved, with **Edit sizes**.
+- **Waiting for you**: their gear requests and return notices, each with
+  **Review**. Shown only when there are some.
+- **On loan**, with the due date or how many days overdue, and **Check in** for
+  each.
+- **Assigned to keep**, with the date, condition, serial number and asset tag, and
+  **Return** for each.
+- **Issued from stock**, with the quantity, size and date, and **Return** for each.
+
+A sort order or search changes only the list. The member you have open stays open.
 
 Officers who can manage member profiles also see a **Former members still
-holding property** panel above the list. It shows each dropped member with
+holding property** panel above the list when any former member still has gear. It
+shows each dropped member with
 items still out: when they were dropped, the number and value of items, and
 which reminders have gone. **Send due reminders** runs the daily reminder check
 straight away. See [Membership](./01-membership.md#member-status-management).
 
-![Members inventory tab listing each member and their assigned item count](./images/05-24-member-inventory.png)
+![Member Gear: the member list beside one member's sizes, loans and assigned gear](./images/05-24-member-inventory.png)
 
 ### Scanning a Member's ID Card
 
@@ -1123,10 +1142,11 @@ straight away. See [Membership](./01-membership.md#member-status-management).
 
 Instead of searching by name, scan the member's ID card:
 
-1. Select **Scan Member ID** at the top of the page.
+1. Select **Scan ID card** at the top of the member list.
 2. Your camera opens.
 3. Point it at the QR code or barcode on the member's card.
-4. The member is selected and their gear loads.
+4. The member opens, with everything they hold. Select **Hand out** or **Take
+   back**.
 
 This is useful on a phone at a handout, when you have many members to process.
 
@@ -1254,7 +1274,7 @@ the size you asked for, so the quartermaster knows exactly what you wanted.
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
-1. Go to **Inventory Administration → Gear Requests**. The page opens on
+1. Go to **Quartermaster → Requests & Returns → Gear Requests**. The page opens on
    **Pending**. Switch **Filter by status** to **All Statuses** to see every
    request. An empty list says what it is filtered to, for example "No pending
    requests."
@@ -1416,7 +1436,7 @@ receive in a period. For example, "3 job shirts per year per firefighter".
 
 ### Creating an Allowance
 
-1. Go to **Inventory Administration → Issuance Allowances**.
+1. Go to **Quartermaster → Kits & Limits → Issuance Allowances**.
 2. Select **New Allowance**.
 3. Fill in the form:
    - **Category** (required). It cannot be changed when you edit the allowance.
@@ -2043,13 +2063,12 @@ yet gets one when it prints.
 
 ## Barcode and QR Scanning
 
-Scanning happens **inside** the assign and return windows. It is not a lookup
-screen of its own: you choose the person and what you are doing first, then
-scan.
+Scanning happens **inside** the hand-out window. It is not a lookup screen of
+its own: you choose the person first, then scan.
 
-1. Go to **Inventory Administration → Members**, or select **Assign to Member**
-   at the top of **Inventory Administration**.
-2. Select **Assign** or **Return** for the member.
+1. Go to **Quartermaster → Member Gear**, or select **Hand Out Gear**
+   at the top of **Quartermaster**.
+2. On Member Gear, open the member and select **Hand out**.
 3. Select **Start Camera** and hold the barcode or QR code up to it. Each
    successful read adds the item to the list.
 4. Repeat for every item, then confirm the whole batch.
@@ -3062,7 +3081,7 @@ This is offered for tracked items only.
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
-1. Go to **Inventory Administration → Write-Offs**. The page is headed
+1. Go to **Quartermaster → Losses & Charges → Write-Offs**. The page is headed
    **Write-Off Requests**.
 2. Select a request to review it: the item, the reason and the description.
 3. Type review notes. **They are required** before either button works.
@@ -3114,7 +3133,7 @@ The **property return report** created when a member is dropped is a separate
 document. See
 [Membership > Member Status Management](./01-membership.md#member-status-management).
 
-![The Waiting for action card on the Inventory Administration hub with an Unresolved departure clearance row: the member, one item outstanding, the due date and a Review button](./images/05-132-departure-clearance-needs-attention.png)
+![The Leaving the department list on the Quartermaster's Desk: the member, one item still to return, the due date and an Open clearance button](./images/05-132-departure-clearance-needs-attention.png)
 
 ### Creating a Clearance
 
@@ -3124,12 +3143,11 @@ button to start a clearance by hand.
 1. Drop the member while they hold department property. The clearance is
    created with one line for each assignment, temporary loan and pool issuance
    they hold.
-2. On **Inventory Administration**, **Waiting for action** shows "Unresolved
-   departure clearance · _member_ · _n_ outstanding". Select **Review**.
+2. On **Quartermaster**, **Leaving the department** lists the member with "_n_
+   items still to return". Select **Open clearance**.
 3. The clearance opens titled **Departure clearance — _member_**, with its
    status, the date it opened and the gear due date beneath. The trail above
-   the title leads back to **Inventory Administration** _(2026-12-14; it used to
-   have a **Back to Admin** link)_. The clearance shows the totals (items,
+   the title leads back to **Quartermaster**. The clearance shows the totals (items,
    resolved, **Outstanding**, **Value outstanding**) and every line, with how it
    was held and what has happened to it.
 4. Select **Resolve** on a line and choose what happened:
@@ -3268,7 +3286,7 @@ For SCBA, extra fields track:
 <!-- video: 22-quartermaster-13-plan.mp4 -->
 <!-- /video -->
 
-The **Impact Planner** (**Inventory Administration → Impact Planner**) helps
+The **Impact Planner** (**Quartermaster → Kits & Limits → Impact Planner**) helps
 you plan a new issue. It works out who needs the item, in which sizes, what you
 must buy, and what it will cost. Then it can create the orders and issue the
 stock for you.
@@ -3277,7 +3295,7 @@ Needs the **Manage gear, uniforms and equipment** permission.
 
 ### How to Use the Impact Planner
 
-1. Go to **Inventory Administration → Impact Planner**.
+1. Go to **Quartermaster → Kits & Limits → Impact Planner**.
 2. **Choose the members** with the filters: status, rank, station, membership
    type and position.
 3. **Choose the item category**, for example "Job Shirts" or "Turnout Coats".
@@ -3434,6 +3452,56 @@ members are over their issuance allowance**. Then:
 
 ---
 
+## Quartermaster
+
+**Quartermaster** is its own entry in the **Administration** menu, above
+**Inventory Administration** _(2026-12-27)_. It holds everything to do with gear
+in members' hands. Before, that work was split between two areas of Inventory
+Administration. Every page kept its address, so bookmarks still work.
+
+**Who can open it:** officers with the **Manage gear, uniforms and equipment**
+permission, in departments with the Inventory module on.
+
+The header shows how many items are **Out to current members**, how many loans are
+**Overdue**, and how many things are **Waiting for you**. **Hand Out Gear** opens a
+member picker and then the **Distribute Items** window (see
+[Item Distribution](#item-distribution)).
+
+| Tab                    | What is there                                         |
+| ---------------------- | ----------------------------------------------------- |
+| **Desk**               | The page it opens on, described below                 |
+| **Member Gear**        | Every member, what they hold, and their sizes         |
+| **Requests & Returns** | Gear Requests and Return Requests                     |
+| **Loans**              | Temporary Loans: gear due back on a date              |
+| **Kits & Limits**      | Gear Kits, Issuance Allowances and the Impact Planner |
+| **Losses & Charges**   | Write-Offs, and Charges for lost or damaged gear      |
+
+A red number on a tab is work waiting there.
+
+### The Desk
+
+1. **Who is at the counter?** Type a name or membership number, or select **Scan
+   ID card**. Each match shows what the member holds, with **Hand out** and **Take
+   back** buttons. Select the name to open their full record. **Take back gear**
+   lets you choose from the whole list instead.
+2. **Asking for gear.** Requests waiting for a decision, high priority first and
+   then the longest wait.
+3. **Coming back.** Overdue loans, then members who have said they are bringing
+   gear back.
+4. **Leaving the department.** Members with an open departure clearance. Shown
+   only when there is one.
+5. **Losses to decide.** Write-offs waiting for a decision. Shown only when there
+   are some.
+
+Asking for gear, Coming back and Losses to decide show the first five. The number
+beside each title counts all of them, and the link on the right opens the full
+list. If something does not load, the page says so and offers **Retry** instead of
+showing a zero.
+
+A request, a return notice and a write-off have no due date, so their rows say when
+they were made ("Asked 3d ago"). Only a loan or a clearance with a due date can read
+as overdue.
+
 ## Inventory Administration Hub
 
 <!-- video: 23-inventory-01-job.mp4 -->
@@ -3442,9 +3510,10 @@ members are over their issuance allowance**. Then:
 <!-- video: 22-quartermaster-01-job.mp4 -->
 <!-- /video -->
 
-The **Inventory Administration** page links to every inventory tool. It is
-described as "Gear, uniforms and EMS supplies — stock, issuance, and what needs
-a decision today".
+The **Inventory Administration** page links to the tools for the stock itself. It is
+described as "Gear, uniforms and EMS supplies — the catalog, stock levels and
+upkeep". Handing gear out, taking it back and answering requests are on their own
+page, [Quartermaster](#quartermaster) _(2026-12-27)_.
 
 **Who can open it:** officers with the **Manage gear, uniforms and equipment**,
 **Create and edit equipment check templates** or **Manage the store catalog, order windows, orders, and payments**
@@ -3476,11 +3545,11 @@ The page is laid out like **Training Administration**. From top to bottom:
    expired read fine here and empty on the low-stock list its **Review
    items** link opens.
 
-3. **Seven area tabs.** Select one to see its pages in the strip below it. A
+3. **Five area tabs.** Select one to see its pages in the strip below it. A
    red number on a card or a page is work waiting there.
 4. **The page strip**, and a line naming the page you are on and what it is
    for. A page marked with an arrow (↗) opens on its own, without this header:
-   the kiosk, the NFC scanning tools, Storage Areas, Print Labels, Import, Temporary Loans,
+   the kiosk, the NFC scanning tools, Storage Areas, Print Labels, Import,
    EMS Supplies and the store's own console.
 
 The header stays at the top of every administration page, so you move between
@@ -3488,10 +3557,10 @@ pages with the area tabs and the strip rather than going back to the hub.
 
 **The pages that open on their own use the administration header too**
 _(2026-12-14)_. **Inventory Items** when it opens outside Inventory
-Administration, **Storage Areas**, **Import**, **Temporary Loans**, **Put
+Administration, **Storage Areas**, **Import**, **Put
 Away by NFC** and **Shelf Audit** are open only to officers. Each now opens,
 top to bottom, with a trail that starts **⌂ › Administration › Inventory**
-(Storage Areas, Import and Temporary Loans continue **› Inventory
+(Storage Areas and Import continue **› Inventory
 Administration**, and Put Away and Shelf Audit add **› Storage Areas**), the
 Inventory sections row, and the title with its buttons. The title no longer
 has an icon beside it. Member pages such as **My Issued Gear** keep the
@@ -3501,9 +3570,7 @@ Inventory header. See
 | Area                       | Pages                                                                                                                |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | **Overview**               | Dashboard, Headline Metrics                                                                                          |
-| **Catalog**                | All Items, Pool Items, Categories, Variant Groups, Storage Areas, Vendors, Print Labels                              |
-| **Issuance & Members**     | Members, Temporary Loans, Gear Kits, Issuance Allowances, Impact Planner                                             |
-| **Requests & Approvals**   | Gear Requests, Return Requests, Reorder Requests, Write-Offs, Charges                                                |
+| **Catalog**                | All Items, Pool Items, Categories, Variant Groups, Storage Areas, Vendors, Print Labels, Reorder Requests            |
 | **Readiness & Compliance** | Maintenance, Equipment Checklists, Check Reports, Expiring on Apparatus, Items Not Seen                              |
 | **Department Store**       | Store Overview, Store Catalog, Store Orders, Store Payments                                                          |
 | **Setup & Tools**          | Setup Guide, Import, Put Away by NFC, Shelf Audit, Self-Service Kiosk, Tag Items in Bulk, NFC Tag Register, NFC Tags |
@@ -3515,23 +3582,17 @@ manage inventory.
 The **Overview** dashboard shows:
 
 1. **Waiting for action** (officers who can manage inventory). One list of work
-   waiting on you, most urgent first: overdue deliveries, gear requests,
-   pending returns, pending write-offs, low-stock items, maintenance due,
-   overdue loans and unresolved departure clearances. Each row has an action,
-   such as **Review**, **Receive**, **Check in** or **Open item**. When it is
-   empty it reads "Nothing is waiting for action. All inventory work is up to date."
+   waiting on you, most urgent first: maintenance due, overdue deliveries and
+   low-stock items. Each row has an action, such as **Receive** or **Open
+   item**. When it is empty it reads "Nothing about the stock is waiting for
+   action." A line beneath says how many things are waiting on the
+   **Quartermaster** page.
 
-   _(2026-12-10)_ A gear request, a return notice or a write-off has no due
-   date, so its row says when it was filed, for example "Filed 3d ago ·
-   12/7/2026" or "Filed today · …". Before, it read "3d overdue", counted from the
-   day it was filed, as if it had missed a deadline. A loan or a departure
-   clearance with no due date reads "Loaned …" or "Opened …" the same way.
-   One with a due date, and an overdue delivery, still
-   reads "*n*d overdue · due …", and a date-only due date (a delivery, a
-   maintenance due date) is now compared on your department's calendar: a
-   delivery due today is not overdue until today ends. Before, it turned
-   overdue around 7 pm the evening before in US Eastern time. The
-   **Maintenance** page counts its due dates the same way.
+   _(2026-12-10)_ A date-only due date (a delivery, a maintenance due date) is
+   compared on your department's calendar: a delivery due today is not overdue
+   until today ends. Before, it turned overdue around 7 pm the evening before
+   in US Eastern time. The **Maintenance** page counts its due dates the same
+   way.
 
 2. **Finish inventory setup**, until rooms, storage areas, categories and items
    all exist (see [First-Run Setup](#first-run-setup)).
@@ -3542,14 +3603,10 @@ The **Overview** dashboard shows:
 
 The red numbers count:
 
-| Page                 | Count                                 |
-| -------------------- | ------------------------------------- |
-| **Temporary Loans**  | Overdue loans                         |
-| **Maintenance**      | Items due for maintenance             |
-| **Gear Requests**    | Requests awaiting review              |
-| **Return Requests**  | Return notices waiting to be received |
-| **Write-Offs**       | Write-offs awaiting a decision        |
-| **Reorder Requests** | Items running low                     |
+| Page                 | Count                     |
+| -------------------- | ------------------------- |
+| **Maintenance**      | Items due for maintenance |
+| **Reorder Requests** | Items running low         |
 
 ![Inventory admin hub with its area cards and page strip](./images/05-25-admin-hub.png)
 
@@ -4299,8 +4356,8 @@ FF Garcia holds:
 1. The membership officer changes FF Garcia's status to **Dropped
    (Voluntary)**. Because he still holds gear, The Logbook creates a property
    return report and a departure clearance.
-2. On **Inventory Administration**, Lt. Park selects **Review** on
-   "Unresolved departure clearance · Tom Garcia · 7 outstanding".
+2. On **Quartermaster**, under **Leaving the department**, Lt. Park selects
+   **Open clearance** beside Tom Garcia, "7 items still to return".
 3. The clearance lists all 7 items he holds. Its status is **Open**.
 
 ---
@@ -4375,7 +4432,7 @@ and the completion is recorded in the audit log.
 
 Every line is settled and nothing he was assigned or lent is left on FF Garcia's
 record, so The Logbook archives him. He drops off the **Former members still
-holding property** panel at the top of **Member Equipment** (and on **Members
+holding property** panel at the top of **Member Gear** (and on **Members
 Administration → Member Management**), and no more return reminders go to him.
 
 > **Tip.** If FF Garcia could not be reached and some items would never come
@@ -4636,8 +4693,9 @@ have moved, been renamed or work differently.
 - **The hub's cards are grouped differently.** The old three headline cards
   (Items, Members, Checkouts) and the groups "Inventory Management", "Requests &
   Workflows" and "Tools" are gone. The hub opens on three supply lines, then
-  Catalog, Issuance & Members, Requests & Approvals, Readiness & Compliance,
-  Department Store, and Setup & Tools. There is no "Import / Export" card: the
+  Catalog, Readiness & Compliance, Department Store, and Setup & Tools. Members,
+  loans, requests, returns, kits, write-offs and charges moved to
+  [Quartermaster](#quartermaster) _(2026-12-27)_. There is no "Import / Export" card: the
   card is **Import**, and **Export** is a button on the item list. There is no
   Label Printing card; print from the item list.
 - **The Department Store console is inside Inventory Administration.** Old
@@ -4658,7 +4716,7 @@ have moved, been renamed or work differently.
 - **Gear request statuses** read **Pending**, **Approved**, **Declined** and
   **Issued** (they were Pending, Approved, Denied and Fulfilled). The review
   button is **Decline**.
-- **The members page** is headed **Member Equipment**.
+- **The members page** is **Member Gear**, under **Quartermaster**.
 - **The browser-print button on shared label pages** reads **Print in
   browser**, and the test button reads **Download test label**.
 

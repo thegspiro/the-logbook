@@ -1757,9 +1757,8 @@ close. Once the date passes, the enrollment becomes **Expired**.
 Expired is not a dead end. An officer can **reopen** an enrollment. This is how
 you give an extension to a member who ran out of time. Give it a new deadline of
 today or later: with the old one already past, reopening is refused with _"The
-deadline has passed. Set a new one to reopen."_ _(2026-12-23)_ The box is
-labelled **New deadline (optional)**, but it can be left blank only while the
-old deadline has not passed.
+deadline has passed. Set a new one to reopen."_ _(2026-12-27)_ **Reopen
+enrollment** stays off until you enter a **New deadline**.
 
 - **Nothing the member finished is lost.** Their completed requirements stay.
 - Overall progress is **worked out again on reopen**. A member who finished the
@@ -7539,7 +7538,7 @@ across the 3 apparatus:
 | Attack hose (1.75")     | 12 lengths | Issued from stock           | June 13, 16:00 |
 
 > **Choosing Temporary.** Serialized gear such as the SCBA units goes out from
-> **Inventory Administration > Members > Assign**. Under **Intended duration**, choose
+> **Quartermaster > Member Gear**: open the member and select **Hand out**. Under **Intended duration**, choose
 > **Temporary loan** (or **Temporary assignment**, for gear held through a
 > posting) and set the **Expected return**. Assigning one item from its own
 > page asks **Permanent** or **Temporary** after you pick the member;
@@ -7903,7 +7902,9 @@ heading.
 5. **Amending.** An evaluations manager may reopen a finalized evaluation with a
    written reason (not their own). It becomes a new revision: the evaluator's
    part returns as a draft with their earlier answers, and calibration,
-   approvals and acknowledgement run again. The earlier text and PDF are
+   approvals and acknowledgement run again. The figures stay as they were
+   first taken, and **Update figures** is not offered _(2026-12-28; before,
+   it replaced them with today's)_. The earlier text and PDF are
    **not kept**; the reason and who amended it are shown on the evaluation and
    printed in the next PDF. _(2026-12-05)_ Because amending throws away the
    signed PDF and any response, you are asked to confirm your identity

@@ -6,6 +6,7 @@ import { renderWithRouter } from '../test/utils';
 const mockGetActive = vi.fn();
 const mockGetOverdue = vi.fn();
 const mockExtend = vi.fn();
+const mockCheckIn = vi.fn();
 
 vi.mock('../services/api', () => ({
   // Read by the Operations section strip in the page header.
@@ -16,13 +17,14 @@ vi.mock('../services/api', () => ({
     getActiveTemporaryLoans: (...a: unknown[]) => mockGetActive(...a) as unknown,
     getOverdueTemporaryLoans: (...a: unknown[]) => mockGetOverdue(...a) as unknown,
     extendTemporaryLoan: (...a: unknown[]) => mockExtend(...a) as unknown,
-    checkInTemporaryLoan: vi.fn(),
+    checkInTemporaryLoan: (...a: unknown[]) => mockCheckIn(...a) as unknown,
   },
 }));
 vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'America/Chicago' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import InventoryCheckoutsPage from './InventoryCheckoutsPage';
+import { InsideQuartermaster } from '../modules/inventory/test/InsideQuartermaster';
 
 function firstOf(elements: HTMLElement[]): HTMLElement {
   const [head] = elements;
@@ -55,6 +57,45 @@ describe('InventoryCheckoutsPage', () => {
 
     expect(await screen.findAllByText('Sep 29, 2026')).toHaveLength(2);
     expect(screen.getAllByText('Sep 30, 2026')).toHaveLength(2);
+  });
+
+  it('lists a loan made from the Quartermaster header without a manual refresh', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(
+      <InsideQuartermaster>
+        <InventoryCheckoutsPage />
+      </InsideQuartermaster>
+    );
+    await screen.findAllByText('Structural Coat');
+
+    mockGetActive.mockResolvedValue({
+      checkouts: [loan, { ...loan, checkout_id: 'co-2', item_name: 'Thermal Camera' }],
+      total: 2,
+    });
+    await user.click(screen.getByRole('button', { name: 'finish hand-out' }));
+    expect(await screen.findAllByText('Thermal Camera')).not.toHaveLength(0);
+  });
+
+  it('has the Quartermaster header count again once a loan is checked in or extended', async () => {
+    mockCheckIn.mockResolvedValue({});
+    const reload = vi.fn().mockResolvedValue(undefined);
+    const user = userEvent.setup();
+    renderWithRouter(
+      <InsideQuartermaster reload={reload}>
+        <InventoryCheckoutsPage />
+      </InsideQuartermaster>
+    );
+
+    await user.click(firstOf(await screen.findAllByRole('button', { name: /Check In/i })));
+    const checkIn = await screen.findByRole('dialog', { name: /Check In/i });
+    await user.click(within(checkIn).getByRole('button', { name: 'Check In' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
+
+    await user.click(firstOf(await screen.findAllByRole('button', { name: /Extend/ })));
+    const extend = await screen.findByRole('dialog', { name: 'Extend Return Date' });
+    await user.type(within(extend).getByLabelText(/New return date/), '2026-10-05');
+    await user.click(within(extend).getByRole('button', { name: 'Extend' }));
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(2));
   });
 
   // new Date('2026-10-05') is UTC midnight, the evening of Oct 4 in Central:

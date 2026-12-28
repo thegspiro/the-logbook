@@ -1628,7 +1628,7 @@ department keeps its record of what they did.
 | Date of birth, photo and emergency contacts                                    | Equipment custody and dues history        |
 | Sign-in credentials                                                            | Audit log and election records, unchanged |
 | Medical screening details, and the reasons given for leaves and waivers        | Store order items, amounts and payments   |
-| Their original application                                                     |                                           |
+| Their original application                                                     | Their donor record, if they gave money    |
 | Certificates uploaded with their training reports _(2026-11-17)_               |                                           |
 | Documents attached to their training records _(2026-11-20)_                    |                                           |
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
@@ -1639,6 +1639,10 @@ department keeps its record of what they did.
 What is kept stays linked to a placeholder named "Former Member" followed by a
 short code, for example "Former Member-a3f9c210". The dialog now says so
 _(2026-12-13)_.
+
+**A member who gave money stays in the donor list** _(2026-12-27)_, with the
+name and address on their donor record. Erasing a member does not erase them as
+a donor.
 
 **The personal folder and separation letters** _(2026-11-23)_: the
 member's personal **Member Files** folder in Documents is deleted with
@@ -2207,6 +2211,8 @@ While it is ticked:
 - The member stays operational. Their status, rank and ballots do not change.
 - They cannot sign up for shifts, even a shift open to all members. An officer
   who tries to assign them is refused, as for anyone not eligible for the seat.
+  An officer can still record them on a shift that is over, if they worked it.
+  That shift cannot then be moved back into the future until they are removed.
 - They are excused from training if their membership tier is set to excuse
   members who don't ride. The Life tier is, unless your department changed it.
   See [Membership Tiers](#membership-tiers).
@@ -2741,7 +2747,7 @@ date 35 days back gets its 30-day reminder at the next daily check.
 panel lists every dropped member with items still out. It shows when they
 were dropped (the effective date), how many items, their value, which reminders
 have gone and which came due but could not be emailed. You
-find it on the Inventory **Member Equipment** page and on **Members Admin →
+find it on **Quartermaster → Member Gear** and on **Members Admin →
 Member Management**. Select a name to open the member's profile.
 
 **Send due reminders** runs the same check as the daily one, after asking you
@@ -3413,6 +3419,13 @@ The dialog asks how their **Earlier service** counts:
 | **Continue prior service** | Earlier stints plus the new one, minus the time away | Keep counting                                 |
 | **Restart at zero**        | The new stint only, from the return date             | Kept on record and shown as **prior service** |
 
+**Life status follows this choice** _(2026-12-26)_. With **Continue prior
+service**, a life member comes back as Life. With **Restart at zero** they come
+back as a Regular member, or on probation if you return them as Probationary. A
+tier of your own that **Counts as** Life is treated the same way. Any other
+status, such as Senior, stays as it was. If your bylaws keep the honor, set the
+**Membership status** back to Life on the member's edit page.
+
 Your department's default is set under **Members Admin → Settings → Membership
 Tiers → When a former member rejoins**. The dialog marks it
 **(department default)**. The officer can choose the other option for any one
@@ -3510,20 +3523,20 @@ chooses the numbers on the hub's **Settings** tab. See
 
 ### Where Each Lifecycle Task Lives
 
-| Task                                         | Where to do it                                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                 |
-| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                  |
-| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                        |
-| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                  |
-| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                            |
-| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                    |
-| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))      |
-| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                          |
-| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                  |
-| **Chase property a former member still has** | Inventory → Member Equipment, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
-| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                              |
-| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                  |
+| Task                                         | Where to do it                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                |
+| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                 |
+| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                       |
+| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                 |
+| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                           |
+| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                   |
+| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))     |
+| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                         |
+| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                 |
+| **Chase property a former member still has** | Quartermaster → Member Gear, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
+| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                             |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                 |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is

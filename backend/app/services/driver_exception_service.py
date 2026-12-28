@@ -9,7 +9,8 @@ legacy member may legitimately be behind the wheel.
 
 The controls are deliberate and each one is load-bearing:
 
-* **Separation of duties.** The requester cannot approve their own request
+* **Separation of duties.** The requester cannot approve their own request,
+  nor the driver their own exception; either may deny it, which withdraws it
   (reuses ``assert_different_person``, the same control the finance, skills-
   testing, and admin-hours approval paths use).
 * **Chief-level permission.** Approval requires
@@ -231,10 +232,10 @@ class DriverExceptionService:
         """Approve or deny a pending request.
 
         Raises ``SeparationOfDutiesError`` (a ValueError, so the endpoint's
-        existing handling turns it into a 400) when the reviewer is the person
-        who raised the request, or the member the exception is for. Either
+        existing handling turns it into a 400) when the person approving is the
+        one who raised the request, or the member the exception is for. Either
         would let one person put themselves or their own request through
-        unreviewed.
+        unreviewed. Both may deny it, which withdraws it.
         """
         exception = await self.get_exception(exception_id, organization_id)
         if not exception:
@@ -246,20 +247,23 @@ class DriverExceptionService:
                 "Raise a new request rather than re-deciding a closed one."
             )
 
-        assert_different_person(
-            reviewer_id,
-            exception.requested_by,
-            action="approve a driver qualification exception",
-            record="exception request",
-        )
-        # The beneficiary is not a reviewer either, however senior. A chief who
-        # needs one for themselves asks another chief.
-        assert_different_person(
-            reviewer_id,
-            exception.user_id,
-            action="approve a driver qualification exception for themselves",
-            record="exception request",
-        )
+        # Only approving needs a second person. Turning a request down grants
+        # nothing, so the requester or the driver may withdraw it (OPS-14).
+        if approve:
+            assert_different_person(
+                reviewer_id,
+                exception.requested_by,
+                action="approve",
+                record="driver exception request",
+            )
+            # The beneficiary is not a reviewer either, however senior. A chief who
+            # needs one for themselves asks another chief.
+            assert_different_person(
+                reviewer_id,
+                exception.user_id,
+                action="approve",
+                record="driver exception",
+            )
 
         if approve and exception.valid_until < await resolve_org_today(
             self.db, organization_id

@@ -245,6 +245,7 @@ async function mock(page: Page, backend: Backend) {
   await page.route('**/api/v1/auth/captcha-config', (route) =>
     json(route, { enabled: false, provider: null, siteKey: null })
   );
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.settings);
@@ -324,22 +325,23 @@ test('capture 8fl-website-join-page', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const section = main.locator('section[aria-labelledby="public-site-join"]');
+    const section = main.locator('#public-site-form');
+    const edit = main.getByRole('button', { name: 'Edit the Join page' });
     const showJoin = section.getByRole('switch', { name: 'Show the Join page' });
     const joinText = section.getByLabel('Join text');
     const formSelect = section.locator('#public-site-join_form_id');
     const saveChanges = main.getByRole('button', { name: 'Save changes' });
-    await showJoin.waitFor();
+    await edit.waitFor();
     await settle(page);
-    await expect(showJoin).toHaveAttribute('aria-checked', 'false');
-    await expect(formSelect.locator('option')).toHaveText(['No form', OTHER_FORM.name, FORM.name]);
 
     const button = page.getByRole('link', { name: 'Tell us you are interested' });
 
     await recordShots(page, '8fl-website-join-page', async (shot) => {
       await shot('hook', async () => {
         await page.waitForTimeout(900);
-        await centre(page, section);
+        await centre(page, edit);
+        await tap(page, edit);
+        await expect(showJoin).toHaveAttribute('aria-checked', 'false');
         await page.waitForTimeout(900);
         await tap(page, showJoin);
         await expect(showJoin).toHaveAttribute('aria-checked', 'true');
@@ -355,6 +357,7 @@ test('capture 8fl-website-join-page', async ({ page }) => {
       await shot('form', async () => {
         await centre(page, formSelect);
         await expect(formSelect).toHaveValue('');
+        await expect(formSelect.locator('option')).toHaveText(['No form', OTHER_FORM.name, FORM.name]);
         await page.waitForTimeout(400);
         await choose(page, formSelect, FORM.id);
         await expect(formSelect).toHaveValue(FORM.id);
@@ -366,7 +369,6 @@ test('capture 8fl-website-join-page', async ({ page }) => {
       await shot(
         'save',
         async () => {
-          await centre(page, saveChanges);
           await tap(page, saveChanges);
           await expect(page.getByText('Saved. The website is published.')).toBeVisible();
         },

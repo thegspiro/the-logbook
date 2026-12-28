@@ -114,7 +114,10 @@ async function mock(page: Page, digest: Shipped) {
     never_copied: true,
     sent_count: 0,
   });
-  if (!templates.some((t) => t.id === row.id)) templates.push(row);
+  // The shared list has a stand-in for every type; this one is the real wording.
+  const standIn = templates.findIndex((t) => t.id === row.id);
+  if (standIn < 0) templates.push(row);
+  else templates[standIn] = row;
   await mockTemplates(page);
   await page.route(`**/api/v1/email-templates/${row.id}/preview`, (route) => {
     const req = route.request();

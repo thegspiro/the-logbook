@@ -889,7 +889,8 @@ be the department's own, before there is a right answer.
 - **Operational Ranks**: Chief, Deputy Chief, Assistant Chief, Captain,
   Lieutenant, Engineer / Driver Operator, Firefighter, EMT
 - **Leadership**: President, Vice President, Board of Directors
-- **Officers**: Secretary, Assistant Secretary, Treasurer, Training Officer,
+- **Officers**: Secretary, Assistant Secretary, Administrative Aide to the
+  Chief, Administrative Aide to the President, Treasurer, Training Officer,
   Safety Officer, Compliance Officer, Communications Officer / PIO
 - **Support Positions**: Quartermaster, EMS Supply Officer, Scheduling Officer,
   Community Outreach Manager, Youth Firesetter Interventionist, Historian,

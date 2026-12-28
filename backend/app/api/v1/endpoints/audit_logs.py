@@ -45,6 +45,27 @@ def _actor_join(stmt: Any, organization_id: str) -> Any:
     )
 
 
+def _search_clause(search: str) -> Any:
+    # Escape LIKE metacharacters so a caller-supplied % / _ is matched
+    # literally rather than acting as a wildcard.
+    like = like_pattern(search)
+    return or_(
+        _ACTOR_USERNAME.ilike(like, escape=LIKE_ESCAPE_CHAR),
+        AuditLog.event_type.ilike(like, escape=LIKE_ESCAPE_CHAR),
+    )
+
+
+def search_audit_rows(stmt: Any, current_user: User, search: str) -> Any:
+    """Narrow a select of audit rows to the ones the list shows for ``search``.
+
+    The audit log file uses it, so the download holds the rows on screen: the
+    same match on username or event type, and the same medical rows left out.
+    """
+    return _actor_join(stmt, str(current_user.organization_id)).where(
+        _search_clause(search), audit_rows_visible_to(current_user)
+    )
+
+
 def sees_medical_audit_rows(current_user: User) -> bool:
     """Whether this reader may see medical audit events in full.
 
@@ -228,15 +249,7 @@ async def list_audit_logs(
     if isinstance(end, datetime):
         filters.append(AuditLog.timestamp <= end)
     if search:
-        # Escape LIKE metacharacters so a caller-supplied % / _ is matched
-        # literally rather than acting as a wildcard.
-        like = like_pattern(search)
-        filters.append(
-            or_(
-                _ACTOR_USERNAME.ilike(like, escape=LIKE_ESCAPE_CHAR),
-                AuditLog.event_type.ilike(like, escape=LIKE_ESCAPE_CHAR),
-            )
-        )
+        filters.append(_search_clause(search))
 
     where_clause = and_(*filters)
 

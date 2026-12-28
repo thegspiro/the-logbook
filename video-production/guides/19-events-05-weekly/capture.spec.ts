@@ -184,7 +184,7 @@ test(`capture ${ID}`, async ({ page }) => {
         await choose(page, main.getByRole('combobox', { name: 'Start time minute' }), '30');
         await page.waitForTimeout(1500);
         await tap(page, main.getByRole('button', { name: 'Save Changes', exact: true }).last());
-        await toast(page, /^Updated \d+ event\(s\) in the series/).waitFor();
+        await toast(page, /^Updated \d+ events? in the series/).waitFor();
         await main.getByRole('tablist', { name: 'Event sections', exact: true }).waitFor();
         await settle(page);
       },

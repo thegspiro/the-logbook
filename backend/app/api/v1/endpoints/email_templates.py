@@ -89,6 +89,7 @@ from app.services.email_template_service import (
     is_never_copied,
     is_never_scheduled,
     live_sample_context,
+    markup_variables_in,
 )
 from app.services.email_test_records import real_record_context
 from app.services.file_storage_service import (
@@ -1545,6 +1546,19 @@ async def schedule_email(
             ),
         )
 
+    # SEC (ADV3-1): these values reach the message unescaped, because the
+    # application normally builds them itself. One typed into this request
+    # would put the sender's own markup in a department email.
+    markup = markup_variables_in(body.context)
+    if markup:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                "These values are filled in by the application and cannot be "
+                f"set here: {', '.join(markup)}"
+            ),
+        )
+
     if is_never_copied(resolved_template_type) and (body.cc_emails or body.bcc_emails):
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -1570,6 +1584,26 @@ async def schedule_email(
         created_by=current_user.id,
     )
     db.add(scheduled)
+    await db.flush()
+    # Counts, never the addresses: the audit log is kept for good, and the row
+    # itself holds them encrypted.
+    await log_audit_event(
+        db=db,
+        event_type="scheduled_email_created",
+        event_category="communications",
+        severity="info",
+        event_data={
+            "scheduled_email_id": str(scheduled.id),
+            "template_type": ttype.value,
+            "template_id": body.template_id,
+            "scheduled_at": scheduled.scheduled_at.isoformat(),
+            "recipient_count": len(body.to_emails),
+            "copy_count": len(body.cc_emails or []) + len(body.bcc_emails or []),
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+        organization_id=str(current_user.organization_id),
+    )
     await db.commit()
     await db.refresh(scheduled)
 

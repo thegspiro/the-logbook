@@ -1,5 +1,5 @@
 /**
- * Inventory Administration's navigation: seven areas, each a short list of
+ * Inventory Administration's navigation: five areas, each a short list of
  * destinations, drawn the way Training Administration draws its own (area
  * cards above a strip of the area's pages).
  *
@@ -20,17 +20,33 @@
 import type { LucideIcon } from 'lucide-react';
 import {
   Box,
+  BoxSelect,
   ClipboardCheck,
   ClipboardList,
+  Clock,
+  DollarSign,
   Gauge,
   LayoutDashboard,
+  PackageCheck,
   SlidersHorizontal,
   Store,
   Users,
 } from 'lucide-react';
+import { QUARTERMASTER_PATH } from '../../../components/layout/adminNavigation';
 import type { InventoryHubCard, InventoryHubSection } from './inventoryHubCards';
 
-export type InventoryAdminAreaId = 'overview' | 'catalog' | 'issuance' | 'requests' | 'readiness' | 'store' | 'tools';
+export type InventoryAdminAreaId =
+  | 'overview'
+  | 'catalog'
+  | 'readiness'
+  | 'store'
+  | 'tools'
+  | 'desk'
+  | 'members'
+  | 'requests'
+  | 'loans'
+  | 'kits'
+  | 'losses';
 
 export interface InventoryAdminArea {
   id: InventoryAdminAreaId;
@@ -56,20 +72,6 @@ export const INVENTORY_ADMIN_AREAS: InventoryAdminArea[] = [
     section: 'Catalog',
   },
   {
-    id: 'issuance',
-    label: 'Issuance & Members',
-    description: 'Who holds what, and how it is handed out',
-    icon: Users,
-    section: 'Issuance & Members',
-  },
-  {
-    id: 'requests',
-    label: 'Requests & Approvals',
-    description: 'Decisions members and officers are waiting on',
-    icon: ClipboardList,
-    section: 'Requests & Approvals',
-  },
-  {
     id: 'readiness',
     label: 'Readiness & Compliance',
     description: 'Inspections, checklists and expiring stock',
@@ -93,6 +95,55 @@ export const INVENTORY_ADMIN_AREAS: InventoryAdminArea[] = [
 ];
 
 /**
+ * The Quartermaster's tabs: handing gear out, taking it back, and deciding what
+ * members ask for. Split out of Inventory Administration, which keeps the
+ * stock itself (owner decision, 2026-12-26).
+ */
+export const QUARTERMASTER_AREAS: InventoryAdminArea[] = [
+  {
+    id: 'desk',
+    label: 'Desk',
+    description: 'Hand out and take back gear, and see who is waiting',
+    icon: PackageCheck,
+  },
+  {
+    id: 'members',
+    label: 'Member Gear',
+    description: 'What each member holds, and their sizes',
+    icon: Users,
+    section: 'Member Gear',
+  },
+  {
+    id: 'requests',
+    label: 'Requests & Returns',
+    description: 'What members have asked for or want to bring back',
+    icon: ClipboardList,
+    section: 'Requests & Returns',
+  },
+  {
+    id: 'loans',
+    label: 'Loans',
+    description: 'Gear due back on a date',
+    icon: Clock,
+    section: 'Loans',
+  },
+  {
+    id: 'kits',
+    label: 'Kits & Limits',
+    description: 'Gear issued as a set, and how much each member may have',
+    icon: BoxSelect,
+    section: 'Kits & Limits',
+  },
+  {
+    id: 'losses',
+    label: 'Losses & Charges',
+    description: 'Write-offs, and what members owe for lost gear',
+    icon: DollarSign,
+    section: 'Losses & Charges',
+  },
+];
+
+/**
  * Every route drawn inside the hub's header, matched against the bare path.
  *
  * `inventoryAdminAreas.test.ts` reads the route source and fails if a route
@@ -111,17 +162,9 @@ export const INVENTORY_ADMIN_SHELL_PATHS: ReadonlySet<string> = new Set([
   '/inventory/admin/pool',
   '/inventory/admin/categories',
   '/inventory/admin/maintenance',
-  '/inventory/admin/members',
-  '/inventory/admin/charges',
-  '/inventory/admin/returns',
-  '/inventory/admin/requests',
-  '/inventory/admin/write-offs',
   '/inventory/admin/reorder',
-  '/inventory/admin/kits',
   '/inventory/admin/variant-groups',
-  '/inventory/admin/allowances',
   '/inventory/admin/vendors',
-  '/inventory/admin/impact-planner',
   '/inventory/admin/nfc',
   '/inventory/admin/nfc/enroll',
   '/inventory/admin/nfc/tags',
@@ -131,6 +174,20 @@ export const INVENTORY_ADMIN_SHELL_PATHS: ReadonlySet<string> = new Set([
   '/inventory/admin/checklists/supply',
   '/inventory/admin/checklists/catalog-links',
   '/inventory/admin/checklists/settings',
+]);
+
+/** As `INVENTORY_ADMIN_SHELL_PATHS`, for the routes `QuartermasterLayout` draws its header around. */
+export const QUARTERMASTER_SHELL_PATHS: ReadonlySet<string> = new Set([
+  QUARTERMASTER_PATH,
+  '/inventory/admin/members',
+  '/inventory/admin/requests',
+  '/inventory/admin/returns',
+  '/inventory/checkouts',
+  '/inventory/admin/kits',
+  '/inventory/admin/allowances',
+  '/inventory/admin/impact-planner',
+  '/inventory/admin/write-offs',
+  '/inventory/admin/charges',
 ]);
 
 export interface InventoryAdminDestination {
@@ -151,13 +208,18 @@ const splitPath = (target: string): { bare: string; query: URLSearchParams } => 
   return { bare, query: new URLSearchParams(query) };
 };
 
+const drawsHeader = (target: string): boolean => {
+  const { bare } = splitPath(target);
+  return INVENTORY_ADMIN_SHELL_PATHS.has(bare) || QUARTERMASTER_SHELL_PATHS.has(bare);
+};
+
 const destinationFromCard = (card: InventoryHubCard): InventoryAdminDestination => ({
   id: card.id,
   label: card.label,
   hint: card.description,
   icon: card.icon,
   path: card.path,
-  outside: !INVENTORY_ADMIN_SHELL_PATHS.has(splitPath(card.path).bare),
+  outside: !drawsHeader(card.path),
 });
 
 export interface ResolvedInventoryAdminArea extends InventoryAdminArea {
@@ -209,6 +271,26 @@ export function inventoryAdminAreasFor(
   }).filter((area) => area.id === 'overview' || area.destinations.length > 0);
 }
 
+/** The Quartermaster's tabs for this viewer, by the same rules. The Desk is the page itself, so it always shows. */
+export function quartermasterAreasFor(visibleCards: InventoryHubCard[]): ResolvedInventoryAdminArea[] {
+  return QUARTERMASTER_AREAS.map((area) => ({
+    ...area,
+    destinations:
+      area.id === 'desk'
+        ? [
+            {
+              id: 'desk',
+              label: area.label,
+              hint: area.description,
+              icon: area.icon,
+              path: QUARTERMASTER_PATH,
+              outside: false,
+            },
+          ]
+        : visibleCards.filter((card) => card.section === area.section).map(destinationFromCard),
+  })).filter((area) => area.destinations.length > 0);
+}
+
 /**
  * Which area and destination the current URL is.
  *
@@ -219,7 +301,7 @@ export function inventoryAdminAreasFor(
  * one that names none, so the more specific match is taken.
  *
  * A path beneath a destination's own path resolves to that destination. A
- * path no destination matches either way resolves to Overview with no
+ * path no destination matches either way resolves to the first area with no
  * destination, so the header still says where the viewer is rather than
  * highlighting nothing.
  */
@@ -262,5 +344,5 @@ export function resolveInventoryAdminLocation(
   }
   return parent
     ? { areaId: parent.areaId, destinationId: parent.destinationId }
-    : { areaId: 'overview', destinationId: null };
+    : { areaId: areas[0]?.id ?? 'overview', destinationId: null };
 }

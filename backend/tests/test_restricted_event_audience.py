@@ -12,10 +12,12 @@ import uuid
 from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 import pytest
-from fastapi import HTTPException
+from fastapi import BackgroundTasks, HTTPException
 from sqlalchemy import bindparam, select, text
+from sqlalchemy.orm import selectinload
 
 from app.api.v1.endpoints import events as ep
 from app.core.event_audience import (
@@ -266,8 +268,14 @@ class TestWhoSeesIt:
         assert BOARD_MEETING in await _titles(db_session, newcomer)
         assert BOARD_MEETING not in await _titles(db_session, leaving)
 
-    async def test_the_audience_is_in_the_detail(self, db_session, department):
-        caller = _caller(department.org_id, department.people["trustee"])
+    @pytest.mark.parametrize(
+        ("who", "permissions"),
+        [("organizer", ["events.view"]), ("manager", ["events.manage"])],
+    )
+    async def test_whoever_runs_it_gets_the_audience_in_the_detail(
+        self, db_session, department, who, permissions
+    ):
+        caller = _caller(department.org_id, department.people[who], permissions)
 
         detail = await _get(db_session, caller, department.restricted_id)
 
@@ -278,6 +286,19 @@ class TestWhoSeesIt:
         assert [str(i) for i in detail.audience_removed_member_ids] == [
             department.people["recused"]
         ]
+
+    @pytest.mark.parametrize("who", ["trustee", "guest"])
+    async def test_an_invited_member_is_not_told_who_else_was_or_was_not(
+        self, db_session, department, who
+    ):
+        caller = _caller(department.org_id, department.people[who])
+
+        detail = await _get(db_session, caller, department.restricted_id)
+
+        assert detail.is_restricted is True
+        assert detail.audience_position_ids == []
+        assert detail.audience_added_member_ids == []
+        assert detail.audience_removed_member_ids == []
 
 
 class TestSavingTheAudience:
@@ -1885,7 +1906,6 @@ class TestSeatRequestMailStaysWithTheAudience:
         from app.services import apparatus_seat_request_notices as notices
 
         event = await _restricted_event(db_session, department)
-        from sqlalchemy.orm import selectinload
 
         loaded = (
             await db_session.execute(
@@ -2489,6 +2509,61 @@ class TestDeletingKeepsTheRestriction:
         assert await EventService(db_session).delete_event(
             department.restricted_id, department.org_id
         )
+
+
+class TestTheAuditLogHidesPrivateTitles:
+    """``audit.view`` is held apart from ``events.manage``, so an entry about a
+    private meeting may not name it, whoever wrote the entry."""
+
+    async def test_event_meeting_and_minutes_titles(self, db_session, department):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE, audit_title
+
+        event = await _restricted_event(db_session, department)
+        linked = await _board_minutes(db_session, department)
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        with as_viewer(manager):
+            titles = [
+                await audit_title(db_session, record)
+                for record in (event, linked.record, linked.board, linked.drill)
+            ]
+
+        assert titles == [PRIVATE_MEETING_TITLE] * 3 + [f"{OPEN_DRILL} notes"]
+
+    async def test_a_writer_outside_the_audience_still_masks_it(
+        self, db_session, department
+    ):
+        from app.core.event_audience import PRIVATE_MEETING_TITLE, audit_title
+
+        linked = await _board_minutes(db_session, department)
+
+        with as_viewer(_caller(department.org_id, department.people["outsider"])):
+            assert await audit_title(db_session, linked.board) == PRIVATE_MEETING_TITLE
+
+    async def test_an_edit_writes_the_masked_title(self, db_session, department):
+        manager = _caller(
+            department.org_id, department.people["manager"], ["events.manage"]
+        )
+
+        with as_viewer(manager), patch.object(
+            ep, "log_audit_event", new=AsyncMock()
+        ) as audit:
+            await ep.update_event(
+                uuid.UUID(department.restricted_id),
+                EventUpdate(description="Agenda to follow"),
+                BackgroundTasks(),
+                db=db_session,
+                current_user=manager,
+            )
+
+        written = [
+            c.kwargs["event_data"]
+            for c in audit.await_args_list
+            if c.kwargs["event_type"] == "event_updated"
+        ]
+        assert [w["title"] for w in written] == ["Private meeting"]
 
 
 class TestDutyRemindersSkipACreatorOutsideTheAudience:
@@ -3617,9 +3692,11 @@ class TestResponsesCarryTheAudience:
         )
 
         assert error is None
-        assert [audience_fields(e).get("audience_position_ids") for e in events] == [
-            [department.board]
-        ] * len(events)
+        with as_viewer(
+            _caller(department.org_id, department.people["manager"], ["events.manage"])
+        ):
+            reported = [audience_fields(e).get("audience_position_ids") for e in events]
+        assert reported == [[department.board]] * len(events)
 
     async def test_an_edit_that_admits_from_the_waitlist_reports_its_audience(
         self, db_session, department
@@ -3652,7 +3729,33 @@ class TestResponsesCarryTheAudience:
             department.people["manager"],
         )
 
-        assert audience_fields(event)["audience_position_ids"] == [department.board]
+        with as_viewer(
+            _caller(department.org_id, department.people["manager"], ["events.manage"])
+        ):
+            reported = audience_fields(event)
+        assert reported["audience_position_ids"] == [department.board]
+
+    async def test_it_is_built_after_the_signed_in_row_expired(
+        self, db_session, department
+    ):
+        """A failed notice rolls the session back before the response, and
+        reading an expired member's positions then is a server error."""
+        from app.models.user import User
+
+        caller = await db_session.scalar(
+            select(User)
+            .where(User.id == department.people["organizer"])
+            .options(selectinload(User.positions))
+        )
+        event, *_ = await EventService(db_session).get_event(
+            uuid.UUID(department.restricted_id), department.org_id
+        )
+
+        with as_viewer(caller):
+            db_session.expire(caller)
+            response = ep._build_event_response(event)
+
+        assert [str(i) for i in response.audience_position_ids] == [department.board]
 
 
 class TestAudienceEditsMoveSeats:
@@ -4108,7 +4211,6 @@ class TestAudienceEditsMoveSeats:
         assert (await self._statuses(db_session, department))["trustee"] == "waitlisted"
 
     async def _give_the_outsider_the_board_seat(self, db_session, department):
-        from sqlalchemy.orm import selectinload
 
         from app.models.user import Position, User
 
@@ -4124,7 +4226,6 @@ class TestAudienceEditsMoveSeats:
         await EventService(db_session).settle_seats_after_position_changes()
 
     async def _take_the_trustees_board_seat(self, db_session, department):
-        from sqlalchemy.orm import selectinload
 
         from app.models.user import User
 
@@ -4161,7 +4262,6 @@ class TestAudienceEditsMoveSeats:
     async def test_a_position_change_locks_nothing_at_its_flush(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User
@@ -4206,7 +4306,6 @@ class TestAudienceEditsMoveSeats:
     async def test_settling_locks_the_meeting_before_its_answers(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User
@@ -4339,7 +4438,6 @@ class TestAudienceEditsMoveSeats:
     async def test_swapping_one_invited_position_for_another_is_still_settled(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
         from app.models.user import Position, User
@@ -4382,7 +4480,6 @@ class TestAudienceEditsMoveSeats:
     async def test_taking_up_a_position_finds_meetings_invited_since(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
         from app.models.user import Position, User
@@ -4465,7 +4562,6 @@ class TestAudienceEditsMoveSeats:
     async def test_a_position_for_a_member_already_counted_moves_nobody(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User
@@ -4536,7 +4632,6 @@ class TestAudienceEditsMoveSeats:
         self, db_session, department
     ):
         from sqlalchemy import delete
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import AudienceEntryKind, EventAudienceEntry, RSVPStatus
         from app.models.user import User
@@ -4613,7 +4708,6 @@ class TestAudienceEditsMoveSeats:
     async def test_a_returning_seat_at_a_meeting_that_has_ended_stays(
         self, db_session, department
     ):
-        from sqlalchemy.orm import selectinload
 
         from app.models.event import RSVPStatus
         from app.models.user import Position, User

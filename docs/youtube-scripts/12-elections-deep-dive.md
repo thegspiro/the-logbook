@@ -91,6 +91,14 @@ for new rules, and the voting and attendance settings left the membership tier
 screen for this one. Re-shoot the cue; a department's old tier settings seed
 the rows until the secretary first saves.]**
 
+**[SCREEN: All Elections, with the yellow notice "3 past meetings are not confirmed"; **Confirm past meetings**, then **Check attendance** on the first one.]**
+
+> "Settle one thing before your next election. If your department imported
+> its older meetings, a yellow notice here counts the ones nobody has
+> confirmed. They don't count toward voting yet. Select Confirm past
+> meetings, and check each one against its minutes. Leave it undone, and
+> your attendance rules judge members on fewer meetings than you held."
+
 > "One note for your IT manager: the settings page — like everything else in
 > this video — is gated behind the `elections.manage` permission. Members
 > can't wander in here."

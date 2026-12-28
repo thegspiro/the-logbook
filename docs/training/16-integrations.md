@@ -1244,20 +1244,23 @@ not retry on its own.
 - **What it makes.** For each date, a past Business Meeting event on the
   calendar and its draft meeting record. Members on that date's rows are
   present; every other current member who had joined by then is listed
-  absent, so the secretary can mark someone present or grant a waiver on the
-  meeting without adding them first. The hours still import as
-  administrative hours.
-- **Voting.** The meetings count toward
-  [meeting attendance](./14-elections.md#meeting-attendance-integration) as soon
-  as they are created; the secretary's corrections count as they are made.
+  absent. The hours still import as administrative hours.
+- **Voting: confirm the meetings before the next election.** _(2026-12-28)_
+  The import guesses who was at a meeting from hours members entered
+  themselves, so **no imported meeting counts toward voting until someone
+  compares it with the minutes and confirms it**. Tell your secretary as soon
+  as this step is done. The steps are in
+  [Confirming past meetings](./14-elections.md#confirming-past-meetings-before-an-election-2026-12-28).
+  Meetings imported before this date wait to be confirmed too.
 - **A date with a meeting already on record** (one held in The Logbook, for
   example) is left alone and listed, so no member is counted twice.
 - **Running it again** creates nothing twice, and a meeting you deleted is not
   made again, even after switching between **A column marks meetings** and
   **Meetings follow a schedule**, or editing the schedule's times
   _(2026-12-20)_. **Undo this step** removes only meetings nobody has
-  touched: a changed attendance, a waiver, an edit, minutes or action items
-  keep a meeting, and the undo lists it.
+  touched: a changed or confirmed attendance, a waiver, an edit, minutes or
+  action items keep a meeting, and the undo lists it. So does marking it
+  **Not a meeting**.
 - **Changing the department's time zone after creating meetings** can make
   part of a meeting near midnight a second time, because its rows can fall on
   another date under the new zone. The owner accepted this on 2026-12-20. If

@@ -4,7 +4,7 @@
  * The overdue-returns endpoints existed with no screen (member lifecycle,
  * KNOWN_LIMITATIONS). The owner chose to put lifecycle operations where people
  * already look rather than build a separate page, so this panel sits on the
- * Inventory Member Equipment page. It lists dropped members with items still
+ * Quartermaster's Member Gear page. It lists dropped members with items still
  * out, links each to their profile, and can send the 30- and 90-day reminders
  * that are due now — the same run the daily scheduler makes; each reminder goes
  * once per member, so running it early never sends a duplicate.
@@ -28,9 +28,14 @@ const reminderNames = (marks: string[]): string => marks.map((mark) => mark.repl
 
 interface OverduePropertyReturnsPanelProps {
   tz: string;
+  /** Draw nothing when no former member holds anything, on a page about something else. */
+  hideWhenEmpty?: boolean | undefined;
 }
 
-export const OverduePropertyReturnsPanel: React.FC<OverduePropertyReturnsPanelProps> = ({ tz }) => {
+export const OverduePropertyReturnsPanel: React.FC<OverduePropertyReturnsPanelProps> = ({
+  tz,
+  hideWhenEmpty = false,
+}) => {
   const { confirm } = useConfirm();
   const [members, setMembers] = useState<OverdueMember[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -85,7 +90,7 @@ export const OverduePropertyReturnsPanel: React.FC<OverduePropertyReturnsPanelPr
   if (error) {
     return <div className="alert-danger mb-6 text-sm">{error}</div>;
   }
-  if (members === null) return null;
+  if (members === null || (hideWhenEmpty && members.length === 0)) return null;
 
   return (
     <section className="card mb-6 p-4" aria-labelledby="overdue-returns-heading">

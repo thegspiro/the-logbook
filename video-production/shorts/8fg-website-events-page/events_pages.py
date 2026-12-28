@@ -166,11 +166,22 @@ def _patch(settings: dict[str, Any]) -> Any:
     async def found_site(_db: Any) -> Any:
         return the_site
 
+    class NoPhotos:
+        def __init__(self, _db: Any) -> None:
+            pass
+
+        async def slot_photos(self, _org: str) -> dict[str, Any]:
+            return {}
+
+        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
+            return {}
+
     async def no_logo(_db: Any) -> None:
         return None
 
     site._site = found_site
     site._logo_version = no_logo
+    site.PublicSitePhotoService = NoPhotos
     site_service.app_settings.FRONTEND_URL = SHOWN_ORIGIN
     return site
 

@@ -51,14 +51,14 @@ quartermasterGuide(
         await type(dialog.getByRole('spinbutton', { name: /Quantity/ }), '2');
         await done();
       },
-      () => member('Ben')
+      () => member('Ben Harlow')
     );
     const helmet = dialog.getByRole('checkbox', {
       name: /^Return Structural Helmet 2/,
     });
     await shot('nonotice', async () => {
       await beat(1.5);
-      await tap(page, page.getByRole('button', { name: 'Return items from Ben Harlow' }));
+      await tap(page, page.getByRole('button', { name: 'Take back gear from Ben Harlow' }));
       await dialog.waitFor();
       await beat(4);
       await tap(page, helmet);

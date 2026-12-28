@@ -29,6 +29,7 @@ import { formatDate, localToUTC } from '../../../utils/dateFormatting';
 import { Modal } from '../../../components/Modal';
 import toast from 'react-hot-toast';
 import { LoadErrorAlert } from '../components/LoadErrorAlert';
+import { useRefreshHeader } from '../components/quartermasterShell';
 
 const MAX_FULFILL_QUANTITY = 2_147_483_647;
 
@@ -145,6 +146,7 @@ const EquipmentRequestsPage: React.FC = () => {
   // Only the newest list request may land; an older filter's slow answer
   // would otherwise overwrite the filter the officer is now looking at.
   const loadSeq = useRef(0);
+  const refreshHeader = useRefreshHeader();
 
   const loadRequests = useCallback(async () => {
     const seq = ++loadSeq.current;
@@ -275,6 +277,7 @@ const EquipmentRequestsPage: React.FC = () => {
       setReviewModal({ open: false, request: null });
       setReviewNotes('');
       void loadRequests();
+      refreshHeader();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to review request'));
     } finally {
@@ -386,6 +389,7 @@ const EquipmentRequestsPage: React.FC = () => {
       openFulfill({ ...request, status: 'approved' });
       // Approved from here on, even if the second dialog is closed.
       void loadRequests();
+      refreshHeader();
       toast.success('Request approved — complete fulfillment');
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to approve request'));
@@ -437,6 +441,7 @@ const EquipmentRequestsPage: React.FC = () => {
       );
       setFulfillModal({ open: false, request: null });
       void loadRequests();
+      refreshHeader();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to fulfill request'));
     } finally {

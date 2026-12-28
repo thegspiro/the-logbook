@@ -29,6 +29,7 @@ const routeImportMap: Record<string, () => Promise<unknown>> = {
   // Inventory / Operations
   '/inventory': () => import('../modules/inventory/pages/InventoryItemsPage'),
   '/inventory/my-equipment': () => import('../modules/inventory/pages/MyEquipmentPage'),
+  '/inventory/admin/quartermaster': () => import('../modules/inventory/pages/QuartermasterPage'),
   '/inventory/admin': () => import('../modules/inventory/pages/InventoryAdminHub'),
   '/inventory/storage-areas': () => import('../modules/inventory/pages/StorageAreasPage'),
   '/inventory/checkouts': () => import('../pages/InventoryCheckoutsPage'),

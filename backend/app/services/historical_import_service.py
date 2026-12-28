@@ -54,6 +54,7 @@ from app.models.historical_import import (
 )
 from app.models.meeting import (
     AttendanceRecordedVia,
+    AttendanceReview,
     Meeting,
     MeetingAttendee,
     MeetingStatus,
@@ -2349,8 +2350,8 @@ class HistoricalImportService:
 
         One Business Meeting event and its draft meeting record per date, the
         members on its rows present and every other current member whose
-        stint had begun listed absent, so the secretary corrects attendance and
-        grants waivers on the meeting itself. Ledgered per date, so running it
+        stint had begun listed absent. None counts toward voting until a
+        secretary confirms it (``PastMeetingService``). Ledgered per date, so running it
         again creates nothing twice, and a meeting the department deleted is
         not made again behind its back.
         """
@@ -2411,6 +2412,7 @@ class HistoricalImportService:
                 end_time=span.end_time,
                 event_id=event.id,
                 status=MeetingStatus.DRAFT,
+                attendance_review=AttendanceReview.PENDING,
                 created_by=str(committed_by),
             )
             self.db.add(meeting)

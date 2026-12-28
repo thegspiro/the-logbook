@@ -1,7 +1,7 @@
 import type { Locator } from '@playwright/test';
 
 import { centre, choose, settle, tap } from '../../lib/recorder';
-import { OFFICER, RECRUIT, builderSelect, pickAnswer, testingGuide } from '../../lib/testing';
+import { OFFICER, RECRUIT, agreeToRules, builderSelect, pickAnswer, testingGuide } from '../../lib/testing';
 
 /**
  * Knowledge and Skills Tests, Episode 2 — "A Knowledge Test, Start to Finish".
@@ -35,8 +35,10 @@ testingGuide(
       await beat(2);
       await ring(card);
       await beat(6.5);
-      const made = page.waitForResponse((r) => /\/attempts$/.test(r.url()) && r.request().method() === 'POST');
       await tap(page, card.getByRole('button', { name: 'Start' }));
+      const agreed = await agreeToRules(page);
+      const made = page.waitForResponse((r) => /\/attempts$/.test(r.url()) && r.request().method() === 'POST');
+      await tap(page, agreed);
       // The browser's date stands still while filming, so set it to just after the start.
       const { deadline_at } = (await (await made).json()) as {
         deadline_at?: string;

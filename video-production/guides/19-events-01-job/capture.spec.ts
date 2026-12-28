@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { attentionButton, openAttention } from '../../lib/adminHub';
 import { SCALE, ZONE, centre, recordShots, settle, tap } from '../../lib/recorder';
 import {
   AVERY,
@@ -28,7 +29,7 @@ import {
  * Event Manager Guide, Episode 1: "Your Job in Events", on a landscape tablet.
  *
  * The Events page with a month of events, then Events Administration: its
- * four area cards and a Needs attention list built the way
+ * four area tabs and a Needs attention list built the way
  * `_events_attention` builds one (two upcoming events nobody has answered,
  * one finished with nobody checked in, three requests waiting). Then the
  * three parts of the job on three events: one next month, one with check-in
@@ -136,7 +137,7 @@ test(`capture ${ID}`, async ({ page }) => {
       },
       async () => {
         await page.goto('/events/admin');
-        await main.getByText('2 upcoming events with nobody signed up').waitFor();
+        await attentionButton(page).waitFor();
         await settle(page);
       }
     );
@@ -153,6 +154,9 @@ test(`capture ${ID}`, async ({ page }) => {
 
     const row = (text: string) => main.getByRole('paragraph').filter({ hasText: text });
     await shot('attention', async () => {
+      await centre(page, attentionButton(page));
+      await page.waitForTimeout(1500);
+      await openAttention(page);
       await centre(page, row('2 upcoming events with nobody signed up'));
     });
     await shot('attention-rest', async () => {

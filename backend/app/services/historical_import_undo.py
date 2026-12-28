@@ -54,7 +54,12 @@ from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSourceRecord,
 )
-from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
+from app.models.meeting import (
+    AttendanceReview,
+    Meeting,
+    MeetingActionItem,
+    MeetingAttendee,
+)
 from app.models.minute import MeetingMinutes
 from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.shift_history_import import (
@@ -262,7 +267,11 @@ class HistoricalImportUndoService:
             "members_created": len(await self._created_members(record)),
         }
 
-    async def plan(self, record: HistoricalImport, step: str) -> StepUndoPlan:
+    async def plan(
+        self, record: HistoricalImport, step: str, *, lock: bool = False
+    ) -> StepUndoPlan:
+        """What undoing the step would do. ``lock`` when it is about to be
+        done, so past meetings are judged under their rows' locks."""
         if step not in UNDOABLE_STEPS:
             raise UndoNotAllowed("That step cannot be undone.")
         results = record.results if isinstance(record.results, dict) else {}
@@ -293,7 +302,7 @@ class HistoricalImportUndoService:
         elif step == STEP_STAFFING:
             await self._plan_staffing(record, plan)
         elif step == STEP_MEETINGS:
-            await self._plan_meetings(record, plan)
+            await self._plan_meetings(record, plan, lock=lock)
         else:
             if await self._batches(record, ShiftHistoryImportStatus.DRAFT):
                 plan.blocked_reason = (
@@ -320,15 +329,18 @@ class HistoricalImportUndoService:
         return list(rows.scalars().all())
 
     async def _load(
-        self, model: Any, org_id: str, ids: Sequence[str]
+        self, model: Any, org_id: str, ids: Sequence[str], *, lock: bool = False
     ) -> Dict[str, Any]:
         found: Dict[str, Any] = {}
         for chunk in _chunks(ids):
-            rows = await self.db.execute(
-                select(model).where(
-                    model.organization_id == org_id, model.id.in_(chunk)
-                )
+            query = select(model).where(
+                model.organization_id == org_id, model.id.in_(chunk)
             )
+            if lock:
+                query = query.with_for_update().execution_options(
+                    populate_existing=True
+                )
+            rows = await self.db.execute(query)
             found.update({str(r.id): r for r in rows.scalars().all()})
         return found
 
@@ -400,7 +412,7 @@ class HistoricalImportUndoService:
         plan.kept.sort(key=lambda k: k.label)
 
     async def _plan_meetings(
-        self, record: HistoricalImport, plan: StepUndoPlan
+        self, record: HistoricalImport, plan: StepUndoPlan, *, lock: bool = False
     ) -> None:
         """Remove a meeting only if nobody has touched it since the import.
 
@@ -410,10 +422,16 @@ class HistoricalImportUndoService:
         ``updated_at``; a waiver granted on it; or anything built on it
         (action items, minutes, an election). The secretary's corrections are
         the reason these meetings exist, so a doubt keeps the meeting.
+
+        With ``lock``, meetings and attendance are locking reads: a secretary
+        confirming one holds its row, and a plain read would still see it
+        waiting and delete the roll they saved (pitfall #27).
         """
         org_id = record.organization_id
         ledger = await self._ledger(record, ImportedRecordKind.MEETING)
-        meetings = await self._load(Meeting, org_id, [e.record_id for e in ledger])
+        meetings = await self._load(
+            Meeting, org_id, [e.record_id for e in ledger], lock=lock
+        )
         events = await self._load(
             Event,
             org_id,
@@ -427,15 +445,14 @@ class HistoricalImportUndoService:
         waived: set[str] = set()
         built_on: set[str] = set()
         for chunk in _chunks(ids):
-            rows = await self.db.execute(
-                select(
-                    MeetingAttendee.meeting_id,
-                    MeetingAttendee.user_id,
-                    MeetingAttendee.present,
-                    MeetingAttendee.excused,
-                    MeetingAttendee.waiver_reason,
-                ).where(MeetingAttendee.meeting_id.in_(chunk))
-            )
+            roll = select(
+                MeetingAttendee.meeting_id,
+                MeetingAttendee.user_id,
+                MeetingAttendee.present,
+                MeetingAttendee.excused,
+                MeetingAttendee.waiver_reason,
+            ).where(MeetingAttendee.meeting_id.in_(chunk))
+            rows = await self.db.execute(roll.with_for_update() if lock else roll)
             for meeting_id, user_id, present, excused, waiver in rows.all():
                 attendance.setdefault(str(meeting_id), {})[str(user_id)] = bool(present)
                 if excused or waiver:
@@ -494,6 +511,8 @@ class HistoricalImportUndoService:
                 or written_content != meeting_content(meeting, event)
                 or attendance.get(meeting_id, {}) != written
                 or meeting_id in waived
+                or meeting.attendance_review != AttendanceReview.PENDING
+                or meeting.attendance_confirmed_at is not None
                 or meeting_id in built_on
                 or str(meeting.event_id) in events_built_on
                 or changed_since(meeting.updated_at, at)
@@ -1062,7 +1081,7 @@ class HistoricalImportUndoService:
 
         The caller holds the import row locked and commits.
         """
-        plan = await self.plan(record, step)
+        plan = await self.plan(record, step, lock=True)
         if not plan.committed:
             raise UndoNotAllowed(
                 f"The {_STEP_LABELS[step]} step has not been committed."
@@ -1319,11 +1338,12 @@ class HistoricalImportUndoService:
             select(User).where(
                 User.organization_id == record.organization_id,
                 User.status == UserStatus.ARCHIVED,
-                User.status_change_reason.in_([r[:1000] for r in reasons]),
                 User.password_hash.is_(None),
             )
         )
-        return list(rows.scalars().all())
+        # The reason is encrypted, so it is matched here rather than in SQL.
+        wanted = {r[:1000] for r in reasons}
+        return [m for m in rows.scalars() if m.status_change_reason in wanted]
 
     async def _batches(
         self,

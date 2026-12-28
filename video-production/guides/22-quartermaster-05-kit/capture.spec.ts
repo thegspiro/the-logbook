@@ -102,16 +102,15 @@ quartermasterGuide(
         await dialog.waitFor({ state: 'hidden' });
         await settle(page);
       },
-      () => member('Riley')
+      () => member('Riley Santos')
     );
     await shot('bag', async () => {
-      await tap(
-        page,
-        page.getByRole('button', {
-          name: 'Show items assigned to Riley Santos',
-        })
-      );
-      await page.getByText(/Issued Items/).waitFor();
+      await beat(1);
+      await ring(page.getByRole('region', { name: 'Assigned to keep' }));
+      await beat(2);
+      const counted = page.getByRole('region', { name: 'Issued from stock' });
+      await centre(page, counted);
+      await ring(counted);
     });
   },
   async (call) => {

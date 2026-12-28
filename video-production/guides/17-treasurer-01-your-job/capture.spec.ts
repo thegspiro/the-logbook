@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { attentionButton, openAttention } from '../../lib/adminHub';
 import { SCALE, centre, recordShots, settle, tap } from '../../lib/recorder';
 import {
   CHIEF,
@@ -24,8 +25,8 @@ import {
 /**
  * Treasurer guide, Episode 1 — "Your Job in Finance", on a landscape tablet.
  *
- * Finance Administration: the four figures and the queue under them, Budget
- * Health, the Finance menu and the area cards. The two budget figures cover
+ * Finance Administration: the line of figures, the queue its button opens,
+ * Budget Health, the Finance menu and the area tabs. The two budget figures cover
  * the active fiscal year only and the approvals count every year
  * (`_finance_pending_requests` in admin_hub_service.py).
  *
@@ -111,9 +112,8 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
   await expect(main.getByRole('heading', { name: 'Budget Health' })).toBeVisible();
   await settle(page);
 
-  const metrics = main.getByRole('region', { name: 'Headline metrics' });
-  const tile = (label: string) => metrics.getByLabel(label, { exact: true });
-  const queue = main.locator('section').filter({ hasText: 'Review approvals' });
+  const metrics = main.getByRole('list', { name: 'Headline metrics' });
+  const figure = (label: string) => metrics.getByRole('listitem').filter({ hasText: label });
   const bar = (label: string) =>
     main.locator('.card').filter({ hasText: 'Budget Health' }).getByText(label, { exact: true }).locator('xpath=../..');
 
@@ -123,17 +123,20 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
     });
 
     await shot('tiles', async () => {
-      for (const label of ['Total budgeted', 'Total spent', 'Pending approvals', 'Needs attention']) {
-        await ring(page, tile(label), 1500);
+      for (const label of ['Total budgeted', 'Total spent', 'Pending approvals']) {
+        await ring(page, figure(label), 1500);
       }
+      await ring(page, attentionButton(page), 2500);
     });
 
     await shot('years', async () => {
-      await ring(page, tile('Total spent'), 2200);
-      await ring(page, tile('Pending approvals'), 2200);
+      await ring(page, figure('Total spent'), 2200);
+      await ring(page, figure('Pending approvals'), 2200);
     });
 
     await shot('queue', async () => {
+      const queue = await openAttention(page);
+      await expect(queue).toContainText('Review approvals');
       await ring(page, queue, 3200);
     });
 
@@ -162,9 +165,8 @@ test('capture 17-treasurer-01-your-job', async ({ page }) => {
       'links',
       async () => {
         await centre(page, areaCard(page, 'Reports'));
-        // The card is the tab's parent: the tab itself stops above the description.
         for (const label of ['Budgets', 'Dues', 'Reports'] as const) {
-          await ring(page, areaCard(page, label).locator('..'), 1000);
+          await ring(page, areaCard(page, label), 1000);
         }
         await goTo(page, 'Settings');
         await ring(page, main.getByRole('navigation', { name: 'Settings pages' }), 3200);

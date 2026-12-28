@@ -10,17 +10,15 @@ import { propertyReturnEmail, quartermasterGuide } from '../../lib/quartermaster
 quartermasterGuide(
   '22-quartermaster-12-leaves',
   'when a member leaves',
-  '/inventory/admin',
+  '/inventory/admin/quartermaster',
   async ({ page, shot, top, ring, beat, type, open, inbox, find }) => {
     const dialog = page.getByRole('dialog').last();
-    const waiting = page.getByRole('heading', { name: /Waiting for action/ });
-    const leaver = (name: string) =>
-      page.getByRole('listitem').filter({ hasText: 'Unresolved departure clearance' }).filter({ hasText: name });
+    const leaving = page.getByRole('region', { name: 'Leaving the department' });
+    const leaver = (name: string) => leaving.getByRole('listitem').filter({ hasText: name });
     const clearance = async (name: string) => {
-      await open('/inventory/admin');
+      await open('/inventory/admin/quartermaster');
       await leaver(name)
-        .getByRole('link', { name: 'Review' })
-        .or(leaver(name).getByRole('button', { name: 'Review' }))
+        .getByRole('link', { name: /^Open clearance/ })
         .click();
       await page.getByRole('heading', { name: new RegExp(name), level: 1 }).waitFor();
       await settle(page);
@@ -37,8 +35,8 @@ quartermasterGuide(
       await settle(page);
     };
 
-    await waiting.waitFor();
-    await top(waiting);
+    await leaving.waitFor();
+    await top(leaving, 300);
     await shot(
       'hook',
       () => beat(1),
@@ -48,8 +46,8 @@ quartermasterGuide(
       'email',
       () => beat(1),
       async () => {
-        await open('/inventory/admin');
-        await waiting.waitFor();
+        await open('/inventory/admin/quartermaster');
+        await leaving.waitFor();
         await centre(page, leaver('Walt'));
       }
     );

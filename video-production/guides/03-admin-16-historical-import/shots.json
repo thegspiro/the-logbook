@@ -67,6 +67,15 @@
       "say": "Create drills makes each held drill a past, finalized training session and attaches the members' records. Running it again creates nothing twice."
     },
     {
+      "id": "meetings",
+      "section": "Business meetings",
+      "say": "Step eight is for business meetings. A date enough members logged becomes a past meeting, with those members marked present. Set it up, look over the dates, then select Create meetings."
+    },
+    {
+      "id": "meetings-next",
+      "say": "Then have this done before your next election. None of these meetings counts toward voting until your secretary compares each one with its minutes, and confirms who was there."
+    },
+    {
       "id": "undo-order",
       "section": "Undo",
       "say": "If a step went in wrong, undo it. Undo goes in order: the training can't be undone while the drills build on it, so undo the drills first."
