@@ -1195,21 +1195,28 @@ class ImportedSignupService:
         )
         if about is not None:
             return False
-        await self._withdraw_credit(rsvp)
+        await self._withdraw_credit(rsvp, deleting=True)
         await self.db.delete(rsvp)
         await self.db.flush()
         return True
 
-    async def _withdraw_credit(self, answer: EventRSVP) -> None:
+    async def _withdraw_credit(
+        self, answer: EventRSVP, *, deleting: bool = False
+    ) -> None:
         """Take back the hours the event credited this check-in, if an officer
         finalized and then reopened it: finalizing again credits only whoever
-        is still checked in, and would leave them standing."""
+        is still checked in, and would leave them standing. Hours a supervisor
+        approved go back to them for review (owner decision 2026-12-16, EV2-7),
+        unless ``deleting`` the answer they came from."""
         # Deferred: admin_hours_service imports this module.
         from app.services.admin_hours_service import AdminHoursService
 
-        await AdminHoursService(self.db).delete_event_attendance_entries(
-            str(answer.id), str(answer.organization_id)
-        )
+        hours = AdminHoursService(self.db)
+        rsvp_id, org_id = str(answer.id), str(answer.organization_id)
+        if deleting:
+            await hours.delete_event_attendance_entries(rsvp_id, org_id)
+        else:
+            await hours.withdraw_unearned_event_entries(org_id, rsvp_id=rsvp_id)
 
     async def written_answers(self, record: HistoricalImport) -> Dict[str, str]:
         """The event answers matching wrote for this roster's roles, each with

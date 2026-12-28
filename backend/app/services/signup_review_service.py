@@ -917,15 +917,20 @@ class SignupReviewService:
             rsvp.override_check_out_at,
             rsvp.override_duration_minutes,
         )
-        await AdminHoursService(self.db).delete_event_attendance_entries(
-            str(rsvp.id), row.organization_id
-        )
+        hours = AdminHoursService(self.db)
         if str(rsvp.id) == row.created_seat_id and not await self._asked_about(
             row, rsvp
         ):
+            await hours.delete_event_attendance_entries(
+                str(rsvp.id), row.organization_id
+            )
             await self.db.delete(rsvp)
             await self.db.flush()
             return
+        # Hours a supervisor approved go back to them (EV2-7).
+        await hours.withdraw_unearned_event_entries(
+            row.organization_id, rsvp_id=str(rsvp.id)
+        )
         restore_earlier_answer(rsvp)
         if row.previous_status:
             # Crew keep Going through a postponement, but not through this.

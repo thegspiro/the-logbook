@@ -2934,13 +2934,24 @@ class TestWhatAnAnswerRestsOn:
 
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
 
+    @pytest.mark.parametrize("by_hand", [False, True])
+    @pytest.mark.parametrize("answer", ["matched", "recorded"])
     async def test_undoing_a_check_in_takes_back_the_hours_it_credited(
-        self, db_session
+        self, db_session, by_hand, answer
     ):
-        org, _, _, _, bob, _ = await _committed(db_session)
-        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        """Hours a supervisor approved by hand go back to them instead."""
+        org, admin, _, _, bob, _ = await _committed(db_session)
         signups = ImportedSignupService(db_session)
-        assert await signups.recheck_records(org, {entry: bob}) == 1
+        reviews = SignupReviewService(db_session)
+        review_id = (await _one(db_session, org, "Birthday Party", bob)).id
+        entry = None
+        if answer == "matched":
+            entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+            assert await signups.recheck_records(org, {entry: bob}) == 1
+        else:
+            await reviews.record_time(
+                org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
+            )
         rsvp = await _party_rsvp(db_session, org, bob)
         # What finalizing the event credits, kept when it is reopened.
         credit = AdminHoursEntry(
@@ -2953,6 +2964,7 @@ class TestWhatAnAnswerRestsOn:
             duration_minutes=180,
             entry_method=AdminHoursEntryMethod.EVENT_ATTENDANCE,
             status=AdminHoursEntryStatus.APPROVED,
+            approved_by=admin if by_hand else None,
             source_event_id=rsvp.event_id,
             source_rsvp_id=rsvp.id,
         )
@@ -2963,13 +2975,16 @@ class TestWhatAnAnswerRestsOn:
         await db_session.commit()
         credit_id = credit.id
 
-        assert await signups.reopen_unbacked(org, entry) == 1
+        if entry:
+            assert await signups.reopen_unbacked(org, entry) == 1
+        else:
+            await reviews.reopen(org, review_id, BOTH)
 
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
         left = await db_session.scalar(
-            select(AdminHoursEntry.id).where(AdminHoursEntry.id == credit_id)
+            select(AdminHoursEntry.status).where(AdminHoursEntry.id == credit_id)
         )
-        assert left is None
+        assert left == (AdminHoursEntryStatus.PENDING if by_hand else None)
 
     @pytest.mark.parametrize("how", ["re-paired", "withdrawn"])
     async def test_hours_an_event_credited_outlast_a_change_of_record(
