@@ -328,6 +328,15 @@ class SignupReviewService:
             )
         return event
 
+    @staticmethod
+    def _refuse_moved(event: Event) -> None:
+        if event.postponed_at is not None:
+            raise ValueError(
+                "This event has been postponed since the import, so attendance "
+                "on its first date cannot be recorded on it. Dismiss the "
+                "sign-up instead."
+            )
+
     async def _rsvp(
         self, organization_id: str, event_id: str, user_id: str
     ) -> Optional[EventRSVP]:
@@ -483,6 +492,7 @@ class SignupReviewService:
         self, row: ImportedSignupReview, by: str, start: datetime, end: datetime
     ) -> None:
         event = await self._lock_event(row)
+        self._refuse_moved(event)
         now = datetime.now(timezone.utc)
         rsvp = await self._rsvp(row.organization_id, str(event.id), str(row.user_id))
         if rsvp is not None and rsvp.checked_in:
@@ -606,7 +616,7 @@ class SignupReviewService:
         there: Optional[str] = None
         present = False
         if row.event_id:
-            await self._lock_event(row)
+            self._refuse_moved(await self._lock_event(row))
         seat = await self._seat(row)
         if seat is not None:
             shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
@@ -920,6 +930,8 @@ class SignupReviewService:
                 await self._move_to_seat_of(asked, other)
             if asked is not None:
                 asked.seat_key = self._cover_key(other)
+                asked.source_system = other.source_system
+                asked.historical_import_id = other.historical_import_id
             await self.db.flush()
         elif asked is not None:
             self._refuse_settled(asked)
@@ -987,10 +999,10 @@ class SignupReviewService:
     async def _other_cover(
         self, row: ImportedSignupReview
     ) -> Optional[ImportedSignupReview]:
-        """Another sign-up here that the same member is said to have covered."""
+        """Another sign-up here that the same member is said to have covered,
+        whichever import it came from: the member is asked about both once."""
         query = select(ImportedSignupReview).where(
             ImportedSignupReview.organization_id == row.organization_id,
-            ImportedSignupReview.source_system == row.source_system,
             ImportedSignupReview.kind == row.kind,
             ImportedSignupReview.status == COVERED,
             ImportedSignupReview.covered_by_user_id == row.covered_by_user_id,

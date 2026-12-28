@@ -836,8 +836,13 @@ class TestWhatAnAnswerRestsOn:
         await service.reopen(org, row.id, BOTH)
         assert await _bobs() == ["open"]
 
-    async def test_one_member_covering_two_sign_ups(self, db_session):
+    @pytest.mark.parametrize("sources", ["one_source", "two_sources"])
+    async def test_one_member_covering_two_sign_ups(self, db_session, sources):
         org, admin, _, alice, bob, _ = await _committed(db_session)
+        if sources == "two_sources":
+            his = await _one(db_session, org, "LA106 Day Staff", bob)
+            his.source_system = "Another system"
+            await db_session.commit()
         ids = [
             (await _one(db_session, org, "LA106 Day Staff", who)).id
             for who in (alice, bob)
@@ -2370,6 +2375,76 @@ class TestWhatAnAnswerRestsOn:
         await db_session.commit()
         await service.record_time(org, review_id, BOTH, admin, _at(7, 14), _at(7, 17))
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    async def test_a_postponed_event_is_not_attended_by_its_first_date(
+        self, db_session
+    ):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        review_id = row.id
+        event = await db_session.get(Event, row.event_id)
+        event.attendance_finalized_at = None
+        await db_session.commit()
+        later = NOW.replace(microsecond=0) + timedelta(days=30)
+        await EventService(db_session).postpone_event(
+            row.event_id,
+            org,
+            later,
+            later + timedelta(hours=3),
+            "Storm",
+            send_notifications=False,
+        )
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+
+        assert await signups.recheck_records(org, {entry: bob}) == 0
+        assert await signups.recheck(org) == 0
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+        service = SignupReviewService(db_session)
+        with pytest.raises(ValueError, match="has been postponed"):
+            await service.record_time(
+                org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
+            )
+        with pytest.raises(ValueError, match="has been postponed"):
+            await service.mark_covered(org, review_id, BOTH, admin, admin)
+        assert await service.dismiss(org, [review_id], BOTH, admin) == 1
+
+    async def test_undoing_a_check_in_takes_back_the_hours_it_credited(
+        self, db_session
+    ):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entry: bob}) == 1
+        rsvp = await _party_rsvp(db_session, org, bob)
+        # What finalizing the event credits, kept when it is reopened.
+        credit = AdminHoursEntry(
+            id=_uid(),
+            organization_id=org,
+            user_id=bob,
+            category_id=await _category(db_session, org),
+            clock_in_at=_at(7, 14),
+            clock_out_at=_at(7, 17),
+            duration_minutes=180,
+            entry_method=AdminHoursEntryMethod.EVENT_ATTENDANCE,
+            status=AdminHoursEntryStatus.APPROVED,
+            source_event_id=rsvp.event_id,
+            source_rsvp_id=rsvp.id,
+        )
+        db_session.add(credit)
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+        )
+        await db_session.commit()
+        credit_id = credit.id
+
+        assert await signups.reopen_unbacked(org, entry) == 1
+
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+        left = await db_session.scalar(
+            select(AdminHoursEntry.id).where(AdminHoursEntry.id == credit_id)
+        )
+        assert left is None
 
     @pytest.mark.parametrize("before", [True, False])
     async def test_a_role_and_a_place_at_one_event(

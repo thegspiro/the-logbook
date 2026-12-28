@@ -84,6 +84,17 @@ def closed_since_import(closed: Optional[datetime], made: Optional[datetime]) ->
     return bool(closed and made and closed > made + _IMPORT_CLOSES_WITHIN)
 
 
+def attendance_is_settled(
+    closed: Optional[datetime],
+    made: Optional[datetime],
+    postponed: Optional[datetime],
+) -> bool:
+    """Whether recorded time may no longer change who is checked in: an
+    officer has closed the event since the import, or postponed it, which
+    cleared its attendance because it is now held on another date."""
+    return postponed is not None or closed_since_import(closed, made)
+
+
 # Recorded time checks members in at events, which only officers may do. So time
 # a member entered for themselves counts only once somebody else has reviewed
 # it, whatever the department asks for before the hours themselves count. An
@@ -713,12 +724,16 @@ class ImportedSignupService:
 
     async def _attendance_closed(self, row: ImportedSignupReview) -> bool:
         """Whether an officer has closed the event's attendance since the
-        import, so that nothing here may change it."""
+        import, or moved the event, so that nothing here may change it."""
         if not row.event_id:
             return False
         event = (
             await self.db.execute(
-                select(Event.attendance_finalized_at, Event.created_at)
+                select(
+                    Event.attendance_finalized_at,
+                    Event.created_at,
+                    Event.postponed_at,
+                )
                 .where(
                     Event.id == row.event_id,
                     Event.organization_id == row.organization_id,
@@ -726,7 +741,7 @@ class ImportedSignupService:
                 .with_for_update()
             )
         ).first()
-        return event is not None and closed_since_import(*event)
+        return event is not None and attendance_is_settled(*event)
 
     async def back(
         self, row: ImportedSignupReview, entry: signup_match.TimeEntry
@@ -761,7 +776,7 @@ class ImportedSignupService:
 
     async def _shut_out(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
         """Which of these no recorded time can settle: an officer has closed
-        the event since the import, without the member checked in. A first
+        or moved the event since the import, without the member checked in. A first
         sort of a whole list; ``back`` decides each one under the lock."""
         org_ids = {r.organization_id for r in rows}
         event_ids = {str(r.event_id) for r in rows if r.event_id}
@@ -769,14 +784,17 @@ class ImportedSignupService:
         present: Set[Tuple[str, str]] = set()
         for ids in _chunks(event_ids):
             events = await self.db.execute(
-                select(Event.id, Event.attendance_finalized_at, Event.created_at).where(
-                    Event.organization_id.in_(org_ids), Event.id.in_(ids)
-                )
+                select(
+                    Event.id,
+                    Event.attendance_finalized_at,
+                    Event.created_at,
+                    Event.postponed_at,
+                ).where(Event.organization_id.in_(org_ids), Event.id.in_(ids))
             )
             closed.update(
                 str(event_id)
-                for event_id, finalized, made in events.all()
-                if closed_since_import(finalized, made)
+                for event_id, *when in events.all()
+                if attendance_is_settled(*when)
             )
         for ids in _chunks(closed):
             here = await self.db.execute(
@@ -909,6 +927,7 @@ class ImportedSignupService:
         )
         if answer is None:
             return
+        await self._withdraw_credit(answer)
         from app.services.event_service import restore_earlier_answer
 
         before = answer.answer_before_check_in
@@ -945,9 +964,21 @@ class ImportedSignupService:
         )
         if about is not None:
             return False
+        await self._withdraw_credit(rsvp)
         await self.db.delete(rsvp)
         await self.db.flush()
         return True
+
+    async def _withdraw_credit(self, answer: EventRSVP) -> None:
+        """Take back the hours the event credited this check-in, if an officer
+        finalized and then reopened it: finalizing again credits only whoever
+        is still checked in, and would leave them standing."""
+        # Deferred: admin_hours_service imports this module.
+        from app.services.admin_hours_service import AdminHoursService
+
+        await AdminHoursService(self.db).delete_event_attendance_entries(
+            str(answer.id), str(answer.organization_id)
+        )
 
     async def written_answers(self, record: HistoricalImport) -> Dict[str, str]:
         """The event answers matching wrote for this roster's roles, each with
