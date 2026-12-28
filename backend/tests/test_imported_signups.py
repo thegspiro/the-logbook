@@ -1183,7 +1183,11 @@ class TestWhatAnAnswerRestsOn:
         shift_id, came = seat.shift_id, _at(2, 12) if zero_length else None
         db_session.add(
             ShiftAttendance(
-                shift_id=shift_id, user_id=bob, checked_in_at=came, checked_out_at=came
+                shift_id=shift_id,
+                user_id=bob,
+                checked_in_at=came,
+                checked_out_at=came,
+                call_count=2,
             )
         )
         await db_session.execute(delete(ImportedSignupReview))
@@ -1202,6 +1206,9 @@ class TestWhatAnAnswerRestsOn:
             )
         )
         assert minutes.all() == [600]
+
+        await SignupReviewService(db_session).reopen(org, row.id, BOTH)
+        assert (await _one(db_session, org, "LA106 Day Staff", bob)).status == "open"
 
     async def test_a_cover_with_an_empty_place_is_asked_about(self, db_session):
         org, admin, _, alice, bob, _ = await _committed(db_session)

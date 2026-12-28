@@ -436,10 +436,9 @@ class SignupReviewService:
                 "This member already has time on this shift. Dismiss the "
                 "sign-up instead."
             )
-        # One row per member and shift: an empty one gives way, and its calls
-        # are kept.
+        # One row per member and shift: an empty one gives way. Any calls on it
+        # were counted for time that has since been cleared.
         empty = await self._attendance(str(shift.id), str(row.user_id))
-        calls = empty.call_count if empty is not None else None
         if empty is not None:
             await self.db.delete(empty)
             await self.db.flush()
@@ -449,7 +448,6 @@ class SignupReviewService:
             checked_in_at=start,
             checked_out_at=end,
             duration_minutes=_minutes(start, end),
-            call_count=calls,
         )
         self.db.add(attendance)
         await self._retotal(shift)
