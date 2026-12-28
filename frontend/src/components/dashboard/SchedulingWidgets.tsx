@@ -17,7 +17,7 @@ const WIDGETS = [
   ['future_coverage_gaps', 'Future Coverage Gaps', 'future_coverage_gaps', AlertTriangle, 'tab=open-shifts'],
   ['open_slots', 'Open Slots', 'open_slots', UserRoundPlus, 'tab=open-shifts'],
   ['pending_staffing_changes', 'Pending Changes', 'pending_staffing_changes', CalendarClock, 'tab=requests'],
-  ['incomplete_closeouts', 'Incomplete Closeouts', 'incomplete_closeouts', ClipboardX, 'tab=shift-reports'],
+  ['incomplete_closeouts', 'Incomplete Closeouts', 'incomplete_closeouts', ClipboardX, ''],
 ] as const;
 
 const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
@@ -107,6 +107,9 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
 
   const enabled = Object.values(summaries)[0]?.scheduling_enabled ?? true;
   const widgetLink = (key: string, baseQuery: string) => {
+    // Shifts that already ended are on Shift Close-Out; the schedule's tabs
+    // start from today and list none of them.
+    if (key === 'incomplete_closeouts') return '/scheduling/admin/closeout';
     const params = new URLSearchParams(baseQuery);
     const filters = preferences.widgets[key] ?? DEFAULT_FILTERS;
     params.set('date', getTodayLocalDate(timezone));
@@ -114,6 +117,8 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
     if (filters.platoon) params.set('platoon', filters.platoon);
     return `/scheduling?${params.toString()}`;
   };
+  const closeoutPlatoon = preferences.widgets.incomplete_closeouts?.platoon;
+  const closeoutScope = closeoutPlatoon ? `Platoon ${closeoutPlatoon}, all ended shifts` : 'All ended shifts';
   return (
     <section aria-labelledby="scheduling-widgets-heading">
       <div className="split-row mb-4 gap-3 sm:items-end">
@@ -196,12 +201,14 @@ const SchedulingWidgets: React.FC<{ timezone: string }> = ({ timezone }) => {
                 // Closeouts count every shift left open, however old.
                 description={
                   key === 'incomplete_closeouts'
-                    ? 'All ended shifts'
+                    ? closeoutScope
                     : `${preferences.widgets[key]?.horizon_days ?? 14}-day window`
                 }
                 loading={loading}
                 onClick={() => void navigate(widgetLink(key, query))}
-                ariaLabel={`${label}: ${summary?.[field] ?? 0}. View filtered schedule.`}
+                ariaLabel={`${label}: ${summary?.[field] ?? 0}. ${
+                  key === 'incomplete_closeouts' ? 'Open Shift Close-Out.' : 'View filtered schedule.'
+                }`}
               />
             );
           })}

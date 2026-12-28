@@ -23,7 +23,7 @@ inventory module. What the module does and how departments use it is on
 | `/inventory/admin/pool`                    | Pool Items                         | `inventory.manage`                                                     |
 | `/inventory/admin/categories`              | Categories                         | `inventory.manage`                                                     |
 | `/inventory/admin/maintenance`             | Maintenance Records                | `inventory.manage`                                                     |
-| `/inventory/admin/members`                 | Member Equipment                   | `inventory.manage`                                                     |
+| `/inventory/admin/members`                 | Member Gear                        | `inventory.manage`                                                     |
 | `/inventory/admin/charges`                 | Charges & Fees                     | `inventory.manage`                                                     |
 | `/inventory/admin/returns`                 | Return Requests                    | `inventory.manage`                                                     |
 | `/inventory/admin/requests`                | Gear Requests                      | `inventory.manage`                                                     |

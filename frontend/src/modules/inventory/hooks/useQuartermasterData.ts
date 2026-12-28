@@ -75,6 +75,33 @@ const getOpenClearances = async (): Promise<ClearancePage | null> => {
   };
 };
 
+type RequestPage = Pick<Awaited<ReturnType<typeof inventoryService.getEquipmentRequests>>, 'requests' | 'total'>;
+
+/** The endpoint's largest page. */
+const REQUESTS_PER_PAGE = 200;
+
+/**
+ * Every pending request, not the first page: the endpoint answers newest first,
+ * so a page would leave out whoever has waited longest, and Member Gear would
+ * not show that member's request at all.
+ */
+const getPendingRequests = async (): Promise<RequestPage | null> => {
+  const found = new Map<string, EquipmentRequestItem>();
+  for (;;) {
+    const page = await inventoryService.getEquipmentRequests({
+      status: 'pending',
+      skip: found.size,
+      limit: REQUESTS_PER_PAGE,
+    });
+    // Null fails the source's shape check, so a malformed page is reported.
+    if (!hasList(page, 'requests') || typeof page.total !== 'number') return null;
+    const before = found.size;
+    for (const request of page.requests) found.set(request.id, request);
+    // A page with nothing new: some were decided while this was reading.
+    if (found.size >= page.total || found.size === before) return { requests: [...found.values()], total: page.total };
+  }
+};
+
 const hasPage = (key: string) => (body: unknown) => hasList(body, key) && typeof body.total === 'number';
 
 interface Options {
@@ -98,7 +125,7 @@ export function useQuartermasterData({ enabled, withMembers, refreshKey }: Optio
     const run = ++latest.current;
     setRefreshing(true);
     const sources: Source[] = [
-      ['gear requests', inventoryService.getEquipmentRequests({ status: 'pending' }), hasPage('requests')],
+      ['gear requests', getPendingRequests(), hasPage('requests')],
       ['returns', inventoryService.getReturnRequests({ status: 'requested' }), Array.isArray],
       ['temporary loans', inventoryService.getOverdueCheckouts(), hasPage('checkouts')],
       ['departure clearances', getOpenClearances(), hasPage('clearances')],

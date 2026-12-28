@@ -1438,6 +1438,42 @@ whether they may vote in the chosen election.
 - The **Voting** column on **Minutes → Attendance** moved onto the same gate
   (`voting_reason_under_rules`), so it agrees with the ballots again.
 
+## Past Meetings Page _(2026-12-28)_
+
+`/elections/past-meetings` (`meetings.manage`), reached from **Past meetings**
+on Meeting Attendance and from the reminder on the Elections list, Meeting
+Attendance and every draft, nominating or open election. Step by step, with
+why it must be done **before the next election**:
+[Confirming past meetings](../docs/training/14-elections.md#confirming-past-meetings-before-an-election-2026-12-28).
+
+- **`meetings.attendance_review`** (migration `b6d41f0e7c25`): NULL for a
+  meeting recorded as it was held, else `pending`, `confirmed` or `dismissed`.
+  `attendance_counts()` in `models/meeting.py` keeps NULL and `confirmed`; the
+  voter rules, tier attendance, the attendance dashboard, this module's
+  attendance page and evaluation data all apply it.
+- The migration marks every meeting already imported `pending`, approved or
+  not.
+- **API** (`/api/v1/past-meetings`, all `meetings.manage` except as noted):
+  `GET` lists one `state` with counts; `GET /pending-count`
+  (`elections.manage` or `meetings.manage`); `POST` adds one; `GET /{id}` is the
+  roll; `POST /{id}/match-names` reads pasted names and writes nothing;
+  `POST /{id}/confirm` writes the whole roll and locks it; `/reopen` needs a
+  reason; `/dismiss` and `/restore`.
+- **Name matching** (`app/utils/minutes_names.py`) ticks a member only when every
+  word of the name fits one current member; anything less certain is returned as candidates.
+- **Locking.** Confirmed attendance refuses edits, and a meeting ever confirmed
+  cannot be deleted. Approving the meeting or adopting its minutes does not
+  confirm it, because minutes carry their own roll; reopening an approved
+  meeting puts a confirmed one back to `pending`.
+- **Election check-in.** `POST /elections/{id}/import-meeting-attendees` refuses
+  a linked meeting that is `pending` or `dismissed`.
+- **Self-excusal** follows the meeting waiver rule: only the office that
+  approves excusals may excuse itself.
+- **Audit:** `past_meeting_added`, `past_meeting_attendance_confirmed` (with
+  the confirmer's own attendance), `past_meeting_attendance_reopened` (with the
+  reason), `past_meeting_dismissed`, `past_meeting_restored`. Reading another
+  member's excusal reason logs `meeting_attendance_waivers_read`.
+
 ## Meeting and Event Links
 
 An election links to either a meeting record (`meeting_id`) or an event of

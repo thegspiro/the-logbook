@@ -61,7 +61,12 @@ from app.models.knowledge_test import (
     KnowledgeTest,
     KnowledgeTestAttempt,
 )
-from app.models.meeting import Meeting, MeetingAttendee, MeetingType
+from app.models.meeting import (
+    Meeting,
+    MeetingAttendee,
+    MeetingType,
+    attendance_counts,
+)
 from app.models.member_position_term import MemberPositionTerm
 from app.models.skills_testing import (
     SkillTemplate,
@@ -876,6 +881,7 @@ class EvaluationDataService:
             Meeting.organization_id == org_id,
             Meeting.meeting_date >= coverage.start,
             Meeting.meeting_date <= coverage.end,
+            attendance_counts(),
             Meeting.meeting_type == MeetingType.BUSINESS,
             # Restricted meetings are left out of the general figure, as the
             # voting check leaves them out (owner decision, 2026-12-19).

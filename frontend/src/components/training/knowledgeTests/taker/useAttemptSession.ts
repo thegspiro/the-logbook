@@ -6,6 +6,9 @@ import { hasAnswer } from '../shared/answerValues';
 import { needsLockConfirmation } from './needsLockConfirmation';
 
 const SAVE_DEBOUNCE_MS = 800;
+/** Saves remembered while no reply gets through: enough for a bad connection,
+ *  few enough to fit in the tab's storage. */
+const UNCONFIRMED_SAVES_MAX = 20;
 
 class AnswerSaveError extends Error {
   constructor(readonly original: unknown) {
@@ -25,6 +28,7 @@ export function useAttemptSession(attemptId: string) {
   const drafts = useRef<KnowledgeAnswers>({});
   const dirty = useRef(false);
   const savingAnswers = useRef(false);
+  const unconfirmed = useRef<KnowledgeAnswers[]>([]);
   const busy = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const mounted = useRef(false);
@@ -95,6 +99,10 @@ export function useAttemptSession(attemptId: string) {
     [outgoingAnswers]
   );
 
+  /** Every set of answers the server may hold because of this page: the last it
+   *  returned, and each sent since without a reply. */
+  const mayBeSaved = useCallback(() => [server.current?.answers ?? {}, ...unconfirmed.current], []);
+
   const save = useCallback(
     async (lockId?: string) => {
       const current = server.current;
@@ -103,10 +111,23 @@ export function useAttemptSession(attemptId: string) {
       const outgoing = outgoingAnswers(current, lockId);
       dirty.current = false;
       savingAnswers.current = true;
+      // The server keeps locked answers itself, so they are not in `outgoing`.
+      const locked = current.questions.flatMap((q) => {
+        const value = current.answers[q.id];
+        return q.locked && value !== undefined ? [[q.id, value] as const] : [];
+      });
+      const sent = { ...Object.fromEntries(locked), ...outgoing };
+      unconfirmed.current = [...unconfirmed.current, sent].slice(-UNCONFIRMED_SAVES_MAX);
       try {
         adopt(await knowledgeTestService.saveAnswers(attemptId, outgoing));
+        unconfirmed.current = [];
         setMessage(dirty.current ? 'Unsaved changes' : 'Saved');
       } catch (err: unknown) {
+        // Refused, so not saved. Anything else may have arrived all the same.
+        const { status } = toAppError(err);
+        if (status !== undefined && status >= 400 && status < 500) {
+          unconfirmed.current = unconfirmed.current.filter((answers) => answers !== sent);
+        }
         dirty.current = wasDirty || dirty.current;
         throw new AnswerSaveError(err);
       } finally {
@@ -222,6 +243,7 @@ export function useAttemptSession(attemptId: string) {
   return {
     adopt,
     unsaved,
+    mayBeSaved,
     attempt,
     answers,
     loadError,

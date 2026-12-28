@@ -17,6 +17,9 @@ import { Link, useSearchParams } from 'react-router';
 import { ChevronDown, ChevronRight, ClipboardCheck, Loader2 } from 'lucide-react';
 import { GovernancePageHeader } from '../components/governance/GovernancePageHeader';
 import { ElectionsAreaNav } from '../modules/elections/components/ElectionsAreaNav';
+import { PastMeetingsReminder } from '../modules/elections/components/pastMeetings/PastMeetingsReminder';
+import { PAST_MEETINGS_PATH } from '../modules/elections/components/pastMeetings/paths';
+import { useAuthStore } from '../stores/authStore';
 import { EmptyState } from '../components/ux';
 import { StatGrid } from '../components/ux/StatGrid';
 import { electionService } from '../services/api';
@@ -153,6 +156,8 @@ const MemberMeetingsList: React.FC<MemberMeetingsListProps> = ({ electionId, mem
 
 const ElectionAttendancePage: React.FC = () => {
   const tz = useTimezone();
+  const { checkPermission } = useAuthStore();
+  const canConfirmPast = checkPermission('meetings.manage');
   const [searchParams, setSearchParams] = useSearchParams();
   const electionParam = searchParams.get('election');
 
@@ -237,8 +242,16 @@ const ElectionAttendancePage: React.FC = () => {
         title="Meeting Attendance"
         breadcrumbLabel="Meeting Attendance"
         subtitle="How many meetings each member attended, and whether they may vote in the election you choose"
+        actions={
+          canConfirmPast && (
+            <Link to={PAST_MEETINGS_PATH} className="btn-secondary">
+              Past meetings
+            </Link>
+          )
+        }
       />
       <ElectionsAreaNav />
+      <PastMeetingsReminder />
 
       {electionsError ? (
         <div role="alert" className="alert-danger rounded-lg p-4">

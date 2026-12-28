@@ -150,6 +150,7 @@ const PAGES: [string, string][] = [
   ['/finance/approvals', 'Finance Administration'],
   ['/finance/reports', 'Finance Administration'],
   ['/finance/dues', 'Finance Administration'],
+  ['/finance/screening-invoices', 'Finance Administration'],
 ];
 
 const shotDir = process.env.ADMIN_HEADER_SHOTS;

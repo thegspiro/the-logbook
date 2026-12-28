@@ -22,7 +22,11 @@ from app.core.utils import generate_uuid, list_within_detail_limit
 from app.models.document import Document
 from app.models.election import Election
 from app.models.event import Event
-from app.models.meeting import Meeting, MeetingStatus
+from app.models.meeting import (
+    Meeting,
+    MeetingStatus,
+    unlock_review_on_reopen,
+)
 from app.models.minute import (
     DEFAULT_ANNUAL_SECTIONS,
     DEFAULT_BUSINESS_SECTIONS,
@@ -1767,6 +1771,7 @@ class MinuteService:
         ).scalar_one_or_none()
         if meeting is not None and meeting.status == MeetingStatus.APPROVED:
             meeting.status = MeetingStatus.PENDING_APPROVAL
+            unlock_review_on_reopen(meeting)
 
     async def _notify_assignees(self, minutes: MeetingMinutes, items) -> None:
         """Email assignees about items in approved minutes; never raises.

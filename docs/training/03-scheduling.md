@@ -464,8 +464,8 @@ filter were removed, because no shift records either.
 
 **Incomplete Closeouts counts differently** _(2026-12-23)_. It counts every
 shift that has ended and is not closed out, however old, and only its platoon
-filter narrows it. The Shift Reports tab it opens does not list those shifts.
-To see them, open **Shift Close-Out** in Scheduling Administration.
+filter narrows it. It opens **Shift Close-Out** in Scheduling Administration,
+which lists those shifts for every platoon _(2026-12-27)_.
 
 A label above the list says what it is filtered to, such as **Filtered to
 Platoon A, next 14 days**, and **Clear** removes it. The days are counted from

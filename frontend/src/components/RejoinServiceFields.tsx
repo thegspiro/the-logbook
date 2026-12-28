@@ -88,7 +88,8 @@ export const RejoinServiceFields: React.FC<RejoinServiceFieldsProps> = ({ state,
             Restart at zero{isDefault(RejoinServiceCredit.RESTART)}
           </span>
           <span className="text-theme-text-muted block">
-            Service counts from the return date. Earlier service stays on record as prior service.
+            Service counts from the return date. Earlier service stays on record as prior service. A life member comes
+            back without Life status.
           </span>
         </span>
       </label>

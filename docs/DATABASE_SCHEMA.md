@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**481 tables · 7314 columns · 1596 foreign keys**
+**481 tables · 7317 columns · 1597 foreign keys**
 
 ---
 
@@ -645,7 +645,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`meeting_action_items`](#meeting_action_items) | `MeetingActionItem` | 16 | Meeting Action Item model |
 | [`meeting_attendees`](#meeting_attendees) | `MeetingAttendee` | 14 | Meeting Attendee model |
-| [`meetings`](#meetings) | `Meeting` | 21 | Meeting model |
+| [`meetings`](#meetings) | `Meeting` | 24 | Meeting model |
 
 ### Member Supervisors
 
@@ -10761,6 +10761,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `motions` | TEXT | yes |  |  |  |
 | `approved_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
 | `approved_at` | DATETIME | yes |  |  |  |
+| `attendance_review` | VARCHAR(20) | yes |  |  |  |
+| `attendance_confirmed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
+| `attendance_confirmed_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
@@ -10768,6 +10771,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 **Indexes**
 
 - `idx_meetings_org_date` (`organization_id`, `meeting_date`)
+- `idx_meetings_org_review` (`organization_id`, `attendance_review`)
 - `idx_meetings_org_status` (`organization_id`, `status`)
 - `idx_meetings_org_type` (`organization_id`, `meeting_type`)
 - `ix_meetings_event_id` (`event_id`)
@@ -16083,7 +16087,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 Every foreign key in the schema, grouped by the table it points at — the map of which id lives where.
 
-### → `users` (559 references)
+### → `users` (560 references)
 
 | From table | Column | On delete | Nullable |
 |---|---|---|---|
@@ -16419,6 +16423,7 @@ Every foreign key in the schema, grouped by the table it points at — the map o
 | `meeting_minutes` | `rejected_by` | RESTRICT | yes |
 | `meeting_minutes` | `submitted_by` | RESTRICT | yes |
 | `meetings` | `approved_by` | RESTRICT | yes |
+| `meetings` | `attendance_confirmed_by` | SET NULL | yes |
 | `meetings` | `created_by` | RESTRICT | yes |
 | `member_competencies` | `last_evaluator_id` | SET NULL | yes |
 | `member_competencies` | `user_id` | CASCADE | no |
