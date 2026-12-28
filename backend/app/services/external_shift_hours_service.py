@@ -758,6 +758,10 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = None
+        # It counts now, so it can answer an imported sign-up.
+        await ImportedSignupService(self.db).recheck_records(
+            organization_id, {str(entry.id): str(entry.user_id)}
+        )
         await self.db.commit()
         # It counts now, so an evaluation already submitted for it credits
         # the member's program from here on.
@@ -784,6 +788,10 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = None
+        # It counts now, so it can answer an imported sign-up.
+        await ImportedSignupService(self.db).recheck_records(
+            organization_id, {str(entry.id): str(entry.user_id)}
+        )
         await self.db.commit()
         await self._sync_credit_after_save(entry.id, organization_id)
         await self.db.refresh(entry)

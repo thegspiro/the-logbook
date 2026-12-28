@@ -17,11 +17,20 @@ import pytest
 
 from app.models.admin_hours import AdminHoursEntryMethod, AdminHoursEntryStatus
 from app.services.admin_hours_service import AdminHoursService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.training_waiver_service import (
     SOURCE_LEAVE,
     SOURCE_WAIVER,
     WaiverPeriod,
 )
+
+
+@pytest.fixture(autouse=True)
+def _no_imported_signups(monkeypatch):
+    """The fake sessions here answer only the queries on hours. What approval
+    does to imported sign-ups is covered against a real database in
+    test_imported_signups.py."""
+    monkeypatch.setattr(ImportedSignupService, "recheck_records", AsyncMock())
 
 
 def _one(obj):

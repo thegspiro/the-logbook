@@ -4,13 +4,26 @@ Imported sign-ups nothing recorded backs: keeping the officers' list.
 The staffing roster commit flags what it could not back with recorded time
 (``flag``). Importing more hours afterwards settles what those hours answer
 (``recheck``), and undoing an import of hours opens again what they had
-answered (``reopen_unbacked``). What an officer decides is
+answered (``reopen_unbacked``). Time an officer approves or restores is weighed
+the same way (``recheck_records``). What an officer decides is
 ``signup_review_service``; nothing here changes a row an officer has settled.
 """
 
 from dataclasses import dataclass, replace
 from datetime import date, datetime, time, timedelta, timezone
-from typing import Any, Dict, Iterable, Iterator, List, Optional, Sequence, Set, Tuple
+from typing import (
+    Any,
+    Collection,
+    Dict,
+    Iterable,
+    Iterator,
+    List,
+    Mapping,
+    Optional,
+    Sequence,
+    Set,
+    Tuple,
+)
 from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, or_, select, update
@@ -294,10 +307,12 @@ class ImportedSignupService:
         include_shifts: bool = False,
         extra: Sequence[signup_match.TimeEntry] = (),
         roster: Optional[HistoricalImport] = None,
+        only: Optional[Collection[str]] = None,
     ) -> Dict[str, signup_match.TimeEntry]:
         """Which of these sign-ups other recorded time backs. A ``roster``
         matched again keeps the time its seats were already given, so a seat
-        added since cannot take it and leave both counted."""
+        added since cannot take it and leave both counted. ``only`` weighs just
+        the records with these ids."""
         if not signups:
             return {}
         entries = await self.time_entries(
@@ -324,7 +339,11 @@ class ImportedSignupService:
                     backed[signup.key] = entry
         fresh = signup_match.match(
             [s for s in signups if s.key not in backed],
-            [e for e in usable if e.ref not in held],
+            [
+                e
+                for e in usable
+                if e.ref not in held and (only is None or e.record_id in only)
+            ],
         )
         return {**backed, **fresh}
 
@@ -495,17 +514,38 @@ class ImportedSignupService:
     async def recheck(self, organization_id: str) -> int:
         """Settle open sign-ups that time recorded since they were flagged
         backs, and return how many. The caller commits."""
-        org_id = str(organization_id)
+        return await self._recheck(str(organization_id))
+
+    async def recheck_records(
+        self, organization_id: str, records: Mapping[str, str]
+    ) -> int:
+        """Settle open sign-ups these records answer, now that an officer has
+        approved or restored them, and return how many.
+
+        ``records`` maps each record's id to its member. When it was entered
+        does not matter: it could not have counted before now. The caller
+        commits.
+        """
+        if not records:
+            return 0
+        await self.db.flush()
+        return await self._recheck(str(organization_id), records)
+
+    async def _recheck(
+        self, org_id: str, records: Optional[Mapping[str, str]] = None
+    ) -> int:
+        query = select(ImportedSignupReview).where(
+            ImportedSignupReview.organization_id == org_id,
+            ImportedSignupReview.status == SignupReviewStatus.OPEN.value,
+        )
+        if records is not None:
+            query = query.where(
+                ImportedSignupReview.user_id.in_(sorted(set(records.values())))
+            )
         rows = (
             (
                 await self.db.execute(
-                    select(ImportedSignupReview)
-                    .where(
-                        ImportedSignupReview.organization_id == org_id,
-                        ImportedSignupReview.status == SignupReviewStatus.OPEN.value,
-                    )
-                    .with_for_update()
-                    .execution_options(populate_existing=True)
+                    query.with_for_update().execution_options(populate_existing=True)
                 )
             )
             .scalars()
@@ -514,8 +554,15 @@ class ImportedSignupService:
         if not rows:
             return 0
         tz = await resolve_scheduling_timezone(self.db, org_id)
+        signups = [self._as_signup(r, tz) for r in rows]
+        if records is not None:
+            signups = [replace(s, flagged_at=None) for s in signups]
         matched = await self.match(
-            org_id, [self._as_signup(r, tz) for r in rows], tz, include_shifts=True
+            org_id,
+            signups,
+            tz,
+            include_shifts=True,
+            only=None if records is None else records.keys(),
         )
         for row in rows:
             entry = matched.get(row.id)

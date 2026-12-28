@@ -22,6 +22,7 @@ from app.models.admin_hours import (
     AdminHoursEntryStatus,
 )
 from app.models.event import Event, EventRSVP, RSVPStatus
+from app.models.external_shift_hours import ExternalShiftHours
 from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSignupReview,
@@ -38,7 +39,9 @@ from app.models.training import (
 )
 from app.models.user import User
 from app.services import historical_hours_match as hours_match
+from app.services.admin_hours_service import AdminHoursService
 from app.services.data_export_service import DataExportService
+from app.services.external_shift_hours_service import ExternalShiftHoursService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.historical_import_undo import HistoricalImportUndoService
 from app.services.historical_staffing_commit import HistoricalStaffingCommitService
@@ -757,6 +760,94 @@ class TestWhatAnAnswerRestsOn:
 
         assert his_id in {r.id for r in await _rows(db_session, org)}
         assert (await _party_rsvp(db_session, org, alice)).checked_in is False
+
+    @pytest.mark.parametrize("role_first", [True, False])
+    async def test_one_member_covering_a_role_and_a_place(self, db_session, role_first):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        role = (await _one(db_session, org, "Birthday Party", alice)).id
+        place = (await _one(db_session, org, "Birthday Party", bob)).id
+        service = SignupReviewService(db_session)
+        await service.mark_covered(org, role, BOTH, admin, admin)
+        await service.mark_covered(org, place, BOTH, admin, admin)
+
+        async def _left():
+            seats = await db_session.scalar(
+                select(func.count(ShiftAssignment.id)).where(
+                    ShiftAssignment.organization_id == org,
+                    ShiftAssignment.user_id == admin,
+                )
+            )
+            asked = [r for r in await _rows(db_session, org) if r.user_id == admin]
+            rsvp = await _party_rsvp(db_session, org, admin)
+            return seats, rsvp is not None, [r.status for r in asked]
+
+        assert await _left() == (1, True, ["open"])
+        first, second = (role, place) if role_first else (place, role)
+        await service.reopen(org, first, BOTH)
+        assert await _left() == (
+            (0, True, ["open"]) if role_first else (1, False, ["open"])
+        )
+        await service.reopen(org, second, BOTH)
+        assert await _left() == (0, False, [])
+
+    async def test_hours_count_once_an_officer_approves_them(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        ids = [
+            await _office_time(db_session, org, bob, _at(*start), _at(*end))
+            for start, end in (((7, 14), (7, 17)), ((2, 12), (2, 22)))
+        ]
+        await db_session.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id.in_(ids))
+            .values(
+                status=AdminHoursEntryStatus.PENDING,
+                created_at=NOW - timedelta(days=1),
+            )
+        )
+        await db_session.commit()
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        hours = AdminHoursService(db_session)
+
+        await hours.approve_or_reject(ids[0], org, admin, "approve")
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+        assert (await _one(db_session, org, "LA106 Day Staff", bob)).status == "open"
+
+        await hours.bulk_approve([ids[1]], org, admin)
+        shift = await _one(db_session, org, "LA106 Day Staff", bob)
+        assert (shift.status, shift.matched_record_id) == ("matched", ids[1])
+
+    async def test_an_outside_shift_rejected_and_restored(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        entry = ExternalShiftHours(
+            id=_uid(),
+            organization_id=org,
+            user_id=bob,
+            shift_date=date(2016, 5, 7),
+            start_at=_at(7, 14),
+            end_at=_at(7, 17),
+            duration_minutes=180,
+            agency_name="Neighbouring FD",
+            apparatus_name="Engine 1",
+            status="counted",
+            created_at=NOW - timedelta(days=1),
+        )
+        db_session.add(entry)
+        await db_session.commit()
+        entry_id = entry.id
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        service = ExternalShiftHoursService(db_session)
+
+        await service.reject(org, entry_id, admin, "Wrong member")
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+        await service.restore(org, entry_id, admin)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert (row.status, row.matched_record_id) == ("matched", entry_id)
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
 
     async def test_a_voided_class_no_longer_answers(self, db_session):
         org, admin, import_id = await _setup(db_session)

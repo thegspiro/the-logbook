@@ -169,7 +169,8 @@ on the shift or the event instead.
 Hours, administrative hours or training imported _after_ the roster answer the
 open sign-ups they match, which then move to **Matched to other time**. Undoing
 that import, or voiding or removing the entry, opens them again unless other
-recorded time still covers them. Administrative hours count once approved. Undoing the roster removes its open questions and
+recorded time still covers them. Hours still waiting for
+approval count once an officer approves them. Undoing the roster removes its open questions and
 keeps every seat an officer has answered.
 
 - **Is your events sheet already the attendance record?** Tick **The events

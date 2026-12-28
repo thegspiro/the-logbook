@@ -34,6 +34,7 @@ from app.models.event import Event
 from app.models.user import Organization, User
 from app.services.event_audience_service import hidden_event_ids
 from app.services.import_provenance import admin_hours_imported, label_for
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.separation_of_duties import assert_different_person
 from app.services.training_compliance import admin_hours_profile
 from app.services.training_waiver_service import (
@@ -1395,6 +1396,11 @@ class AdminHoursService:
             raise ValueError("Action must be 'approve' or 'reject'")
 
         await self.db.flush()
+        if action == "approve":
+            # They count now, so they can answer an imported sign-up.
+            await ImportedSignupService(self.db).recheck_records(
+                organization_id, {str(entry.id): str(entry.user_id)}
+            )
         await self.db.refresh(entry, ["created_at", "updated_at"])
         logger.info("Entry {} reviewed ({}) by {}", entry_id, action, approver_id)
         return entry
@@ -1541,6 +1547,7 @@ class AdminHoursService:
         """
         now = datetime.now(timezone.utc)
         approved_count = 0
+        approved: Dict[str, str] = {}
         skipped_self = 0
         # Read only once a self-owned entry turns up, so a batch of other
         # members' entries costs no extra query.
@@ -1617,8 +1624,10 @@ class AdminHoursService:
             entry.approved_by = approver_id
             entry.approved_at = now
             approved_count += 1
+            approved[str(entry.id)] = str(entry.user_id)
 
         await self.db.flush()
+        await ImportedSignupService(self.db).recheck_records(organization_id, approved)
         logger.info(
             "Bulk approved {} entries by {} ({} self-owned entries skipped)",
             approved_count,

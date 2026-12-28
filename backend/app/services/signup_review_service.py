@@ -807,13 +807,18 @@ class SignupReviewService:
             )
         ).scalar_one_or_none()
         other = await self._other_cover(row)
-        if other is not None and (asked is not None or row.created_seat_id):
-            # The same member covered a second sign-up here, and it now rests
-            # on the seat and question this one made: hand them over.
+        if other is not None:
+            # The same member covered a second sign-up here, and it may rest on
+            # the question and seat this one made: hand them over. A role and a
+            # place at one event are two seats, so there only the question goes
+            # over, to be about the seat that stays.
+            if bool(other.shift_assignment_id) == bool(row.shift_assignment_id):
+                other.created_seat_id = other.created_seat_id or row.created_seat_id
+                row.created_seat_id = None
+            elif asked is not None:
+                await self._move_to_seat_of(asked, other)
             if asked is not None:
                 asked.seat_key = self._cover_key(other)
-            other.created_seat_id = other.created_seat_id or row.created_seat_id
-            row.created_seat_id = None
             await self.db.flush()
         elif asked is not None:
             if asked.status in _VIEWS[VIEW_SETTLED]:
@@ -843,6 +848,30 @@ class SignupReviewService:
             if mine is not None:
                 mine.status = RSVPStatus(row.previous_status)
 
+    async def _move_to_seat_of(
+        self, asked: ImportedSignupReview, cover: ImportedSignupReview
+    ) -> None:
+        """Make a question about the seat its member took for this cover."""
+        seat = await self._seat(cover)
+        if seat is None:
+            rsvp = await self._rsvp(
+                cover.organization_id, str(cover.event_id), str(asked.user_id)
+            )
+            asked.shift_assignment_id = None
+            asked.event_rsvp_id = str(rsvp.id) if rsvp is not None else None
+            return
+        theirs = await self.db.scalar(
+            select(ShiftAssignment.id)
+            .where(
+                ShiftAssignment.organization_id == cover.organization_id,
+                ShiftAssignment.shift_id == seat.shift_id,
+                ShiftAssignment.user_id == asked.user_id,
+            )
+            .limit(1)
+        )
+        asked.shift_assignment_id = str(theirs) if theirs is not None else None
+        asked.event_rsvp_id = None
+
     async def _other_cover(
         self, row: ImportedSignupReview
     ) -> Optional[ImportedSignupReview]:
@@ -865,9 +894,14 @@ class SignupReviewService:
                 ShiftAssignment,
                 ShiftAssignment.id == ImportedSignupReview.shift_assignment_id,
             ).where(ShiftAssignment.shift_id == seat.shift_id)
+        same_seat = (
+            ImportedSignupReview.shift_assignment_id.isnot(None)
+            if row.shift_assignment_id
+            else ImportedSignupReview.shift_assignment_id.is_(None)
+        )
         return (
             await self.db.execute(
-                query.order_by(ImportedSignupReview.id)
+                query.order_by(same_seat.desc(), ImportedSignupReview.id)
                 .limit(1)
                 .with_for_update(of=ImportedSignupReview)
             )
