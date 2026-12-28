@@ -433,7 +433,7 @@ const classificationFor = (
   };
 };
 
-const validateRow = (data: CSVMemberRow): Problem[] => {
+const validateRow = (data: CSVMemberRow, statuses: ReadonlyMap<string, string>): Problem[] => {
   const problems: Problem[] = [];
   const add = (columns: ImportColumn[], reason: string) => problems.push({ reason, columns });
 
@@ -535,6 +535,15 @@ const validateRow = (data: CSVMemberRow): Problem[] => {
     add(
       ['membershipType', 'memberStatus'],
       `membershipType "${data.membershipType}" is not one of ${MEMBERSHIP_TYPE_HELP} — clear it and use memberStatus for any other standing`
+    );
+  }
+  const memberClass = data.memberClass?.trim().toLowerCase();
+  if (memberClass && !MEMBER_CLASS_VALUES.includes(memberClass)) {
+    add(
+      statuses.has(memberClass) ? ['memberClass', 'memberStatus'] : ['memberClass'],
+      statuses.has(memberClass)
+        ? `memberClass "${data.memberClass}" is a membership status — put it in the memberStatus column instead`
+        : `memberClass "${data.memberClass}" is not one of operational, administrative or social`
     );
   }
   // The create endpoint refuses this pair; the same helper greys out Add
@@ -661,9 +670,13 @@ const rejoinAt = (cells: string[], headerRow: string[], column: ImportColumn): s
  * the uploader to choose. The one with the fewest problems is not always right:
  * a wrong reading can hide a bad phone number in the city.
  */
-const addressReadings = (cells: string[], headerRow: string[]): AddressReading[] => {
+const addressReadings = (
+  cells: string[],
+  headerRow: string[],
+  statuses: ReadonlyMap<string, string>
+): AddressReading[] => {
   const headers = readHeaders(headerRow);
-  const problemsIn = (row: string[]) => validateRow(buildRow(row, headers)).length;
+  const problemsIn = (row: string[]) => validateRow(buildRow(row, headers), statuses).length;
   const before = problemsIn(cells);
   return REJOINABLE_COLUMNS.flatMap((column) => {
     const joined = rejoinAt(cells, headerRow, column);
@@ -765,7 +778,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       continue;
     }
 
-    problems.push(...validateRow(data));
+    problems.push(...validateRow(data, statuses));
 
     if (data.role && rankNamedRoles.has(data.role.toLowerCase())) {
       add(['role', 'rank'], `role "${data.role}" is a rank — put it in the rank column instead`);
@@ -797,16 +810,6 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
           ? `rank "${data.rank}" is a role — put it in the role column instead`
           : `rank "${data.rank}" is not one of this department's ranks` +
               (rankNames.length > 0 ? ` — use one of: ${oneOf(rankNames)}` : ' — clear the rank column')
-      );
-    }
-
-    const memberClass = data.memberClass?.trim().toLowerCase();
-    if (memberClass && !MEMBER_CLASS_VALUES.includes(memberClass)) {
-      add(
-        statuses.has(memberClass) ? ['memberClass', 'memberStatus'] : ['memberClass'],
-        statuses.has(memberClass)
-          ? `memberClass "${data.memberClass}" is a membership status — put it in the memberStatus column instead`
-          : `memberClass "${data.memberClass}" is not one of operational, administrative or social`
       );
     }
 
@@ -885,7 +888,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
               column,
               value: asTyped[column] ?? '',
             })),
-        ...(shifted ? { readings: addressReadings(record.cells, headerRow) } : {}),
+        ...(shifted ? { readings: addressReadings(record.cells, headerRow, statuses) } : {}),
         cells: record.cells,
       });
     } else {

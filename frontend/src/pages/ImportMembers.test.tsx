@@ -1908,6 +1908,28 @@ describe('ImportMembers — correcting refused rows on the page', () => {
     );
   });
 
+  it('offers the street when a misplaced member class is the only sign the row shifted', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,street,city,memberClass,memberStatus\n' +
+        'Ann,Lee,ann@example.org,123 Main St, Apt 4,Oakville,social,honorary'
+    );
+
+    await user.click(await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Oakville”' }));
+    await clickImport();
+    await waitFor(() =>
+      expect(sent()[0]).toEqual(
+        expect.objectContaining({
+          address_street: '123 Main St, Apt 4',
+          address_city: 'Oakville',
+          member_class: 'social',
+          member_status: 'honorary',
+        })
+      )
+    );
+  });
+
   it('still offers the street when its row also has a phone number that needs fixing', async () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv(
