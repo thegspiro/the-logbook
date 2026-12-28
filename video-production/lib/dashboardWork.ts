@@ -1,4 +1,9 @@
-import type { DashboardWork, WorkAreaId, WorkFigure, WorkItem } from '../../frontend/src/services/communicationsServices';
+import type {
+  DashboardWork,
+  WorkAreaId,
+  WorkFigure,
+  WorkItem,
+} from '../../frontend/src/services/communicationsServices';
 
 /**
  * `GET /dashboard/work`: "Your work" at the top of the dashboard's My
@@ -56,3 +61,14 @@ export const CHIEF_AREAS: WorkAreaId[] = [
   'grants',
   'communications',
 ];
+
+/**
+ * The account that set the department up, before anything has been entered: the
+ * tab is there, since their permissions reach every area these departments have
+ * switched on, and nothing waits in it.
+ */
+export const NOTHING_WAITING = dashboardWork(
+  ['IT Manager'],
+  ['scheduling', 'apparatus', 'training', 'events', 'members', 'gear'],
+  []
+);

@@ -158,6 +158,8 @@ export const ALL_ROUTES: RouteCheck[] = [
     path: '/dashboard?tab=department',
     maxSmallTargets: 0,
     maxTinyText: 0,
+    // The tab and its panel are drawn only for a holder of the duties behind them.
+    permissions: ['members.manage', 'apparatus.manage'],
     expectText: 'Your work as Assistant Membership Coordinator and Apparatus Officer',
   },
   // Granted the manage permission its header buttons are gated on, so the
@@ -1444,6 +1446,7 @@ export const ALL_ROUTES: RouteCheck[] = [
   // sub-44px controls were switches, and both its unnamed selects are named.
   { path: '/elections/settings', maxSmallTargets: 0, maxTinyText: 0, permissions: ['elections.manage'] },
   { path: '/elections/attendance', maxSmallTargets: 0, maxTinyText: 0, permissions: ['elections.manage'] },
+  { path: '/elections/past-meetings', maxSmallTargets: 0, maxTinyText: 0, permissions: ['meetings.manage'] },
   { path: '/account', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/testing', maxSmallTargets: 0, maxTinyText: 0 },
 

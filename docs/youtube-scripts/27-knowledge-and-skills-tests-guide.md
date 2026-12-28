@@ -112,15 +112,15 @@ Theo Marsh takes the ladder test, Renee Castillo grades the one answer that need
 
 > "Theo Marsh is a recruit, and today is the written test on ladders. Here's the whole thing, from the first question to the check mark at the end."
 
-**[SCREEN: Ring the card's details, then Start.]**
+**[SCREEN: Ring the card's details, then Start. The rules, the box ticked, then Start the test.]**
 
-> "Theo goes to Training, and opens Knowledge Tests. The card says what's coming. Five questions, twenty minutes, pass at eighty percent. Press Start, and read the rules. Tick the box, start the test, and now the clock is running. From here, stay on the page. Leave it three times, and the test hands itself in."
+> "Theo goes to Training, and opens Knowledge Tests. The card says what's coming. Five questions, twenty minutes, pass at eighty percent. Press Start, read the rules, and tick the box to say you'll finish in one sitting. Start the test, and the clock is running."
 
-**[PRODUCTION NOTE — 2026-12-27. RE-RECORD this line and re-film from Start (#5832): a **Before you start** window now comes first, the menus are hidden, and leaving is counted. Three is the default; the officer sets it per test.]**
+**[PRODUCTION NOTE — 2026-12-28. The narration and capture follow the **Before you start** window (#5832, #5893). Three times is the default; the officer sets it per test.]**
 
 **[SCREEN: Answer the first questions. Point at Saved.]**
 
-> "These five were picked for Theo when the test started. Answer them in any order. Each answer saves by itself, so if the tablet dies, the answers don't."
+> "These five were picked for Theo when the test started. Answer them in any order. Each answer saves by itself, so if the tablet dies, the answers don't. But stay on the page. Leaving it is recorded, and the third time hands the test in."
 
 **[SCREEN: Type the open-ended answer.]**
 
@@ -298,9 +298,9 @@ One recruit, one morning, two tests. Theo Marsh takes the SCBA written test, the
 
 ### THE WRITTEN TEST (0:14 – 0:30)
 
-**[SCREEN: Knowledge Tests, SCBA Written Test, Start.]**
+**[SCREEN: Knowledge Tests, SCBA Written Test, Start, the box ticked, then Start the test.]**
 
-> "First, the written. Theo opens it, and starts."
+> "First, the written. Theo opens it, agrees to finish in one sitting, and starts."
 
 **[SCREEN: Answer all four, the matching question with its lists.]**
 

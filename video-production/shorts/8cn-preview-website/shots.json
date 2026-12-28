@@ -10,12 +10,12 @@
   "shots": [
     {
       "id": "hook",
-      "say": "Want to check your public website before anyone else can see it? In Public Website settings, Preview website sits right under the switch that publishes it.",
+      "say": "Want to check your public website before anyone else can see it? In Public Website settings, Preview website sits at the top of the page.",
       "caption": "Public Website → Preview website"
     },
     {
       "id": "unsaved",
-      "say": "Change the tagline, and the hint beside the button changes. The preview shows the settings as they were last saved.",
+      "say": "Edit the Home page, and change the tagline. A note says Home is not saved yet. The preview shows only what was last saved.",
       "caption": "The preview shows what was last saved"
     },
     {

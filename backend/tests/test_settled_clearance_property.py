@@ -131,3 +131,27 @@ async def test_settled_issued_units_do_not_hold_up_the_archive(
 
     member = await db_session.get(User, user_id, populate_existing=True)
     assert member.status == expected
+
+
+@pytest.mark.parametrize(
+    ("disposition", "owed"),
+    [
+        (ClearanceLineDisposition.WRITTEN_OFF, 0),
+        (ClearanceLineDisposition.WAIVED, 0),
+        (ClearanceLineDisposition.PENDING, 1),
+    ],
+)
+async def test_reminders_leave_out_settled_issued_units(db_session, disposition, owed):
+    org_id, user_id = await _org_with_member(db_session)
+    clearance = await _clearance(db_session, org_id, user_id)
+    await _issued_line(db_session, org_id, user_id, clearance.id, disposition)
+    service = PropertyReturnReminderService(db_session)
+
+    mine = await service._get_outstanding_items(user_id, org_id, include_settled=False)
+    staff = await service._get_outstanding_items(user_id, org_id)
+
+    def issued(result):
+        return [i["name"] for i in result["items"] if i["type"] == "issued"]
+
+    assert issued(mine) == ["Gloves"] * owed
+    assert issued(staff) == ["Gloves"]

@@ -254,6 +254,7 @@ async function mock(page: Page, backend: Backend) {
   await page.route('**/api/v1/meetings/waiver-requests/attention', (route) =>
     json(route, { decides: false, pending: 0 })
   );
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.settings);
@@ -324,18 +325,20 @@ test('capture 8fg-website-events-page', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const section = main.locator('section[aria-labelledby="public-site-events"]');
+    const section = main.locator('#public-site-form');
+    const edit = main.getByRole('button', { name: 'Edit the Events page' });
     const showEvents = section.getByRole('switch', { name: 'Show the Events page' });
     const formSelect = section.locator('#public-site-program_request_form_id');
     const saveChanges = main.getByRole('button', { name: 'Save changes' });
-    await showEvents.waitFor();
+    await edit.waitFor();
     await settle(page);
-    await expect(showEvents).toHaveAttribute('aria-checked', 'false');
 
     await recordShots(page, '8fg-website-events-page', async (shot) => {
       await shot('hook', async () => {
         await page.waitForTimeout(900);
-        await centre(page, section);
+        await centre(page, edit);
+        await tap(page, edit);
+        await expect(showEvents).toHaveAttribute('aria-checked', 'false');
         await page.waitForTimeout(900);
         await tap(page, showEvents);
         await expect(showEvents).toHaveAttribute('aria-checked', 'true');
@@ -356,7 +359,6 @@ test('capture 8fg-website-events-page', async ({ page }) => {
           await expect(formSelect).toHaveValue(FORM.id);
           await expect(section).toContainText('Adds a "Request a visit or program" button under the list.');
           await page.waitForTimeout(1300);
-          await centre(page, saveChanges);
           await tap(page, saveChanges);
           await expect(page.getByText('Saved. The website is published.')).toBeVisible();
         },

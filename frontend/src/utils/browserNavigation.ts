@@ -12,6 +12,11 @@ export function loadPage(path: string): void {
   window.location.replace(path);
 }
 
+/** Load one of the app's own pages, keeping this one for the Back button. */
+export function openPage(path: string): void {
+  window.location.assign(path);
+}
+
 /** Load the page that is open again, for one already at the address asked for. */
 export function reloadPage(): void {
   window.location.reload();

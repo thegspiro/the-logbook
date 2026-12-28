@@ -471,7 +471,7 @@ your department uses.
   Department** tab). Four tiles: Future Coverage Gaps, Open Slots, Pending
   Changes and Incomplete Closeouts. Select a tile to open the schedule already
   filtered to what it counted. Each names its window, such as "14-day window";
-  **Incomplete Closeouts** counts all ended shifts.
+  **Incomplete Closeouts** counts all ended shifts and opens Shift Close-Out.
 - **Operations panels** (on the **My Department** tab, each for the officers
   whose permissions feed it). **Critical exceptions** and **Pending approvals**
   list what is waiting. _(2026-12-26)_ Checks that found nothing fold into one

@@ -464,8 +464,8 @@ filter were removed, because no shift records either.
 
 **Incomplete Closeouts counts differently** _(2026-12-23)_. It counts every
 shift that has ended and is not closed out, however old, and only its platoon
-filter narrows it. The Shift Reports tab it opens does not list those shifts.
-To see them, open **Shift Close-Out** in Scheduling Administration.
+filter narrows it. It opens **Shift Close-Out** in Scheduling Administration,
+which lists those shifts for every platoon _(2026-12-27)_.
 
 A label above the list says what it is filtered to, such as **Filtered to
 Platoon A, next 14 days**, and **Clear** removes it. The days are counted from
@@ -5645,7 +5645,12 @@ If the exceptions themselves cannot be loaded _(2026-12-09)_, the tab says
 _"Driver exceptions could not be loaded."_ with **Try again**. Before, it
 showed an empty list, which read as nobody needing an exception.
 
-- You cannot approve your own request.
+- You cannot approve your own request, or an exception for yourself. Another
+  chief must do that.
+- You can take back a request you raised with **Withdraw request**, and turn
+  down one raised for you with **Deny** _(2026-12-28; before, only another
+  chief could)_. Both need the approval permission. The request is then listed
+  as denied, by you.
 - Every exception has an end date, at most a year ahead. There is no
   permanent exception.
 - After **Revoke**, the member is blocked from the driver seat again

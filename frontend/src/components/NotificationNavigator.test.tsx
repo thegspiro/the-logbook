@@ -5,9 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ConfirmProvider } from '../contexts/ConfirmContext';
 import { useOverlaySurface } from '../hooks/useOverlaySurface';
 import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
+import { getCached, setCache } from '../utils/apiCache';
 
-const { reloadPage } = vi.hoisted(() => ({ reloadPage: vi.fn() }));
-vi.mock('../utils/browserNavigation', () => ({ reloadPage }));
+const { openPage, reloadPage } = vi.hoisted(() => ({ openPage: vi.fn(), reloadPage: vi.fn() }));
+vi.mock('../utils/browserNavigation', () => ({ openPage, reloadPage }));
 
 import { NotificationNavigator } from './NotificationNavigator';
 
@@ -45,6 +46,7 @@ const path = () => screen.getByTestId('path').textContent;
 
 describe('NotificationNavigator', () => {
   beforeEach(() => {
+    openPage.mockReset();
     reloadPage.mockReset();
     worker = new EventTarget();
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: worker });
@@ -88,6 +90,21 @@ describe('NotificationNavigator', () => {
     renderPage();
     tapNotification('/training/submit');
     expect(reloadPage).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads the page when only the rest of its address differs, since it stays mounted', async () => {
+    renderPage();
+    tapNotification('/training/submit?tab=inbox');
+    await waitFor(() => expect(openPage).toHaveBeenCalledWith('/training/submit?tab=inbox'));
+    expect(path()).toBe('/training/submit');
+  });
+
+  it('drops answers fetched before the notification', async () => {
+    setCache('/events/1', { title: 'Old title' });
+    renderPage();
+    tapNotification('/events/1');
+    await waitFor(() => expect(path()).toBe('/events/1'));
+    expect(getCached('/events/1')).toBeNull();
   });
 
   it('leaves the open page alone when it holds unsaved entries', () => {

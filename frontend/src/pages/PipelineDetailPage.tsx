@@ -55,7 +55,8 @@ import { countTargetFor } from '../utils/requirementTargets';
 import { countOf } from '../utils/countOf';
 import { enumLabel } from '../utils/displayValue';
 import { getErrorDetail, getErrorMessage } from '../utils/errorHandling';
-import { formatDate } from '../utils/dateFormatting';
+import { useTimezone } from '../hooks/useTimezone';
+import { formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatLegalName, formatMemberName } from '../utils/memberName';
 import { departmentSeatLabel, useDepartmentSeats } from '../components/training/targetPositions';
 import {
@@ -983,6 +984,7 @@ const EnrollmentProgressModal: React.FC<{
   onSaved: () => void;
 }> = ({ isOpen, enrollmentId, memberName, phases, programReqs, structureType, canManage, onClose, onSaved }) => {
   const { confirm } = useConfirm();
+  const tz = useTimezone();
   const [completing, setCompleting] = useState(false);
   const [data, setData] = useState<MemberProgramProgress | null>(null);
   const [loading, setLoading] = useState(false);
@@ -1116,11 +1118,11 @@ const EnrollmentProgressModal: React.FC<{
   };
 
   const handleReopen = async () => {
-    if (!enrollmentId) return;
+    if (!enrollmentId || !newDeadline) return;
     setReopening(true);
     try {
       await trainingProgramService.reopenEnrollment(enrollmentId, newDeadline);
-      toast.success(newDeadline ? 'Reopened with a new deadline' : 'Enrollment reopened');
+      toast.success('Reopened with a new deadline');
       setNewDeadline('');
       await load();
       onSaved();
@@ -1213,19 +1215,21 @@ const EnrollmentProgressModal: React.FC<{
                 </p>
                 {canManage && (
                   <p className="text-theme-text-secondary mt-1 text-xs">
-                    Reopening keeps everything {memberName} has already finished. Give them a new deadline, or reopen on
-                    the old one.
+                    Reopening keeps everything {memberName} has already finished. Give them a new deadline of today or
+                    later.
                   </p>
                 )}
                 {canManage && (
                   <div className="mt-2 flex flex-wrap items-end gap-2">
                     <div>
                       <label htmlFor="reopen-deadline" className="text-theme-text-muted mb-1 block text-xs">
-                        New deadline (optional)
+                        New deadline
                       </label>
                       <input
                         id="reopen-deadline"
                         type="date"
+                        required
+                        min={getTodayLocalDate(tz)}
                         value={newDeadline}
                         onChange={(e) => setNewDeadline(e.target.value)}
                         className="form-input-sm"
@@ -1236,7 +1240,7 @@ const EnrollmentProgressModal: React.FC<{
                       onClick={() => {
                         void handleReopen();
                       }}
-                      disabled={reopening}
+                      disabled={reopening || !newDeadline}
                       className="btn-primary px-3 text-xs disabled:opacity-50"
                     >
                       {reopening ? 'Reopening...' : 'Reopen enrollment'}

@@ -13,7 +13,7 @@ communicationsGuide(
   'post news to your website',
   CHIEF,
   '/communications/messages',
-  async ({ page, shot, open, top, ring, beat, type }) => {
+  async ({ page, shot, open, ring, beat, type }) => {
     const dialog = page.getByRole('dialog');
     const news = page.getByRole('switch', { name: 'Show the News page' });
 
@@ -22,7 +22,7 @@ communicationsGuide(
       () => beat(1),
       async () => {
         await open('/admin/public-website');
-        await top(page.getByRole('heading', { name: 'News page', exact: true }));
+        await tap(page, page.getByRole('button', { name: 'Edit the News page' }));
       }
     );
     await shot('manage', async () => {

@@ -27,7 +27,7 @@
     },
     {
       "id": "areas",
-      "say": "The cards below them are areas, and each one opens a row of pages. Catalog is what you own and where it lives. Readiness and Compliance is inspections and dates. Setup and Tools is where you build it all."
+      "say": "The tabs below them are areas, and each one opens a row of pages. Catalog is what you own and where it lives. Readiness and Compliance is inspections and dates. Setup and Tools is where you build it all."
     },
     {
       "id": "action",
@@ -36,7 +36,7 @@
     {
       "id": "split",
       "section": "You and the quartermaster",
-      "say": "In some departments, one person does this whole job. In others, the quartermaster hands gear to people, and you look after the stock behind them. The Logbook uses the same permission for both, so you'll see each other's pages.",
+      "say": "In some departments, one person does this whole job. In others, the quartermaster hands gear to people from the Quartermaster page, and you look after the stock behind them. The Logbook uses the same permission for both, so you'll see each other's pages.",
       "speak": "In some departments, one person does this whole job. In others, the quartermaster hands gear to people, and you look after the stock behind them. The Log Book uses the same permission for both, so you'll see each other's pages."
     },
     {

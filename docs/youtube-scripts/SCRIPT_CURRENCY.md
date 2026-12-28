@@ -28,8 +28,9 @@ leaves the test on purpose. The narration of `09-pipelines-officer-06` is still
 true.
 
 **Updated 2026-12-28:** #5872 has since rewritten the narration and the capture of
-`6-member-10` and `04-chief-01` for the new screens. Both videos still need
-recording.
+`6-member-10` and `04-chief-01` for the new screens, and #5893 those of
+`27-testing-02`. `6-member-10` and `27-testing-02` were recorded again on
+2026-12-28; `04-chief-01` still needs recording.
 
 **Narration still roughly true, picture out of date:**
 

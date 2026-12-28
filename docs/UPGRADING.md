@@ -161,6 +161,37 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Reasons for meeting excusals are encrypted (2026-12-28)
+
+Migration `f3a90c5e7b14` encrypts why each member was excused from a meeting.
+Nobody's excusal changes.
+
+- **`ENCRYPTION_KEY` must be set**, as it already must be for the backend to
+  start. The migration checks before changing anything.
+- **Stop the application while it upgrades**, as Docker Compose does.
+- **Backups taken before the upgrade still hold the plain text.** Take a new one
+  once the upgrade has finished.
+- **Going back** needs the same key. `alembic downgrade b6d41f0e7c25` decrypts
+  everything first, and stops without changing anything if the key is wrong or a
+  reason has grown past 64 KB.
+
+### Imported meetings stop counting toward voting until confirmed (2026-12-28)
+
+Migration `b6d41f0e7c25` adds `attendance_review`, `attendance_confirmed_by`
+and `attendance_confirmed_at` to `meetings`. It does not stop startup, but it
+changes who may vote:
+
+- Business meetings created by the Historical Data Import are marked as
+  waiting to be confirmed, and voter rules leave them out until someone does.
+  This includes imported meetings that were already approved.
+- **Before the next election**, have the secretary confirm them at **Elections
+  → Meeting Attendance → Past meetings**. The Elections pages show how many are
+  left.
+- Meetings recorded in The Logbook are unaffected.
+
+Downgrading drops the three columns. The attendance rows stay, every imported
+meeting counts again, and which ones had been confirmed is lost.
+
 ### Only the IT Manager can change the mail server (2026-12-27)
 
 A new permission, `system.manage_mail_server`, is needed to change the email

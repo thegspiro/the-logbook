@@ -827,8 +827,9 @@ screening costs**. No member's name or result reaches this report.
 visits it covers, and shows whether the clinic billed more or less than those
 visits cost. Each visit shows member, date and cost only, never the kind of
 screening or its result. Marking an invoice paid locks its visits' date, cost
-and payer. It posts nothing to the budget. It opens from **Medical Screening →
-Records → Clinic invoices**; Finance Administration does not list it yet.
+and payer. It posts nothing to the budget. It opens from **Finance
+Administration → Reports** for `finance.manage` holders _(2026-12-27)_, and from
+**Medical Screening → Records → Clinic invoices**.
 
 ## QuickBooks export
 

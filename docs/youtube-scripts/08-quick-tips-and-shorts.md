@@ -3649,11 +3649,11 @@ than the order ticked.]**
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: **Public Website** settings (`/admin/public-website`), the
-website already published. Scroll to the **Support page** card and turn on
-**Show the Support page**.]**
+website already published. Press **Edit** beside
+**Support** and turn on **Show the Support page**.]**
 
-> "Want your community to help pay for gear? In Public Website settings, find
-> the Support page and turn on Show the Support page."
+> "Want your community to help pay for gear? In Public Website settings,
+> choose the Support page and turn on Show the Support page."
 
 **[0:08 — SCREEN: **Support text** typed in two paragraphs: what gifts pay
 for, and the pancake breakfast.]**
@@ -3879,21 +3879,19 @@ rank, qualifications and completed training. The capture asserts one write:
 
 **[0:00 — SCREEN: **Public Website** settings (`/admin/public-website`), the
 website not published: the card headed "The website is set to not
-published", its switch off, and **Preview website** under it with the hint
-"See the website as a visitor would, whether or not it is published. Only
-members who manage the website can open it."]**
+published", its switch off, and **Preview website** at the top of the
+page. The text beside the switch says only members who manage the website can
+open the preview.]**
 
-> "Want to check your public website before anyone else can see it? In Public
-> Website settings, Preview website sits right under the switch that publishes
-> it."
+> "Want to check your public website before anyone else can see it? In
+> Public Website settings, Preview website sits at the top of the page."
 
 **[0:09 — SCREEN: **Tagline** changed from "Serving Oakville since 1952" to
-"Neighbors serving neighbors"; back at the button, the hint now reads "The
-preview shows the settings as they were last saved, not the changes on this
-screen."]**
+"Neighbors serving neighbors"; the bar at the bottom now reads "Not
+saved yet: Home. The preview shows what was last saved."]**
 
-> "Change the tagline, and the hint beside the button changes. The preview
-> shows the settings as they were last saved."
+> "Edit the Home page, and change the tagline. A note says Home is not saved
+> yet. The preview shows only what was last saved."
 
 **[0:16 — SCREEN: **Save changes**; "Saved. The website is not
 published."]**
@@ -7429,6 +7427,12 @@ by" and **Event check-in** or **Entered on the meeting**; **Excused** with
 > "On any row, the Meetings button lists each one: how it counted, the
 > check-in time, and who recorded it."
 
+**[SCREEN: Back at the top: the yellow notice, "2 past meetings are not
+confirmed", with **Confirm past meetings**.]**
+
+> "See a yellow notice? Past meetings are waiting. They don't count until
+> someone confirms who was there, so finish them before the next election."
+
 **Production:** new footage (`frontend/src/pages/ElectionAttendancePage.tsx`
 at `/elections/attendance`, `elections.manage`, reached from **Meeting
 Attendance** in the Elections pages row, **Attendance** on a phone, or from
@@ -7820,11 +7824,11 @@ section; Minutes Settings → Publishing)
 **Audience:** Website administrators, secretaries, officers
 **Added:** 2026-12-19
 
-**[0:00 — SCREEN: Administration → **Public Website**, the **Minutes page**
-section; **Show the Minutes page** switched on.]**
+**[0:00 — SCREEN: Administration → **Public Website**, **Edit**
+beside **Minutes**; **Show the Minutes page** switched on.]**
 
 > "Want your meeting minutes on the department's website? In Public Website
-> settings, turn on Show the Minutes page."
+> settings, choose the Minutes page, and turn on Show the Minutes page."
 
 **[0:06 — SCREEN: The note under it: "Your department does not post its
 minutes publicly, so this page is not on the website whatever this switch
@@ -7905,11 +7909,11 @@ Clearance**, → Public website)
 **Audience:** Website administrators, department historians, officers
 **Added:** 2026-12-19
 
-**[0:00 — SCREEN: Administration → **Public Website**, the **History pages**
-section; **Show the History pages** switched on.]**
+**[0:00 — SCREEN: Administration → **Public Website**, **Edit**
+beside **History**; **Show the History pages** switched on.]**
 
 > "Want your history on the department's website? In Public Website
-> settings, turn on Show the History pages."
+> settings, choose the History page, and turn on Show the History pages."
 
 **[0:07 — SCREEN: The note under it: "History has no part switched on for the
 public, so there is no History page on the website whatever this switch says.
@@ -9744,11 +9748,12 @@ event organizers who wonder why an event is or is not on it
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
-website published. The **Events page** card; tap its switch, **Show the
+website published. Press **Edit** beside **Events**; tap the switch, **Show the
 Events page**, on.]**
 
-> "To put your public events on the department's website, open Public Website
-> settings and turn on Show the Events page."
+> "To put your public events on the department's website, open Public
+> Website settings. Choose the Events page, and turn on Show the Events
+> page."
 
 **[0:07 — SCREEN: The card's explanation: "Lists upcoming events of four
 types: public education, fundraiser, ceremony and social. Drafts, cancelled
@@ -10014,13 +10019,13 @@ Public Website, in Administration & Reports; not the Events page of SHORT
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
-website published. The **News page** card ("Lists the posts you have
+website published. Press **Edit** beside **News** ("Lists the posts you have
 published, newest first, each on a page of its own. The latest three also
 appear on the home page. Drafts are never shown."); tap its switch, **Show the
 News page**, on.]**
 
-> "To post news on your department's website, open Public Website settings
-> and turn on Show the News page."
+> "To post news on your department's website, open Public Website settings.
+> Choose the News page, and turn on Show the News page."
 
 **[0:06 — SCREEN: **Save changes**, "Saved. The website is published."; then
 **Write and manage posts**, and **Website News** opens.]**
@@ -10194,11 +10199,11 @@ recruitment
 **Added:** 2026-12-19
 
 **[0:00 — SCREEN: An officer's phone, **Administration → Public Website**, the
-website published. The **Join page** card; tap its switch, **Show the Join
+website published. Press **Edit** beside **Join**; tap the switch, **Show the Join
 page**, on.]**
 
-> "To recruit from your department's website, open Public Website settings
-> and turn on Show the Join page."
+> "To recruit from your department's website, open Public Website settings.
+> Choose the Join page, and turn on Show the Join page."
 
 **[0:07 — SCREEN: Tap **Join text** ("Plain text. Leave a blank line between
 paragraphs.") and type three short paragraphs: who can join, what is
@@ -14388,7 +14393,7 @@ check**, **Add an action item**. **Check in**: **Clock in**, **Check into a
 shift**. Each row has a one-line description under it.]**
 
 > "Quick Add lists what members log most. Log training hours, start a rig
-> check, add an action item, clock in, or check into a shift."
+> check, add an action item, clock in, check into a shift, or request equipment."
 
 **[0:14 — SCREEN: Hold on the sheet: rows and a close button, no fields.]**
 

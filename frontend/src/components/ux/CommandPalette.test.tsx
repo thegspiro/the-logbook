@@ -11,6 +11,7 @@ import { screen, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../../test/utils';
 import { CommandPalette } from './CommandPalette';
+import { ConfirmDialog } from './ConfirmDialog';
 
 const enabledModules = { current: null as Set<string> | null };
 const permissions = { current: new Set<string>() };
@@ -352,5 +353,33 @@ describe('CommandPalette practical-skills lookup', () => {
     renderWithRouter(<CommandPalette />);
 
     expect(practicalSkillsAsked).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe('CommandPalette shortcut', () => {
+  const palette = () => screen.queryByRole('combobox', { name: 'Search commands' });
+
+  it('opens and closes the palette', () => {
+    renderWithRouter(<CommandPalette />);
+    open();
+    expect(palette()).toBeInTheDocument();
+    open();
+    expect(palette()).not.toBeInTheDocument();
+  });
+
+  // Under a confirmation, the palette would take the keyboard while out of sight.
+  it('does nothing while a dialog is open', () => {
+    const page = (asking: boolean) => (
+      <>
+        <CommandPalette />
+        <ConfirmDialog isOpen={asking} onClose={vi.fn()} onConfirm={vi.fn()} message="Sign out?" />
+      </>
+    );
+    const { rerender } = renderWithRouter(page(true));
+    open();
+    expect(palette()).not.toBeInTheDocument();
+    rerender(page(false));
+    open();
+    expect(palette()).toBeInTheDocument();
   });
 });

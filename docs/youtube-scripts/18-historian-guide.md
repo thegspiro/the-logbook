@@ -635,7 +635,7 @@ record still waits under Awaiting my clearance.]**
 
 **[SCREEN: Signed in as the administrator: Administration → Public Website → History pages → Show the History pages. Save changes.]**
 
-> "The other switch belongs to your administrator. In the Public Website settings, they turn on Show the History pages. If you've ticked your boxes and there's still no history page, that's who to ask."
+> "The other switch belongs to your administrator. In the Public Website settings, they open the History page and turn on Show the History pages. If you've ticked your boxes and there's still no history page, that's who to ask."
 
 ### A WEBSITE YOU ALREADY HAVE (0:55 – 1:30)
 
