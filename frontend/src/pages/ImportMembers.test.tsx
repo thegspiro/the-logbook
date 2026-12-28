@@ -1363,6 +1363,37 @@ describe('ImportMembers — the department’s own values', () => {
     expect(new Set(sent.flatMap((m) => m.role_ids ?? []))).toEqual(new Set(['r-member', 'r-training', 'r-treasurer']));
   });
 
+  // A renamed rank or tier can carry another one's code or a built-in status, and
+  // the import reads that word as the other one.
+  it('offers the code, not the name, where the name means something else', async () => {
+    mockGetRankLadder.mockResolvedValue([rank('captain', 'Company Officer', 0), rank('lieutenant', 'Captain', 1)]);
+    mockGetTierNames.mockResolvedValue([
+      { id: '_volunteer', name: '_Volunteer' },
+      { id: 'senior', name: 'Retired' },
+    ]);
+    const template = await captureTemplate();
+    const values = (column: string) =>
+      screen.getByRole('list', { name: new RegExp(`for ${column}$`), hidden: true }).textContent;
+    expect(values('rank')).toBe('Company Officerlieutenant');
+    expect(values('memberStatus')).toMatch(/juniorsenior$/);
+
+    await uploadCsv(asRealMembers(template));
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(10));
+    const sent = mockCreateMember.mock.calls.map(([payload]) => payload as Record<string, unknown>);
+    expect(sent.find((m) => m.first_name === 'Ruth')?.rank).toBe('captain');
+    expect(sent.find((m) => m.first_name === 'Sam')?.rank).toBe('lieutenant');
+    expect(sent.find((m) => m.first_name === 'Derek')?.member_status).toBe('senior');
+  });
+
+  it('refuses a tier whose id the server would not take', async () => {
+    mockGetTierNames.mockResolvedValue([{ id: '_volunteer', name: '_Volunteer' }]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,_Volunteer');
+
+    expect(await screen.findByText(/memberStatus "_Volunteer" is not a membership status or tier/)).toBeInTheDocument();
+  });
+
   it('still ships usable examples when no ranks, tiers or stations are set up', async () => {
     mockGetRankLadder.mockResolvedValue([]);
     mockGetTierNames.mockRejectedValue(new Error('down'));
