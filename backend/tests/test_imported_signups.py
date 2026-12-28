@@ -1618,9 +1618,14 @@ class TestWhatAnAnswerRestsOn:
         assert rsvp is not None
         assert rsvp.checked_in is True
 
-    async def test_a_matched_cover_of_a_role_and_then_a_place(self, db_session):
+    @pytest.mark.parametrize("later", [0, 1])
+    async def test_a_matched_cover_of_a_role_and_then_a_place(self, db_session, later):
         org, admin, _, alice, bob, _ = await _committed(db_session)
         role = (await _one(db_session, org, "Birthday Party", alice)).id
+        # The place may come from a roster that gives the event other hours.
+        his = await _one(db_session, org, "Birthday Party", bob)
+        his.starts_at = as_utc(his.starts_at) + timedelta(hours=later)
+        await db_session.commit()
         place = (await _one(db_session, org, "Birthday Party", bob)).id
         await _office_time(db_session, org, admin, _at(7, 14), _at(7, 17))
         service = SignupReviewService(db_session)

@@ -900,23 +900,6 @@ class SignupReviewService:
         ).scalar_one_or_none()
         other = await self._other_cover(row)
         if other is not None:
-            # It asks about the sign-up still covered, whose hours may differ
-            # on another roster. Time that answered the old hours may not
-            # answer these, unless it is their attendance on the shift itself.
-            again = (
-                asked is not None
-                and asked.status in (OPEN, MATCHED)
-                and (asked.starts_at, asked.ends_at, asked.has_times)
-                != (other.starts_at, other.ends_at, other.has_times)
-            )
-            if asked is not None and again:
-                if asked.status == MATCHED and not (
-                    await self.signups.on_their_own_shift([asked])
-                ):
-                    await self.signups.unback(asked)
-                asked.starts_at = other.starts_at
-                asked.ends_at = other.ends_at
-                asked.has_times = other.has_times
             # The same member covered a second sign-up here, and it may rest on
             # the question and seat this one made: hand them over. A role and a
             # place at one event are two seats, so there only the question goes
@@ -932,9 +915,8 @@ class SignupReviewService:
                 asked.seat_key = self._cover_key(other)
                 asked.source_system = other.source_system
                 asked.historical_import_id = other.historical_import_id
+                await self._ask_again_for(asked, other)
             await self.db.flush()
-            if asked is not None and again and asked.status == OPEN:
-                await self.signups.answer_from_records(asked)
         elif asked is not None:
             self._refuse_settled(asked)
             if asked.status == MATCHED:
@@ -968,6 +950,29 @@ class SignupReviewService:
                 "The covering member's own sign-up has been settled. "
                 "Reopen that one first."
             )
+
+    async def _ask_again_for(
+        self, asked: ImportedSignupReview, cover: ImportedSignupReview
+    ) -> None:
+        """Weigh a question against the hours of the cover it is now about,
+        which may differ on another roster. Time that answered the old hours
+        may not answer these, unless it is their attendance on the shift
+        itself. Called once the question has the cover's seat, so dropping
+        the old match clears the check-in and not the place."""
+        if asked.status not in (OPEN, MATCHED) or (
+            (asked.starts_at, asked.ends_at, asked.has_times)
+            == (cover.starts_at, cover.ends_at, cover.has_times)
+        ):
+            return
+        if asked.status == MATCHED and not (
+            await self.signups.on_their_own_shift([asked])
+        ):
+            await self.signups.unback(asked)
+        asked.starts_at = cover.starts_at
+        asked.ends_at = cover.ends_at
+        asked.has_times = cover.has_times
+        if asked.status == OPEN:
+            await self.signups.answer_from_records(asked)
 
     async def _move_to_seat_of(
         self, asked: ImportedSignupReview, cover: ImportedSignupReview
