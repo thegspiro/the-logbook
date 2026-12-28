@@ -1045,6 +1045,37 @@ only on CI finishing and then a maintainer's direct merge — already
 reported); this check-in only confirms the head moved and CI is draining
 again on it, not a new actionable state. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~16:49 UTC):** ~1h2m after the ~15:46 tend
+above. Head is unchanged at `f625afb0` (that tend's own commit) — this
+check-in did not need to push, so the cycle described in the last two
+entries did not repeat this time. `gh api
+repos/thegspiro/the-logbook/pulls/5837` reports `mergeable: true`,
+`mergeable_state: blocked` (CI still running on this head, not a
+conflict — no base-branch commit touches this PR's three files).
+`commits/f625afb0.../check-runs`: 12 `success`, 3 correctly `skipped`, 8
+`queued` (the backend integration/contract/type-check/security-scan/
+Docker jobs, all queued since `16:37:21Z`, ~12 minutes before this
+check), and `Frontend Tests (2/2)` `in_progress` (started `16:49:00Z`,
+seconds before this check) — no job has failed, so this is normal
+draining, not a stall. Repo-wide `actions/runs?status=queued` returns 38,
+`status=in_progress` 0 — the same oscillating backlog range seen
+throughout this PR's history, not a new spike. `ccr/review_threads`
+returns `[]`; `gh api .../issues/5837/comments` still shows the same 3
+comments as every tend since ~15:47 on the 27th — nothing new.
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. No new feature started, per
+Step 0. Not re-notifying the owner: the substance is unchanged from the
+~13:53 tend (PR fully reviewed, zero findings, zero conflicts, blocked
+only on CI finishing and then a maintainer's direct merge — already
+reported); this check-in only confirms CI is still draining on the same
+head, not a new actionable state. Pushing this entry will retrigger CI on
+a new head regardless, per the pattern the last two entries described —
+that tradeoff is accepted here as before, not treated as a defect to work
+around, since Step 0 of the skill reads PR/CI state from GitHub fresh on
+every iteration rather than trusting this file. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
