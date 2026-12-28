@@ -72,7 +72,10 @@ from app.models.training import (
 )
 from app.models.user import User, UserStatus
 from app.services.file_storage_service import StorageArea
-from app.services.imported_signup_service import ImportedSignupService
+from app.services.imported_signup_service import (
+    ImportedSignupService,
+    answer_untouched,
+)
 from app.services.member_files import attachment_paths_by_area
 from app.services.pending_file_deletions import (
     enqueue as enqueue_pending_file_deletions,
@@ -595,7 +598,8 @@ class HistoricalImportUndoService:
         remove: Dict[ImportedRecordKind, set[str]] = {k: set() for k in entries}
         keep: set[str] = set()
         # An officer has said what happened with these; that is their work.
-        answered = await ImportedSignupService(self.db).settled_record_ids(record)
+        signups = ImportedSignupService(self.db)
+        answered = await signups.settled_record_ids(record)
 
         def made_and_untouched(
             kind: ImportedRecordKind, row: Any, at: datetime
@@ -668,6 +672,18 @@ class HistoricalImportUndoService:
             if attended is not None:
                 remove[ImportedRecordKind.SHIFT_ASSIGNMENT].discard(seat_id)
                 plan.reused += 1
+
+        # Matching a role with recorded time wrote its member's answer at the
+        # event, outside the ledger. It goes with the role unless changed since.
+        written = await signups.written_answers(record)
+        for rsvp_id, rsvp in (
+            await self._load(EventRSVP, org_id, sorted(written))
+        ).items():
+            seat_id = written[rsvp_id]
+            if seat_id in remove[
+                ImportedRecordKind.SHIFT_ASSIGNMENT
+            ] and answer_untouched(rsvp):
+                remove[ImportedRecordKind.EVENT_RSVP].add(rsvp_id)
 
         # A shift or event the roster made is kept when anything it did not
         # write, or keeps, is still on it.

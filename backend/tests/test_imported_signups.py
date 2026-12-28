@@ -33,8 +33,10 @@ from app.models.training import (
     Shift,
     ShiftAssignment,
     ShiftAttendance,
+    SubmissionStatus,
     TrainingRecord,
     TrainingStatus,
+    TrainingSubmission,
     TrainingType,
 )
 from app.models.user import User
@@ -54,6 +56,7 @@ from app.services.signup_review_service import (
     SignupReviewNotFound,
     SignupReviewService,
 )
+from app.services.training_submission_service import TrainingSubmissionService
 from app.utils.edit_window import as_utc
 from tests import test_historical_staffing_commit as staffing_sample
 from tests.clock_support import reread_each_test
@@ -1014,6 +1017,137 @@ class TestWhatAnAnswerRestsOn:
         )
         await ImportedSignupService(db_session).reopen_unbacked(org, entry)
 
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    @pytest.mark.parametrize("later", [True, False])
+    async def test_time_that_answers_a_role_counts_as_attending(
+        self, db_session, monkeypatch, later
+    ):
+        # Nobody but the volunteer, whom the roster gives a seat and no answer.
+        _roster(monkeypatch, drop={"6"})
+        org, admin, import_id = await _setup(db_session)
+        alice = await _user(db_session, org, "101")
+        roster = HistoricalStaffingCommitService(db_session)
+        signups = ImportedSignupService(db_session)
+        if later:
+            await roster.commit(org, import_id, admin)
+        entry = await _office_time(db_session, org, alice, _at(7, 14), _at(7, 17))
+        if later:
+            assert await signups.recheck(org) == 1
+        else:
+            await roster.commit(org, import_id, admin)
+
+        row = await _one(db_session, org, "Birthday Party", alice)
+        event_id = row.event_id
+        assert row.status == "matched"
+        rsvp = await _party_rsvp(db_session, org, alice)
+        assert (rsvp.checked_in, rsvp.is_volunteer) == (True, True)
+
+        await db_session.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id == entry)
+            .values(status=AdminHoursEntryStatus.REJECTED)
+        )
+        await signups.reopen_unbacked(org, entry)
+        assert await _party_rsvp(db_session, org, alice) is None
+
+        await db_session.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id == entry)
+            .values(status=AdminHoursEntryStatus.APPROVED)
+        )
+        assert await signups.recheck_records(org, {entry: alice}) == 1
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is True
+        await db_session.commit()
+
+        await _undo_roster(db_session, org, import_id, admin)
+        assert await _rows(db_session, org) == []
+        assert await db_session.get(Event, event_id, populate_existing=True) is None
+
+    async def test_an_answer_changed_since_stays_when_the_time_goes(self, db_session):
+        org, _, _, alice, _, _ = await _committed(db_session)
+        entry = await _office_time(db_session, org, alice, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+        await signups.recheck(org)
+        rsvp = await _party_rsvp(db_session, org, alice)
+        rsvp.override_duration_minutes = 90
+        await db_session.commit()
+
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+        )
+        await signups.reopen_unbacked(org, entry)
+
+        rsvp = await _party_rsvp(db_session, org, alice)
+        assert (rsvp.checked_in, rsvp.override_duration_minutes) == (True, 90)
+
+    @pytest.mark.parametrize("answered", [True, False])
+    async def test_taking_back_a_cover_takes_back_its_check_in(
+        self, db_session, answered
+    ):
+        org, admin, _, alice, _, _ = await _committed(db_session)
+        role = await _one(db_session, org, "Birthday Party", alice)
+        role_id = role.id
+        if answered:
+            db_session.add(
+                EventRSVP(
+                    organization_id=org,
+                    event_id=role.event_id,
+                    user_id=admin,
+                    status=RSVPStatus.GOING,
+                )
+            )
+        await _office_time(db_session, org, admin, _at(7, 14), _at(7, 17))
+        service = SignupReviewService(db_session)
+        await service.mark_covered(org, role_id, BOTH, admin, admin)
+        assert (await _party_rsvp(db_session, org, admin)).checked_in is True
+
+        await service.reopen(org, role_id, BOTH)
+
+        rsvp = await _party_rsvp(db_session, org, admin)
+        assert (rsvp is not None) is answered
+        assert not (rsvp and rsvp.checked_in)
+
+    async def test_a_matched_cover_of_a_role_and_then_a_place(self, db_session):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        role = (await _one(db_session, org, "Birthday Party", alice)).id
+        place = (await _one(db_session, org, "Birthday Party", bob)).id
+        await _office_time(db_session, org, admin, _at(7, 14), _at(7, 17))
+        service = SignupReviewService(db_session)
+        await service.mark_covered(org, role, BOTH, admin, admin)
+        await service.mark_covered(org, place, BOTH, admin, admin)
+
+        await service.reopen(org, role, BOTH)
+        assert (await _party_rsvp(db_session, org, admin)).checked_in is True
+        await service.reopen(org, place, BOTH)
+
+        assert await _party_rsvp(db_session, org, admin) is None
+        assert admin not in {r.user_id for r in await _rows(db_session, org)}
+
+    async def test_an_approved_class_submission_answers(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        submission = TrainingSubmission(
+            id=_uid(),
+            organization_id=org,
+            submitted_by=bob,
+            course_name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=date(2016, 5, 7),
+            hours_completed=3,
+            status=SubmissionStatus.PENDING_REVIEW,
+        )
+        db_session.add(submission)
+        await db_session.commit()
+
+        await TrainingSubmissionService(db_session).review_submission(
+            submission_id=submission.id,
+            reviewer_id=admin,
+            action="approve",
+            organization_id=org,
+        )
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert (row.status, row.matched_kind) == ("matched", "training_record")
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
 
     async def test_approving_hours_leaves_a_closed_event_alone(self, db_session):

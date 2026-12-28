@@ -837,6 +837,8 @@ class SignupReviewService:
             await self.db.flush()
         elif asked is not None:
             self._refuse_settled(asked)
+            if asked.status == MATCHED:
+                await self.signups.unback(asked)
             await self.db.delete(asked)
             await self.db.flush()
         if row.created_seat_id:
@@ -878,6 +880,11 @@ class SignupReviewService:
             )
             asked.shift_assignment_id = None
             asked.event_rsvp_id = str(rsvp.id) if rsvp is not None else None
+            if asked.created_seat_id and asked.created_seat_id == asked.event_rsvp_id:
+                # Matching made this answer for the role; it goes with the
+                # cover it is now about.
+                cover.created_seat_id = cover.created_seat_id or asked.created_seat_id
+                asked.created_seat_id = None
             return
         theirs = await self.db.scalar(
             select(ShiftAssignment.id)
@@ -952,6 +959,9 @@ class SignupReviewService:
             return True
         if isinstance(made, EventRSVP):
             return (
-                made.override_check_in_at is not None or made.checked_out_at is not None
+                made.override_check_in_at is not None
+                or made.override_check_out_at is not None
+                or made.override_duration_minutes is not None
+                or made.checked_out_at is not None
             )
         return await self._attendance(str(made.shift_id), str(made.user_id)) is not None

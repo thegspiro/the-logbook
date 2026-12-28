@@ -34,7 +34,7 @@ from app.models.admin_hours import (
     AdminHoursEntryMethod,
     AdminHoursEntryStatus,
 )
-from app.models.event import Event, EventRSVP
+from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.external_shift_hours import (
     ExternalShiftHours,
     ExternalShiftHoursStatus,
@@ -53,7 +53,7 @@ from app.models.training import (
     TrainingStatus,
 )
 from app.services import imported_signup_match as signup_match
-from app.utils.edit_window import as_utc
+from app.utils.edit_window import as_utc, changed_since
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 
 _CHUNK = 500
@@ -72,6 +72,21 @@ def closed_since_import(closed: Optional[datetime], made: Optional[datetime]) ->
     takes ``events.reopen_attendance``, as for any event."""
     closed, made = as_utc(closed), as_utc(made)
     return bool(closed and made and closed > made + _IMPORT_CLOSES_WITHIN)
+
+
+def answer_untouched(rsvp: EventRSVP) -> bool:
+    """Whether an event answer matching wrote is still as it wrote it. The time
+    of change alone would miss an edit made right after."""
+    made = as_utc(rsvp.responded_at)
+    return (
+        made is not None
+        and not changed_since(rsvp.updated_at, made)
+        and rsvp.status == RSVPStatus.GOING
+        and rsvp.checked_out_at is None
+        and rsvp.override_check_in_at is None
+        and rsvp.override_check_out_at is None
+        and rsvp.override_duration_minutes is None
+    )
 
 
 # Begins the key of the question an officer's "someone else covered" asks about
@@ -430,7 +445,7 @@ class ImportedSignupService:
                 row.status == SignupReviewStatus.MATCHED.value
                 and claimed.get(ref, row.seat_key) != row.seat_key
             ):
-                await self._unback(row)
+                await self.unback(row)
                 opened += row.seat_key not in matched
             backing = matched.get(row.seat_key)
             if backing and row.status == SignupReviewStatus.OPEN.value:
@@ -440,32 +455,36 @@ class ImportedSignupService:
             if signup.key in listed:
                 continue
             entry = matched.get(signup.key)
-            self.db.add(
-                ImportedSignupReview(
-                    organization_id=record.organization_id,
-                    historical_import_id=record.id,
-                    source_system=record.source_system,
-                    seat_key=signup.key,
-                    kind=signup.kind.value,
-                    status=(
-                        SignupReviewStatus.MATCHED.value
-                        if entry
-                        else SignupReviewStatus.OPEN.value
-                    ),
-                    user_id=signup.user_id,
-                    shift_assignment_id=seat.shift_assignment_id,
-                    event_id=seat.event_id,
-                    event_rsvp_id=seat.event_rsvp_id,
-                    activity=seat.activity[:200],
-                    title=seat.title[:200],
-                    starts_at=signup.start,
-                    ends_at=signup.end,
-                    has_times=signup.has_times,
-                    matched_kind=entry.kind.value if entry else None,
-                    matched_record_id=entry.record_id if entry else None,
-                )
+            row = ImportedSignupReview(
+                organization_id=record.organization_id,
+                historical_import_id=record.id,
+                source_system=record.source_system,
+                seat_key=signup.key,
+                kind=signup.kind.value,
+                status=(
+                    SignupReviewStatus.MATCHED.value
+                    if entry
+                    else SignupReviewStatus.OPEN.value
+                ),
+                user_id=signup.user_id,
+                shift_assignment_id=seat.shift_assignment_id,
+                event_id=seat.event_id,
+                event_rsvp_id=seat.event_rsvp_id,
+                activity=seat.activity[:200],
+                title=seat.title[:200],
+                starts_at=signup.start,
+                ends_at=signup.end,
+                has_times=signup.has_times,
+                matched_kind=entry.kind.value if entry else None,
+                matched_record_id=entry.record_id if entry else None,
             )
+            self.db.add(row)
             opened += entry is None
+            # The roster checks in the attendance seats itself. A role is only
+            # a seat on the event's sheet, so its attendance is written here.
+            if entry and seat.event_id and seat.shift_assignment_id:
+                if not await self._attendance_closed(row):
+                    await self._check_in(row)
         await self.db.flush()
         return opened
 
@@ -500,7 +519,7 @@ class ImportedSignupService:
         await self._check_in(row)
         return True
 
-    async def _unback(self, row: ImportedSignupReview) -> None:
+    async def unback(self, row: ImportedSignupReview) -> None:
         """Ask again: the time that answered this sign-up no longer does."""
         row.status = SignupReviewStatus.OPEN.value
         row.matched_kind = None
@@ -515,6 +534,33 @@ class ImportedSignupService:
 
     async def _check_in(self, row: ImportedSignupReview) -> None:
         if not row.event_id:
+            return
+        await self.db.flush()
+        answer = await self.db.scalar(
+            select(EventRSVP.id).where(
+                EventRSVP.organization_id == row.organization_id,
+                EventRSVP.event_id == row.event_id,
+                EventRSVP.user_id == row.user_id,
+            )
+        )
+        if answer is None:
+            if row.shift_assignment_id is None:
+                return
+            # A role on the event's sheet and no answer of their own: crew,
+            # not audience, as when an officer records the time.
+            rsvp = EventRSVP(
+                organization_id=row.organization_id,
+                event_id=row.event_id,
+                user_id=row.user_id,
+                status=RSVPStatus.GOING,
+                is_volunteer=True,
+                responded_at=datetime.now(timezone.utc),
+                checked_in=True,
+                checked_in_at=row.starts_at,
+            )
+            self.db.add(rsvp)
+            await self.db.flush()
+            row.created_seat_id = str(rsvp.id)
             return
         await self.db.execute(
             update(EventRSVP)
@@ -538,7 +584,7 @@ class ImportedSignupService:
         if not row.event_id or await self._attendance_closed(row):
             return
         still = await self.db.scalar(
-            select(ImportedSignupReview.id)
+            select(ImportedSignupReview)
             .where(
                 ImportedSignupReview.organization_id == row.organization_id,
                 ImportedSignupReview.event_id == row.event_id,
@@ -548,6 +594,11 @@ class ImportedSignupService:
             .limit(1)
         )
         if still is not None:
+            if row.created_seat_id:
+                still.created_seat_id = still.created_seat_id or row.created_seat_id
+                row.created_seat_id = None
+            return
+        if row.created_seat_id and await self._remove_answer(row):
             return
         await self.db.execute(
             update(EventRSVP)
@@ -568,6 +619,54 @@ class ImportedSignupService:
             )
             .execution_options(synchronize_session=False)
         )
+
+    async def _remove_answer(self, row: ImportedSignupReview) -> bool:
+        """Delete the answer ``_check_in`` made for a role, unless somebody has
+        changed it since or another sign-up is about it."""
+        rsvp = await self.db.scalar(
+            select(EventRSVP)
+            .where(
+                EventRSVP.id == row.created_seat_id,
+                EventRSVP.organization_id == row.organization_id,
+            )
+            .execution_options(populate_existing=True)
+        )
+        row.created_seat_id = None
+        if rsvp is None:
+            return True
+        if not answer_untouched(rsvp):
+            return False
+        about = await self.db.scalar(
+            select(ImportedSignupReview.id)
+            .where(
+                ImportedSignupReview.organization_id == row.organization_id,
+                ImportedSignupReview.event_rsvp_id == str(rsvp.id),
+            )
+            .limit(1)
+        )
+        if about is not None:
+            return False
+        await self.db.delete(rsvp)
+        await self.db.flush()
+        return True
+
+    async def written_answers(self, record: HistoricalImport) -> Dict[str, str]:
+        """The event answers matching wrote for this roster's roles, each with
+        the role's seat: undo takes one back with its seat. One for a member an
+        officer said covered is that officer's work, and stays."""
+        rows = await self.db.execute(
+            select(
+                ImportedSignupReview.created_seat_id,
+                ImportedSignupReview.shift_assignment_id,
+            ).where(
+                ImportedSignupReview.organization_id == record.organization_id,
+                ImportedSignupReview.historical_import_id == record.id,
+                ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
+                ImportedSignupReview.created_seat_id.isnot(None),
+                ImportedSignupReview.seat_key.notlike(f"{COVER_KEY}%"),
+            )
+        )
+        return {str(rsvp_id): str(seat_id) for rsvp_id, seat_id in rows.all()}
 
     def _as_signup(
         self, row: ImportedSignupReview, tz: ZoneInfo
@@ -726,7 +825,7 @@ class ImportedSignupService:
         if not lost:
             return 0
         for row in lost:
-            await self._unback(row)
+            await self.unback(row)
         tz = await resolve_scheduling_timezone(self.db, org_id)
         # Time older than the question was weighed when it was first asked, but
         # may have lost to the record that has just gone.

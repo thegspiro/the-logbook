@@ -1664,6 +1664,12 @@ class TrainingSubmissionService:
         # Link the record back to the submission
         submission.training_record_id = record.id
 
+        # Approving it is what makes it recorded time, so it may answer an
+        # imported sign-up nothing backed.
+        await ImportedSignupService(self.db).recheck_records(
+            str(submission.organization_id),
+            {str(record.id): str(submission.submitted_by)},
+        )
         await self.db.commit()
         logger.info(
             f"TrainingRecord {record.id} created from submission {submission.id}"
