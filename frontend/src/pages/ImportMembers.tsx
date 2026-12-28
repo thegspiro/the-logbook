@@ -632,23 +632,20 @@ const rejoinAt = (cells: string[], headerRow: string[], column: ImportColumn): s
  * The ways a shifted row's address could be put back together. A reading is
  * offered only when it leaves the row with fewer cells that do not fit their
  * column (an email, date or phone back where it belongs). A comma in the street
- * and one in the city restore the later columns equally well, so every reading
- * that ties for best is offered, with both values, for the uploader to choose.
+ * and one in the city can both do that, so each is offered with both values for
+ * the uploader to choose. The one with the fewest problems is not always right:
+ * a wrong reading can hide a bad phone number in the city.
  */
 const addressReadings = (cells: string[], headerRow: string[]): AddressReading[] => {
   const headers = headerRow.map(normalizeHeader);
   const problemsIn = (row: string[]) => validateRow(buildRow(row, headers)).length;
-  const candidates = REJOINABLE_COLUMNS.flatMap((column) => {
+  const before = problemsIn(cells);
+  return REJOINABLE_COLUMNS.flatMap((column) => {
     const joined = rejoinAt(cells, headerRow, column);
-    if (!joined) return [];
+    if (!joined || problemsIn(joined) >= before) return [];
     const { street, city } = buildRow(joined, headers);
-    return [{ column, street, city, problems: problemsIn(joined) }];
+    return [{ column, street, city }];
   });
-  const fewest = Math.min(...candidates.map(({ problems }) => problems));
-  if (fewest >= problemsIn(cells)) return [];
-  return candidates
-    .filter(({ problems }) => problems === fewest)
-    .map(({ column, street, city }) => ({ column, street, city }));
 };
 
 /** The uploaded file as it now stands, corrections included, and what it is judged against. */

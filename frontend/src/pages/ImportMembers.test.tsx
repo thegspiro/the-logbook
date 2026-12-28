@@ -1773,4 +1773,16 @@ describe('ImportMembers — correcting refused rows on the page', () => {
     await clickImport();
     await waitFor(() => expect(sent().map((m) => m.member_status)).toEqual(['regular', 'senior']));
   });
+
+  it('still offers the street when its row also has a phone number that needs fixing', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,street,primaryPhone,city,joinDate,email\n' +
+        'Ann,Lee,123 Main St, Apt 4,(555) 111-2222 / (555) 333-4444,Oakville,2020-01-15,ann@example.org'
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'street “123 Main St, Apt 4”, city “Oakville”' })
+    ).toBeInTheDocument();
+  });
 });
