@@ -495,23 +495,21 @@ export const ElectionDetailPage: React.FC = () => {
       return;
     }
 
+    // The server refuses to open an election with nothing on its ballot.
+    if (!electionCanEmailBallots(election)) {
+      toast.error(
+        'This election has no ballot items or positions, so there is nothing to vote on. Add the races in the Ballot Builder before opening voting.'
+      );
+      return;
+    }
+
     // Opening freezes the voter roll and, when the scheduled start is still
     // ahead, moves it to now (W50-56) — say so before the click, and say
     // that ballots are a separate send, which the manual once got wrong.
     const startIsAhead = new Date(election.start_date).getTime() > Date.now();
-    // The emailed ballot carries ballot items and plain positions; an
-    // election with neither (candidates with no race) cannot mail a ballot,
-    // and the ballot locks on opening — say so while it can still be changed
-    // (W50-11, owner decision 2026-10-05).
-    const emailBallotsImpossible = !electionCanEmailBallots(election);
-    const emailWarning = emailBallotsImpossible
-      ? ' This election has no ballot items or positions, so ballot emails cannot be sent once it opens and members can vote in the app only. To email ballots, add the races in the Ballot Builder before opening.'
-      : '';
-    const openMessage =
-      (startIsAhead
-        ? `Open voting now? The scheduled start (${formatDateTime(election.start_date, tz)}) moves to now, the voter roll is frozen and the ballot locks. Ballot emails are not sent by this step — use Send Ballot Emails afterwards.`
-        : 'Open voting now? The voter roll is frozen and the ballot locks. Ballot emails are not sent by this step — use Send Ballot Emails afterwards.') +
-      emailWarning;
+    const openMessage = startIsAhead
+      ? `Open voting now? The scheduled start (${formatDateTime(election.start_date, tz)}) moves to now, the voter roll is frozen and the ballot locks. Ballot emails are not sent by this step — use Send Ballot Emails afterwards.`
+      : 'Open voting now? The voter roll is frozen and the ballot locks. Ballot emails are not sent by this step — use Send Ballot Emails afterwards.';
     if (
       !(await confirm({
         title: 'Open election',

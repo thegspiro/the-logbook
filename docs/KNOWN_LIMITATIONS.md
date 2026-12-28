@@ -1251,8 +1251,8 @@ opened the right tab with nothing filtered.
 
 ✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Built 2026-12-22 (#5562): the lists are filtered by `app/services/shift_scope.py`, which also gives the tiles their window. The filters are the platoon and the days: on 2026-12-23 the owner chose to remove the Special Operations tile and the **Station** filter, because no screen records either on a shift.
 
-**Still open, for one tile (found 2026-12-24):** see **Incomplete Closeouts**
-under "Found by the December 23 – 24 Documentation Pass".
+**Incomplete Closeouts** opens Shift Close-Out instead since 2026-12-27, because
+the shifts it counts have already ended.
 
 ## Found by the December 23 – 24 Documentation Pass (2026-12-24)
 
@@ -1270,34 +1270,22 @@ as it is. Each was read from the code, not run.
   (`training_session_service.py`). The member ends with two records and the
   scheduled one has to be voided. **Decision needed:** let an officer complete
   a scheduled record, or have finalizing a class adopt it.
-- **A treasurer has no link to Screening Invoices.** The Finance dashboard's
-  card shows only outside the Finance Administration header
-  (`showAdminLinks = !shell`), and `/finance` is always inside it.
-  `financeHubCards.ts` has no card for the page. Only Medical Screening →
-  Records → **Clinic invoices** links to it, which a treasurer cannot open.
-  **Fix needed:** add the hub card.
-- **The Incomplete Closeouts tile opens a list that cannot match it.** It counts
-  every past shift not closed out (`scheduling_widget_service.py`), but opens
-  Shift Reports from today onward and is captioned with a day window
-  (`SchedulingWidgets.tsx`). **Fix needed:** open Shift Close-Out and drop the
-  window.
-- **An email can say nothing was paid when something was** (#5782). When a member
-  leaves a commitment owing nothing, the finance office is told "Nothing had
-  been paid" (`_lead` in `reimbursement_repayment_notifications.py`). Under a
-  0% tier, money may have been paid. **Fix needed:** reword.
-- **Written-off pool gear stays in the member's return reminders.**
-  `_get_outstanding_items` (`property_return_reminder_service.py`) leaves out
-  settled assignments and loans, not settled issued units. It lasts until the
-  member is archived. **Fix needed.**
-- **Three messages offer something the server refuses:**
-  - Reopening an enrollment whose deadline passed says "or reopen on the old
-    one" and "New deadline (optional)" (`PipelineDetailPage.tsx`). A new
-    deadline is required.
-  - Opening an election with no ballot items or positions says members can vote
-    in the app only (`ElectionDetailPage.tsx`). It cannot be opened.
-  - Deleting a reorder with stock received says "Cancel it instead"
-    (`inventory_service.py`). A partly received order is ended with **Close
-    short**.
+- ✅ **Fixed 2026-12-27: a treasurer had no link to Screening Invoices.** Finance
+  Administration now lists the page under **Reports**.
+- ✅ **Fixed 2026-12-27: the Incomplete Closeouts tile opened a list that could
+  not match it.** It opens Shift Close-Out. That page is not filtered by
+  platoon, so a tile set to one platoon can count fewer shifts than it lists;
+  the tile names its platoon.
+- ✅ **Fixed 2026-12-27: an email could say nothing was paid when something was**
+  (#5782). When a payment was made and the rule asks for nothing back, the email
+  says so.
+- ✅ **Fixed 2026-12-27: written-off pool gear stayed in the member's return
+  reminders.** Settled issued units are left out, as assignments and loans are.
+- ✅ **Fixed 2026-12-27: two messages offered something the server refuses.**
+  Reopening an expired enrollment now asks for a new deadline. Opening an
+  election with nothing on its ballot says it cannot be opened. A third was
+  listed here by mistake: a reorder that says "Cancel it instead" is always
+  **Pending**, and a pending request can be cancelled.
 - **A recorded screening invoice cannot be edited on screen**, though the API
   supports it.
 

@@ -66,12 +66,12 @@ describe('SchedulingWidgets', () => {
     expect(screen.queryByText('America/New_York', { exact: false })).not.toBeInTheDocument();
     expect(screen.getByLabelText('Open Slots: 3. View filtered schedule.')).toBeInTheDocument();
     expect(screen.getByLabelText('Pending Changes: 4. View filtered schedule.')).toBeInTheDocument();
-    expect(screen.getByLabelText('Incomplete Closeouts: 5. View filtered schedule.')).toBeInTheDocument();
+    expect(screen.getByLabelText('Incomplete Closeouts: 5. Open Shift Close-Out.')).toBeInTheDocument();
     // Its window is not the others': it counts every shift left open.
-    expect(screen.getByLabelText('Incomplete Closeouts: 5. View filtered schedule.')).toHaveTextContent(
+    expect(screen.getByLabelText('Incomplete Closeouts: 5. Open Shift Close-Out.')).toHaveTextContent(
       'All ended shifts'
     );
-    expect(screen.getAllByRole('button', { name: /View filtered schedule/ })).toHaveLength(4);
+    expect(screen.getAllByRole('button', { name: /View filtered schedule/ })).toHaveLength(3);
     expect(getWidgetSummary).toHaveBeenCalledTimes(1);
   });
 
@@ -95,6 +95,19 @@ describe('SchedulingWidgets', () => {
 
     await user.click(screen.getByLabelText('Pending Changes: 4. View filtered schedule.'));
     expect(new URLSearchParams(window.location.search).get('horizon_days')).toBe('14');
+  });
+
+  // Ended shifts are on Shift Close-Out; the schedule's tabs start from today.
+  it('opens Shift Close-Out from the closeouts tile and names its platoon', async () => {
+    getWidgetPreferences.mockResolvedValue({ widgets: { incomplete_closeouts: { horizon_days: 14, platoon: 'A' } } });
+    const user = userEvent.setup();
+    renderWidget();
+
+    const tile = await screen.findByLabelText('Incomplete Closeouts: 5. Open Shift Close-Out.');
+    expect(tile).toHaveTextContent('Platoon A, all ended shifts');
+    await user.click(tile);
+    expect(window.location.pathname).toBe('/scheduling/admin/closeout');
+    expect(window.location.search).toBe('');
   });
 
   it('requests one summary for each distinct saved filter set', async () => {
