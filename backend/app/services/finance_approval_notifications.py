@@ -210,7 +210,10 @@ def notice_facts(
     )
     if subject.get("requester_name"):
         second.append(fact("Requested by", html.escape(subject["requester_name"])))
-    rows.append(second)
+    # Empty when the amount is left out and no requester name was found (a
+    # soft-deleted member); facts() refuses an empty row.
+    if second:
+        rows.append(second)
     if step_name:
         rows.append([fact("Step", html.escape(step_name))])
     return facts(rows)
