@@ -115,9 +115,6 @@ const ADMIN_SHELL: InventoryAdminShell = {
   data: {
     summary: null,
     lowStockAlerts: [],
-    pendingReturns: 0,
-    pendingRequests: 0,
-    pendingWriteOffs: 0,
     setupStatus: null,
     attentionRows: [],
     failedSources: [],

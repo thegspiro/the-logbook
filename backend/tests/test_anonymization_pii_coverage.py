@@ -98,7 +98,11 @@ _DELIBERATELY_KEPT: dict[str, frozenset[str]] = {
     # Not kept at all: keep_email_fingerprint recomputes it whenever `email` is
     # assigned, so the service's write of the placeholder address replaces it.
     # test_the_email_fingerprint_follows_the_placeholder proves it.
-    "recomputed from a field the service rewrites": frozenset({"email_hash"}),
+    # calendar_feed_token_hash likewise follows calendar_feed_token to None:
+    # test_link_tokens_and_notes_at_rest.py proves it.
+    "recomputed from a field the service rewrites": frozenset(
+        {"email_hash", "calendar_feed_token_hash"}
+    ),
     # Not a column on the member: a subquery for the permissions stored on
     # their rank's mirror position, read afresh with each member.
     "read from another table": frozenset({"stored_rank_permissions"}),

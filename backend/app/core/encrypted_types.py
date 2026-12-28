@@ -21,6 +21,11 @@ from sqlalchemy import Text, event
 from sqlalchemy.sql import operators
 from sqlalchemy.types import TypeDecorator
 
+# Pass as the length of an encrypted column that has no limit of its own:
+# ciphertext is a third longer than its text, so a long note that fits TEXT's
+# 64 KB would not once encrypted. A length this large makes MySQL pick MEDIUMTEXT.
+MEDIUMTEXT_LENGTH = 16_777_215
+
 
 class EncryptedText(TypeDecorator):
     """

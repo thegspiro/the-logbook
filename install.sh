@@ -692,6 +692,19 @@ wait_until_ready() {
     return 1
 }
 
+# Docker creates a missing bind-mount folder as root, which leaves the login
+# user unable to run scripts/backup-keygen.sh or scripts/tls-setup.sh later.
+# Mode 755 whatever the umask: the containers read these as other users.
+create_mount_folders() {
+    local folder tls_dir
+    tls_dir=$(env_value "$SCRIPT_DIR/.env" TLS_DIR)
+    tls_dir="${tls_dir:-./tls}"
+    [[ "$tls_dir" == /* ]] || tls_dir="$SCRIPT_DIR/$tls_dir"
+    for folder in "$SCRIPT_DIR/backup-keys" "$tls_dir" "$tls_dir/mysql" "$tls_dir/redis" "$tls_dir/backend" "$tls_dir/backup"; do
+        [[ -d "$folder" ]] || install -d -m 755 "$folder"
+    done
+}
+
 docker_deployment() {
     print_header "Docker Deployment"
 
@@ -732,6 +745,8 @@ docker_deployment() {
         COMPOSE_FILES="$COMPOSE_FILES -f docker-compose.department.yml"
         department_mode=true
     fi
+
+    create_mount_folders
 
     # Build images
     use_sudo_for_docker_if_needed

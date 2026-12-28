@@ -172,16 +172,6 @@ describe('InventoryAdminHub', () => {
     expect(screen.queryByText('checked out')).not.toBeInTheDocument();
   });
 
-  it('asks for returns awaiting review by a status the API has', async () => {
-    // It asked for 'pending', which ReturnRequestStatus has never had: the API
-    // answered 500 (now 422) and the hub lost its returns figure on every visit.
-    renderWithRouter(<InventoryAdminHub />);
-
-    await waitFor(() => {
-      expect(mockGetReturnRequests).toHaveBeenCalledWith({ status: 'requested' });
-    });
-  });
-
   it('carries low stock as actionable record-level queue rows', async () => {
     renderWithRouter(<InventoryAdminHub />);
     expect(await screen.findAllByText('Low-stock category')).toHaveLength(2);
@@ -191,10 +181,10 @@ describe('InventoryAdminHub', () => {
     expect(screen.queryByText(/Low Stock Alerts/)).not.toBeInTheDocument();
   });
 
-  it('badges Requests & Approvals, and its reorder page, with the number of low categories', async () => {
+  it('badges Catalog, and its reorder page, with the number of low categories', async () => {
     const user = userEvent.setup();
     renderWithRouter(<InventoryAdminHub />);
-    const area = await screen.findByRole('tab', { name: 'Requests & Approvals' });
+    const area = await screen.findByRole('tab', { name: 'Catalog' });
     await waitFor(() => expect(area).toHaveAccessibleDescription(/2 need attention/));
 
     await user.click(area);
@@ -208,9 +198,15 @@ describe('InventoryAdminHub', () => {
     await screen.findByText('PPE & Turnout Gear');
 
     const pagesByArea: Record<string, string[]> = {
-      Catalog: ['All Items', 'Pool Items', 'Categories', 'Variant Groups', 'Storage Areas', 'Vendors'],
-      'Issuance & Members': ['Members', 'Temporary Loans', 'Gear Kits', 'Issuance Allowances', 'Impact Planner'],
-      'Requests & Approvals': ['Gear Requests', 'Return Requests', 'Reorder Requests', 'Write-Offs', 'Charges'],
+      Catalog: [
+        'All Items',
+        'Pool Items',
+        'Categories',
+        'Variant Groups',
+        'Storage Areas',
+        'Vendors',
+        'Reorder Requests',
+      ],
       'Setup & Tools': ['Setup Guide', 'Import'],
     };
     for (const [area, pages] of Object.entries(pagesByArea)) {
@@ -328,13 +324,12 @@ describe('InventoryAdminHub', () => {
 
   it('badges each area with the work waiting in it', async () => {
     renderWithRouter(<InventoryAdminHub />);
-    // maintenance_due_count 7, overdue_checkouts 3 in the summary.
+    // maintenance_due_count 7 in the summary.
     await waitFor(() =>
       expect(screen.getByRole('tab', { name: 'Readiness & Compliance' })).toHaveAccessibleDescription(
         /7 need attention/
       )
     );
-    expect(screen.getByRole('tab', { name: 'Issuance & Members' })).toHaveAccessibleDescription(/3 need attention/);
   });
 
   it('prompts to finish setup and names what is still missing', async () => {
@@ -371,52 +366,53 @@ describe('InventoryAdminHub', () => {
     expect(screen.queryByText('Finish inventory setup')).not.toBeInTheDocument();
   });
 
-  it('orders safety and overdue work first and provides direct actions', async () => {
+  it('orders safety work first and provides direct actions', async () => {
     mockGetMaintenanceDueItems.mockResolvedValue([
       { id: 'maint-1', name: 'SCBA 12', next_inspection_due: '2020-01-01' },
     ]);
-    mockGetOverdueCheckouts.mockResolvedValue({
-      checkouts: [
-        {
-          checkout_id: 'loan-1',
-          item_id: 'i1',
-          item_name: 'Radio',
-          user_name: 'Alex',
-          checked_out_at: '2020-01-01',
-          expected_return_at: '2020-01-02',
-          is_overdue: true,
-        },
-      ],
-      total: 1,
-    });
-    mockGetEquipmentRequests.mockResolvedValue({
-      requests: [
-        { id: 'req-1', requester_name: 'Sam', item_name: 'Gloves', priority: 'normal', created_at: '2026-08-20' },
-      ],
-      total: 1,
-    });
+    mockGetReorderRequests.mockResolvedValue([
+      { id: 'order-1', item_name: 'Boots', status: 'ordered', expected_delivery_date: '2020-01-01' },
+    ]);
     renderWithRouter(<InventoryAdminHub />);
     const queue = await screen.findByRole('region', { name: 'Waiting for action' });
-    const rows = within(queue).getAllByRole('listitem');
+    const rows = await within(queue).findAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Maintenance due or overdue');
-    expect(rows[1]).toHaveTextContent('Overdue temporary loan');
-    expect(within(queue).getByRole('link', { name: 'Check in' })).toHaveAttribute(
+    expect(rows[1]).toHaveTextContent('Overdue purchase delivery');
+    expect(within(queue).getByRole('link', { name: 'Receive' })).toHaveAttribute(
       'href',
-      '/inventory/checkouts?checkout=loan-1'
-    );
-    expect(within(queue).getByRole('link', { name: 'Review' })).toHaveAttribute(
-      'href',
-      '/inventory/admin/requests?request=req-1'
+      '/inventory/admin/reorder?request=order-1'
     );
   });
 
+  // Requests, returns and loans left this queue for the Quartermaster's page.
+  it('says how much is waiting on the Quartermaster page, and links there', async () => {
+    mockGetEquipmentRequests.mockResolvedValue({ requests: [], total: 4 });
+    mockGetOverdueCheckouts.mockResolvedValue({ checkouts: [], total: 2 });
+    renderWithRouter(<InventoryAdminHub />);
+    expect(await screen.findByText(/^6 things are waiting on the/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Quartermaster page' })).toHaveAttribute(
+      'href',
+      '/inventory/admin/quartermaster'
+    );
+  });
+
+  it('gives no Quartermaster count when part of it failed to load', async () => {
+    mockGetEquipmentRequests.mockResolvedValue({ requests: [], total: 4 });
+    mockGetWriteOffRequests.mockRejectedValue(new Error('offline'));
+    renderWithRouter(<InventoryAdminHub />);
+    await waitFor(() => expect(mockGetWriteOffRequests).toHaveBeenCalled());
+    await screen.findByText('PPE & Turnout Gear');
+    expect(screen.getByText(/^Gear requests, returns and loans are on the/)).toBeInTheDocument();
+    expect(screen.queryByText(/things are waiting on the/)).not.toBeInTheDocument();
+  });
+
   it('warns and retries when one attention endpoint fails instead of showing zero', async () => {
-    mockGetWriteOffRequests.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+    mockGetReorderRequests.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
     const user = userEvent.setup();
     renderWithRouter(<InventoryAdminHub />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('write-offs');
+    expect(await screen.findByRole('alert')).toHaveTextContent('purchase deliveries');
     await user.click(screen.getByRole('button', { name: 'Retry' }));
-    await waitFor(() => expect(mockGetWriteOffRequests).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(mockGetReorderRequests).toHaveBeenCalledTimes(2));
   });
 
   // A 200 whose body is not the declared shape — a captive portal's HTML page —
@@ -424,16 +420,14 @@ describe('InventoryAdminHub', () => {
   // whole hub fell to the ErrorBoundary. It is a failed source like any other:
   // named in the banner, with the rest of the page still working.
   it('names a source whose body is malformed instead of crashing on it', async () => {
-    mockGetDepartureClearances.mockResolvedValue({});
-    mockGetEquipmentRequests.mockResolvedValue('<html>Sign in to Wi-Fi</html>');
-    mockGetOverdueCheckouts.mockResolvedValue({ checkouts: 'nope' });
+    mockGetLowStockItems.mockResolvedValue('<html>Sign in to Wi-Fi</html>');
+    mockGetMaintenanceDueItems.mockResolvedValue({});
     renderWithRouter(<InventoryAdminHub />);
 
     const banner = await screen.findByRole('alert');
-    expect(banner).toHaveTextContent('departure clearances');
-    expect(banner).toHaveTextContent('gear requests');
-    expect(banner).toHaveTextContent('temporary loans');
-    expect(banner).not.toHaveTextContent('write-offs');
+    expect(banner).toHaveTextContent('low stock');
+    expect(banner).toHaveTextContent('maintenance');
+    expect(banner).not.toHaveTextContent('purchase deliveries');
     expect(screen.getByRole('heading', { name: 'Inventory Administration' })).toBeInTheDocument();
   });
 
@@ -448,9 +442,7 @@ describe('InventoryAdminHub', () => {
   it('shows an explicit empty state when every attention source succeeds', async () => {
     mockGetLowStockItems.mockResolvedValue([]);
     renderWithRouter(<InventoryAdminHub />);
-    expect(
-      await screen.findByText('Nothing is waiting for action. All inventory work is up to date.')
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Nothing about the stock is waiting for action.')).toBeInTheDocument();
   });
 });
 
@@ -511,44 +503,6 @@ describe('InventoryAdminHub — supply lines and per-area gates', () => {
     mockIsModuleOn.mockReturnValue(true);
     mockModulesLoading.mockReset();
     mockModulesLoading.mockReturnValue(false);
-  });
-
-  // A clearance opens as `initiated`; the hub asked for `in_progress` only,
-  // so a member dropped with property outstanding never reached this list, and
-  // a row that did named the member by raw id (workflow review W15).
-  it('lists an open departure clearance by the member it belongs to', async () => {
-    mockGetDepartureClearances.mockResolvedValue({
-      clearances: [
-        {
-          id: 'c1',
-          user_id: 'fa936425-862b-443e-853e-2f2637d7e878',
-          member_name: 'Ian Two',
-          status: 'initiated',
-          items_outstanding: 1,
-          initiated_at: '2026-09-28T14:30:53Z',
-          return_deadline: '2026-10-12T14:30:53Z',
-        },
-        {
-          id: 'c2',
-          user_id: 'u-done',
-          member_name: 'Done Member',
-          status: 'completed',
-          items_outstanding: 0,
-          initiated_at: '2026-09-01T00:00:00Z',
-        },
-      ],
-      total: 2,
-    });
-    renderWithRouter(<InventoryAdminHub />);
-
-    expect(await screen.findByText(/Ian Two · 1 outstanding/)).toBeInTheDocument();
-    // Review opens the clearance record, where its lines are resolved.
-    expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toContain(
-      '/inventory/admin/clearances/c1'
-    );
-    expect(screen.queryByText(/Done Member/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/fa936425-862b/)).not.toBeInTheDocument();
-    expect(mockGetDepartureClearances).toHaveBeenCalledWith();
   });
 
   it('opens each supply line on the catalogue filtered to it', async () => {

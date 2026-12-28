@@ -36,6 +36,7 @@ from app.utils.embroidery import (
     thread_color_hex,
     uses_thread_color,
 )
+from app.utils.external_url import validate_picture_url
 from app.utils.storefront_payments import (
     normalize_cashtag,
     normalize_paypal_me,
@@ -323,6 +324,9 @@ class StoreProductBase(BaseModel):
     sku: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = None
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     category: Optional[str] = Field(None, max_length=100)
     inventory_item_id: Optional[str] = Field(None, max_length=36)
     price: Decimal = Field(..., ge=0, le=MONEY_MAX)
@@ -371,6 +375,9 @@ class StoreProductUpdate(BaseModel):
     sku: Optional[str] = Field(None, max_length=100)
     description: Optional[str] = None
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     category: Optional[str] = Field(None, max_length=100)
     inventory_item_id: Optional[str] = Field(None, max_length=36)
     price: Optional[Decimal] = Field(None, ge=0, le=MONEY_MAX)
