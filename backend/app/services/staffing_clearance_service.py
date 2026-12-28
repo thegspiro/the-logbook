@@ -27,7 +27,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.staffing_hold import HoldReason, HoldState, StaffingHold
 from app.models.user import MemberLeaveOfAbsence, User
 from app.utils.membership import effective_member_class, is_operational
-from app.utils.org_timezone import local_date, resolve_scheduling_timezone
+from app.utils.org_timezone import local_date, resolve_scheduling_timezone, today_in
 
 
 class ClearanceReason(str, enum.Enum):
@@ -87,16 +87,24 @@ class StaffingClearanceService:
         user: User,
         day: date,
         *,
+        holds_on: Optional[date] = None,
         lock: bool = False,
     ) -> Clearance:
         """This member's clearance on *day*.
+
+        ``holds_on`` reads holds, but not leave, as of that day if it is
+        later: a seat on a shift dated yesterday whose crew is still out is
+        taken today, so a hold placed since midnight counts
+        (``scheduling_service.holds_day``).
 
         ``lock`` makes both reads locking ones, for a caller about to seat the
         member. Take the member's row lock first: ``place_hold`` holds it too,
         and a plain read would answer from the snapshot taken before waiting
         for it (CLAUDE.md pitfall #27).
         """
-        days = await self.on_days(organization_id, user, [day], lock=lock)
+        days = await self.on_days(
+            organization_id, user, [day], holds_on=holds_on, lock=lock
+        )
         return days[day]
 
     async def on_days(
@@ -105,9 +113,13 @@ class StaffingClearanceService:
         user: User,
         days: Iterable[date],
         *,
+        holds_on: Optional[date] = None,
         lock: bool = False,
     ) -> Dict[date, Clearance]:
-        """This member's clearance on each of *days*, from one pair of reads."""
+        """This member's clearance on each of *days*, from one pair of reads.
+
+        ``holds_on`` is as in ``on_day``.
+        """
         wanted = sorted(set(days))
         if not wanted:
             return {}
@@ -118,7 +130,10 @@ class StaffingClearanceService:
             organization_id, [str(user.id)], wanted[0], wanted[-1], lock=lock
         )
         zone = await self._zone(organization_id) if holds else None
-        return {day: self._answer(holds, leaves, day, zone) for day in wanted}
+        return {
+            day: self._answer(holds, leaves, day, zone, holds_on=holds_on)
+            for day in wanted
+        }
 
     async def for_members(
         self, organization_id: str, users: Sequence[User], day: date
@@ -192,6 +207,9 @@ class StaffingClearanceService:
         """Which of these (member, day) crew seats an officer may not fill:
         something other than leave holds the member, or they are on leave.
 
+        The seats are on shifts not yet over, so one dated before today has
+        its crew out now and is judged by the holds that stand today.
+
         For a path that writes many seats at once. Locks the members in id
         order until the transaction ends, so a hold placed meanwhile waits and
         then finds these seats to release. Take any shift lock first, as
@@ -211,11 +229,14 @@ class StaffingClearanceService:
                 .with_for_update()
             )
         ).all()
+        today = today_in(await self._zone(org_id))
         kept: set[tuple[str, date]] = set()
         for member in members:
             user_id = str(member.id)
             wanted = days[user_id]
-            answers = await self.on_days(org_id, member, wanted, lock=True)
+            answers = await self.on_days(
+                org_id, member, wanted, holds_on=today, lock=True
+            )
             leaves = await self._leaves(
                 org_id, [user_id], min(wanted), max(wanted), lock=True
             )
@@ -443,13 +464,17 @@ class StaffingClearanceService:
         return list((await self.db.scalars(query)).all())
 
     @staticmethod
-    def _answer(holds, leaves, day: date, zone) -> Clearance:
+    def _answer(
+        holds, leaves, day: date, zone, *, holds_on: Optional[date] = None
+    ) -> Clearance:
+        held_day = max(day, holds_on or day)
         found = {
             ClearanceReason(hold.reason.value)
             for hold in holds
             # A hold says nothing about the days before it took effect: an
             # officer correcting last week's roster may still name the member.
-            if hold.effective_at is None or local_date(hold.effective_at, zone) <= day
+            if hold.effective_at is None
+            or local_date(hold.effective_at, zone) <= held_day
         }
         if any(
             leave.start_date <= day

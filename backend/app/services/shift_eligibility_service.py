@@ -405,7 +405,7 @@ class ShiftEligibilityService:
             return positions
         day = as_of if shift is None and as_of else self._shift_date(shift, org)
         clearance = await StaffingClearanceService(self.db).on_day(
-            organization_id, user, day
+            organization_id, user, day, holds_on=self._holds_day(shift, day, org)
         )
         return self._seats_cleared_for(clearance, shift, positions)
 
@@ -691,17 +691,28 @@ class ShiftEligibilityService:
                 eligible = self._seats_granted(eligible, shift_positions)
             answers[str(shift_id)] = sorted(eligible | training_seats)
 
-        clearances = await StaffingClearanceService(self.db).on_days(
-            organization_id,
-            user,
-            [self._shift_date(shift, org) for shift in shifts.values()],
-        )
-        for shift_id, shift in shifts.items():
-            answers[shift_id] = self._seats_cleared_for(
-                clearances[self._shift_date(shift, org)],
-                shift,
-                answers.get(shift_id, []),
+        # A shift whose crew is still out from yesterday is judged by today's
+        # holds, and its date's other shifts by that date's, so each kind is
+        # asked separately.
+        today = org_today(org)
+        service = StaffingClearanceService(self.db)
+        for still_out in (False, True):
+            asked = {
+                shift_id: day
+                for shift_id, shift in shifts.items()
+                for day in [self._shift_date(shift, org)]
+                if (self._holds_day(shift, day, org) > day) is still_out
+            }
+            clearances = await service.on_days(
+                organization_id,
+                user,
+                asked.values(),
+                holds_on=today if still_out else None,
             )
+            for shift_id, day in asked.items():
+                answers[shift_id] = self._seats_cleared_for(
+                    clearances[day], shifts[shift_id], answers.get(shift_id, [])
+                )
         return answers
 
     # ------------------------------------------------------------------
@@ -1125,6 +1136,13 @@ class ShiftEligibilityService:
             return local_date(value, scheduling_timezone(org))
         shift_day: date = value
         return shift_day
+
+    @staticmethod
+    def _holds_day(shift: Optional[Shift], day: date, org: Organization) -> date:
+        # Imported here: the scheduling service imports this module.
+        from app.services.scheduling_service import holds_day
+
+        return holds_day(shift, day, org)
 
     async def _get_qualification_positions(
         self, user_id: str, organization_id: str, as_of: date

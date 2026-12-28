@@ -143,7 +143,11 @@ from app.utils.member_names import format_display_name
 from app.utils.membership import is_administrative
 from app.utils.model_updates import apply_updates, reject_null_for_required
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
-from app.utils.org_timezone import resolve_org_today, resolve_scheduling_timezone
+from app.utils.org_timezone import (
+    org_today,
+    resolve_org_today,
+    resolve_scheduling_timezone,
+)
 from app.utils.positions import (
     CANONICAL_POSITIONS,
     MAX_TRAINING_SEATS,
@@ -482,6 +486,30 @@ def closeout_effective_end(settings: Dict[str, Any]):
     )
 
 
+def _stated_or_assumed_end(shift: Any, settings: Dict[str, Any]) -> Optional[datetime]:
+    """When the shift ends: its end time, or the open-ended cushion past its
+    start. None when it states neither."""
+    end = _as_utc(getattr(shift, "end_time", None))
+    start = _as_utc(getattr(shift, "start_time", None))
+    if end is None and start is not None:
+        end = start + timedelta(hours=open_ended_cushion_hours(settings))
+    return end
+
+
+def holds_day(shift: Any, day: date, org: Optional[Organization]) -> date:
+    """The day to read clearance holds on for a seat on this shift.
+
+    Its own *day*, so correcting an old roster is not stopped by a hold placed
+    since, except while the crew is still out: a shift that began yesterday
+    evening takes a new seat today, and a hold placed since midnight counts.
+    """
+    today = org_today(org)
+    if day >= today:
+        return day
+    end = _stated_or_assumed_end(shift, (org.settings if org else None) or {})
+    return today if end is not None and end >= datetime.now(timezone.utc) else day
+
+
 def _roster_deadline_from(shift: Any, settings: Dict[str, Any]) -> Optional[datetime]:
     """The last instant this shift's roster may change, from data alone.
 
@@ -493,12 +521,9 @@ def _roster_deadline_from(shift: Any, settings: Dict[str, Any]) -> Optional[date
     None when the shift states neither an end nor a readable start — a row this
     rule cannot judge is not one it should lock.
     """
-    end = _as_utc(getattr(shift, "end_time", None))
+    end = _stated_or_assumed_end(shift, settings)
     if end is None:
-        start = _as_utc(getattr(shift, "start_time", None))
-        if start is None:
-            return None
-        end = start + timedelta(hours=open_ended_cushion_hours(settings))
+        return None
     grace = _scheduling_minutes(
         settings, "late_signup_grace_minutes", DEFAULT_LATE_SIGNUP_GRACE_MINUTES, 1440
     )
@@ -3419,6 +3444,17 @@ class SchedulingService:
             self_service=True,
         )
 
+    async def _holds_day(self, shift: Shift, organization_id: UUID | str) -> date:
+        """``holds_day`` for a shift that carries a date."""
+        # No timezone is a day ahead of UTC's tomorrow, so most seats need no
+        # look at the department.
+        if shift.shift_date > datetime.now(timezone.utc).date():
+            return shift.shift_date
+        org = await self.db.scalar(
+            select(Organization).where(Organization.id == str(organization_id))
+        )
+        return holds_day(shift, shift.shift_date, org)
+
     async def _clearance_refusal(
         self,
         organization_id: UUID | str,
@@ -3446,7 +3482,11 @@ class SchedulingService:
         if member is None:
             return None
         clearance = await StaffingClearanceService(self.db).on_day(
-            str(organization_id), member, shift.shift_date, lock=True
+            str(organization_id),
+            member,
+            shift.shift_date,
+            holds_on=await self._holds_day(shift, organization_id),
+            lock=True,
         )
         stopped = (
             clearance.stops_training_seat
@@ -12544,7 +12584,10 @@ class SchedulingService:
         # someone who may see why.
         not_cleared = (
             await StaffingClearanceService(self.db).held_on(
-                str(org_id), shift.shift_date, training_seats=False, user_ids=member_ids
+                str(org_id),
+                await self._holds_day(shift, org_id),
+                training_seats=False,
+                user_ids=member_ids,
             )
             if not shift.is_outreach
             else set()
@@ -13001,7 +13044,7 @@ class SchedulingService:
             if not shift.is_outreach:
                 unavailable |= await StaffingClearanceService(self.db).held_on(
                     str(organization_id),
-                    shift.shift_date,
+                    await self._holds_day(shift, organization_id),
                     training_seats=bool(self._training_tokens(shift)),
                 )
 
@@ -13037,9 +13080,10 @@ class SchedulingService:
         ):
             return []
         clearance = StaffingClearanceService(self.db)
+        day = await self._holds_day(shift, organization_id)
         crew, training = [
             await clearance.held_on(
-                str(organization_id), shift.shift_date, training_seats=training_seats
+                str(organization_id), day, training_seats=training_seats
             )
             for training_seats in (False, True)
         ]

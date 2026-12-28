@@ -178,6 +178,93 @@ class TestTakingASeat:
         assert refused.value.detail == NOT_CLEARED_SELF
 
 
+class TestACrewStillOutPastMidnight:
+    """A shift dated yesterday whose crew is still out takes a new seat today,
+    so a hold placed today stops it. One that is over is a record, and a hold
+    placed since does not stop an officer correcting it."""
+
+    async def _yesterdays(self, db, org_id, *, over: bool, open_ended=False) -> Shift:
+        shift = await _shift(db, org_id)
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        shift.shift_date = now.date() - timedelta(days=1)
+        shift.start_time = now - timedelta(hours=30 if over else 6)
+        shift.end_time = (
+            None if open_ended else now + timedelta(hours=-1 if over else 6)
+        )
+        await db.flush()
+        return shift
+
+    @pytest.mark.parametrize("open_ended", [False, True])
+    async def test_a_hold_placed_since_stops_a_seat(self, db_session, dept, open_ended):
+        org_id, chief, alice, bob = dept
+        shift = await self._yesterdays(
+            db_session, org_id, over=False, open_ended=open_ended
+        )
+        await _hold(db_session, org_id, alice, chief)
+        svc = SchedulingService(db_session)
+        for member, expected in ((alice, NOT_CLEARED), (bob, None)):
+            error = await svc._clearance_refusal(org_id, shift, member.id)
+            assert error == expected
+        unavailable = await svc.get_unavailable_user_ids(org_id, uuid.UUID(shift.id))
+        assert alice.id in unavailable
+        assert bob.id not in unavailable
+
+    @pytest.mark.parametrize("open_ended", [False, True])
+    async def test_a_finished_shift_can_still_be_corrected(
+        self, db_session, dept, open_ended
+    ):
+        org_id, chief, alice, _ = dept
+        shift = await self._yesterdays(
+            db_session, org_id, over=True, open_ended=open_ended
+        )
+        await _hold(db_session, org_id, alice, chief)
+        svc = SchedulingService(db_session)
+        assert await svc._clearance_refusal(org_id, shift, alice.id) is None
+        unavailable = await svc.get_unavailable_user_ids(org_id, uuid.UUID(shift.id))
+        assert alice.id not in unavailable
+
+    async def test_the_signup_screens_agree(self, db_session, dept):
+        org_id, chief, alice, bob = dept
+        running = await self._yesterdays(db_session, org_id, over=False)
+        over = await self._yesterdays(db_session, org_id, over=True)
+        await _hold(db_session, org_id, alice, chief)
+        svc = ShiftEligibilityService(db_session)
+        ids = [running.id, over.id]
+        for member, offered in ((alice, False), (bob, True)):
+            seats = await svc.get_eligible_positions(member, org_id, running.id)
+            assert bool(seats) is offered
+            batch = await svc.get_eligible_positions_bulk(member, org_id, ids)
+            assert bool(batch[running.id]) is offered
+            assert batch[over.id]
+
+    async def test_a_leave_goes_by_the_shifts_own_date(self, db_session, dept):
+        org_id, _, alice, _ = dept
+        shift = await self._yesterdays(db_session, org_id, over=False)
+        today = shift.shift_date + timedelta(days=1)
+        db_session.add(
+            MemberLeaveOfAbsence(
+                organization_id=org_id,
+                user_id=alice.id,
+                start_date=today,
+                end_date=today,
+            )
+        )
+        await db_session.flush()
+        error = await SchedulingService(db_session)._clearance_refusal(
+            org_id, shift, alice.id
+        )
+        assert error is None
+
+    async def test_a_roster_import_leaves_the_seat_open(self, db_session, dept):
+        org_id, chief, alice, bob = dept
+        yesterday = datetime.now(timezone.utc).date() - timedelta(days=1)
+        await _hold(db_session, org_id, alice, chief)
+        kept = await StaffingClearanceService(db_session).kept_off_crew(
+            org_id, [(alice.id, yesterday), (bob.id, yesterday)]
+        )
+        assert kept == {(alice.id, yesterday)}
+
+
 class TestMovingAShift:
     """A shift under way keeps its crew when a hold is placed, so moving it
     must not carry them onto one they may not take."""

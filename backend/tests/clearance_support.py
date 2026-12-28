@@ -16,7 +16,7 @@ from app.services.staffing_clearance_service import (
 
 @pytest.fixture
 def _everyone_cleared(monkeypatch):
-    async def on_days(self, organization_id, user, days, *, lock=False):
+    async def on_days(self, organization_id, user, days, *, holds_on=None, lock=False):
         return {day: Clearance(applies=True) for day in days}
 
     async def for_members(self, organization_id, users, day):
