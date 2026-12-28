@@ -978,6 +978,38 @@ class ImportedSignupService:
         await self._release(row)
         await self._check_out(row)
 
+    async def hold_role(
+        self, organization_id: str, seat_id: str
+    ) -> List[ImportedSignupReview]:
+        """The matched sign-ups behind a role on an event's sheet, for a caller
+        about to delete the seat: they go with it, so each is given to
+        ``unback`` first, or nothing could ever take back the check-in. Called
+        before the shift is locked. Nothing is locked for any other seat."""
+        about = and_(
+            ImportedSignupReview.organization_id == str(organization_id),
+            ImportedSignupReview.shift_assignment_id == str(seat_id),
+            ImportedSignupReview.event_id.isnot(None),
+        )
+        # Asked without a lock, which is safe: the question is written with the
+        # import, long before anything can match it.
+        if not await self.db.scalar(
+            select(ImportedSignupReview.id).where(about).limit(1)
+        ):
+            return []
+        await self.lock_matching(str(organization_id))
+        rows = await self.db.scalars(
+            select(ImportedSignupReview)
+            .where(
+                about, ImportedSignupReview.status == SignupReviewStatus.MATCHED.value
+            )
+            .with_for_update()
+            .execution_options(populate_existing=True)
+        )
+        held = list(rows.all())
+        for row in held:
+            await self._attendance_closed(row)  # For its lock on the event.
+        return held
+
     async def _release(self, row: ImportedSignupReview) -> None:
         """Let go of the time that answered this sign-up, and leave the check-in
         for now. Clearing it deletes the hours the event credited, approval and

@@ -2838,6 +2838,46 @@ class TestWhatAnAnswerRestsOn:
             assert await signups.reopen_unbacked(org, entries[lost]) == 1
             assert (await _party_rsvp(db_session, org, bob)).checked_in is left
 
+    @pytest.mark.parametrize("answered", [False, True])
+    async def test_deleting_a_role_takes_back_the_check_in_it_gave(
+        self, db_session, answered
+    ):
+        org, _, _, alice, _, _ = await _committed(db_session)
+        role = await _one(db_session, org, "Birthday Party", alice)
+        event_id, seat_id = role.event_id, role.shift_assignment_id
+        if answered:
+            db_session.add(
+                EventRSVP(
+                    organization_id=org,
+                    event_id=event_id,
+                    user_id=alice,
+                    status=RSVPStatus.MAYBE,
+                )
+            )
+        # An officer reopened the event and its sheet.
+        event = await db_session.get(Event, event_id)
+        event.attendance_finalized_at = None
+        seat = await db_session.get(ShiftAssignment, seat_id)
+        shift = await db_session.get(Shift, seat.shift_id)
+        shift.is_finalized = False
+        await db_session.commit()
+        entry = await _office_time(db_session, org, alice, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entry: alice}) == 1
+        await db_session.commit()
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is True
+
+        done = await SchedulingService(db_session).delete_assignment(seat_id, org)
+
+        assert done == (True, None)
+        assert not [
+            r
+            for r in await _rows(db_session, org)
+            if r.event_id == event_id and r.user_id == alice
+        ]
+        rsvp = await _party_rsvp(db_session, org, alice)
+        assert rsvp.checked_in is False if answered else rsvp is None
+
     async def test_an_uninvited_importer_adds_nobody_to_a_restricted_event(
         self, db_session
     ):

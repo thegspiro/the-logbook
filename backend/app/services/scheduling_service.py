@@ -8530,6 +8530,8 @@ class SchedulingService:
             if not assignment:
                 return False, "Shift assignment not found"
 
+            signups = ImportedSignupService(self.db)
+            matched = await signups.hold_role(str(organization_id), str(assignment_id))
             shift = await self.get_shift_by_id(
                 assignment.shift_id, organization_id, for_update=True
             )
@@ -8543,6 +8545,9 @@ class SchedulingService:
             user_id = assignment.user_id
             position = str(assignment.position or "")
 
+            # Imported time that checked them in for this role no longer does.
+            for row in matched:
+                await signups.unback(row)
             await self.db.delete(assignment)
             await self.db.commit()
             await self._after_seat_removed(
