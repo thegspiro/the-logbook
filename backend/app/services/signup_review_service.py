@@ -573,6 +573,9 @@ class SignupReviewService:
                 .scalars()
                 .first()
             )
+            await self._refuse_contradiction(
+                row, cover_id, str(theirs.id) if theirs else None, str(shift.id)
+            )
             if theirs is None:
                 theirs = ShiftAssignment(
                     organization_id=row.organization_id,
@@ -594,6 +597,7 @@ class SignupReviewService:
                 attendance = await self._attendance(str(shift.id), cover_id)
                 there = str(attendance.id) if attendance is not None else None
         elif row.event_rsvp_id:
+            await self._refuse_contradiction(row, cover_id, None, None)
             mine = await self._rsvp(
                 row.organization_id, str(row.event_id), str(row.user_id)
             )
@@ -622,32 +626,58 @@ class SignupReviewService:
 
         row.covered_by_user_id = cover_id
         self._settle(row, COVERED, by, note)
-        if not present and not await self._already_asked(row, cover_id, seat_id):
+        if not present and not await self._answers_of(row, cover_id, seat_id):
             await self._ask_about_cover(row, cover_id, seat_id, rsvp_id, there)
         await self.db.commit()
         return row
 
-    async def _already_asked(
+    async def _answers_of(
         self, row: ImportedSignupReview, cover_id: str, seat_id: Optional[str]
-    ) -> bool:
-        """Whether the covering member is already listed for this seat or
-        event. Asking twice would let two answers contradict each other."""
+    ) -> set[str]:
+        """Where the covering member's own questions for this seat or event
+        stand; empty when they were never asked."""
         same: Any = (
             ImportedSignupReview.event_id == row.event_id
             if row.event_id
             else ImportedSignupReview.shift_assignment_id == seat_id
         )
-        found = await self.db.scalar(
-            select(ImportedSignupReview.id)
-            .where(
+        found = await self.db.scalars(
+            select(ImportedSignupReview.status).where(
                 ImportedSignupReview.organization_id == row.organization_id,
                 ImportedSignupReview.kind == row.kind,
                 ImportedSignupReview.user_id == cover_id,
                 same,
             )
-            .limit(1)
+            # Another officer may be answering theirs at this moment.
+            .with_for_update()
         )
-        return found is not None
+        return {str(status) for status in found.all()}
+
+    async def _refuse_contradiction(
+        self,
+        row: ImportedSignupReview,
+        cover_id: str,
+        seat_id: Optional[str],
+        shift_id: Optional[str],
+    ) -> None:
+        """Refuse a cover by a member already answered as not having been
+        there. Nobody would be asked again, so the two answers would stand."""
+        answers = await self._answers_of(row, cover_id, seat_id)
+        if not answers or answers - {ABSENT, COVERED, DISMISSED}:
+            return
+        if row.kind == SignupReviewKind.EVENT.value:
+            answer = await self._rsvp(row.organization_id, str(row.event_id), cover_id)
+            there = answer is not None and answer.checked_in
+        else:
+            there = (
+                shift_id is not None
+                and await self._attendance(shift_id, cover_id) is not None
+            )
+        if not there:
+            raise ValueError(
+                "That member's own sign-up here is already settled. Take back "
+                "that answer first, then choose them."
+            )
 
     @staticmethod
     def _cover_key(row: ImportedSignupReview) -> str:

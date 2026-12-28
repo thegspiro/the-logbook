@@ -600,6 +600,30 @@ class TestSettling:
         assert asked.status == "matched"
         assert (await _party_rsvp(db_session, org, admin)).checked_in is True
 
+    @pytest.mark.parametrize("answer", ["absent", "dismissed", "covered"])
+    @pytest.mark.parametrize("activity", ["LA106 Day Staff", "Birthday Party"])
+    async def test_a_cover_cannot_contradict_an_answer(
+        self, db_session, activity, answer
+    ):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        service = SignupReviewService(db_session)
+        hers = await _one(db_session, org, activity, alice)
+        his = await _one(db_session, org, activity, bob)
+        if answer == "absent":
+            await service.mark_absent(org, [his.id], BOTH, admin)
+        elif answer == "dismissed":
+            await service.dismiss(org, [his.id], BOTH, admin)
+        else:
+            await service.mark_covered(org, his.id, BOTH, admin, alice)
+
+        with pytest.raises(ValueError, match="Take back"):
+            await service.mark_covered(org, hers.id, BOTH, admin, bob)
+
+        assert (await _one(db_session, org, activity, alice)).status == "open"
+        await service.reopen(org, his.id, BOTH)
+        await service.mark_covered(org, hers.id, BOTH, admin, bob)
+        assert (await _one(db_session, org, activity, bob)).status == "open"
+
     async def test_a_cover_has_to_be_in_the_department(self, db_session):
         org, admin, _, alice, *_ = await _committed(db_session)
         row = await _one(db_session, org, "A106E NS", alice)
@@ -903,7 +927,7 @@ class TestWhatAnAnswerRestsOn:
         await service.mark_covered(org, place, BOTH, admin, admin)
         await service.mark_covered(org, role, BOTH, admin, admin)
         asked = (await _one(db_session, org, "Birthday Party", admin)).id
-        await service.mark_covered(org, asked, BOTH, admin, alice)
+        await service.mark_absent(org, [asked], BOTH, admin)
 
         with pytest.raises(ValueError, match="Reopen that one first"):
             await service.reopen(org, place, BOTH)
