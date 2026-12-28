@@ -27,6 +27,7 @@ from typing import Any, Iterable, Optional
 from sqlalchemy import and_, case, delete, exists, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm.attributes import set_committed_value
 
 from app.api.dependencies import user_has_permission
 from app.models.history import (
@@ -570,6 +571,11 @@ class HistoryService:
         statement: a second SELECT for them would answer from the
         transaction's snapshot, which may predate an edit the lock waited for
         (pitfall #27).
+
+        The department's title list is left out of that statement. Every record
+        shares its rows, so two edits of unrelated records would block, and
+        could deadlock on, each other's titles. They are read under a shared
+        lock instead, which edits can hold together.
         """
         query = select(HistoricalMember).where(
             HistoricalMember.id == str(person_id),
@@ -579,13 +585,35 @@ class HistoryService:
             query = query.options(
                 joinedload(HistoricalMember.service_periods)
                 .joinedload(HistoricalMemberServicePeriod.titles)
-                .joinedload(HistoricalMemberPeriodTitle.title),
+                .raiseload(HistoricalMemberPeriodTitle.title),
                 selectinload(HistoricalMember.user),
             ).with_for_update()
         else:
             query = query.options(*self._person_options())
         result = await self.db.execute(query.execution_options(populate_existing=True))
-        return result.unique().scalar_one_or_none()
+        person = result.unique().scalar_one_or_none()
+        if for_update and person is not None:
+            await self._attach_titles(person)
+        return person
+
+    async def _attach_titles(self, person: HistoricalMember) -> None:
+        """Fill in the name behind each title on a record read with a lock."""
+        links = [link for period in person.service_periods for link in period.titles]
+        if not links:
+            return
+        found = await self.db.scalars(
+            select(HistoryTitle)
+            .where(
+                HistoryTitle.id.in_({link.title_id for link in links}),
+                HistoryTitle.organization_id == person.organization_id,
+            )
+            .order_by(HistoryTitle.id)
+            .with_for_update(read=True)
+            .execution_options(populate_existing=True)
+        )
+        titles = {title.id: title for title in found.all()}
+        for link in links:
+            set_committed_value(link, "title", titles[link.title_id])
 
     async def lock_linked_accounts(
         self, organization_id: str, person_ids: Iterable[str]

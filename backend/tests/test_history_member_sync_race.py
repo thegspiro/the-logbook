@@ -549,3 +549,46 @@ async def test_a_merge_does_not_copy_an_office_that_was_removed(dropped):
         ]
     finally:
         await merging.close()
+
+
+async def test_edits_of_two_records_that_share_a_title_do_not_wait(dropped):
+    """The department's titles are shared, so holding one record's must not
+    stop an edit of another."""
+    first_id = await _record_with_a_copied_office(dropped)
+    holding = database_manager.session_factory()
+    editing = database_manager.session_factory()
+    try:
+        service = HistoryService(editing)
+        first = await service.get_person(dropped["org"], first_id)
+        periods = _as_the_editor_sends(first)
+        second = await service.create_person(
+            dropped["org"], {"last_name": "Unrelated"}, dropped["historian"]
+        )
+        await service.replace_periods(
+            second,
+            periods,
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dropped["historian"],
+        )
+        second_id = second.id
+        await editing.commit()
+
+        held = await HistoryService(holding).get_person_to_edit_periods(
+            dropped["org"], first_id
+        )
+        assert [t.title.name for p in held.service_periods for t in p.titles] == [
+            "Secretary"
+        ]
+
+        async def open_for_editing():
+            # Only up to the write: where the new periods go in the index
+            # depends on the records' random ids, and may be next to the first.
+            person = await service.get_person_to_edit_periods(dropped["org"], second_id)
+            title_ids = [t.title_id for p in person.service_periods for t in p.titles]
+            return await service._validated_title_ids(dropped["org"], title_ids)
+
+        assert len(await asyncio.wait_for(open_for_editing(), timeout=5)) == 1
+    finally:
+        await holding.close()
+        await editing.close()
