@@ -737,6 +737,46 @@ climbing without bound, so this is read as a continuation of that same
 already-reported condition rather than a new one, and this tend does not
 repeat the notification on its own. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~00:44 UTC):** head is still `db2c97a5e5`
+(the ~23:46 tend's own commit, unchanged — no push from any other session
+in between). That head's `CI` run still reports all 13 check-runs
+`queued`, none started, ~58 minutes after creation — slower still than
+the ~23:42 tend's own head, consistent with the repo-wide backlog rather
+than anything specific to this PR. `mergeable: true`,
+`mergeable_state: blocked` — still reads as CI not finished, not a
+conflict. `ccr/review_threads` returns `[]`; `gh api .../issues/5837/
+comments` still shows the same 3 comments as every tend since ~15:47 —
+nothing new.
+
+Repo-wide, `.../actions/runs?status=queued` returns **49** (down from 64
+at the ~23:42 tend), `status=in_progress` shows **3** at the instant
+checked — both readings consistent with the backlog easing rather than
+worsening. The run the ~23:42 tend named as oldest (on
+`claude/review-last-small-fixes`, created 14:40:42Z) is no longer in that
+branch's own run history — it was superseded by a later push, whose own
+first `CI` run (19:02:16Z) was `cancelled` and whose current run
+(19:13:44Z) is still `queued` but is not itself the overall oldest. The
+true oldest live queued `CI` run repo-wide is now on
+`claude/project-thread-xy7zji`, created 2026-12-27T15:18:15Z — about 9h26m
+old, so the backlog's oldest-unstarted-run age has not shortened, but the
+specific run occupying that position has turned over rather than sitting
+unmoved, which reads as continued (slow) churn rather than a stuck queue.
+`gh api .../pulls?state=open&per_page=100` filtered to
+`claude/security-review-` heads returns the same two results as every
+tend since ~20:50: this PR, and **#5874** (re-confirmed unrelated — its
+body is still "Requested by Gabriel", and its changed-files list is still
+entirely outside `docs/security-review/`). The two dead-end branches
+(`-apparatus-nfc-p29`, `-apparatus-p29`) remain closed, unmerged.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. Nothing new to flag to the owner beyond the
+already-reported, still-not-worsening backlog condition from the ~06:43
+tend. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
