@@ -55,6 +55,7 @@ from app.services.membership_pipeline_service import (
     meeting_config_matches_event,
 )
 from app.services.recruitment_pause_service import RecruitmentPauseService
+from app.utils.link_tokens import link_token_hash
 
 
 class GuestCheckInService:
@@ -865,7 +866,7 @@ class GuestCheckInService:
             await self.db.execute(
                 select(Event)
                 .where(
-                    Event.guest_check_in_token == token,
+                    Event.guest_check_in_token_hash == link_token_hash(token),
                     Event.is_cancelled.is_(False),
                     Event.is_draft.is_(False),
                     # A restricted meeting takes no guest sign-ins: the sign-in
