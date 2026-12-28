@@ -2562,6 +2562,66 @@ class TestWhatAnAnswerRestsOn:
             ("open", None, _at(7, 16)),
         ]
 
+    @pytest.mark.parametrize("answer", ["absent", "dismissed"])
+    @pytest.mark.parametrize("time", ["office", "shift"])
+    async def test_a_settled_sign_up_does_not_use_up_time(
+        self, db_session, monkeypatch, answer, time
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        first = (await _one(db_session, org, "Birthday Party", bob)).id
+        settle = SignupReviewService(db_session)
+        if answer == "absent":
+            await settle.mark_absent(org, [first], BOTH, admin)
+        else:
+            await settle.dismiss(org, [first], BOTH, admin)
+        # All three hours of the first party, two of the one added later.
+        if time == "office":
+            await _office_time(db_session, org, bob, _at(7, 14), _at(7, 18))
+        else:
+            shift = Shift(
+                id=_uid(),
+                organization_id=org,
+                shift_date=date(2016, 5, 7),
+                start_time=_at(7, 14),
+                end_time=_at(7, 18),
+            )
+            db_session.add(shift)
+            await db_session.flush()
+            db_session.add(
+                ShiftAttendance(
+                    id=_uid(),
+                    shift_id=shift.id,
+                    user_id=bob,
+                    checked_in_at=_at(7, 14),
+                    checked_out_at=_at(7, 18),
+                    duration_minutes=240,
+                )
+            )
+            await db_session.commit()
+
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-07,1200,1500,Meeting Hall,Birthday Party"],
+        )
+        staffing = HistoricalStaffingService(db_session)
+        for role, text_ in (
+            ("seats", staffing_sample.SEATS_CSV),
+            ("events", staffing_sample.EVENTS_CSV),
+        ):
+            await staffing.upload(org, import_id, role, f"{role}.csv", text_, admin)
+        await service.commit(org, import_id, admin)
+
+        mine = [
+            (r.status, as_utc(r.starts_at))
+            for r in await _rows(db_session, org)
+            if (r.activity, r.user_id) == ("Birthday Party", bob)
+        ]
+        assert mine == [(answer, _at(7, 14)), ("matched", _at(7, 16))]
+
     async def test_shift_hours_that_answered_one_event_do_not_answer_another(
         self, db_session, monkeypatch
     ):

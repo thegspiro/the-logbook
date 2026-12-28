@@ -569,14 +569,20 @@ class ImportedSignupService:
         recorded = await self.recorded_by_officers(organization_id)
         return paired.keys() | recorded.keys()
 
-    async def answered_keys(self, roster: HistoricalImport) -> Set[str]:
+    async def answered_keys(
+        self, roster: HistoricalImport, *, by_officers: bool = False
+    ) -> Set[str]:
         """The roster's seats that are listed and no longer open: hours
-        imported since, or an officer, answered them."""
+        imported since, or an officer, answered them. ``by_officers`` leaves
+        out the ones hours answered."""
+        unanswered = [SignupReviewStatus.OPEN.value]
+        if by_officers:
+            unanswered.append(SignupReviewStatus.MATCHED.value)
         rows = await self.db.execute(
             select(ImportedSignupReview.seat_key).where(
                 ImportedSignupReview.organization_id == roster.organization_id,
                 ImportedSignupReview.source_system == roster.source_system,
-                ImportedSignupReview.status != SignupReviewStatus.OPEN.value,
+                ImportedSignupReview.status.notin_(unanswered),
             )
         )
         return {str(key) for key in rows.scalars().all()}

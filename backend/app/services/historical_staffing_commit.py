@@ -879,10 +879,14 @@ class HistoricalStaffingCommitService:
         )
         decisions = mapping_rules.Decisions.from_stored(record.staffing_settings)
         pins, barred = await self._held_hours(record, signups, decisions)
+        chosen = {**pins, **decisions.hours_pairs}
+        # A sign-up an officer has answered keeps that answer whatever is
+        # found, so it must not use up time another one could be backed by.
+        answered = await self.signups.answered_keys(record, by_officers=True)
         pairing = hours_match.match(
-            signups,
+            [s for s in signups if s.key in chosen or s.key not in answered],
             [e for e in entries if e.attendance_id not in barred],
-            {**pins, **decisions.hours_pairs},
+            chosen,
         )
         pairing.pinned &= set(decisions.hours_pairs)
         # Only a day the roster covers can be missing a sign-up; the window's
