@@ -9,6 +9,7 @@ replaced by a stub that serves a fake /app from a temporary directory, and
 check the archive each layout produces and where a restore writes it.
 """
 
+import gzip
 import os
 import shutil
 import subprocess
@@ -29,6 +30,8 @@ DOCKER_STUB = r"""#!/bin/bash
 echo "docker $*" >> "$STUB_LOG"
 case "$1" in
     ps)
+        # `ps -a` also lists the containers that exist but are not running.
+        [[ "$*" == *" -a "* && -n "${STUB_STOPPED:-}" ]] && printf '%s\n' $STUB_STOPPED
         [[ -n "${STUB_PS_NAMES:-}" ]] && printf '%s\n' $STUB_PS_NAMES
         exit 0
         ;;
@@ -36,12 +39,23 @@ case "$1" in
         [[ -n "${STUB_TAR_FAIL:-}" ]] && exit 2
         exec tar -cf - -C "$STUB_ROOT/app" "${2##*/}"
         ;;
+    container)
+        [[ " $STUB_PS_NAMES ${STUB_STOPPED:-} " == *" ${3} "* ]]
+        exit
+        ;;
     inspect)
         [[ "$*" == *".Config.Env"* ]] && echo '[]' || echo 'sha256:stub'
         exit 0
         ;;
     run)
         cd "$STUB_ROOT/app" || exit 1
+        if [[ "$*" == *"--entrypoint tar "* ]]; then
+            while [[ "$1" != "sha256:stub" ]]; do shift; done
+            shift
+            args=()
+            for a in "$@"; do args+=("${a/#\/app/$STUB_ROOT/app}"); done
+            exec tar "${args[@]}"
+        fi
         shift
         while [[ "$1" != "-c" ]]; do shift; done
         exec python "$@"
@@ -181,6 +195,19 @@ class TestBackupUploads:
             result.stdout
         )
         assert not _archive(env).exists()
+
+    def test_a_stopped_backends_uploads_are_archived(self, env):
+        _install_docker(env, "logbook-db")
+        env["STUB_STOPPED"] = "intranet-backend"
+        _write(Path(env["STUB_ROOT"]) / "app" / "uploads", {"x.txt": "x"})
+        _write(Path(env["TMP_ROOT"]) / "project" / "uploads", {"stray.txt": "no"})
+
+        result = _run(env, "backup_uploads")
+
+        assert result.returncode == 0, result.stderr + result.stdout
+        members = _archive_members(_archive(env))
+        assert "uploads/x.txt" in members
+        assert "uploads/stray.txt" not in members
 
     def test_traditional_install_archives_the_project_directory(self, env):
         _write(Path(env["TMP_ROOT"]) / "project" / "uploads", {"a/b.txt": "b"})
@@ -330,6 +357,53 @@ class TestRestoreUploads:
             "docker exec -i intranet-backend tar -xf - --no-overwrite-dir "
             "-C /app/uploads" in Path(env["STUB_LOG"]).read_text()
         )
+
+    def test_restore_before_the_backend_starts_reaches_its_volume(self, env):
+        """The documented rollback restores with only MySQL running. The files
+        used to land in a folder beside the script, which nothing reads, and
+        the restore reported success."""
+        tmp = Path(env["TMP_ROOT"])
+        archive = self._make_archive(tmp)
+        _install_docker(env, "intranet-mysql")
+        env["STUB_STOPPED"] = "intranet-backend"
+        (Path(env["STUB_ROOT"]) / "app" / "uploads").mkdir()
+
+        result = _run(env, f'restore_uploads "{archive}" "{tmp}/work"')
+
+        assert result.returncode == 0, result.stderr + result.stdout
+        restored = Path(env["STUB_ROOT"]) / "app" / "uploads" / "documents" / "r.pdf"
+        assert restored.read_text() == "restored"
+        assert not (tmp / "project" / "uploads").exists()
+        log = Path(env["STUB_LOG"]).read_text()
+        assert "--volumes-from intranet-backend --entrypoint tar" in log
+
+    @pytest.mark.parametrize("named", ["", "logbook-station12-backend"])
+    @pytest.mark.parametrize("stray_folder", [False, True])
+    def test_restore_without_a_backend_container_changes_nothing(
+        self, env, stray_folder, named
+    ):
+        if named:
+            env["BACKEND_CONTAINER"] = named
+        tmp = Path(env["TMP_ROOT"])
+        name = "logbook_backup_20261227_000000"
+        content = tmp / name
+        content.mkdir()
+        self._make_archive(tmp).rename(content / "uploads.tar.gz")
+        with gzip.open(content / "database.sql.gz", "wt") as dump:
+            dump.write("CREATE TABLE users (id INT);\n")
+        backup = tmp / f"{name}.tar.gz"
+        with tarfile.open(backup, "w:gz") as tar:
+            tar.add(content, arcname=name)
+        _install_docker(env, "intranet-mysql")
+        if stray_folder:
+            (tmp / "project" / "uploads").mkdir()
+
+        result = _run(env, f'restore_backup "{backup}" <<< yes')
+
+        assert result.returncode == 1, result.stderr + result.stdout
+        assert "docker compose create backend" in result.stdout + result.stderr
+        assert "exec" not in Path(env["STUB_LOG"]).read_text()
+        assert not list((tmp / "project").rglob("r.pdf"))
 
     def test_docker_restore_refuses_an_unsafe_archive(self, env):
         tmp = Path(env["TMP_ROOT"])
