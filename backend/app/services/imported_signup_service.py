@@ -149,7 +149,11 @@ class ImportedSignupService:
                 day = local_date(start, tz)
             if day is None:
                 return
-            timed = start is not None and end is not None and end > start
+            timed = start is not None and end is not None
+            if start is not None and end is not None and end <= start:
+                # A correction down to nothing is no time at all, which is not
+                # the same as a day whose times were never written down.
+                return
             found.append(
                 signup_match.TimeEntry(
                     kind=kind,
@@ -554,6 +558,8 @@ class ImportedSignupService:
                 EventRSVP.checked_in_at == row.starts_at,
                 EventRSVP.checked_out_at.is_(None),
                 EventRSVP.override_check_in_at.is_(None),
+                EventRSVP.override_check_out_at.is_(None),
+                EventRSVP.override_duration_minutes.is_(None),
             )
             .values(
                 checked_in=False,

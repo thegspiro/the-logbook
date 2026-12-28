@@ -971,6 +971,51 @@ class TestWhatAnAnswerRestsOn:
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
 
+    async def test_shift_hours_corrected_to_nothing_answer_nothing(self, db_session):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        shift.is_finalized = False
+        await db_session.commit()
+        assert await ImportedSignupService(db_session).recheck(org) == 1
+        row = await _one(db_session, org, "Birthday Party", bob)
+
+        done, error = await SchedulingService(db_session).update_attendance(
+            row.matched_record_id,
+            org,
+            {"checked_in_at": _at(7, 14), "checked_out_at": _at(7, 14)},
+        )
+        assert (bool(done), error) == (True, None)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    @pytest.mark.parametrize(
+        "correction",
+        [
+            {"override_duration_minutes": 90},
+            {"override_check_out_at": _at(7, 16)},
+        ],
+    )
+    async def test_an_officers_correction_outlives_the_time_behind_it(
+        self, db_session, correction
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert rsvp.checked_in is True
+        for field, value in correction.items():
+            setattr(rsvp, field, value)
+        await db_session.commit()
+
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+        )
+        await ImportedSignupService(db_session).reopen_unbacked(org, entry)
+
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
     async def test_approving_hours_leaves_a_closed_event_alone(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "Birthday Party", bob)

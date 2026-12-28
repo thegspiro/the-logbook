@@ -20,7 +20,7 @@ settled the others. The attendance, seats and hours officers recorded from the
 list are ordinary records in their own tables, and stay.
 
 Revision ID: f97cbf00c822
-Revises: 87d438b7c5da
+Revises: c7d25e8f1a36
 Create Date: 2026-12-28 03:21:54.390437
 
 """
@@ -32,7 +32,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "f97cbf00c822"
-down_revision: Union[str, None] = "87d438b7c5da"
+down_revision: Union[str, None] = "c7d25e8f1a36"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
