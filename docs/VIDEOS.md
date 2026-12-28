@@ -30,9 +30,9 @@ Every file below has been rendered; a video is listed here once its
 `shots.json` is committed. A ticked box has been uploaded and carries its
 YouTube link; an empty one is still to upload.
 
-- [ ] `ad-30-seconds.mp4`: The Logbook in 30 seconds
+- [x] `ad-30-seconds.mp4`: The Logbook in 30 seconds ([`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU))
 - [x] `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds ([`hDuN_dWOHOk`](https://youtu.be/hDuN_dWOHOk))
-- [x] `overview-home-page.mp4`: The Logbook in two minutes ([`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU))
+- [ ] `overview-home-page.mp4`: The Logbook in two minutes
 - [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
 - [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo))
 - [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
@@ -654,10 +654,10 @@ YouTube link; an empty one is still to upload.
 ## Overview
 
 - `ad-30-seconds.mp4`: The Logbook in 30 seconds
+  - YouTube: [`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU)
 - `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds
   - YouTube: [`hDuN_dWOHOk`](https://youtu.be/hDuN_dWOHOk)
 - `overview-home-page.mp4`: The Logbook in two minutes
-  - YouTube: [`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU)
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
