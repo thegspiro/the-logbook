@@ -204,6 +204,29 @@ class TestReviewException:
                 "exc-1", "org-1", "chief-1", approve=True
             )
 
+    @pytest.mark.parametrize(
+        "parties",
+        [
+            {"requested_by": "chief-1"},
+            {"requested_by": "officer-1", "user_id": "chief-1"},
+        ],
+        ids=["requester", "beneficiary"],
+    )
+    async def test_either_party_can_withdraw_the_request(self, parties):
+        # OPS-14: turning a request down grants nothing, so it needs no
+        # second person.
+        db = _db(
+            [
+                _one(_exception(**parties)),
+                _updated(),
+                _one(_exception(status=DriverExceptionStatus.DENIED, **parties)),
+            ]
+        )
+        exc = await DriverExceptionService(db).review_exception(
+            "exc-1", "org-1", "chief-1", approve=False
+        )
+        assert exc.status == DriverExceptionStatus.DENIED
+
     async def test_already_decided_request_cannot_be_re_decided(self):
         db = _db([_one(_exception(status=DriverExceptionStatus.DENIED))])
         with pytest.raises(ValueError, match="already denied"):

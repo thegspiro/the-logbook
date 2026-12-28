@@ -3532,8 +3532,9 @@ async def review_driver_exception(
     Approve or deny a pending driver qualification exception.
 
     Approving puts a member without the required EVOC certification behind the
-    wheel, so this is gated on a chief-level permission and refuses when the
-    reviewer is the requester or the member the exception is for.
+    wheel, so this is gated on a chief-level permission and refuses an approval
+    by the requester or the member the exception is for. Either of them may
+    deny it, which withdraws the request.
 
     **Permissions required:** apparatus.approve_driver_exception
     """

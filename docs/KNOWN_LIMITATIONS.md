@@ -9693,6 +9693,10 @@ permission, with a red-first `TestMovingTheShift` case for a shift officer
 without either. Found in `docs/security-review/MS-09-medical-screening.md`
 (feature 09, pass 22, MS-19).
 
+✅ **Accepted 2026-12-28 (owner decision: keep showing the name).** The shift's
+officer may see which crew member is not cleared when a date cannot move. Do
+not extend the 2026-12-14 ruling to this path.
+
 ## FAC-13 — Every Facility Folder Requires the Sensitive-Family Permission Set, Silencing Three Established-Baseline Categories for Their Intended Audience (2026-09-03)
 
 ✅ **Resolved 2026-10-11 (owner decision: a new "any facilities access" tier,
@@ -12143,6 +12147,11 @@ Options:
    still needs another chief.
 2. **Keep it as is** — a safety exception is decided by another chief either
    way — and change the backend's message, which says "approve" on a denial.
+
+✅ **Resolved 2026-12-28 (owner decision: option 1, let them withdraw it).** Both
+guards in `review_exception` now apply to an approval only. The panel shows the
+requester **Withdraw request** and the driver **Deny**, and still hides
+**Approve** from both.
 
 ## D11 — Erasing a Member's Uploaded Files: What Remains (2026-11-16)
 
