@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import {
   SCALE,
   ZONE,
@@ -1259,6 +1260,7 @@ async function mockMonitoring(page: Page) {
 
   // ── The dashboard's personal reads, answered as for an account with no
   // shifts, events, training, gear or hours of its own. ──
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NOTHING_WAITING));
   await page.route('**/api/v1/scheduling/my-hours-history**', (route) =>
     json(route, { current_month: { hours: 0, shifts: 0, calls: 0 }, months: [], years: [], all_time: { hours: 0 } })
   );
