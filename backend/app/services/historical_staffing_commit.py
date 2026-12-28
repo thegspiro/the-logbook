@@ -770,22 +770,25 @@ class HistoricalStaffingCommitService:
         """Every member's attendance on the department's duty shifts that
         starts within this span: the hours side of the pairing."""
         rows = await self.db.execute(
-            select(
-                ShiftAttendance.id,
-                ShiftAttendance.shift_id,
-                ShiftAttendance.user_id,
-                ShiftAttendance.checked_in_at,
-                ShiftAttendance.checked_out_at,
-                ShiftAttendance.duration_minutes,
-                Shift.shift_date,
-            )
-            .join(Shift, Shift.id == ShiftAttendance.shift_id)
-            .where(
-                Shift.organization_id == str(organization_id),
-                Shift.is_outreach.is_(False),
-                ShiftAttendance.checked_in_at.isnot(None),
-                ShiftAttendance.checked_in_at >= start,
-                ShiftAttendance.checked_in_at < end,
+            self.signups.current(
+                select(
+                    ShiftAttendance.id,
+                    ShiftAttendance.shift_id,
+                    ShiftAttendance.user_id,
+                    ShiftAttendance.checked_in_at,
+                    ShiftAttendance.checked_out_at,
+                    ShiftAttendance.duration_minutes,
+                    Shift.shift_date,
+                )
+                .join(Shift, Shift.id == ShiftAttendance.shift_id)
+                .where(
+                    Shift.organization_id == str(organization_id),
+                    Shift.is_outreach.is_(False),
+                    ShiftAttendance.checked_in_at.isnot(None),
+                    ShiftAttendance.checked_in_at >= start,
+                    ShiftAttendance.checked_in_at < end,
+                ),
+                ShiftAttendance,
             )
         )
         entries: List[hours_match.HoursEntry] = []
@@ -1101,16 +1104,18 @@ class HistoricalStaffingCommitService:
         for start in range(0, len(written_ids), _LOOKUP_CHUNK):
             chunk = written_ids[start : start + _LOOKUP_CHUNK]
             found = await self.db.execute(
-                select(ShiftAssignment.id, ShiftAttendance.id)
-                .outerjoin(
-                    ShiftAttendance,
-                    (ShiftAttendance.shift_id == ShiftAssignment.shift_id)
-                    & (ShiftAttendance.user_id == ShiftAssignment.user_id)
-                    & and_(*recorded_shift_time()),
-                )
-                .where(
-                    ShiftAssignment.organization_id == org_id,
-                    ShiftAssignment.id.in_(chunk),
+                self.signups.current(
+                    select(ShiftAssignment.id, ShiftAttendance.id)
+                    .outerjoin(
+                        ShiftAttendance,
+                        (ShiftAttendance.shift_id == ShiftAssignment.shift_id)
+                        & (ShiftAttendance.user_id == ShiftAssignment.user_id)
+                        & and_(*recorded_shift_time()),
+                    )
+                    .where(
+                        ShiftAssignment.organization_id == org_id,
+                        ShiftAssignment.id.in_(chunk),
+                    )
                 )
             )
             for seat_id, attendance_id in found.all():
@@ -1118,16 +1123,20 @@ class HistoricalStaffingCommitService:
                 if attendance_id is not None:
                     attended.add(str(seat_id))
             answers = await self.db.execute(
-                select(EventRSVP.id, EventRSVP.checked_in).where(
-                    EventRSVP.organization_id == org_id, EventRSVP.id.in_(chunk)
+                self.signups.current(
+                    select(EventRSVP.id, EventRSVP.checked_in).where(
+                        EventRSVP.organization_id == org_id, EventRSVP.id.in_(chunk)
+                    )
                 )
             )
             rsvps_there.update({str(rid): bool(here) for rid, here in answers.all()})
         for start in range(0, len(event_ids), _LOOKUP_CHUNK):
             events = await self.db.execute(
-                select(Event.id).where(
-                    Event.organization_id == org_id,
-                    Event.id.in_(event_ids[start : start + _LOOKUP_CHUNK]),
+                self.signups.current(
+                    select(Event.id).where(
+                        Event.organization_id == org_id,
+                        Event.id.in_(event_ids[start : start + _LOOKUP_CHUNK]),
+                    )
                 )
             )
             events_there.update(str(e) for e in events.scalars().all())

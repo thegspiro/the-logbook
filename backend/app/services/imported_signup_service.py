@@ -58,6 +58,7 @@ from app.models.training import (
     TrainingStatus,
     TrainingSubmission,
 )
+from app.models.user import User
 from app.services import imported_signup_match as signup_match
 from app.services.historical_hours_match import unplaced_time
 from app.services.historical_staffing_mapping import Decisions
@@ -273,17 +274,12 @@ class ImportedSignupService:
         await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         self._matching = True
 
-    def _current[*Ts](self, query: Select[*Ts]) -> Select[*Ts]:
-        return query.with_for_update() if self._matching else query
-
-    def _evidence[*Ts](self, query: Select[*Ts], record: Any) -> Select[*Ts]:
-        """``_current`` for recorded time. Whoever withdraws an entry changes
-        it first and then waits for the matching lock, so waiting for theirs
-        would deadlock. An entry being changed is passed over instead: they
-        weigh it again themselves once they have the lock."""
-        if not self._matching:
-            return query
-        return query.with_for_update(skip_locked=True, of=record)
+    def current[*Ts](self, query: Select[*Ts], of: Any = None) -> Select[*Ts]:
+        """The query as a locking read once matching is held. ``of`` names the
+        one table to lock where others are only joined. Whoever changes a row
+        read here and weighs sign-ups again must take the matching lock before
+        that row, or the two deadlock."""
+        return query.with_for_update(of=of) if self._matching else query
 
     # ------------------------------------------------------------------
     # Recorded time
@@ -369,8 +365,16 @@ class ImportedSignupService:
             )
 
         for users in _chunks(user_ids):
+            if self._matching:
+                # Members before their hours, as logging hours locks them.
+                await self.db.execute(
+                    select(User.id)
+                    .where(User.organization_id == org_id, User.id.in_(users))
+                    .order_by(User.id)
+                    .with_for_update(read=True)
+                )
             external = await self.db.execute(
-                self._evidence(
+                self.current(
                     select(
                         ExternalShiftHours.id,
                         ExternalShiftHours.user_id,
@@ -391,7 +395,7 @@ class ImportedSignupService:
                 add(ImportedRecordKind.EXTERNAL_SHIFT_HOURS, *row)
 
             admin = await self.db.execute(
-                self._evidence(
+                self.current(
                     select(
                         AdminHoursEntry.id,
                         AdminHoursEntry.user_id,
@@ -423,7 +427,7 @@ class ImportedSignupService:
                 )
 
             training = await self.db.execute(
-                self._evidence(
+                self.current(
                     select(
                         TrainingRecord.id,
                         TrainingRecord.user_id,
@@ -504,7 +508,7 @@ class ImportedSignupService:
 
             if include_shifts:
                 shifts = await self.db.execute(
-                    self._evidence(
+                    self.current(
                         select(
                             ShiftAttendance.id,
                             ShiftAttendance.user_id,
@@ -546,7 +550,7 @@ class ImportedSignupService:
         """Records already backing a listed sign-up, each with the source
         system and seat it backs: one entry backs one sign-up."""
         rows = await self.db.execute(
-            self._current(
+            self.current(
                 select(
                     ImportedSignupReview.matched_kind,
                     ImportedSignupReview.matched_record_id,
@@ -569,7 +573,7 @@ class ImportedSignupService:
         """Shift attendance an officer recorded to settle a sign-up, each with
         the source system and seat it settles."""
         rows = await self.db.execute(
-            self._current(
+            self.current(
                 select(
                     ImportedSignupReview.created_time_id,
                     ImportedSignupReview.source_system,
@@ -601,7 +605,7 @@ class ImportedSignupService:
         if besides is not None:
             query = query.where(HistoricalImport.id != str(besides))
         rows = await self.db.execute(
-            self._current(query.order_by(HistoricalImport.created_at))
+            self.current(query.order_by(HistoricalImport.created_at))
         )
         found = {
             str(record_id): (str(source), str(key))
@@ -612,7 +616,7 @@ class ImportedSignupService:
         written: Set[Tuple[str, str]] = set()
         for keys in _chunks(key for _, key in found.values()):
             ledger = await self.db.execute(
-                self._current(
+                self.current(
                     select(
                         ImportedSourceRecord.source_system,
                         ImportedSourceRecord.source_id,
@@ -643,7 +647,7 @@ class ImportedSignupService:
         if by_officers:
             unanswered.append(SignupReviewStatus.MATCHED.value)
         rows = await self.db.execute(
-            self._current(
+            self.current(
                 select(ImportedSignupReview.seat_key).where(
                     ImportedSignupReview.organization_id == roster.organization_id,
                     ImportedSignupReview.source_system == roster.source_system,

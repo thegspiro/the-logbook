@@ -18,7 +18,7 @@ from unittest.mock import MagicMock
 
 import pytest
 from fastapi import BackgroundTasks
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, select, text, update
 
 from app.api.v1.endpoints.event_requests import schedule_request
 from app.api.v1.endpoints.training import update_record, void_record
@@ -35,11 +35,19 @@ from app.models.historical_import import (
     ImportedSignupReview,
     ImportedSourceRecord,
 )
-from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+from app.models.training import (
+    Shift,
+    ShiftAttendance,
+    TrainingRecord,
+    TrainingStatus,
+    TrainingType,
+)
 from app.schemas.training import TrainingRecordUpdate
 from app.services.admin_hours_service import AdminHoursService
 from app.services.event_service import EventService
+from app.services.external_shift_hours_service import ExternalShiftHoursService
 from app.services.historical_import_service import HistoricalImportService
+from app.services.historical_staffing_commit import HistoricalStaffingCommitService
 from app.services.imported_signup_service import PAIRED_HOURS, ImportedSignupService
 from app.services.scheduling_service import SchedulingService
 from app.services.shift_history_import_service import ShiftHistoryImportService
@@ -127,6 +135,7 @@ async def department(_initialize_database):
             for table in (
                 "imported_signup_reviews",
                 "training_records",
+                "shifts",
                 "imported_source_records",
                 "historical_imports",
                 "admin_hours_entries",
@@ -223,28 +232,74 @@ async def test_time_rejected_while_waiting_answers_nothing(department):
         await holder.close()
 
 
-async def test_time_being_rejected_is_passed_over_and_not_waited_for(department):
-    """A rejection holds the entry and then asks for the matching lock, so a
-    match that waited for the entry would deadlock with it."""
+async def test_an_edit_that_keeps_the_time_does_not_hide_it(department):
+    """Somebody saving a note holds the entry and never weighs sign-ups, so a
+    match that passed the entry over would leave the sign-up open for good."""
     ids = department
-    rejecting = database_manager.session_factory()
+    editing = database_manager.session_factory()
     matching = database_manager.session_factory()
     try:
         matching.add(_review(ids, "First DB"))
         await matching.commit()
-        await _reject(rejecting, ids)
-        signups = ImportedSignupService(matching)
-
-        settled = await asyncio.wait_for(
-            signups.recheck_records(ids["org"], {ids["entry"]: ids["user"]}), 5
+        await editing.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id == ids["entry"])
+            .values(description="Filed the reports")
         )
+        rechecking = asyncio.create_task(
+            ImportedSignupService(matching).recheck_records(
+                ids["org"], {ids["entry"]: ids["user"]}
+            )
+        )
+        await asyncio.sleep(0.5)
+        await editing.commit()
 
-        assert settled == 0
+        assert await rechecking == 1
     finally:
-        await rejecting.rollback()
+        await editing.rollback()
         await matching.rollback()
         await matching.close()
-        await rejecting.close()
+        await editing.close()
+
+
+async def test_a_roster_does_not_pair_shift_hours_removed_while_it_waited(
+    department,
+):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        shift = Shift(
+            organization_id=ids["org"],
+            shift_date=START.date(),
+            start_time=START,
+            end_time=END,
+        )
+        holder.add(shift)
+        await holder.flush()
+        holder.add(
+            ShiftAttendance(
+                shift_id=shift.id,
+                user_id=ids["user"],
+                checked_in_at=START,
+                checked_out_at=END,
+            )
+        )
+        await holder.commit()
+        service = HistoricalStaffingCommitService(waiter)
+        assert len(await service._hours_entries(ids["org"], START, END)) == 1
+
+        await holder.execute(
+            delete(ShiftAttendance).where(ShiftAttendance.user_id == ids["user"])
+        )
+        await holder.commit()
+        await service.signups.lock_matching(ids["org"])
+
+        assert await service._hours_entries(ids["org"], START, END) == []
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()
 
 
 async def test_a_second_import_waits_and_sees_what_the_first_paired(department):
@@ -312,6 +367,11 @@ async def test_a_second_import_waits_and_sees_what_the_first_paired(department):
         (ShiftHistoryImportService, "commit"),
         (TrainingSubmissionService, "review_submission"),
         (TrainingSubmissionService, "reverse_approval"),
+        (ExternalShiftHoursService, "update_own"),
+        (ExternalShiftHoursService, "delete_own"),
+        (ExternalShiftHoursService, "reject"),
+        (ExternalShiftHoursService, "approve"),
+        (ExternalShiftHoursService, "restore"),
         (AdminHoursService, "approve_or_reject"),
         (AdminHoursService, "bulk_approve"),
     ],
