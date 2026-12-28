@@ -1127,10 +1127,13 @@ someone in the driver's seat without it:
 You may also see a warning if the assignment puts the member over their hours.
 Warnings don't stop the assignment.
 
-> **What if the member is on leave or off?** The assignment is refused. For a
-> leave, the message gives its dates _(2026-12-27)_: _"Member is on a leave of
+> **What if the member is on leave or off?** The assignment is refused. If you
+> can assign members to every shift, the message for a leave gives its dates
+> _(2026-12-27)_: _"Member is on a leave of
 > absence from Nov 06, 2026 to Nov 09, 2026, so they cannot be assigned to this
-> shift. They can be assigned before or after it."_ For time off it reads
+> shift. They can be assigned before or after it."_ The officer of a
+> single shift, and someone who only fills outreach sheets, read _"Member is on
+> leave of absence for this date"_ instead. For time off everyone reads
 > _"Member has approved time off for this date"_. See "Shifts while you are on
 > leave" under [Open Shifts](#open-shifts), and
 > [Membership > Leave of Absence](./01-membership.md#leave-of-absence).

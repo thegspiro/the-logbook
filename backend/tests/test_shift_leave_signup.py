@@ -16,12 +16,16 @@ leave sign themselves up. A shift before or after the leave stays open to them
 import json
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
+from fastapi import HTTPException
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.v1.endpoints import scheduling
 from app.models.user import MemberLeaveOfAbsence, User
+from app.schemas.scheduling import ShiftAssignmentCreate
 from app.services.scheduling_service import SchedulingService, SignupActor
 
 pytestmark = [pytest.mark.integration, pytest.mark.asyncio]
@@ -165,6 +169,7 @@ class TestSignup:
             users["alice"],
             users["chief"],
             actor=SignupActor.MANAGER,
+            name_leave_dates=True,
         )
 
         first, last = (
@@ -176,6 +181,48 @@ class TestSignup:
             "cannot be assigned to this shift. They can be assigned before or "
             "after it."
         )
+
+    @pytest.mark.parametrize(
+        ("permissions", "officer_of_the_shift", "outreach", "told"),
+        [
+            (("scheduling.assign",), False, False, True),
+            (("scheduling.manage", "scheduling.assign"), False, False, True),
+            ((), True, False, False),
+            (("scheduling.assign_outreach",), False, True, False),
+        ],
+    )
+    async def test_only_those_who_staff_every_shift_are_told_the_dates(
+        self, db_session, dept, permissions, officer_of_the_shift, outreach, told
+    ):
+        """Owner decision 2026-12-27: the officer of one shift, or someone who
+        fills outreach sheets, could learn a coworker's whole absence by trying
+        to seat them, and has no other way to read it."""
+        org_id, users = dept
+        svc = SchedulingService(db_session)
+        shift = await _shift(svc, db_session, org_id, users["chief"])
+        await _leave(db_session, org_id, users["alice"], shift.shift_date)
+        shift.is_outreach = outreach
+        if officer_of_the_shift:
+            shift.shift_officer_id = users["bob"]
+        await db_session.commit()
+        caller = SimpleNamespace(
+            id=users["bob"],
+            organization_id=org_id,
+            username="bob",
+            positions=[SimpleNamespace(permissions=list(permissions))],
+            rank=None,
+        )
+
+        with pytest.raises(HTTPException) as refused:
+            await scheduling.create_assignment(
+                uuid.UUID(shift.id),
+                ShiftAssignmentCreate(user_id=users["alice"], position="firefighter"),
+                db_session,
+                caller,
+            )
+
+        assert ("leave of absence from" in refused.value.detail) is told
+        assert (REFUSAL in refused.value.detail) is not told
 
     async def test_a_leave_with_no_end_offers_only_the_days_before_it(
         self, db_session, dept
@@ -199,6 +246,7 @@ class TestSignup:
             users["alice"],
             users["chief"],
             actor=SignupActor.MANAGER,
+            name_leave_dates=True,
         )
         assert "with no end date set" in error
         assert error.endswith("They can be assigned before it.")

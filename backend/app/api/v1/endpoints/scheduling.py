@@ -3397,6 +3397,7 @@ async def create_assignment(
             override_reason=assignment.override_reason,
             clearance_override=clearance_override,
             clearance_withheld_from=_clearance_withheld_from(current_user),
+            name_leave_dates=_sees_every_shift(current_user),
         )
     except CodedValueError as e:
         raise _curated_refusal(e)

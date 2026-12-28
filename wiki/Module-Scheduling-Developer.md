@@ -320,7 +320,9 @@ hourly `evaluation_credit_retry` task recomputes each one and writes
 endpoint passes it, only for an outreach sheet, and `create_assignment` honours
 it only with `self_signup=True`; standing-claim seating sets `self_signup`
 without it. Every other seat inside a leave is refused, and
-`name_leave_dates` puts the dates in an officer's refusal. Approved time off is
+`name_leave_dates` puts the dates in the refusal. The assignment endpoint passes
+it for `scheduling.assign` or `scheduling.manage` only, so a shift's own officer
+and a sheet assigner get the undated wording. Approved time off is
 refused on every path. `enrich_assignments` sets `on_leave` on each assignment
 (`_attach_on_leave`: a fixed two reads per batch), which the crew board badges.
 `get_claimable_shifts` drops the member's leave days (`_drop_leave_days`), and

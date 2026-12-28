@@ -6643,9 +6643,9 @@ class SchedulingService:
         2026-12-01, which let them take a shift too). Every other path keeps
         the refusal. Approved time off is refused either way.
 
-        ``name_leave_dates`` words that refusal for the officer making the
-        assignment, with the dates the member is away. Swap and trade paths
-        leave it off: another member reads those refusals.
+        ``name_leave_dates`` words that refusal for an officer who staffs every
+        shift, with the dates the member is away. Swap and trade paths leave
+        it off: another member reads those refusals.
 
         ``seat_override`` is the officer override for a custom seat nothing in
         the department grants (SCHED-CUSTOM-SEAT owner decision, 2026-11-01).
@@ -7145,10 +7145,16 @@ class SchedulingService:
         from_waitlist: bool = False,
         clearance_override: Optional[bool] = None,
         clearance_withheld_from: Optional[str] = None,
+        name_leave_dates: bool = False,
     ) -> Tuple[Optional[ShiftAssignment], Optional[str]]:
         """Create a new shift assignment.
 
         ``clearance_withheld_from``: see ``_medical_clearance_refusal``.
+
+        ``name_leave_dates`` gives the dates when a leave refuses the
+        assignment. Only for a caller who staffs every shift: the officer of
+        one shift, or a sheet assigner, is told the member is on leave that
+        day and no more (owner decision 2026-12-27).
 
         ``clearance_override`` is the officer override for a seat that needs
         medical clearance (see ``_validate_assignment_candidate``). Like
@@ -7266,7 +7272,7 @@ class SchedulingService:
                 # Only a member's own signup for an outreach sheet passes
                 # during leave (owner decision 2026-12-27).
                 allow_on_leave=self_signup and allow_on_leave,
-                name_leave_dates=not self_signup,
+                name_leave_dates=name_leave_dates and not self_signup,
                 clearance_override=None if self_signup else clearance_override,
                 self_service=self_signup,
                 clearance_withheld_from=(
