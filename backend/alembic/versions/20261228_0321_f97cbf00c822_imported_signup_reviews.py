@@ -136,19 +136,17 @@ def upgrade() -> None:
             "organization_id",
             "source_system",
             "seat_key",
-            name="uq_imported_signup_reviews_seat",
+            name=f"uq_{TABLE}_seat",
         ),
-        sa.CheckConstraint(
-            "kind IN ('shift', 'event')", name="ck_imported_signup_reviews_kind"
-        ),
+        sa.CheckConstraint("kind IN ('shift', 'event')", name=f"ck_{TABLE}_kind"),
         sa.CheckConstraint(
             "status IN ('open', 'matched', 'recorded', 'absent', 'covered', "
             "'dismissed')",
-            name="ck_imported_signup_reviews_status",
+            name=f"ck_{TABLE}_status",
         ),
     )
     op.create_index(
-        "ix_imported_signup_reviews_list",
+        f"ix_{TABLE}_list",
         TABLE,
         ["organization_id", "kind", "status", "starts_at"],
     )

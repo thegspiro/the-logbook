@@ -24,6 +24,9 @@ vi.mock('./outreach-overview/OutreachOverviewTab', () => ({ default: () => <p>ov
 vi.mock('./AnalyticsDashboardPage', () => ({ default: () => <p>qr analytics body</p> }));
 vi.mock('./CommunityEngagementTab', () => ({ default: () => <p>community body</p> }));
 vi.mock('./EventCardCheckinsTab', () => ({ default: () => <p>card check-ins body</p> }));
+vi.mock('../components/signupReviews/SignupReviewList', () => ({
+  default: ({ kind }: { kind: string }) => <p>imported {kind} sign-ups body</p>,
+}));
 vi.mock('./ApparatusEventsTab', () => ({ default: () => <p>apparatus events body</p> }));
 vi.mock('./EventsSettingsTab', () => ({ default: () => <p>settings body</p> }));
 
@@ -81,10 +84,14 @@ describe('EventsAdminHub', () => {
     renderAt('/events/admin?tab=card_checkins');
 
     expect(screen.getByRole('tab', { name: 'Check-ins' })).toHaveAttribute('aria-selected', 'true');
-    // Without analytics.view it is the area's one page, so there is no row of them.
-    expect(screen.queryByRole('tablist', { name: 'Check-ins pages' })).not.toBeInTheDocument();
+    // Without analytics.view, QR Code Analytics is not among the area's pages.
+    const strip = screen.getByRole('tablist', { name: 'Check-ins pages' });
+    expect(within(strip).queryByRole('tab', { name: 'QR Code Analytics' })).not.toBeInTheDocument();
     expect(screen.getByTestId('admin-hub-hint')).toHaveTextContent(/^Card Check-ins: /);
     expect(await screen.findByText('card check-ins body')).toBeInTheDocument();
+
+    await userEvent.click(within(strip).getByRole('tab', { name: 'Imported Sign-ups' }));
+    expect(await screen.findByText('imported event sign-ups body')).toBeInTheDocument();
   });
 
   it('lands on an area’s first page when its card is chosen', async () => {

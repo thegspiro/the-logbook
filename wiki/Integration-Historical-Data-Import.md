@@ -133,6 +133,52 @@ overlap takes it.
   Nothing is written until the roster is, and the choices are kept with the
   import, so a second write honours them.
 
+## Sign-ups with no recorded time
+
+_(2026-12-28)_ Signing up is not the same as being there. When the roster is
+written, each past sign-up is compared with **every kind of time recorded for
+that member**: shift hours, outside agency shifts, administrative hours and
+training. What it finds decides what happens:
+
+- **A time backs it.** The sign-up counts as attended. A match needs at least
+  30 minutes of overlap, or the same day when the sheet gives only a date, and
+  one recorded time answers for one sign-up. A class or office work answers for
+  a shift only when it covers at least half of it.
+- **Nothing backs it.** The seat is kept, but it does not count as attended,
+  and it is listed as **Imported Sign-ups** for an officer. Shifts are under
+  **Scheduling Administration → Close-Out & History** (`scheduling.manage`) and
+  events under **Events Administration → Check-ins** (`events.manage`). No
+  email is sent.
+
+The list shows the last 18 months. **Include older than 18 months** shows the
+rest, and the line above the list says how many there are. For each sign-up the
+officer chooses one answer:
+
+| Answer                       | What it does                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| **They were there**          | Records the time, which counts toward the member's hours. Another officer has to record your own. |
+| **They did not attend**      | Marks the seat as a no-show.                                                                      |
+| **Somebody else covered it** | Moves the seat to that member. If none of their recorded time matches, they are listed in turn.   |
+| **Dismiss**                  | Stops asking. Nothing changes, and it still does not count as attended.                           |
+
+Select several to mark them not attended or dismiss them together. **Settled**
+lists the answers given, and **Take back** undoes one, including any time it
+recorded.
+
+Hours, administrative hours or training imported _after_ the roster answer the
+open sign-ups they match, which then move to **Matched to other time**. Undoing
+that import opens them again. Undoing the roster removes its open questions and
+keeps every seat an officer has answered.
+
+- **Is your events sheet already the attendance record?** Tick **The events
+  sheet lists who attended, not who signed up** before writing the roster.
+  Everyone on it is checked in and event managers are not asked about them.
+- **Business meetings** are not listed here; they have their own step.
+- **Rosters written before 2026-12-28** are compared when the roster is written
+  again.
+- This covers imported history only. For new shifts and events, members check
+  in as they arrive.
+
 ## Where the imported hours show up
 
 A member's **profile** has a _Shift & Call History_ section with the same

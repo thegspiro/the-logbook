@@ -40,6 +40,7 @@ the organization.
 | Platoons                  | `/scheduling/admin/platoons`                     | `scheduling.manage` |
 | Shift History Import      | `/scheduling/admin/history-import`               | `scheduling.manage` |
 | History Import review     | `/scheduling/admin/history-import/:importId`     | `scheduling.manage` |
+| Imported Sign-ups         | `/scheduling/admin/signup-reviews`               | `scheduling.manage` |
 | Who Can Fill What         | `/scheduling/admin/positions`                    | `scheduling.manage` |
 | Settings (redirect)       | `/scheduling/admin/settings` (`?tab=` forwarded) | `scheduling.manage` |
 | Settings (seven sections) | `/scheduling/admin/settings/<section>`           | `scheduling.manage` |

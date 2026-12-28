@@ -768,6 +768,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     permissions: SCHEDULING_ADMIN,
     expectText: 'Legacy CAD export Jan-Jun 2024 (Stations 1-3).csv',
   },
+  {
+    path: '/scheduling/admin/signup-reviews',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: SCHEDULING_ADMIN,
+    expectText: '2 sign-ups, and 41 more older than 18 months',
+  },
   // With platoons on: off, the page leads with a banner saying so, and the
   // groups under it are not what a department using platoons sees.
   {

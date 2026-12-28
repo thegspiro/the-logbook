@@ -102,6 +102,7 @@ from app.models.directory_account import DirectoryAccountProvision
 from app.models.election import Election
 from app.models.event import EventRSVP
 from app.models.forms import FormSubmission
+from app.models.historical_import import ImportedSignupReview
 from app.models.inventory import MemberSizePreferences
 from app.models.medical_screening import ScreeningRecord
 from app.models.meeting import MeetingAttendee
@@ -418,6 +419,18 @@ class MemberAnonymizationService:
             self.db, user, queued=evidence_queued
         )
         counts["knowledge_test_evidence_files_queued"] = len(evidence_queued)
+
+        # What an officer wrote when settling an imported sign-up ("was in
+        # hospital"). The answer stays with the seat it settled.
+        result = await self.db.execute(
+            update(ImportedSignupReview)
+            .where(
+                ImportedSignupReview.user_id == user.id,
+                ImportedSignupReview.organization_id == user.organization_id,
+            )
+            .values(note=None)
+        )
+        counts["imported_signup_notes_scrubbed"] = rows_affected(result) or 0
 
         # --- RSVP quasi-health fields ----------------------------------
         result = await self.db.execute(

@@ -36,11 +36,13 @@ from app.models.training import (
     TrainingStatus,
     TrainingType,
 )
+from app.models.user import User
 from app.services.historical_import_service import HistoricalImportService
 from app.services.historical_import_undo import HistoricalImportUndoService
 from app.services.historical_staffing_commit import HistoricalStaffingCommitService
 from app.services.imported_signup_match import OpenSignup, TimeEntry, match
 from app.services.imported_signup_service import ImportedSignupService
+from app.services.member_anonymization_service import MemberAnonymizationService
 from app.services.signup_review_service import (
     SignupReviewNotFound,
     SignupReviewService,
@@ -579,3 +581,23 @@ class TestWhoSeesWhat:
             await service.mark_absent(_uid(), [row.id], BOTH, admin)
         with pytest.raises(SignupReviewNotFound):
             await service.mark_absent(org, [row.id], ["event"], admin)
+
+
+@pytest.mark.integration
+async def test_anonymizing_clears_the_officers_note_and_keeps_the_answer(db_session):
+    db = db_session
+    org, admin, *_ = await _committed(db)
+    rows = [r for r in await _rows(db, org) if r.status == "open"]
+    row = rows[0]
+    await SignupReviewService(db).dismiss(
+        org, [str(row.id)], BOTH, admin, "Was in hospital"
+    )
+    member = await db.get(User, row.user_id)
+    member.deleted_at = NOW
+    await db.flush()
+
+    summary = await MemberAnonymizationService(db).anonymize_member(member)
+
+    assert summary["imported_signup_notes_scrubbed"] >= 1
+    await db.refresh(row)
+    assert (row.status, row.note) == ("dismissed", None)

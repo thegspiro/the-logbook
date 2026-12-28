@@ -6,9 +6,11 @@ Pins what was agreed with the department:
     hours import's) rather than making a second one; a member already on it
     is re-seated in the seat the roster names; no hours are written;
   * a shift with no existing match is made, roster only;
-  * an event becomes a calendar event: attendance seats check their members
-    in, role seats go on its outreach sheet in that role; an upcoming event is
-    scheduled, nobody checked in;
+  * an event becomes a calendar event: attendance seats add their members,
+    checked in only when recorded time backs them (test_imported_signups.py)
+    or the sheet is itself the attendance record; role seats go on its
+    outreach sheet in that role; an upcoming event is scheduled, nobody
+    checked in;
   * an event with no seats becomes a calendar event unless turned off;
   * an unfilled seat is skipped unless the reviewer assigns a member;
   * running it again writes nothing twice.

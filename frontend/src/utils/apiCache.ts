@@ -39,6 +39,7 @@ const UNCACHEABLE_PREFIXES = [
   '/medical-screening/', // member medical screening records & compliance (PHI)
   '/finance/screening-', // screening invoices and visits: which named member had a screening and when (health-adjacent PII); a stale list would also show a visit as unbilled after it was matched
   '/message-history', // sent-message log: recipient emails, subjects (PII)
+  '/signup-reviews', // named members' missed shifts and events, with officers' notes; a stale list would also offer settled ones
   '/roles/my/', // current user's permissions (security-sensitive)
   '/notifications/my', // user-specific notification state (list too, not just sub-paths)
   '/notifications/logs', // delivery logs: recipient identities (PII)

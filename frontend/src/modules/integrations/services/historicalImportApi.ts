@@ -273,12 +273,14 @@ export const historicalImportService = {
     return response.data;
   },
 
-  async setStaffingIncludeUnstaffed(importId: string, includeUnstaffed: boolean): Promise<StaffingCommitPreview> {
-    const response = await api.patch<StaffingCommitPreview>(
-      `${BASE}/${importId}/staffing/options`,
-      { include_unstaffed: includeUnstaffed },
-      { timeout: 0 }
-    );
+  /** An option left out keeps its setting. */
+  async setStaffingOptions(
+    importId: string,
+    options: { include_unstaffed?: boolean; signups_are_attendance?: boolean }
+  ): Promise<StaffingCommitPreview> {
+    const response = await api.patch<StaffingCommitPreview>(`${BASE}/${importId}/staffing/options`, options, {
+      timeout: 0,
+    });
     return response.data;
   },
 
