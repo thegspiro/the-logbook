@@ -1,6 +1,9 @@
 /**
  * On a payment's detail page, until it is approved: how far it would take its
  * restricted fund past what the fund has left (the backend's `fundShortfall`).
+ * A viewer who may not read the fund's figures is sent no amount, only
+ * `fundOverspent`, and is told it is over without the figure (owner decision
+ * of 2026-12-28).
  */
 
 import React from 'react';
@@ -9,14 +12,18 @@ import type { MonetaryAmount } from '../types';
 
 interface FundShortfallNoticeProps {
   shortfall?: MonetaryAmount | null | undefined;
+  overspent?: boolean | undefined;
 }
 
-export const FundShortfallNotice: React.FC<FundShortfallNoticeProps> = ({ shortfall }) => {
-  if (!shortfall || Number(shortfall) <= 0) return null;
+export const FundShortfallNotice: React.FC<FundShortfallNoticeProps> = ({ shortfall, overspent }) => {
+  const amount = shortfall && Number(shortfall) > 0 ? shortfall : null;
+  if (!amount && !overspent) return null;
   return (
     <div className="alert-warning mt-4">
       <p className="text-theme-alert-warning-title text-sm font-medium">
-        This is {formatCurrency(shortfall)} more than its restricted fund has left.
+        {amount
+          ? `This is ${formatCurrency(amount)} more than its restricted fund has left.`
+          : 'This is more than its restricted fund has left.'}
       </p>
       <p className="text-theme-alert-warning-text mt-0.5 text-sm">
         Donors gave that money for a stated purpose and no more than they gave can be spent on it. Depending on the

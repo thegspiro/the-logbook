@@ -637,7 +637,7 @@ const PurchaseRequestDetailPage: React.FC = () => {
           </div>
         )}
 
-        <FundShortfallNotice shortfall={pr.fundShortfall} />
+        <FundShortfallNotice shortfall={pr.fundShortfall} overspent={pr.fundOverspent} />
         {pr.reapprovalFromAmount != null && (
           <p className="alert-warning mt-4 text-sm">
             This was approved for {formatCurrency(pr.reapprovalFromAmount)}. The payment came to{' '}

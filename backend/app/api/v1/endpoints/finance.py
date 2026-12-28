@@ -257,6 +257,7 @@ from app.services.restricted_funds import (
     fund_balances,
     fund_names,
     shortfalls,
+    viewer_sees_fund_figures,
 )
 from app.services.screening_cost_forecast import (
     chosen_category,
@@ -3043,22 +3044,102 @@ async def list_restricted_funds(
 
     **Requires permission: finance.request, finance.view, finance.approve or
     finance.manage**
+
+    What a fund has left is sent only to a holder of fundraising.view,
+    finance.view, finance.approve or finance.manage; for anyone else it is
+    null, and the form asks ``/funds/{campaign_id}/shortfall-check``.
     """
     org_id = str(current_user.organization_id)
     balances = await fund_balances(db, org_id)
+    figures = viewer_sees_fund_figures(current_user)
     return sorted(
         (
             FundOptionResponse(
                 campaign_id=f.campaign_id,
                 name=f.name,
                 purpose=f.purpose,
-                available=f.available,
+                available=f.available if figures else None,
             )
             for f in balances.values()
             if f.active
         ),
         key=lambda f: f.name.lower(),
     )
+
+
+@router.post(
+    "/funds/{campaign_id}/shortfall-check",
+    response_model=ShortfallCheckResponse,
+)
+async def check_fund_shortfall(
+    campaign_id: str,
+    data: ShortfallCheckRequest,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(
+        require_permission("finance.request", "finance.manage")
+    ),
+):
+    """Whether an amount is more than a restricted fund has left, so a request
+    form can warn before it is saved.
+
+    **Requires permission: finance.request or finance.manage**
+
+    Answers with a flag and no figures. Only an active restricted fund of the
+    caller's department is found. A member without a fund-figure permission
+    gets ten checks per fund in any 24 hours, then 429; every check is
+    audit-logged.
+    """
+    org_id = str(current_user.organization_id)
+    fund = next(iter((await fund_balances(db, org_id, [campaign_id])).values()), None)
+    if fund is None or not fund.active:
+        raise HTTPException(status_code=404, detail="Fund not found")
+    # SEC: keyed on the stored id, never the path's spelling of it; MySQL
+    # matches ids case-insensitively, so a variant spelling would otherwise
+    # bring a fresh allowance with it.
+    campaign_id = str(fund.campaign_id)
+    # SEC (owner decision of 2026-12-28, as for a grant line on 2026-12-21):
+    # asking amount after amount narrows down the fund's balance, so a member
+    # who may not read it gets ten checks a fund a day. The limit is taken only
+    # once the fund is found in the caller's department, so guessing ids
+    # spends no allowance.
+    if not viewer_sees_fund_figures(current_user):
+        try:
+            await check_rate_limit(
+                request,
+                max_requests=_SHORTFALL_CHECKS_PER_DAY,
+                window_seconds=86400,
+                lockout_seconds=0,
+                scope="fund_shortfall_check",
+                account=f"{org_id}:{current_user.id}:{campaign_id}",
+                across_addresses=True,
+            )
+        except HTTPException as exc:
+            if exc.status_code != 429:
+                raise
+            raise HTTPException(
+                status_code=429,
+                detail=(
+                    "Too many checks on this fund today. Save the request and "
+                    "Finance will review the amount."
+                ),
+                headers=exc.headers,
+            )
+    short = data.amount > fund.available
+    await log_audit_event(
+        db=db,
+        event_type="finance.fund_shortfall_checked",
+        event_category="finance",
+        severity="info",
+        event_data={
+            "fund_campaign_id": campaign_id,
+            "amount": f"{data.amount:.2f}",
+            "short": short,
+        },
+        user_id=str(current_user.id),
+        username=current_user.username,
+    )
+    return ShortfallCheckResponse(short=short)
 
 
 @router.get("/grant-lines", response_model=list[GrantChargeOptionResponse])
@@ -4689,6 +4770,12 @@ async def _with_approval_steps(
             exclude=(kind, str(payload.id)),
         )
         payload.fund_shortfall = sum(over.values(), Decimal("0")) if over else None
+        payload.fund_overspent = bool(over)
+        # SEC (owner decision of 2026-12-28): the shortfall is the fund's
+        # balance read backwards, so only a viewer of the fund's figures gets
+        # the amount; anyone else is told only that it is over.
+        if not viewer_sees_fund_figures(viewer):
+            payload.fund_shortfall = None
     # Undecided, the approver's question; approved, the treasurer's before
     # paying it. The service decides which statuses ask (pitfall #29).
     payload.grant_warnings = await service.grant_warnings(

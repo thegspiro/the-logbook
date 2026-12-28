@@ -1463,7 +1463,9 @@ class FundOptionResponse(BaseModel):
     campaign_id: str
     name: str
     purpose: Optional[str] = None
-    available: Decimal
+    # None for a viewer who may not read the fund's figures
+    # (``viewer_sees_fund_figures``); the form asks ``shortfall-check`` instead.
+    available: Optional[Decimal] = None
 
 
 class GrantChargeLineOptionResponse(BaseModel):
@@ -1488,7 +1490,8 @@ class GrantChargeOptionResponse(BaseModel):
 
 
 class ShortfallCheckRequest(BaseModel):
-    """The amount a request form is about to charge a grant line"""
+    """The amount a request form is about to charge a grant line or a
+    restricted fund"""
 
     model_config = _REQUEST_CONFIG
 
@@ -1496,8 +1499,8 @@ class ShortfallCheckRequest(BaseModel):
 
 
 class ShortfallCheckResponse(BaseModel):
-    """Whether the amount is more than the grant line has left. A bare flag:
-    a requester holds no grant permission, so no figure is sent."""
+    """Whether the amount is more than the grant line or fund has left. A
+    bare flag: a requester reads neither balance, so no figure is sent."""
 
     model_config = _RESPONSE_CONFIG
 
@@ -2075,8 +2078,11 @@ class PurchaseRequestResponse(UTCResponseBase):
     grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2443,8 +2449,11 @@ class ExpenseReportResponse(UTCResponseBase):
     budget_committed_at: Optional[datetime] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.
@@ -2563,8 +2572,11 @@ class CheckRequestResponse(UTCResponseBase):
     grant_line_name: Optional[str] = None
     # How far this payment would take its restricted funds past what they
     # have left, while it is not yet approved; null when it fits or charges
-    # no fund (detail responses).
+    # no fund (detail responses), and for a viewer who may not read a fund's
+    # figures, who reads ``fund_overspent`` alone.
     fund_shortfall: Optional[Decimal] = None
+    # Whether there is a shortfall, for every viewer (detail responses).
+    fund_overspent: bool = False
     # Grant overspend warnings while it is undecided or awaiting payment, and
     # after a payment writes the spend; never a refusal (GF-7,
     # app/services/grant_charges.py). Empty when it fits or charges no grant.

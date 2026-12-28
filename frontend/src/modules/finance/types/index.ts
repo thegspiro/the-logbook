@@ -1276,6 +1276,8 @@ export interface ExpenseReport {
   budgetCommittedAt?: string | null;
   /** How far its lines would take their restricted funds past what they have left, until approved (detail responses only). */
   fundShortfall?: MonetaryAmount | null;
+  /** Whether there is a shortfall, for every viewer; the amount is sent only to a viewer of the fund's figures. */
+  fundOverspent?: boolean;
   /** The purchase request this report claims back. */
   purchaseRequestId?: string | null;
   purchaseRequestNumber?: string | null;
@@ -2033,6 +2035,8 @@ export interface FundFields {
   fundName?: string | null;
   /** How far it would take its fund past what it has left, until approved; null when it fits (detail responses). */
   fundShortfall?: MonetaryAmount | null;
+  /** Whether there is a shortfall, for every viewer; the amount is sent only to a viewer of the fund's figures. */
+  fundOverspent?: boolean;
 }
 
 /** `GET /finance/funds`: an active restricted fund a payment may be charged to. */
@@ -2040,7 +2044,8 @@ export interface FundOption {
   campaignId: string;
   name: string;
   purpose?: string | null;
-  available: MonetaryAmount;
+  /** Null for a viewer who may not read the fund's figures; the form asks `fundService.isShort` instead. */
+  available: MonetaryAmount | null;
 }
 
 /** A grant budget line a payment may be charged to (`GET /finance/grant-lines`): its name only. */

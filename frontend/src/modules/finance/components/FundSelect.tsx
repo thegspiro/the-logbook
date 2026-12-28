@@ -1,18 +1,28 @@
 /**
  * Charges a payment to a restricted fund — a fundraising campaign whose donors
  * gave for a stated purpose. The requester picks it, since they know what the
- * money is for. Shows what the fund has left and warns, under the department's
- * rule, when this form charges it more than that; the server makes the
- * decision on approval (app/services/restricted_funds.py).
+ * money is for. Warns, under the department's rule, when this form charges the
+ * fund more than it has left; the server makes the decision on approval
+ * (app/services/restricted_funds.py).
+ *
+ * What a fund has left is shown only to a viewer of the fund's figures; the
+ * server sends anyone else none (owner decision of 2026-12-28). For them the
+ * form asks the server whether the amount is short, a bare yes or no, and the
+ * warning names no amount. A failed check shows nothing, as the server checks
+ * again on approval; a check refused because the member has used the day's
+ * checks on this fund (429) shows the server's message in one muted line.
  *
  * Hidden while the department has no restricted funds and none is chosen.
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FormField } from '@/components/ux/FormField';
+import { FUND_SHORTFALL_DEBOUNCE_MS } from '@/constants/config';
 import { formatCurrency } from '@/utils/currencyFormatting';
-import type { FundOption, FundOverspendMode } from '../types';
-import { fundOverspendWarning } from '../utils/funds';
+import { toAppError } from '@/utils/errorHandling';
+import { fundService } from '../services/api';
+import { FundOverspendMode, type FundOption } from '../types';
+import { fundOverspendWarning, fundOverspendWarningWithoutFigure } from '../utils/funds';
 
 interface FundSelectProps {
   id: string;
@@ -26,10 +36,54 @@ interface FundSelectProps {
   error?: string | undefined;
 }
 
+interface CheckResult {
+  fundId: string;
+  amount: number;
+  short: boolean;
+}
+
 export const FundSelect: React.FC<FundSelectProps> = ({ id, value, onChange, amount, funds, mode, error }) => {
-  if (funds.length === 0 && !value) return null;
   const chosen = funds.find((f) => f.campaignId === value);
-  const warning = chosen ? fundOverspendWarning(mode, amount - Number(chosen.available)) : null;
+  const chosenId = chosen?.campaignId ?? '';
+  const knowsBalance = chosen !== undefined && chosen.available !== null;
+  const asks = chosenId !== '' && !knowsBalance && mode !== FundOverspendMode.OFF && amount > 0;
+
+  const [result, setResult] = useState<CheckResult | null>(null);
+  const [limitNote, setLimitNote] = useState<{ fundId: string; message: string } | null>(null);
+
+  useEffect(() => {
+    if (!asks) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      fundService
+        .isShort(chosenId, amount)
+        .then((short) => {
+          if (!current) return;
+          setLimitNote(null);
+          setResult({ fundId: chosenId, amount, short });
+        })
+        .catch((err: unknown) => {
+          if (!current) return;
+          setResult(null);
+          const appError = toAppError(err);
+          setLimitNote(appError.status === 429 ? { fundId: chosenId, message: appError.message } : null);
+        });
+    }, FUND_SHORTFALL_DEBOUNCE_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [asks, chosenId, amount]);
+
+  if (funds.length === 0 && !value) return null;
+
+  let warning: string | null = null;
+  if (chosen && chosen.available !== null) {
+    warning = fundOverspendWarning(mode, amount - Number(chosen.available));
+  } else if (asks && result?.fundId === chosenId && result.amount === amount) {
+    warning = fundOverspendWarningWithoutFigure(mode, result.short);
+  }
+  const note = asks && !warning && limitNote?.fundId === chosenId ? limitNote.message : null;
   const hintId = `${id}-hint`;
 
   return (
@@ -48,7 +102,7 @@ export const FundSelect: React.FC<FundSelectProps> = ({ id, value, onChange, amo
             <option value="">Not paid from a restricted fund</option>
             {funds.map((f) => (
               <option key={f.campaignId} value={f.campaignId}>
-                {f.name} — {formatCurrency(f.available)} left
+                {f.available === null ? f.name : `${f.name} — ${formatCurrency(f.available)} left`}
               </option>
             ))}
             {value && !chosen && <option value={value}>A fund that is no longer open</option>}
@@ -65,6 +119,7 @@ export const FundSelect: React.FC<FundSelectProps> = ({ id, value, onChange, amo
               {warning}
             </p>
           )}
+          {note && <p className="text-theme-text-muted mt-1 text-xs">{note}</p>}
         </div>
       )}
     </div>
