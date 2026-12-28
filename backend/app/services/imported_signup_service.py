@@ -164,9 +164,9 @@ class ImportedSignupService:
                 ).where(
                     AdminHoursEntry.organization_id == org_id,
                     AdminHoursEntry.user_id.in_(users),
-                    AdminHoursEntry.status.in_(
-                        [AdminHoursEntryStatus.PENDING, AdminHoursEntryStatus.APPROVED]
-                    ),
+                    # Anyone can log a past day; it shows nothing until an
+                    # officer has approved it.
+                    AdminHoursEntry.status == AdminHoursEntryStatus.APPROVED,
                     AdminHoursEntry.entry_method
                     != AdminHoursEntryMethod.EVENT_ATTENDANCE,
                     AdminHoursEntry.clock_in_at.between(low, high),
@@ -537,11 +537,7 @@ class ImportedSignupService:
             counts = [model.status == ExternalShiftHoursStatus.COUNTED.value]
         elif kind == ImportedRecordKind.ADMIN_HOURS_ENTRY.value:
             model = AdminHoursEntry
-            counts = [
-                model.status.in_(
-                    [AdminHoursEntryStatus.PENDING, AdminHoursEntryStatus.APPROVED]
-                )
-            ]
+            counts = [model.status == AdminHoursEntryStatus.APPROVED]
         else:
             model = TrainingRecord
             counts = [

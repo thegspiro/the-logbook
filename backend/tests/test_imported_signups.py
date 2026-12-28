@@ -38,7 +38,6 @@ from app.models.training import (
 )
 from app.models.user import User
 from app.services import historical_hours_match as hours_match
-from app.services.admin_hours_service import AdminHoursService
 from app.services.data_export_service import DataExportService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.historical_import_undo import HistoricalImportUndoService
@@ -785,28 +784,69 @@ class TestWhatAnAnswerRestsOn:
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
 
-    async def test_rejected_hours_leave_it_to_other_time(self, db_session):
+    async def test_deleted_time_leaves_it_to_other_time(self, db_session):
         org, admin, import_id = await _setup(db_session)
         bob = await _user(db_session, org, "102")
         first = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
         second = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 15))
-        await db_session.execute(
-            update(AdminHoursEntry)
-            .where(AdminHoursEntry.id.in_([first, second]))
-            .values(status=AdminHoursEntryStatus.PENDING)
-        )
-        await db_session.commit()
         await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
-        hours = AdminHoursService(db_session)
+        signups = ImportedSignupService(db_session)
 
-        await hours.approve_or_reject(first, org, admin, "reject", "Duplicate")
+        async def _delete(entry):
+            await db_session.execute(
+                AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+            )
+            return await signups.reopen_unbacked(org, entry)
+
+        await _delete(first)
         row = await _one(db_session, org, "Birthday Party", bob)
         assert (row.status, row.matched_record_id) == ("matched", second)
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
 
-        await hours.approve_or_reject(second, org, admin, "reject", "Duplicate")
+        await _delete(second)
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    async def test_hours_nobody_has_approved_are_not_evidence(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        await db_session.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id == entry)
+            .values(status=AdminHoursEntryStatus.PENDING)
+        )
+        await db_session.commit()
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert not (await _party_rsvp(db_session, org, bob)).checked_in
+
+    async def test_an_event_an_officer_closed_has_to_be_reopened_there(
+        self, db_session
+    ):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        review_id, event_id = row.id, row.event_id
+        event = await db_session.get(Event, event_id)
+        event.attendance_finalized_at = as_utc(event.created_at) + timedelta(hours=1)
+        await db_session.commit()
+        service = SignupReviewService(db_session)
+
+        with pytest.raises(ValueError, match="Reopen it on the event first"):
+            await service.record_time(
+                org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
+            )
+        with pytest.raises(ValueError, match="Reopen it on the event first"):
+            await service.mark_covered(org, review_id, BOTH, admin, admin)
+        await db_session.rollback()
+
+        event = await db_session.get(Event, event_id, populate_existing=True)
+        event.attendance_finalized_at = None
+        await db_session.commit()
+        await service.record_time(org, review_id, BOTH, admin, _at(7, 14), _at(7, 17))
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
 
     @pytest.mark.parametrize("before", [True, False])
     async def test_a_role_and_a_place_at_one_event(

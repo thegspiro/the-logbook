@@ -53,6 +53,9 @@ from app.utils.org_timezone import (
 #: How far back the list looks unless asked for everything (owner decision,
 #: 2026-12-28): older gaps are kept, but nobody is likely to remember them.
 LOOKBACK = relativedelta(months=18)
+#: The import closes an event as it makes it; the clocks of the app and the
+#: database can differ by a little.
+_IMPORT_CLOSES_WITHIN = timedelta(minutes=1)
 #: A recorded time may start this far from the sign-up. Beyond it the date was
 #: almost certainly mistyped.
 _NEAR = timedelta(days=1)
@@ -288,7 +291,14 @@ class SignupReviewService:
         ).scalar_one()
 
     async def _lock_event(self, row: ImportedSignupReview) -> Event:
-        return (
+        """The event, held for a change to its attendance.
+
+        The import closes the attendance of the past events it makes, and
+        these questions are what it left open on them. Once an officer has
+        reopened and closed one themselves, it takes
+        ``events.reopen_attendance`` to change again, as anywhere else.
+        """
+        event = (
             await self.db.execute(
                 select(Event)
                 .where(
@@ -299,6 +309,14 @@ class SignupReviewService:
                 .execution_options(populate_existing=True)
             )
         ).scalar_one()
+        closed = as_utc(event.attendance_finalized_at)
+        made = as_utc(event.created_at)
+        if closed and made and closed > made + _IMPORT_CLOSES_WITHIN:
+            raise ValueError(
+                "Attendance for this event has been finalized since the import. "
+                "Reopen it on the event first."
+            )
+        return event
 
     async def _rsvp(
         self, organization_id: str, event_id: str, user_id: str
