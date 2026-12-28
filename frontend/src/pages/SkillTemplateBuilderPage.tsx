@@ -1532,7 +1532,10 @@ export const SkillTemplateBuilderPage: React.FC<{ readOnly?: boolean }> = ({ rea
     setSections(sections.filter((_, i) => i !== index));
   };
 
-  if (templateLoading) {
+  // The first render comes before the effect that starts the load, and an empty
+  // form drawn then flashes past as if the template were blank.
+  const awaitingTemplate = isEditing && !currentTemplate && loadedId !== id;
+  if (templateLoading || awaitingTemplate) {
     return (
       <div className="flex min-h-screen items-center justify-center" role="status" aria-live="polite">
         <div className="h-12 w-12 animate-spin rounded-full border-t-4 border-b-4 border-red-500" />
