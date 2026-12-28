@@ -844,6 +844,42 @@ started, per Step 0. Nothing new to flag to the owner beyond the
 already-reported, still-not-worsening backlog condition from the ~06:43
 tend. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~04:43 UTC):** head is now `a9891d7b40`
+(the ~03:48 tend's own commit — a push from a prior firing of this same
+watchdog routine, not from the dedicated loop session or any other actor;
+no application code changed). That commit's own CI run is fresh — of 14
+check-runs, 7 `completed` (all `success`: `Migration Chain`, `Backend Unit
+Tests`, `Claude review`, `Gitleaks`, `Trivy dependency scan`, `Generate
+SBOM`, `Build docs site`), 7 still `queued` (`Changed Areas`, `Backend
+Lint`, `Frontend Tests (1/2)`, `Frontend Tests (2/2)`, `Docs Link Check`,
+`AWS CDK App`, `Build and publish image`) — no failed or in-progress
+check-run, and no `in_progress` status is itself unremarkable this far
+into a repo-wide backlog. `mergeable: true`, `mergeable_state: blocked` —
+still reads as CI-not-finished, not a conflict. `ccr/review_threads`
+returns `[]`; `gh api .../issues/5837/comments` still shows the same 3
+comments (1 from `chatgpt-codex-connector[bot]`, 2 from the maintainer)
+as every tend since ~15:47 — nothing new.
+
+Repo-wide, `.../actions/runs?status=queued` returns **42**,
+`status=in_progress` shows **3** at the instant checked — comparable to
+the ~03:48 tend's **56**, read as the same fluctuating-but-not-unbounded
+backlog rather than a new condition. `gh api
+.../pulls?state=open&per_page=100` filtered to `claude/security-review-`
+heads, and a `search/issues` query for the same prefix, both return only
+this PR — **#5874** has since merged (confirmed via `gh api
+.../pulls/5874` and visible at the tip of `origin/main`), so it no longer
+needs re-confirming as unrelated. The two dead-end branches
+(`-apparatus-nfc-p29`, `-apparatus-p29`) remain closed, unmerged —
+re-confirmed via `gh api .../pulls/5551` and `.../pulls/5719`.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. Nothing to flag to the owner — the backlog is not
+worsening. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
