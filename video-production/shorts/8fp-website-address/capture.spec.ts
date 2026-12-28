@@ -160,6 +160,7 @@ async function mock(page: Page, backend: Backend) {
   await page.route('**/api/v1/meetings/waiver-requests/attention', (route) =>
     json(route, { decides: false, pending: 0 })
   );
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.settings);
@@ -235,7 +236,7 @@ test('capture 8fp-website-address', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const status = main.locator('section[aria-labelledby="public-site-status"]');
+    const status = main.locator('#public-site-form');
     const servedOn = status.getByText('The website is served on this installation');
     const address = status.getByLabel('Website address');
     const saveChanges = main.getByRole('button', { name: 'Save changes' });
@@ -265,7 +266,6 @@ test('capture 8fp-website-address', async ({ page }) => {
       });
 
       await shot('refused', async () => {
-        await centre(page, saveChanges);
         await tap(page, saveChanges);
         await expect(main.getByText('These could not be saved')).toBeVisible();
         await expect(status.getByText(REFUSAL)).toBeVisible();
@@ -282,7 +282,6 @@ test('capture 8fp-website-address', async ({ page }) => {
             await page.waitForTimeout(120);
           }
           await expect(address).toHaveValue(ADDRESS);
-          await centre(page, saveChanges);
           await tap(page, saveChanges);
           await expect(page.getByText('Saved. The website is published.')).toBeVisible();
         },

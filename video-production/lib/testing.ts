@@ -37,6 +37,15 @@ export async function pickAnswer(page: Page, question: Locator, text: string): P
   await tap(page, question.locator('label').filter({ hasText: text }).first());
 }
 
+/** Tick the box in the rules a member sees before a knowledge test. The button it returns starts the test. */
+export async function agreeToRules(page: Page): Promise<Locator> {
+  const rules = page.getByRole('dialog', { name: /^Before you start/ });
+  await rules.waitFor();
+  await page.waitForTimeout(2500);
+  await tap(page, rules.getByRole('checkbox', { name: /one sitting/ }));
+  return rules.getByRole('button', { name: 'Start the test' });
+}
+
 /**
  * The builder's select called `name`. Its label wraps it, so the label's own
  * text runs on into the options and cannot be matched whole.

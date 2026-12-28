@@ -43,6 +43,15 @@ def _seeded_lists():
         yield f"position:{slug}", list(position.get("permissions") or [])
 
 
+#: They run events and never crews (owner decision, 2026-12-28), so they hold
+#: events.manage without the manage half. Seeded with their own rows by
+#: revision 3f9b6d20c8e7, after this migration ran.
+_RUN_NO_CREWS = {
+    "position:chief_administrative_aide",
+    "position:president_administrative_aide",
+}
+
+
 class TestTheRegistry:
     def test_both_permissions_are_registered(self):
         names = {p.name for p in ALL_PERMISSIONS}
@@ -50,6 +59,10 @@ class TestTheRegistry:
 
     @pytest.mark.parametrize(("label", "permissions"), list(_seeded_lists()))
     def test_manage_follows_events_manage(self, label, permissions):
+        if label in _RUN_NO_CREWS:
+            assert "events.manage" in permissions
+            assert MANAGE not in permissions
+            return
         assert ("events.manage" in permissions) == (MANAGE in permissions), label
 
     @pytest.mark.parametrize(("label", "permissions"), list(_seeded_lists()))
@@ -186,6 +199,6 @@ class TestTheMigration:
         grant = _migration()._grant
         for label, permissions in _seeded_lists():
             before = [p for p in permissions if p not in (MANAGE, SIGNUP)]
-            if "*" in before:
+            if "*" in before or label in _RUN_NO_CREWS:
                 continue
             assert set(grant(before)) == set(permissions), label

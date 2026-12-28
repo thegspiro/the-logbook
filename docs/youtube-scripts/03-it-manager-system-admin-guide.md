@@ -827,6 +827,14 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > A date fewer members logged stays an ordinary record. Running the same file
 > twice is safe, and the log tells you what became of every row."
 
+**[SCREEN: Step 8, Business meetings: **Meetings follow a schedule**, second Monday at 7 PM, **Create meetings**; then the yellow notice with **Confirm past meetings**.]**
+
+> "Step eight is for business meetings. A date enough members logged becomes
+> a past meeting, with those members marked present. Set it up, look over
+> the dates, then select Create meetings. Then have this done before your
+> next election. None of these meetings counts toward voting until your
+> secretary compares each one with its minutes, and confirms who was there."
+
 **[SCREEN: A committed step's "Undo this step" button; the "Undo the training records?" confirmation with its counts. ADDED 2026-11-20]**
 
 > "And if a step went in wrong — a subject mapped to the wrong course, a member
