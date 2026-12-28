@@ -57,6 +57,7 @@ class _Session:
         self.commit = AsyncMock()
         self.flush = AsyncMock()
         self.rollback = AsyncMock()
+        self.sync_session = MagicMock()
         self._savepoint = 0
         self._failing = set(failing_savepoints)
 

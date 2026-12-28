@@ -1339,6 +1339,10 @@ class AdminHoursService:
     ) -> AdminHoursEntry:
         """Approve or reject a pending admin hours entry."""
         await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
+        # The member before the entry, as an edit locks them: matching the
+        # approved hours to an imported sign-up needs the member too.
+        if not await self._lock_owner_row(entry_id, organization_id):
+            raise ValueError("Pending entry not found")
         # Locking read (Pitfall #27): without it, this and a concurrent
         # `edit_pending_entry`/another approval on the same entry could both
         # read PENDING before either writes, and the two updates would

@@ -1101,6 +1101,17 @@ class HistoricalStaffingCommitService:
         attended: set[str] = set()
         rsvps_there: Dict[str, bool] = {}
         events_there: set[str] = set()
+        # Events before their answers, as an officer correcting one locks them.
+        for start in range(0, len(event_ids), _LOOKUP_CHUNK):
+            events = await self.db.execute(
+                self.signups.current(
+                    select(Event.id).where(
+                        Event.organization_id == org_id,
+                        Event.id.in_(event_ids[start : start + _LOOKUP_CHUNK]),
+                    )
+                )
+            )
+            events_there.update(str(e) for e in events.scalars().all())
         for start in range(0, len(written_ids), _LOOKUP_CHUNK):
             chunk = written_ids[start : start + _LOOKUP_CHUNK]
             found = await self.db.execute(
@@ -1130,16 +1141,6 @@ class HistoricalStaffingCommitService:
                 )
             )
             rsvps_there.update({str(rid): bool(here) for rid, here in answers.all()})
-        for start in range(0, len(event_ids), _LOOKUP_CHUNK):
-            events = await self.db.execute(
-                self.signups.current(
-                    select(Event.id).where(
-                        Event.organization_id == org_id,
-                        Event.id.in_(event_ids[start : start + _LOOKUP_CHUNK]),
-                    )
-                )
-            )
-            events_there.update(str(e) for e in events.scalars().all())
 
         answers_now = {
             **{key: self._as_time_entry(entry, tz) for key, entry in matches.items()},

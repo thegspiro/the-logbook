@@ -1215,6 +1215,9 @@ class TrainingSubmissionService:
         record_id = submission.training_record_id
         voided_record = None
 
+        # Each credit taken back commits, which lets go of every lock above.
+        # Taking one back twice does nothing, so a reversal cut off after this
+        # can be run again.
         # Un-apply pipeline credit keyed on the submission itself (officer-apply)
         # and on the spawned record (any feed), across every requirement it hit.
         await program_service.reverse_credits_for_source(
@@ -1228,6 +1231,23 @@ class TrainingSubmissionService:
                 source_id=str(record_id),
                 verified_by=UUID(str(reviewer_id)),
             )
+
+        # Taken again in the same order before the record is touched: an
+        # officer correcting the record holds matching and waits for the row.
+        await self.db.commit()
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
+        submission = await self.get_submission(
+            submission_id, organization_id, for_update=True
+        )
+        if (
+            submission is None
+            or submission.status != SubmissionStatus.APPROVED
+            or submission.training_record_id != record_id
+        ):
+            raise ValueError(
+                "This submission was changed by someone else. Reload and try again."
+            )
+        if record_id:
             # Void the spawned record (kept for audit, no longer counts).
             record_result = await self.db.execute(
                 select(TrainingRecord).where(

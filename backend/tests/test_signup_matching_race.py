@@ -21,7 +21,12 @@ from fastapi import BackgroundTasks
 from sqlalchemy import delete, select, text, update
 
 from app.api.v1.endpoints.event_requests import schedule_request
+from app.api.v1.endpoints.external_training import (
+    update_course_mapping,
+    update_user_mapping,
+)
 from app.api.v1.endpoints.training import update_record, void_record
+from app.api.v1.endpoints.users import delete_user
 from app.core.database import database_manager
 from app.models.admin_hours import (
     AdminHoursCategory,
@@ -36,21 +41,36 @@ from app.models.historical_import import (
     ImportedSourceRecord,
 )
 from app.models.training import (
+    ExternalCourseMapping,
+    ExternalProviderType,
+    ExternalTrainingProvider,
+    ExternalTrainingSyncLog,
+    ExternalUserMapping,
     Shift,
     ShiftAttendance,
+    SubmissionStatus,
     TrainingRecord,
     TrainingStatus,
+    TrainingSubmission,
     TrainingType,
 )
-from app.schemas.training import TrainingRecordUpdate
+from app.models.user import User
+from app.schemas.training import (
+    ExternalCourseMappingUpdate,
+    ExternalUserMappingUpdate,
+    TrainingRecordUpdate,
+)
 from app.services.admin_hours_service import AdminHoursService
 from app.services.event_service import EventService
 from app.services.external_shift_hours_service import ExternalShiftHoursService
+from app.services.external_training_service import ExternalTrainingSyncService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.historical_staffing_commit import HistoricalStaffingCommitService
 from app.services.imported_signup_service import PAIRED_HOURS, ImportedSignupService
+from app.services.member_anonymization_service import MemberAnonymizationService
 from app.services.scheduling_service import SchedulingService
 from app.services.shift_history_import_service import ShiftHistoryImportService
+from app.services.training_program_service import TrainingProgramService
 from app.services.training_session_service import TrainingSessionService
 from app.services.training_submission_service import TrainingSubmissionService
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
@@ -134,7 +154,9 @@ async def department(_initialize_database):
         try:
             for table in (
                 "imported_signup_reviews",
+                "training_submissions",
                 "training_records",
+                "external_training_providers",
                 "shifts",
                 "imported_source_records",
                 "historical_imports",
@@ -483,3 +505,297 @@ def test_rescheduling_a_request_takes_the_matching_lock_before_the_room():
     the room before calling it."""
     source = inspect.getsource(schedule_request)
     assert source.index("SIGNUP_MATCHING") < source.index("check_overlapping_events(")
+
+
+@pytest.mark.parametrize("change", ["sync", "upload", "member", "course"])
+async def test_a_provider_change_holds_none_of_its_rows_while_it_waits(
+    department, change
+):
+    """An import holds matching and then needs the provider row for the record
+    it adds; a sync holds it and then updates the provider's mappings. So none
+    of them may hold one of those rows and wait for matching."""
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    service = ExternalTrainingSyncService(waiter)
+    try:
+        provider = ExternalTrainingProvider(
+            organization_id=ids["org"],
+            name="Target Solutions",
+            provider_type=ExternalProviderType.TARGET_SOLUTIONS,
+        )
+        holder.add(provider)
+        await holder.flush()
+        scope = {"organization_id": ids["org"], "provider_id": provider.id}
+        member = ExternalUserMapping(external_user_id="77", **scope)
+        course = ExternalCourseMapping(
+            external_course_id="9", external_course_name="Pump Operations", **scope
+        )
+        holder.add_all([member, course])
+        await holder.commit()
+        rows = [
+            (ExternalTrainingProvider, provider.id),
+            (ExternalUserMapping, member.id),
+            (ExternalCourseMapping, course.id),
+        ]
+        officer = SimpleNamespace(
+            id=ids["user"], organization_id=ids["org"], username="officer"
+        )
+        theirs = await waiter.get(ExternalTrainingProvider, provider.id)
+
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        if change == "sync":
+            changing = service._stage_records(
+                theirs,
+                ExternalTrainingSyncLog(sync_type="incremental", **scope),
+                [],
+            )
+            # Crediting what was staged is what asks for matching.
+            changing = _then(
+                changing,
+                lambda: lock_organization_scope(waiter, ids["org"], SIGNUP_MATCHING),
+            )
+        elif change == "upload":
+            changing = service.upload_target_solutions_report(
+                theirs,
+                "Employee ID,Email,Transcript ID,Course Name,Completion Date\n"
+                "77,,1,Pump Operations,05/07/2016\n",
+                ids["user"],
+            )
+        elif change == "member":
+            changing = update_user_mapping(
+                provider.id,
+                member.id,
+                ExternalUserMappingUpdate(internal_user_id=ids["user"]),
+                db=waiter,
+                current_user=officer,
+            )
+        else:
+            changing = update_course_mapping(
+                provider.id,
+                course.id,
+                ExternalCourseMappingUpdate(internal_course_id=None),
+                db=waiter,
+                current_user=officer,
+            )
+        task = asyncio.create_task(changing)
+        await asyncio.sleep(0.5)
+        assert not task.done()
+
+        for model, row_id in rows:
+            held = await holder.scalar(
+                select(model.id)
+                .where(model.id == row_id)
+                .with_for_update(nowait=True, of=model)
+            )
+            assert held == row_id
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+    finally:
+        await service.close()
+        await holder.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+async def _then(first, following):
+    await first
+    await following()
+
+
+@pytest.mark.parametrize("meanwhile", ["corrected", "reversed"])
+async def test_a_reversal_lets_go_of_the_record_until_it_holds_matching_again(
+    department, monkeypatch, meanwhile
+):
+    """Taking back pipeline credit commits, which releases matching. Voiding
+    the record before asking for it again deadlocked with an officer
+    correcting that record, after the credit was already gone."""
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        record = TrainingRecord(
+            organization_id=ids["org"],
+            user_id=ids["user"],
+            course_name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=START.date(),
+            hours_completed=3,
+            status=TrainingStatus.COMPLETED,
+        )
+        reviewer = await _user(holder, SimpleNamespace(id=ids["org"]))
+        holder.add(record)
+        await holder.flush()
+        submission = TrainingSubmission(
+            organization_id=ids["org"],
+            submitted_by=ids["user"],
+            course_name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=START.date(),
+            hours_completed=3,
+            status=SubmissionStatus.APPROVED,
+            training_record_id=record.id,
+        )
+        holder.add(submission)
+        await holder.commit()
+        record_id, submission_id = record.id, submission.id
+
+        async def credit_taken_back(self, *, source_id, **_):
+            await self.db.commit()
+            if source_id == record_id:
+                await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+            return 1
+
+        monkeypatch.setattr(
+            TrainingProgramService, "reverse_credits_for_source", credit_taken_back
+        )
+        task = asyncio.create_task(
+            TrainingSubmissionService(waiter).reverse_approval(
+                submission_id, reviewer.id, ids["org"]
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not task.done()
+        held = await holder.scalar(
+            select(TrainingRecord.id)
+            .where(TrainingRecord.id == record_id)
+            .with_for_update(nowait=True)
+        )
+        assert held == record_id
+
+        if meanwhile == "corrected":
+            await holder.execute(
+                update(TrainingRecord)
+                .where(TrainingRecord.id == record_id)
+                .values(hours_completed=2)
+            )
+            await holder.commit()
+            result = await task
+            assert result.status == SubmissionStatus.PENDING_REVIEW
+            voided = await holder.get(TrainingRecord, record_id, populate_existing=True)
+            assert voided.status == TrainingStatus.CANCELLED
+            assert voided.hours_completed == 2
+        else:
+            await holder.execute(
+                update(TrainingSubmission)
+                .where(TrainingSubmission.id == submission_id)
+                .values(status=SubmissionStatus.PENDING_REVIEW)
+            )
+            await holder.commit()
+            with pytest.raises(ValueError, match="changed by someone else"):
+                await task
+    finally:
+        await waiter.rollback()
+        await holder.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+async def test_an_approval_waits_for_the_member_before_it_holds_the_entry(department):
+    """An edit locks the member and then the entry. The approval's match needs
+    the member as well, so it takes the two in that order."""
+    ids = department
+    editing = database_manager.session_factory()
+    approving = database_manager.session_factory()
+    try:
+        await editing.execute(
+            update(AdminHoursEntry)
+            .where(AdminHoursEntry.id == ids["entry"])
+            .values(status=AdminHoursEntryStatus.PENDING)
+        )
+        officer = await _user(editing, SimpleNamespace(id=ids["org"]))
+        editing.add(_review(ids, "First DB"))
+        await editing.commit()
+        await editing.execute(
+            select(User.id).where(User.id == ids["user"]).with_for_update()
+        )
+        task = asyncio.create_task(
+            AdminHoursService(approving).approve_or_reject(
+                ids["entry"], ids["org"], officer.id, "approve"
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not task.done()
+
+        held = await editing.scalar(
+            select(AdminHoursEntry.id)
+            .where(AdminHoursEntry.id == ids["entry"])
+            .with_for_update(nowait=True)
+        )
+
+        assert held == ids["entry"]
+        await editing.commit()
+        approved = await task
+        assert approved.status == AdminHoursEntryStatus.APPROVED
+    finally:
+        await approving.rollback()
+        await editing.rollback()
+        await approving.close()
+        await editing.close()
+
+
+@pytest.mark.parametrize("erasure", ["anonymized", "deleted"])
+async def test_a_member_is_free_while_their_erasure_waits(department, erasure):
+    """A match holds the member's sign-ups and then reads the member; an
+    erasure goes on from the member to those sign-ups."""
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        if erasure == "anonymized":
+            erasing = MemberAnonymizationService(waiter).get_user_for_anonymization(
+                ids["user"], ids["org"]
+            )
+        else:
+            officer = SimpleNamespace(id="someone-else", organization_id=ids["org"])
+            erasing = delete_user(
+                ids["user"],
+                hard=True,
+                db=waiter,
+                current_user=officer,
+                _stepup=officer,
+                request=MagicMock(),
+            )
+        task = asyncio.create_task(erasing)
+        await asyncio.sleep(0.5)
+        assert not task.done()
+
+        held = await holder.scalar(
+            select(User.id)
+            .where(User.id == ids["user"])
+            .with_for_update(nowait=True, of=User)
+        )
+
+        assert held == ids["user"]
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
+    finally:
+        await holder.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+async def test_a_preview_after_the_commit_only_reads(department):
+    """The commit let go of matching, so locking what the preview reads could
+    deadlock with the next roster and report a saved one as failed."""
+    ids = department
+    db = database_manager.session_factory()
+    try:
+        signups = ImportedSignupService(db)
+        await signups.lock_matching(ids["org"])
+        query = select(ImportedSignupReview.id)
+        assert "FOR UPDATE" in str(signups.current(query))
+        async with db.begin_nested():
+            assert "FOR UPDATE" in str(signups.current(query))
+
+        await db.commit()
+
+        assert "FOR UPDATE" not in str(signups.current(query))
+        await db.execute(query)
+        assert "FOR UPDATE" not in str(signups.current(query))
+    finally:
+        await db.rollback()
+        await db.close()

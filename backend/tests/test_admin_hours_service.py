@@ -1056,7 +1056,13 @@ class TestApproveOrRejectLocking:
             action="approve",
         )
 
-        assert "FOR UPDATE" in str(captured[0])
+        # Whose entry it is, then that member, then the entry.
+        owner, member, locked = (str(s) for s in captured[:3])
+        assert "FOR UPDATE" not in owner
+        assert "FROM users" in member
+        assert "FOR UPDATE" in member
+        assert "FROM admin_hours_entries" in locked
+        assert "FOR UPDATE" in locked
 
 
 class TestBulkApproveLocking:

@@ -296,6 +296,27 @@ class TestFlagging:
         await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
         assert len(await _rows(db_session, org)) == 5
 
+    async def test_events_are_locked_before_the_answers_to_them(
+        self, db_session, monkeypatch
+    ):
+        """An officer correcting somebody's attendance locks them that way
+        round, so a roster written again must not hold the answer first."""
+        org, admin, import_id, *_ = await _committed(db_session)
+        locked = []
+        execute = db_session.execute
+
+        async def watched(statement, *args, **kwargs):
+            text = str(statement)
+            if text.startswith("SELECT") and "FOR UPDATE" in text:
+                locked.append(text.partition("FROM ")[2].split()[0])
+            return await execute(statement, *args, **kwargs)
+
+        monkeypatch.setattr(db_session, "execute", watched)
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert {"events", "event_rsvps"} <= set(locked)
+        assert locked.index("events") < locked.index("event_rsvps")
+
     async def test_office_time_backs_an_event_sign_up(self, db_session):
         org, admin, import_id = await _setup(db_session)
         bob = await _user(db_session, org, "102")

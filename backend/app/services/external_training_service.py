@@ -656,6 +656,13 @@ class ExternalTrainingSyncService:
         Takes the provider lock only now, after any network fetch, so a slow
         provider never holds it.
         """
+        if provider.provider_type in AUTO_CREDIT_PROVIDERS:
+            # Before the provider row: crediting what is staged asks for
+            # matching, and an officer's import that holds matching needs the
+            # provider row for the record it adds.
+            await lock_organization_scope(
+                self.db, provider.organization_id, SIGNUP_MATCHING
+            )
         await self._lock_provider(provider)
         counts = {"imported": 0, "updated": 0, "skipped": 0}
         failed = 0
@@ -2343,6 +2350,10 @@ class ExternalTrainingSyncService:
             sync_to_date=max(dates) if dates else None,
             initiated_by=user_id,
         )
+        # Before the log, whose insert holds the provider row (_stage_records).
+        await lock_organization_scope(
+            self.db, provider.organization_id, SIGNUP_MATCHING
+        )
         self.db.add(sync_log)
         await self.db.flush()
 
@@ -2430,6 +2441,9 @@ class ExternalTrainingSyncService:
         ``external_user_id`` narrows the pass to one provider user, which is
         what mapping a member does.
         """
+        # Before the first failure is written on a staged row, which a sync
+        # holding matching may be waiting to update.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         query = (
             select(ExternalTrainingImport)
             .join(User, User.id == ExternalTrainingImport.user_id)

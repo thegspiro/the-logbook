@@ -591,13 +591,18 @@ class TestStagingTakesTheProviderLock:
 
         service = ExternalTrainingSyncService(_Db())
         try:
-            provider = SimpleNamespace(id="prov-1", organization_id="org-1")
+            provider = SimpleNamespace(
+                id="prov-1",
+                organization_id="org-1",
+                provider_type=ExternalProviderType.TARGET_SOLUTIONS,
+            )
             log = SimpleNamespace(id="log-1")
             await service._stage_records(provider, log, [])
         finally:
             await service.close()
 
-        (lock,) = statements
+        matching, lock = statements
+        assert "organization_locks" in str(matching)
         assert lock._for_update_arg is not None
         assert "external_training_providers" in str(lock)
         assert log.records_fetched == 0

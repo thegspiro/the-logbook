@@ -29,6 +29,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import Select, and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import SessionTransaction
 from sqlalchemy.orm.attributes import flag_modified
 
 from app.models.admin_hours import (
@@ -264,7 +265,14 @@ class FlaggedSeat:
 class ImportedSignupService:
     def __init__(self, db: AsyncSession):
         self.db = db
-        self._matching = False
+        self._matching_in: Optional[SessionTransaction] = None
+
+    @property
+    def _matching(self) -> bool:
+        """Whether matching is held now. Bound to the transaction, whose
+        commit lets go of the lock: a preview built after one only reads."""
+        held = self._matching_in
+        return held is not None and held is self.db.sync_session.get_transaction()
 
     async def lock_matching(self, organization_id: str) -> None:
         """Hold the department's matching until this transaction ends. One
@@ -272,7 +280,7 @@ class ImportedSignupService:
         from here on reads what is already taken as it now stands rather than
         as it stood when the transaction began (pitfall #27)."""
         await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
-        self._matching = True
+        self._matching_in = self.db.sync_session.get_transaction()
 
     def current[*Ts](self, query: Select[*Ts], of: Any = None) -> Select[*Ts]:
         """The query as a locking read once matching is held. ``of`` names the
