@@ -36,7 +36,8 @@ def _migration():
 #: the four seeded committees (2026-10-29, revision ``d8f1a4c27b93``), each
 #: inserted with a copy of the baseline list, and the Youth Firesetter
 #: Interventionist office (2026-11-29, revision ``7e4b1c9d2a63``) and the
-#: Physicals Coordinator (2026-12-21, revision ``5d1a7c93e0b4``), likewise.
+#: Physicals Coordinator (2026-12-21, revision ``5d1a7c93e0b4``), likewise,
+#: as are the two administrative aides (2026-12-28, revision ``3f9b6d20c8e7``).
 #: There is no stored row for this frozen migration to repair, and it cannot
 #: be widened (CLAUDE.md pitfall #20).
 _REGISTERED_AFTER_THIS_MIGRATION = frozenset(
@@ -47,6 +48,8 @@ _REGISTERED_AFTER_THIS_MIGRATION = frozenset(
         "membership_committee",
         "youth_firesetter_interventionist",
         "physicals_coordinator",
+        "chief_administrative_aide",
+        "president_administrative_aide",
     }
 )
 
