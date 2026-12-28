@@ -18,7 +18,7 @@ quartermasterGuide(
     await shot(
       'hook',
       () => beat(1),
-      () => member('Morgan')
+      () => member('Morgan Ellis')
     );
     await shot('where', async () => {
       await tap(page, page.getByRole('button', { name: 'Edit sizes for Morgan Ellis' }));
@@ -85,8 +85,8 @@ quartermasterGuide(
         await beat(5);
         await ring(page.getByText('Missing size info').first().locator('xpath=..'));
       },
-      () => member('')
+      () => member('Dana Cole')
     );
-    await shot('again', () => ring(page.getByRole('button', { name: /^Edit sizes for/ }).first()));
+    await shot('again', () => ring(page.getByRole('button', { name: 'Edit sizes for Dana Cole' })));
   }
 );

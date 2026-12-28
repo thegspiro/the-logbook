@@ -70,6 +70,8 @@ const PAGES: [string, string][] = [
   ['/training/admin', 'Training Administration'],
   ['/scheduling/admin', 'Scheduling Administration'],
   ['/inventory/admin', 'Inventory Administration'],
+  ['/inventory/admin/quartermaster', 'Quartermaster'],
+  ['/inventory/checkouts', 'Quartermaster'],
   ['/inventory/admin/store', 'Department Store'],
   ['/admin-hours/manage', 'Admin Hours'],
   ['/communications/email-templates', 'Email Templates'],
@@ -122,7 +124,6 @@ const PAGES: [string, string][] = [
   // admin title beneath it (owner decision, 2026-12-14).
   ['/inventory', 'Inventory Items'],
   ['/inventory/items', 'Inventory Items'],
-  ['/inventory/checkouts', 'Temporary Loans'],
   ['/inventory/storage-areas', 'Storage Areas'],
   ['/inventory/import', 'Import Inventory from CSV'],
   ['/inventory/put-away', 'Put Away by NFC'],
@@ -150,6 +151,7 @@ const PAGES: [string, string][] = [
   ['/finance/approvals', 'Finance Administration'],
   ['/finance/reports', 'Finance Administration'],
   ['/finance/dues', 'Finance Administration'],
+  ['/finance/screening-invoices', 'Finance Administration'],
 ];
 
 const shotDir = process.env.ADMIN_HEADER_SHOTS;

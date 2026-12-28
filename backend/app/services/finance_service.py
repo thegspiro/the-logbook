@@ -238,6 +238,7 @@ from app.utils.finance_settings import (
     load_finance_settings,
     screening_cost_category_in,
 )
+from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name, format_legal_name
 from app.utils.model_updates import apply_updates
 from app.utils.org_locks import (
@@ -4402,8 +4403,8 @@ class FinanceService:
     def _mint_approval_link(record: ApprovalStepRecord) -> None:
         """Give an EMAIL step a fresh link, which also kills any earlier one.
 
-        The token column is unique and is what the public routes look a step
-        up by, so overwriting it is the invalidation: the old link answers
+        The token's hash is unique and is what the public routes look a step
+        up by, so replacing the token is the invalidation: the old link answers
         "not found" from this point on.
         """
         record.approval_token = secrets.token_urlsafe(32)
@@ -4936,7 +4937,7 @@ class FinanceService:
                 selectinload(ApprovalStepRecord.step),
                 contains_eager(ApprovalStepRecord.chain),
             )
-            .where(ApprovalStepRecord.approval_token == token)
+            .where(ApprovalStepRecord.approval_token_hash == link_token_hash(token))
             .with_for_update()
             # The lock returns the row as last committed; without this a copy
             # already in the session keeps its old status (app review FIN2-39).
@@ -5027,7 +5028,7 @@ class FinanceService:
                 selectinload(ApprovalStepRecord.step),
                 contains_eager(ApprovalStepRecord.chain),
             )
-            .where(ApprovalStepRecord.approval_token == token)
+            .where(ApprovalStepRecord.approval_token_hash == link_token_hash(token))
             .with_for_update()
             # The lock returns the row as last committed; without this a copy
             # already in the session keeps its old status (app review FIN2-39).
@@ -5246,7 +5247,7 @@ class FinanceService:
                 ApprovalChainStep.approver_value,
                 # Whether a link exists, never the link: it is a bearer token
                 # for someone else's approval, and nothing staff-facing reads it.
-                ApprovalStepRecord.approval_token.is_not(None).label("has_link"),
+                ApprovalStepRecord.approval_token_hash.is_not(None).label("has_link"),
                 ApprovalStepRecord.token_expires_at,
                 ApprovalStepRecord.email_status,
                 ApprovalStepRecord.email_status_at,

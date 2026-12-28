@@ -23,7 +23,7 @@
     },
     {
       "id": "tiles",
-      "say": "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how many things need your attention."
+      "say": "Open Finance and you land on the dashboard. Under the title there's one line of numbers: what's budgeted, what's been spent, and how many approvals are pending. The red button at the end says how many things need your attention."
     },
     {
       "id": "years",
@@ -31,7 +31,7 @@
     },
     {
       "id": "queue",
-      "say": "That last one is the list right below. Each line says what's waiting, and the button takes you straight to it."
+      "say": "Press that red button, and the list opens. Each line says what's waiting, and its button takes you straight there."
     },
     {
       "id": "spent",
@@ -52,7 +52,7 @@
     },
     {
       "id": "links",
-      "say": "Everything else is on these cards: budgets, dues, reports. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
+      "say": "Everything else is on these tabs: budgets, dues, reports. Each one shows its pages in the row below, with a line that says what the open page is for. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
     },
     {
       "id": "own",

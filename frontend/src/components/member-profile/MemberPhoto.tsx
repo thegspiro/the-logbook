@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Camera } from 'lucide-react';
 import { userService } from '../../services/api';
 import { MAX_AVATAR_SIZE } from '../../constants/config';
 import { useConfirm } from '../../contexts/ConfirmContext';
@@ -72,7 +73,7 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({ member, canEdit, isSel
   };
 
   return (
-    <div className="group relative">
+    <div className="group relative shrink-0">
       {member.photo_url ? (
         <img
           src={member.photo_url}
@@ -87,7 +88,7 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({ member, canEdit, isSel
         </div>
       )}
       {canEdit && (
-        <div className="absolute inset-0 flex cursor-pointer items-center justify-center rounded-full bg-black/50 transition-opacity pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100">
+        <>
           <input
             ref={fileInputRef}
             type="file"
@@ -99,18 +100,25 @@ export const MemberPhoto: React.FC<MemberPhotoProps> = ({ member, canEdit, isSel
             }}
           />
           {uploading ? (
-            <span className="text-xs text-white">Uploading...</span>
+            <div className="absolute inset-0 flex items-center justify-center rounded-full bg-slate-900">
+              <span className="text-xs text-white">Uploading...</span>
+            </div>
           ) : (
+            // The whole circle is the target; the badge at its edge says so
+            // without covering the photo or the initial.
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="absolute inset-0 rounded-full text-xs font-medium text-white"
+              className="focus-visible:ring-theme-focus-ring absolute inset-0 rounded-full focus-visible:ring-2 focus-visible:outline-hidden"
               aria-label={member.photo_url ? 'Change photo' : 'Upload photo'}
+              title={member.photo_url ? 'Change photo' : 'Upload photo'}
             >
-              {member.photo_url ? 'Change' : 'Upload'}
+              <span className="absolute -right-0.5 -bottom-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-white bg-slate-800 text-white transition-colors group-hover:bg-slate-600">
+                <Camera className="h-3.5 w-3.5" aria-hidden="true" />
+              </span>
             </button>
           )}
-        </div>
+        </>
       )}
       {canEdit && member.photo_url && (
         <button

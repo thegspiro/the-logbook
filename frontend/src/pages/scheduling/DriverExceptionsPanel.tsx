@@ -8,8 +8,9 @@
  *
  * The controls the backend enforces are surfaced here rather than hidden:
  * a request grants nothing on its own, the approver must be a different person
- * from the requester, approval needs a chief-level permission, and every
- * exception carries an end date.
+ * from the requester and the driver (either may still withdraw the request),
+ * approval needs a chief-level permission, and every exception carries an end
+ * date.
  */
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -178,10 +179,11 @@ const DriverExceptionsPanel: React.FC = () => {
       if (!confirmed) return;
     }
 
+    const withdrawing = currentUserId != null && String(currentUserId) === exception.requestedBy;
     setActingId(exception.id);
     try {
       await driverExceptionService.review(exception.id, approve);
-      toast.success(approve ? 'Exception approved' : 'Exception denied');
+      toast.success(approve ? 'Exception approved' : withdrawing ? 'Request withdrawn' : 'Exception denied');
       await load();
     } catch (err) {
       toast.error(getErrorMessage(err, 'Failed to record the decision'));
@@ -443,8 +445,9 @@ const DriverExceptionsPanel: React.FC = () => {
           {exceptions.map((exception) => {
             const isSelf = currentUserId != null && String(currentUserId) === exception.requestedBy;
             const isBeneficiary = currentUserId != null && String(currentUserId) === exception.userId;
-            // Mirrors the backend's separation-of-duties bar so the button is
-            // absent rather than present-and-failing.
+            // Mirrors the backend's separation-of-duties bar so Approve is
+            // absent rather than present-and-failing. Turning the request down
+            // needs no second person, so that stays (OPS-14).
             const blockedBySod = isSelf || isBeneficiary;
 
             return (
@@ -495,25 +498,26 @@ const DriverExceptionsPanel: React.FC = () => {
 
                 {canApprove && (
                   <div className="flex shrink-0 flex-wrap items-center gap-2">
-                    {exception.status === 'pending' &&
-                      (blockedBySod ? (
-                        <p className="text-theme-text-muted max-w-48 text-xs">
-                          {isBeneficiary
-                            ? 'You cannot approve your own exception — another chief must decide.'
-                            : 'You raised this request — another chief must decide.'}
-                        </p>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void handleReview(exception, false);
-                            }}
-                            disabled={actingId === exception.id}
-                            className="border-theme-surface-border text-theme-text-muted hover:text-theme-text-primary rounded-md border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
-                          >
-                            Deny
-                          </button>
+                    {exception.status === 'pending' && (
+                      <>
+                        {blockedBySod && (
+                          <p className="text-theme-text-muted max-w-48 text-xs">
+                            {isBeneficiary
+                              ? 'You cannot approve your own exception — another chief must do that.'
+                              : 'You raised this request — another chief must approve it.'}
+                          </p>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            void handleReview(exception, false);
+                          }}
+                          disabled={actingId === exception.id}
+                          className="border-theme-surface-border text-theme-text-muted hover:text-theme-text-primary rounded-md border px-3 py-1.5 text-xs font-medium disabled:opacity-50"
+                        >
+                          {isSelf ? 'Withdraw request' : 'Deny'}
+                        </button>
+                        {!blockedBySod && (
                           <button
                             type="button"
                             onClick={() => {
@@ -529,8 +533,9 @@ const DriverExceptionsPanel: React.FC = () => {
                             )}
                             Approve
                           </button>
-                        </>
-                      ))}
+                        )}
+                      </>
+                    )}
                     {exception.status === 'approved' && (
                       <button
                         type="button"

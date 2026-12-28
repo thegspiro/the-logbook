@@ -67,9 +67,9 @@
 
 ### ONE PAGE TO START FROM (0:20 – 0:55)
 
-**[SCREEN: Inventory Administration. Point at the headline figures, then the area cards: Overview, Catalog, Requests & Approvals, Readiness & Compliance, Setup & Tools.]**
+**[SCREEN: Inventory Administration. Point at the headline figures, then the area tabs: Overview, Catalog, Readiness & Compliance, Department Store, Setup & Tools.]**
 
-> "Open Inventory Administration. The numbers across the top are the big picture. The cards below them are areas, and each one opens a row of pages. Catalog is what you own and where it lives. Readiness and Compliance is inspections and dates. Setup and Tools is where you build it all."
+> "Open Inventory Administration. The numbers across the top are the big picture. The tabs below them are areas, and each one opens a row of pages. Catalog is what you own and where it lives. Readiness and Compliance is inspections and dates. Setup and Tools is where you build it all."
 
 **[SCREEN: Overview → Waiting for action. Point at one row and its button.]**
 
@@ -77,9 +77,9 @@
 
 ### YOU AND THE QUARTERMASTER (0:55 – 1:20)
 
-**[SCREEN: The Issuance & Members area card, highlighted, then faded.]**
+**[SCREEN: The Quartermaster page, briefly.]**
 
-> "In some departments, one person does this whole job. In others, the quartermaster hands gear to people, and you look after the stock behind them. The Logbook uses the same permission for both, so you'll see each other's pages. Agree on who does what. This series is about the stock. The quartermaster has a series of their own."
+> "In some departments, one person does this whole job. In others, the quartermaster hands gear to people from the Quartermaster page, and you look after the stock behind them. The Logbook uses the same permission for both, so you'll see each other's pages. Agree on who does what. This series is about the stock. The quartermaster has a series of their own."
 
 **[CALLOUT: "Quartermaster: people. You: stock."]**
 
@@ -452,7 +452,7 @@ Stock Threshold**. Only Pool items show a Reorder Point.]**
 
 ### ASK FOR IT (0:25 – 0:50)
 
-**[SCREEN: Requests & Approvals → Reorder Requests → New Request. Quick fill from low stock. Point at Inventory item. Quantity, vendor, Urgency, Expected Delivery. Submit.]**
+**[SCREEN: Catalog → Reorder Requests → New Request. Quick fill from low stock. Point at Inventory item. Quantity, vendor, Urgency, Expected Delivery. Submit.]**
 
 > "Now open Reorder Requests. Look at the list before you add to it, because somebody may have beaten you there. If not, choose New Request. Quick fill offers you what's running low. Make sure it's linked to the item in your catalog, because that's where the stock lands. Set how many, who from, and how soon you need it."
 
@@ -635,9 +635,9 @@ still with a member cannot be returned to service until it is checked in or unas
 
 ### WRITE-OFFS (0:45 – 1:20)
 
-**[SCREEN: Requests & Approvals → Write-Offs. Open one. The facts, the Review note, then Approve and retire item.]**
+**[SCREEN: Quartermaster → Losses & Charges → Write-Offs. Open one. The facts, the Review note, then Approve and retire item.]**
 
-> "Then there's the Write-Offs page. When gear is turned in and it isn't worth fixing, whoever receives it can send it here for a decision. Read the reason, check what it's worth and who had it, and write a note. You can't skip the note. Then approve it, or deny it."
+> "Then there's the Write-Offs page. It's on the Quartermaster page, under Losses and Charges. When gear is turned in and it isn't worth fixing, whoever receives it can send it there for a decision. Read the reason, check what it's worth and who had it, and write a note. You can't skip the note. Then approve it, or deny it."
 
 > "You can't approve one you sent in yourself. Somebody else has to sign it. When you're the one who controls the stock, a second signature protects you."
 

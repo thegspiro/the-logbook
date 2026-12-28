@@ -1108,6 +1108,29 @@ describe('authStore', () => {
       expect(thrown).toBeInstanceOf(Error);
     });
 
+    it('finishes clearing the device at sign-in when a registered reset throws', async () => {
+      useNotificationCountStore.getState().setUnreadCount(7);
+      mockReleaseHeldWorkFor.mockClear();
+      const unregister = registerSessionReset(() => {
+        throw new Error('broken reset');
+      });
+
+      mockLogin.mockResolvedValue({ token_type: 'bearer', expires_in: 1800 });
+      mockGetCurrentUser.mockResolvedValue(fakeUser);
+      try {
+        await act(async () => {
+          await getState()
+            .login({ username: 'testuser', password: 'password123' })
+            .catch(() => undefined);
+        });
+      } finally {
+        unregister();
+      }
+
+      expect(useNotificationCountStore.getState().unreadCount).toBe(0);
+      expect(mockReleaseHeldWorkFor).toHaveBeenCalledWith(fakeUser.id);
+    });
+
     it("drops the previous member's unread badge when a member signs in", async () => {
       // An expired session replaced by a new sign-in never runs logout().
       useNotificationCountStore.getState().setUnreadCount(7);

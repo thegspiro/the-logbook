@@ -16,6 +16,7 @@ import {
   Users,
   GraduationCap,
   Package,
+  Shirt,
   Clock,
   Settings,
   FileText,
@@ -33,6 +34,7 @@ import {
 } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useEnabledModules } from '../../hooks/useEnabledModules';
+import { isOverlaySurfaceOpen } from '../../hooks/useOverlaySurface';
 import { FACILITY_ENTRY_PERMISSIONS } from '../../modules/facilities/routes';
 import { TRAINING_ADMIN_AREAS, isHiddenByPracticalSkills } from '../training/trainingAdminAreas';
 import { usePracticalSkillsMethod } from '../../stores/practicalSkillsStore';
@@ -125,6 +127,16 @@ const COMMANDS: CommandItem[] = [
     // Denied. A member's own kit is reachable under 'My Issued Gear'.
     permission: 'inventory.manage',
     keywords: ['equipment', 'supplies'],
+  },
+  {
+    id: 'quartermaster',
+    requiresModule: 'inventory',
+    label: 'Quartermaster',
+    path: '/inventory/admin/quartermaster',
+    icon: Shirt,
+    section: 'Navigation',
+    permission: 'inventory.manage',
+    keywords: ['hand out', 'issue gear', 'returns', 'loans', 'gear requests'],
   },
   {
     id: 'store',
@@ -477,7 +489,10 @@ export const CommandPalette: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
         e.preventDefault();
-        setIsOpen((prev) => !prev);
+        // Not over a dialog: choosing a page there would leave what it holds,
+        // and a confirmation is drawn above the palette.
+        const dialogOpen = isOverlaySurfaceOpen();
+        setIsOpen((prev) => !prev && !dialogOpen);
       }
     };
     document.addEventListener('keydown', handleKeyDown);

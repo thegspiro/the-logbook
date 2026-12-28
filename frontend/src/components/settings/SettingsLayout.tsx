@@ -52,6 +52,8 @@ export interface SettingsSection<K extends string = string, S extends string = s
    * level, and the rail is not rendered for it.
    */
   subPages?: SettingsSubPage<S>[];
+  /** Names the rail of sub-pages; "<label> pages" when left out. */
+  subPagesLabel?: string;
 }
 
 interface SettingsLayoutProps<K extends string, S extends string> {
@@ -361,7 +363,7 @@ export function SettingsLayout<K extends string, S extends string = string>({
             <nav
               ref={subPageStrip}
               className="border-theme-surface-border hscroll flex shrink-0 gap-1 border-b pb-2 xl:w-52 xl:flex-col xl:gap-0 xl:border-b-0 xl:border-l xl:pb-0"
-              aria-label={`${current?.label ?? ''} pages`.trim()}
+              aria-label={current?.subPagesLabel ?? `${current?.label ?? ''} pages`.trim()}
               data-mobile-scroll-region
               tabIndex={0}
             >

@@ -26,6 +26,7 @@ from app.services import email_templates_monthly_training as tpl
 from app.services.cert_alert_service import CertAlertService, run_daily_cert_alerts
 from app.services.monthly_training_report import MemberMonth, MonthlyReport
 from app.services.training_compliance import MemberCompliance, RequirementEvaluation
+from app.utils.csv_export import UTF8_BOM
 
 AS_OF = date(2026, 11, 30)
 
@@ -314,7 +315,7 @@ class TestAnnualReport:
             current_user=SimpleNamespace(organization_id="org-1"),
         )
         chunks = [chunk async for chunk in response.body_iterator]
-        rows = list(csv.DictReader(io.StringIO("".join(chunks))))
+        rows = list(csv.DictReader(io.StringIO("".join(chunks).removeprefix(UTF8_BOM))))
 
         assert [(r["Name"], r["Status"], r["Former Member"]) for r in rows] == [
             ("A", "At risk", "No"),

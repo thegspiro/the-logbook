@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 
+import { attentionButton, openAttention } from '../../lib/adminHub';
 import { SCALE, ZONE, centre, decoyQr, offCamera, recordShots, settle, tap } from '../../lib/recorder';
 import {
   BAY,
@@ -117,14 +118,15 @@ test(`capture ${ID}`, async ({ page }) => {
   test.setTimeout(600_000);
   const main = page.getByRole('main');
   await dept.open(page, '/events/admin');
-  await main.getByText('1 upcoming event with nobody signed up').waitFor();
+  await attentionButton(page).waitFor();
   await settle(page);
 
   await recordShots(page, ID, async (shot) => {
     await shot(
       'hook',
       async () => {
-        await centre(page, main.getByText('1 attendance request awaiting a decision').first());
+        const queue = await openAttention(page);
+        await centre(page, queue.getByText('1 attendance request awaiting a decision').first());
       },
       async () => {
         await page.goto('/events/attendance-requests?scope=all');
@@ -258,7 +260,7 @@ test(`capture ${ID}`, async ({ page }) => {
     );
 
     await shot('good', async () => {
-      await expect(main.getByText('1 upcoming event with nobody signed up')).toHaveCount(0);
+      await expect(attentionButton(page)).toHaveCount(0);
     });
   });
 });

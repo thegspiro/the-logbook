@@ -1,10 +1,7 @@
 /**
  * The "Needs attention" queue's date wording.
  *
- * Two mistakes shared one helper. Every row's date went through a label that
- * read "Nd overdue", so a gear request, return or write-off filed three days
- * ago announced itself as three days overdue — a filing date is not a
- * deadline. And date-only deadlines (`expected_delivery_date`,
+ * Date-only deadlines (`expected_delivery_date`,
  * `next_inspection_due`) were compared as UTC midnight against the clock, so
  * a delivery due today was overdue from 7 pm the evening before in US
  * Eastern — or, as here, all evening on its own due date.
@@ -13,25 +10,16 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 
-const mockGetEquipmentRequests = vi.fn();
 const mockGetMaintenanceDueItems = vi.fn();
-const mockGetOverdueCheckouts = vi.fn();
 const mockGetReorderRequests = vi.fn();
-const mockGetReturnRequests = vi.fn();
-const mockGetWriteOffRequests = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   inventoryService: {
     getSummary: () => Promise.resolve({ total_items: 0 }),
     getLowStockItems: () => Promise.resolve([]),
-    getReturnRequests: (...a: unknown[]) => mockGetReturnRequests(...a) as unknown,
-    getEquipmentRequests: (...a: unknown[]) => mockGetEquipmentRequests(...a) as unknown,
     getSetupStatus: () => Promise.resolve({ is_complete: true }),
-    getOverdueCheckouts: () => mockGetOverdueCheckouts() as unknown,
     getMaintenanceDueItems: (...a: unknown[]) => mockGetMaintenanceDueItems(...a) as unknown,
-    getWriteOffRequests: (...a: unknown[]) => mockGetWriteOffRequests(...a) as unknown,
     getReorderRequests: (...a: unknown[]) => mockGetReorderRequests(...a) as unknown,
-    getDepartureClearances: () => Promise.resolve({ clearances: [], total: 0 }),
   },
 }));
 
@@ -57,56 +45,15 @@ describe('useInventoryAdminData — attention queue dates', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(NOW));
-    for (const mock of [
-      mockGetEquipmentRequests,
-      mockGetMaintenanceDueItems,
-      mockGetOverdueCheckouts,
-      mockGetReorderRequests,
-      mockGetReturnRequests,
-      mockGetWriteOffRequests,
-    ]) {
+    for (const mock of [mockGetMaintenanceDueItems, mockGetReorderRequests]) {
       mock.mockReset();
     }
-    mockGetEquipmentRequests.mockResolvedValue({ requests: [], total: 0 });
     mockGetMaintenanceDueItems.mockResolvedValue([]);
-    mockGetOverdueCheckouts.mockResolvedValue({ checkouts: [], total: 0 });
     mockGetReorderRequests.mockResolvedValue([]);
-    mockGetReturnRequests.mockResolvedValue([]);
-    mockGetWriteOffRequests.mockResolvedValue([]);
   });
 
   afterEach(() => {
     vi.useRealTimers();
-  });
-
-  it('says when a gear request, return or write-off was filed, never that it is overdue', async () => {
-    const filed = '2026-12-08T01:00:00Z';
-    mockGetEquipmentRequests.mockResolvedValue({
-      requests: [{ id: 'r1', item_name: 'Radio', requester_name: 'Ann', created_at: filed }],
-      total: 1,
-    });
-    mockGetReturnRequests.mockResolvedValue([
-      { id: 'ret1', item_name: 'Coat', requester_name: 'Bo', created_at: filed },
-    ]);
-    mockGetWriteOffRequests.mockResolvedValue([
-      { id: 'w1', item_name: 'Helmet', requester_name: 'Cy', created_at: filed },
-    ]);
-
-    const rows = await renderQueue();
-    const whens = ['request-r1', 'return-ret1', 'writeoff-w1'].map((key) => rows.find((r) => r.key === key)?.when);
-    for (const when of whens) {
-      expect(when).toBe('Filed 3d ago · 12/7/2026');
-    }
-  });
-
-  it('formats an overdue loan deadline in the department zone like Checkouts', async () => {
-    mockGetOverdueCheckouts.mockResolvedValue({
-      checkouts: [{ checkout_id: 'c1', item_name: 'Coat', expected_return_at: '2026-12-09T02:00:00Z' }],
-      total: 1,
-    });
-
-    const rows = await renderQueue();
-    expect(rows.find((r) => r.key === 'loan-c1')?.when).toBe('2d overdue · due Dec 8, 2026');
   });
 
   it('does not call a delivery due today overdue in the department’s evening', async () => {

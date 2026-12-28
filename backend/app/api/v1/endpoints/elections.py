@@ -52,7 +52,12 @@ from app.models.election import (
     Vote,
 )
 from app.models.event import Event, EventRSVP, RSVPStatus
-from app.models.meeting import Meeting, MeetingAttendee, MeetingType
+from app.models.meeting import (
+    Meeting,
+    MeetingAttendee,
+    MeetingType,
+    attendance_is_confirmed,
+)
 from app.models.user import Organization, User
 from app.schemas.column_bounds import INT32_MAX
 from app.schemas.election import (
@@ -5210,6 +5215,20 @@ async def import_meeting_attendees(
     source_label = "meeting"
 
     if election.meeting_id:
+        meeting = (
+            await db.execute(
+                select(Meeting).where(
+                    Meeting.id == election.meeting_id,
+                    Meeting.organization_id == str(election.organization_id),
+                )
+            )
+        ).scalar_one()
+        if not attendance_is_confirmed(meeting):
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="This meeting's attendance has not been confirmed. Confirm "
+                "it under Elections, Meeting Attendance, Past meetings first.",
+            )
         # Present, whether or not the member also holds a waiver for the
         # meeting: check-in wins (owner decision, 2026-11-10), the rule the
         # voting tally applies too (membership_tier_service.tally_attendance),

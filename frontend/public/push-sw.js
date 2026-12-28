@@ -38,7 +38,8 @@ self.addEventListener('push', (event) => {
   const options = {
     body: payload.body || '',
     icon: '/pwa-192x192.png',
-    badge: '/pwa-192x192.png',
+    // Android draws only this image's transparency, in one colour.
+    badge: '/notification-badge.png',
     // Collapses repeat notifications of the same kind rather than stacking
     // twelve "shift reminder" banners on the lock screen.
     tag: payload.tag || 'logbook',
@@ -48,6 +49,26 @@ self.addEventListener('push', (event) => {
 
   event.waitUntil(self.registration.showNotification(title, options));
 });
+
+/**
+ * Asks an open page to go to `url` itself. The page knows whether it holds
+ * entries nobody has saved and can ask first; `client.navigate` cannot, and
+ * reloads the whole app over them. Resolves false when nothing answers: a
+ * build from before the page listened (`NotificationNavigator`), or an app
+ * still loading. The wait is long because a phone may need a moment to wake a
+ * page it had suspended, and giving up early loses what it held.
+ */
+function askPageToOpen(client, url) {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    const giveUp = setTimeout(() => resolve(false), 3000);
+    channel.port1.onmessage = () => {
+      clearTimeout(giveUp);
+      resolve(true);
+    };
+    client.postMessage({ type: 'logbook:open-notification', url }, [channel.port2]);
+  });
+}
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
@@ -65,7 +86,7 @@ self.addEventListener('notificationclick', (event) => {
       for (const client of windowClients) {
         if ('focus' in client) {
           await client.focus();
-          if ('navigate' in client) {
+          if (!(await askPageToOpen(client, target)) && 'navigate' in client) {
             try {
               await client.navigate(target);
             } catch {

@@ -477,10 +477,12 @@ class Story:
             )
         secretary.post(f"/events/{event_id}/guest-check-in-link", {})
         with database() as connection, connection.cursor() as cursor:
-            # The real link is a live credential; this one is readable.
+            # The real link is a live credential; this one is readable. The app
+            # looks a link up only by its hash, so the two change together.
             cursor.execute(
-                "UPDATE events SET guest_check_in_token = %s WHERE id = %s",
-                (GUEST_LINK, event_id),
+                "UPDATE events SET guest_check_in_token = %s,"
+                " guest_check_in_token_hash = SHA2(%s, 256) WHERE id = %s",
+                (GUEST_LINK, GUEST_LINK, event_id),
             )
 
     def morning_after(self) -> None:

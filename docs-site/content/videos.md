@@ -39,9 +39,9 @@ beside the guide section it demonstrates. See docs-site/README.md.
 
 ## Overview
 
-!youtube hDuN_dWOHOk The Binder Retires: The Logbook in 60 seconds
+!youtube 2IpX0L0YqGU The Logbook in 30 seconds
 
-!youtube 2IpX0L0YqGU The Logbook in two minutes
+!youtube hDuN_dWOHOk The Binder Retires: The Logbook in 60 seconds
 
 ## Secretary & Administrative Officer
 

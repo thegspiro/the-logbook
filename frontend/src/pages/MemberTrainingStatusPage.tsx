@@ -16,7 +16,7 @@ import type { MemberComplianceStatusColor, MemberPeriodStatusRow } from '../type
 import { useTimezone } from '../hooks/useTimezone';
 import { formatDate, getTodayLocalDate } from '../utils/dateFormatting';
 import { formatHours, roundHoursToQuarter, sumHoursToQuarter } from '../utils/hoursFormatting';
-import { escapeCsvCell } from '../utils/csv';
+import { downloadCsv, escapeCsvCell } from '../utils/csv';
 import { SkeletonCard } from '../components/ux/Skeleton';
 import { EmptyState } from '../components/ux/EmptyState';
 import { CardSortControl } from '../components/ux/CardSortControl';
@@ -243,13 +243,7 @@ const MemberTrainingStatusPage: React.FC = () => {
       ].join(',')
     );
     const csv = [header.join(','), ...lines].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `training-status_${rowsPeriod.start}_to_${rowsPeriod.end}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(csv, `training-status_${rowsPeriod.start}_to_${rowsPeriod.end}.csv`);
   };
 
   return (

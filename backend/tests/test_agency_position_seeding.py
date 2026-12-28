@@ -89,8 +89,15 @@ _COMMITTEES = (
 # agency type, as migration 7e4b1c9d2a63 inserts it for every department: it
 # is not a discipline, an EMS service may still run the programme, and an
 # office nobody holds grants nothing. The Physicals Coordinator (2026-12-21,
-# migration 5d1a7c93e0b4) likewise: every agency type runs physicals.
-_PROGRAMMES = ("youth_firesetter_interventionist", "physicals_coordinator")
+# migration 5d1a7c93e0b4) likewise: every agency type runs physicals. So do the
+# Chief's and the President's administrative aides (2026-12-28, migration
+# 3f9b6d20c8e7): every agency type has both offices.
+_PROGRAMMES = (
+    "youth_firesetter_interventionist",
+    "physicals_coordinator",
+    "chief_administrative_aide",
+    "president_administrative_aide",
+)
 
 # EMT is a discipline of every agency type — an EMS service has no fire line,
 # but a fire department does run EMTs, and the rank registry has always said so.

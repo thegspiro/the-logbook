@@ -4,22 +4,17 @@ import { renderWithRouter } from '../../../test/utils';
 
 const mockCheckPermission = vi.fn();
 const mockGetSummary = vi.fn();
-const mockGetEquipmentRequests = vi.fn();
+const mockGetLowStockItems = vi.fn();
 const mockGetAdminHubSummary = vi.fn();
 const mockIsModuleOn = vi.fn();
 
 vi.mock('../../../services/api', () => ({
   inventoryService: {
     getSummary: (...args: unknown[]) => mockGetSummary(...args) as unknown,
-    getLowStockItems: () => Promise.resolve([]),
-    getReturnRequests: () => Promise.resolve([]),
-    getEquipmentRequests: (...args: unknown[]) => mockGetEquipmentRequests(...args) as unknown,
+    getLowStockItems: (...args: unknown[]) => mockGetLowStockItems(...args) as unknown,
     getSetupStatus: () => Promise.resolve({ rooms: 1, storage_areas: 1, categories: 1, items: 1, is_complete: true }),
-    getOverdueCheckouts: () => Promise.resolve({ checkouts: [], total: 0 }),
     getMaintenanceDueItems: () => Promise.resolve([]),
-    getWriteOffRequests: () => Promise.resolve([]),
     getReorderRequests: () => Promise.resolve([]),
-    getDepartureClearances: () => Promise.resolve({ clearances: [], total: 0 }),
     getMembersSummary: () => Promise.resolve({ members: [], total: 0 }),
   },
 }));
@@ -83,8 +78,10 @@ describe('InventoryAdminLayout', () => {
       overdue_checkouts: 0,
       maintenance_due_count: 0,
     });
-    mockGetEquipmentRequests.mockReset();
-    mockGetEquipmentRequests.mockResolvedValue({ requests: [], total: 4 });
+    mockGetLowStockItems.mockReset();
+    mockGetLowStockItems.mockResolvedValue(
+      ['a', 'b', 'c', 'd'].map((id) => ({ category_id: id, category_name: id, current_stock: 1, threshold: 5 }))
+    );
     mockGetAdminHubSummary.mockReset();
     mockGetAdminHubSummary.mockResolvedValue({
       moduleKey: 'inventory',
@@ -96,36 +93,36 @@ describe('InventoryAdminLayout', () => {
   });
 
   it('draws the hub header around a sub-page and marks where it is', async () => {
-    renderAt('/inventory/admin/requests');
+    renderAt('/inventory/admin/reorder');
 
     expect(screen.getByRole('heading', { level: 1, name: 'Inventory Administration' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Requests & Approvals' })).toHaveAttribute('aria-selected', 'true');
-    const strip = screen.getByRole('navigation', { name: 'Requests & Approvals pages' });
-    expect(within(strip).getByRole('link', { name: /^Gear Requests/ })).toHaveAttribute('aria-current', 'page');
-    expect(within(strip).getByRole('link', { name: /^Return Requests/ })).not.toHaveAttribute('aria-current');
+    expect(screen.getByRole('tab', { name: 'Catalog' })).toHaveAttribute('aria-selected', 'true');
+    const strip = screen.getByRole('navigation', { name: 'Catalog pages' });
+    expect(within(strip).getByRole('link', { name: /^Reorder Requests/ })).toHaveAttribute('aria-current', 'page');
+    expect(within(strip).getByRole('link', { name: /^Vendors/ })).not.toHaveAttribute('aria-current');
     expect(screen.getByText('inside the admin header')).toBeInTheDocument();
   });
 
   it('labels the page body as the selected area’s panel', () => {
-    renderAt('/inventory/admin/requests');
+    renderAt('/inventory/admin/reorder');
 
-    const tab = screen.getByRole('tab', { name: 'Requests & Approvals' });
+    const tab = screen.getByRole('tab', { name: 'Catalog' });
     const panel = screen.getByRole('tabpanel');
     expect(tab).toHaveAttribute('aria-controls', panel.id);
     expect(within(panel).getByText('inside the admin header')).toBeInTheDocument();
   });
 
   it('badges a page with the work waiting on it', async () => {
-    renderAt('/inventory/admin/requests');
+    renderAt('/inventory/admin/reorder');
 
-    const gear = screen.getByRole('link', { name: /^Gear Requests/ });
-    expect(await within(gear).findByText('4')).toBeInTheDocument();
-    expect(gear).toHaveTextContent('need attention');
-    expect(screen.getByRole('link', { name: /^Return Requests/ })).not.toHaveTextContent('need attention');
+    const reorder = screen.getByRole('link', { name: /^Reorder Requests/ });
+    expect(await within(reorder).findByText('4')).toBeInTheDocument();
+    expect(reorder).toHaveTextContent('need attention');
+    expect(screen.getByRole('link', { name: /^Vendors/ })).not.toHaveTextContent('need attention');
   });
 
   it('offers the counts refresh on the Overview only, where the counts are shown', async () => {
-    renderAt('/inventory/admin/requests');
+    renderAt('/inventory/admin/reorder');
     await waitFor(() => expect(mockGetSummary).toHaveBeenCalled());
     expect(screen.queryByRole('button', { name: 'Refresh inventory counts' })).not.toBeInTheDocument();
   });

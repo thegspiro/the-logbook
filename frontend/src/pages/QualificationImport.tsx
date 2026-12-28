@@ -15,6 +15,7 @@ import toast from 'react-hot-toast';
 import { memberQualificationService } from '../services/api';
 import type { QualificationImportResult } from '../types/user';
 import { useTimezone } from '../hooks/useTimezone';
+import { downloadCsv } from '../utils/csv';
 import { formatDate } from '../utils/dateFormatting';
 import { getErrorMessage } from '../utils/errorHandling';
 
@@ -70,13 +71,7 @@ const QualificationImport: React.FC = () => {
   };
 
   const downloadTemplate = () => {
-    const blob = new Blob([TEMPLATE], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'qualifications_template.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(TEMPLATE, 'qualifications_template.csv');
   };
 
   return (

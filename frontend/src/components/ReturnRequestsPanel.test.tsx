@@ -17,6 +17,7 @@ vi.mock('../hooks/useTimezone', () => ({ useTimezone: () => 'UTC' }));
 vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 import ReturnRequestsPanel from './ReturnRequestsPanel';
+import { InsideQuartermaster } from '../modules/inventory/test/InsideQuartermaster';
 
 const gloves: ReturnRequestItem = {
   id: 'rr-1',
@@ -54,7 +55,12 @@ describe('ReturnRequestsPanel', () => {
   // returned, so receiving 2 boxes on the default was refused every time.
   it('receives a multi-unit return only once the count matches what the member reported', async () => {
     const user = userEvent.setup();
-    renderWithRouter(<ReturnRequestsPanel />);
+    const reload = vi.fn().mockResolvedValue(undefined);
+    renderWithRouter(
+      <InsideQuartermaster reload={reload}>
+        <ReturnRequestsPanel />
+      </InsideQuartermaster>
+    );
 
     await user.click(await screen.findByRole('button', { name: 'Receive Nitrile Gloves from Jordan Avery' }));
     const dialog = screen.getByRole('dialog', { name: 'Receive Item' });
@@ -74,6 +80,8 @@ describe('ReturnRequestsPanel', () => {
 
     await waitFor(() => expect(mockReviewReturnRequest).toHaveBeenCalledTimes(1));
     expect(mockReviewReturnRequest).toHaveBeenCalledWith('rr-1', expect.objectContaining({ received_quantity: 2 }));
+    // The header's figures count what this page just settled.
+    await waitFor(() => expect(reload).toHaveBeenCalledTimes(1));
   });
 
   // W41-6: a write-off retires the item, which for pool stock is the whole shelf.

@@ -153,6 +153,10 @@ describe('one current entry per page', () => {
     ['/scheduling/admin/settings/general', 'Scheduling Administration'],
     ['/inventory/admin', 'Inventory Administration'],
     ['/inventory/admin/store', 'Department Store'],
+    ['/inventory/admin/quartermaster', 'Quartermaster'],
+    ['/inventory/admin/members', 'Quartermaster'],
+    ['/inventory/checkouts', 'Quartermaster'],
+    ['/inventory/admin/items', 'Inventory Administration'],
     ['/inventory', 'Inventory'],
     ['/scheduling', 'Shift Scheduling'],
   ])('%s marks only %s', (path, label) => {

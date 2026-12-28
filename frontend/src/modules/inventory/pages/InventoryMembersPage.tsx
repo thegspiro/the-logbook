@@ -1,651 +1,381 @@
 /**
- * Inventory Members Page — Quartermaster view of all members and their equipment.
- * Expandable cards with bidirectional links to member profiles and item details.
+ * Member Gear: pick a member, and see and change everything they hold on one
+ * screen (owner decision, 2026-12-26).
+ *
+ * The list stays beside the member where there is room. On a narrower screen
+ * the page shows one or the other. Which member is open is `?user=` in the
+ * address, so a link can name one and Back returns to the list. The figures
+ * and the hand-out and take-back windows are the Quartermaster header's.
  */
-import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import {
-  Users,
-  RefreshCw,
-  Search,
-  ChevronDown,
-  ChevronUp,
-  Package,
-  AlertTriangle,
-  User,
-  Loader2,
-  ArrowUpDown,
-  ArrowDownToLine,
-  ArrowUpFromLine,
-  ScanLine,
-  Ruler,
-} from 'lucide-react';
+import { AlertTriangle, ArrowLeft, ChevronRight, RefreshCw, ScanLine, Search, Users } from 'lucide-react';
 import { inventoryService } from '../../../services/api';
-import type {
-  MembersInventoryListResponse,
-  MemberInventorySummary,
-  UserInventoryResponse,
-} from '../../../services/eventServices';
+import type { MemberInventorySummary } from '../../../services/eventServices';
+import { MemberIdScannerModal } from '../../../components/MemberIdScannerModal';
+import { OverduePropertyReturnsPanel } from '../../../components/members/OverduePropertyReturnsPanel';
+import { Avatar, SkeletonRow } from '../../../components/ux';
+import { useInventoryWebSocket } from '../../../hooks/useInventoryWebSocket';
+import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
-import { useTimezone } from '../../../hooks/useTimezone';
-import { useDeepLinkedRecord } from '../../../hooks/useDeepLinkedRecord';
-import { formatDate } from '../../../utils/dateFormatting';
-import { displayNameOf } from '../../../utils/memberName';
-import { useInventoryWebSocket } from '../../../hooks/useInventoryWebSocket';
-import { InventoryScanModal } from '../../../components/InventoryScanModal';
-import { VariantCapsules } from '../components/VariantCapsules';
-import type { InventoryItem } from '../types';
-import { ReturnItemsModal } from '../../../components/ReturnItemsModal';
-import { OverduePropertyReturnsPanel } from '../../../components/members/OverduePropertyReturnsPanel';
-import { MemberIdScannerModal } from '../../../components/MemberIdScannerModal';
-import { SizePreferencesModal } from '../components/SizePreferencesModal';
+import { MemberGearPanel } from '../components/MemberGearPanel';
+import { useCounterCompletion, useQuartermasterShell, useRefreshHeader } from '../components/quartermasterShell';
+import type { EquipmentRequestItem, ReturnRequestItem } from '../types';
+import { memberDisplayName, searchMembers } from '../utils/memberSearch';
 
 type SortOption = 'name' | 'total_items' | 'overdue' | 'assigned';
 
 const SORT_OPTIONS: { value: SortOption; label: string }[] = [
-  { value: 'name', label: 'Name (A\u2013Z)' },
-  { value: 'total_items', label: 'Total Items' },
-  { value: 'overdue', label: 'Overdue First' },
-  { value: 'assigned', label: 'Most Assigned' },
+  { value: 'name', label: 'Name (A–Z)' },
+  { value: 'total_items', label: 'Most items' },
+  { value: 'overdue', label: 'Overdue first' },
+  { value: 'assigned', label: 'Most assigned to keep' },
 ];
 
-const CountBadge: React.FC<{ label: string; count: number; color: string }> = ({ label, count, color }) => {
-  if (count === 0) return null;
-  return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${color}`}>
-      {count} {label}
-    </span>
-  );
+/** `searchMembers` answers in name order, which each of these keeps between equals. */
+const COMPARE: Record<SortOption, (a: MemberInventorySummary, b: MemberInventorySummary) => number> = {
+  name: () => 0,
+  total_items: (a, b) => b.total_items - a.total_items,
+  overdue: (a, b) => b.overdue_count - a.overdue_count || b.total_items - a.total_items,
+  assigned: (a, b) => b.permanent_count - a.permanent_count,
 };
 
+/** The phone's fixed top bar; `scroll-mt-20` on the member's pane clears it. */
+const TOP_BAR_PX = 80;
+
+const NO_REQUESTS: EquipmentRequestItem[] = [];
+const NO_RETURNS: ReturnRequestItem[] = [];
+
+const byRequester = <T extends { requester_id: string }>(rows: T[]): Map<string, T[]> => {
+  const grouped = new Map<string, T[]>();
+  for (const row of rows) grouped.set(row.requester_id, [...(grouped.get(row.requester_id) ?? []), row]);
+  return grouped;
+};
+
+/** "Asked for Structural gloves · Bringing 2 back", for the member's row in the list. */
+const waitingNotes = (requests: EquipmentRequestItem[], returns: ReturnRequestItem[]): string[] => {
+  const notes: string[] = [];
+  if (requests.length === 1) notes.push(`Asked for ${requests[0]?.item_name ?? 'gear'}`);
+  if (requests.length > 1) notes.push(`Asked for ${requests.length} things`);
+  const bringing = returns.reduce((sum, request) => sum + request.quantity_returning, 0);
+  if (bringing > 0) notes.push(`Bringing ${bringing} back`);
+  return notes;
+};
+
+const memberHref = (userId: string) => `/inventory/admin/members?user=${userId}`;
+
 const InventoryMembersPage: React.FC = () => {
+  const shell = useQuartermasterShell();
   const tz = useTimezone();
-  const canManage = useAuthStore((s) => s.checkPermission)('inventory.manage');
   // Former members' outstanding property is a members.manage list (its
-  // endpoints are gated so); a quartermaster without it sees the page as before.
+  // endpoints are gated so); a quartermaster without it does not see it.
   const canManageMembers = useAuthStore((s) => s.checkPermission)('members.manage');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedId = searchParams.get('user') ?? '';
 
   const [members, setMembers] = useState<MemberInventorySummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchDebounce, setSearchDebounce] = useState('');
+  const [search, setSearch] = useState('');
   const [sortBy, setSortBy] = useState<SortOption>('name');
-  const [expandedUserId, setExpandedUserId] = useState<string | null>(null);
-  const [memberDetail, setMemberDetail] = useState<UserInventoryResponse | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
-  // Which member's panel is open *now*, and which detail request is newest.
-  // A response is applied only if it is both: expanding Jane then Bob must not
-  // let Jane's slower answer fill Bob's panel, and a refresh after a scan reads
-  // the member open when it finishes, not the one open when it started.
-  const expandedRef = useRef<string | null>(null);
-  const detailSeq = useRef(0);
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
 
-  // Barcode scan modal (distribution / return)
-  const [scanModal, setScanModal] = useState<{
-    isOpen: boolean;
-    mode: 'distribute' | 'return';
-    userId: string;
-    memberName: string;
-  }>({ isOpen: false, mode: 'distribute', userId: '', memberName: '' });
-
-  // Return modal
-  const [returnModal, setReturnModal] = useState<{
-    isOpen: boolean;
-    userId: string;
-    memberName: string;
-  }>({ isOpen: false, userId: '', memberName: '' });
-
-  // Size-preferences modal (admin editing a specific member)
-  const [sizesTarget, setSizesTarget] = useState<{ userId: string; memberName: string } | null>(null);
-
-  // Member ID scanner modal
-  const [memberScannerOpen, setMemberScannerOpen] = useState(false);
-
+  // The list is current members only, and a departure clearance is created
+  // after the drop has made the member inactive, so the one person that queue
+  // links here is one the list leaves out. Asking for them by id puts them back.
+  const [includedId, setIncludedId] = useState(selectedId);
+  const selected = members.find((member) => member.user_id === selectedId);
+  const needsIncluding = !loading && !error && selectedId !== '' && !selected && includedId !== selectedId;
   useEffect(() => {
-    const timer = setTimeout(() => setSearchDebounce(searchQuery), 300);
-    return () => clearTimeout(timer);
-  }, [searchQuery]);
+    if (needsIncluding) setIncludedId(selectedId);
+  }, [needsIncluding, selectedId]);
 
-  // Captured once at mount rather than read per render. The list is
-  // active-members-only, and a departure clearance is created *after* the drop
-  // has already made the member inactive — so the one person the hub's
-  // clearance queue links here to review is the one the default filter leaves
-  // out. Asking for them by id puts them back in.
-  //
-  // It has to be held rather than re-read because `useDeepLinkedRecord` removes
-  // the parameter as soon as it resolves; a websocket refresh after that would
-  // otherwise reload without the id and drop the row out from under the panel
-  // it had just expanded.
-  const [linkedSearchParams] = useSearchParams();
-  const [linkedUserId] = useState(() => linkedSearchParams.get('user') ?? '');
-
+  const latestLoad = useRef(0);
   const loadMembers = useCallback(async () => {
+    const run = ++latestLoad.current;
     setLoading(true);
-    setError(null);
     try {
-      const data: MembersInventoryListResponse = await inventoryService.getMembersSummary(
-        searchDebounce || undefined,
-        linkedUserId || undefined
-      );
-      setMembers(data.members);
+      const answer = await inventoryService.getMembersSummary(undefined, includedId || undefined);
+      if (run !== latestLoad.current) return;
+      setMembers(answer.members);
+      setError(null);
     } catch (err: unknown) {
-      setError(getErrorMessage(err, 'Could not load member equipment. Refresh to try again.'));
-    } finally {
-      setLoading(false);
+      if (run !== latestLoad.current) return;
+      setError(getErrorMessage(err, 'Could not load the member list.'));
     }
-  }, [searchDebounce, linkedUserId]);
+    setLoading(false);
+  }, [includedId]);
 
   useEffect(() => {
     void loadMembers();
   }, [loadMembers]);
 
-  useInventoryWebSocket({
-    onEvent: useCallback(() => {
-      void loadMembers();
-    }, [loadMembers]),
-  });
+  const refresh = useCallback(() => {
+    void loadMembers();
+    setRefreshKey((key) => key + 1);
+  }, [loadMembers]);
+  useInventoryWebSocket({ onEvent: refresh });
+  useCounterCompletion(refresh);
+  const refreshHeader = useRefreshHeader();
 
-  // "Review" on the inventory hub's attention queue names the member whose
-  // departure clearance is outstanding. Declared after handleExpand below
-  // would read better, but the hook has to see the list, and handleExpand is
-  // what does the work — so it is called through a ref-free arrow here.
-  useDeepLinkedRecord(
-    'user',
-    members,
-    (member) => member.user_id,
-    (member) => {
-      void handleExpand(member.user_id);
-    }
-  );
+  const shown = useMemo(() => searchMembers(members, search).sort(COMPARE[sortBy]), [members, search, sortBy]);
 
-  const loadDetail = async (userId: string) => {
-    const seq = ++detailSeq.current;
-    const current = () => seq === detailSeq.current && expandedRef.current === userId;
-    setDetailLoading(true);
-    try {
-      const detail = await inventoryService.getUserInventory(userId);
-      if (current()) setMemberDetail(detail);
-    } catch {
-      if (current()) setMemberDetail(null);
-    } finally {
-      if (current()) setDetailLoading(false);
-    }
-  };
-
-  const handleExpand = async (userId: string) => {
-    if (expandedRef.current === userId) {
-      expandedRef.current = null;
-      detailSeq.current += 1;
-      setExpandedUserId(null);
-      setMemberDetail(null);
-      setDetailLoading(false);
+  // Where only one of the two is on screen, choosing a member or going back
+  // hides the control that was used, and focus would fall to the page body.
+  const listRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const paneRef = useRef<HTMLDivElement>(null);
+  const openedId = useRef(selectedId);
+  const foundId = selected?.user_id ?? '';
+  useEffect(() => {
+    if (openedId.current === selectedId) return;
+    if (selectedId && foundId !== selectedId) return;
+    const previousId = openedId.current;
+    openedId.current = selectedId;
+    if (!selectedId) {
+      document.getElementById(`member-gear-${previousId}`)?.focus();
       return;
     }
-    expandedRef.current = userId;
-    setExpandedUserId(userId);
-    setMemberDetail(null);
-    await loadDetail(userId);
-  };
-
-  const openScanModal = (m: MemberInventorySummary) => {
-    setScanModal({
-      isOpen: true,
-      mode: 'distribute',
-      userId: m.user_id,
-      memberName: displayNameOf(m) || m.username,
-    });
-  };
-
-  const handleMemberScanned = (scanned: { userId: string; memberName: string }) => {
-    setMemberScannerOpen(false);
-    setScanModal({
-      isOpen: true,
-      mode: 'distribute',
-      userId: scanned.userId,
-      memberName: scanned.memberName,
-    });
-  };
-
-  const openReturnModal = (m: MemberInventorySummary) => {
-    setReturnModal({
-      isOpen: true,
-      userId: m.user_id,
-      memberName: displayNameOf(m) || m.username,
-    });
-  };
-
-  const handleScanComplete = async () => {
-    await loadMembers();
-    const openUserId = expandedRef.current;
-    if (openUserId) await loadDetail(openUserId);
-  };
-
-  const sortedMembers = useMemo(() => {
-    const s = [...members];
-    switch (sortBy) {
-      case 'name':
-        s.sort((a, b) => (displayNameOf(a) || a.username).localeCompare(displayNameOf(b) || b.username));
-        break;
-      case 'total_items':
-        s.sort((a, b) => b.total_items - a.total_items);
-        break;
-      case 'overdue':
-        s.sort((a, b) => b.overdue_count - a.overdue_count || b.total_items - a.total_items);
-        break;
-      case 'assigned':
-        s.sort((a, b) => b.permanent_count - a.permanent_count);
-        break;
+    const heading = headingRef.current;
+    if (!heading) return;
+    if (listRef.current?.offsetParent === null) heading.focus({ preventScroll: true });
+    // Chosen from far down the list, the member starts above the screen, or
+    // under the bar fixed to its top on a phone.
+    const pane = paneRef.current;
+    if (pane && window.scrollY > 0 && pane.getBoundingClientRect().top < TOP_BAR_PX) {
+      pane.scrollIntoView({ block: 'start' });
     }
-    return s;
-  }, [members, sortBy]);
+  }, [selectedId, foundId]);
 
-  const membersWithEquipment = members.filter((m) => m.total_items > 0).length;
-  const totalAssigned = members.reduce((acc, m) => acc + m.total_items, 0);
-  const totalOverdue = members.reduce((acc, m) => acc + m.overdue_count, 0);
+  if (!shell) return null;
+
+  const { requests, returns } = shell.data.queues;
+  // An empty queue hides its rows, so one that failed has to be said.
+  const missing = shell.data.failedSources.filter((source) => source === 'gear requests' || source === 'returns');
+  const requestsOf = byRequester(requests.items);
+  const returnsOf = byRequester(returns.items);
+  const listHidden = selectedId !== '' ? 'max-lg:hidden' : '';
+  const chosen = selected && { userId: selected.user_id, memberName: memberDisplayName(selected) };
 
   return (
-    <div className="max-w-7xl py-8">
-      {/* Header */}
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h2 className="text-theme-text-primary text-2xl font-bold">Member Equipment</h2>
-          <p className="text-theme-text-muted text-sm">View and manage equipment assigned to members</p>
+    <div className="py-6">
+      {canManageMembers && (
+        <div className={listHidden}>
+          <OverduePropertyReturnsPanel tz={tz} hideWhenEmpty />
         </div>
-        <div className="flex items-center gap-2">
-          {canManage && (
-            <button
-              onClick={() => setMemberScannerOpen(true)}
-              className="btn-success btn-md flex items-center gap-2"
-              title="Scan a member's digital ID to start assigning items"
+      )}
+
+      {missing.length > 0 && (
+        <div className="alert-warning mb-5 flex items-center gap-2 text-sm" role="alert">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+          <span className="flex-1">
+            Some of what members are waiting for did not load ({missing.join(', ')}), so more may be waiting than this
+            page shows.
+          </span>
+          <button
+            type="button"
+            className="touch:min-h-11 touch:min-w-11 font-semibold underline"
+            onClick={() => void shell.data.reload()}
+          >
+            Retry
+          </button>
+        </div>
+      )}
+
+      <div className="grid items-start gap-5 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div
+          ref={listRef}
+          className={`card flex flex-col overflow-hidden lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] ${listHidden}`}
+        >
+          <div className="border-theme-surface-border space-y-3 border-b p-3">
+            <div className="flex items-center gap-2">
+              <h2 className="text-theme-text-primary flex-1 font-semibold">Members</h2>
+              <button
+                type="button"
+                className="btn-secondary touch:min-h-11 flex min-h-[36px] items-center gap-2 text-sm font-semibold"
+                onClick={() => setScannerOpen(true)}
+              >
+                <ScanLine className="h-4 w-4" aria-hidden="true" />
+                Scan ID card
+              </button>
+              <button
+                type="button"
+                className="btn-icon"
+                aria-label="Refresh members"
+                // What members are waiting for comes from the header's queues.
+                onClick={() => {
+                  refresh();
+                  refreshHeader();
+                }}
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="relative">
+              <Search
+                className="text-theme-text-muted absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Name or number"
+                aria-label="Find a member by name or number"
+                autoComplete="off"
+                className="form-input pl-9"
+              />
+            </div>
+            <select
+              value={sortBy}
+              onChange={(event) => setSortBy(event.target.value as SortOption)}
+              aria-label="Sort members"
+              className="form-input"
             >
-              <ScanLine className="h-4 w-4" /> <span className="hidden sm:inline">Scan Member ID</span>
-              <span className="sm:hidden">Scan</span>
-            </button>
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {error && (
+            <div className="alert-danger m-3 flex items-center gap-2 text-sm" role="alert">
+              <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1">{error}</span>
+              <button
+                type="button"
+                className="touch:min-h-11 touch:min-w-11 font-semibold underline"
+                onClick={() => void loadMembers()}
+              >
+                Retry
+              </button>
+            </div>
           )}
-          <button
-            onClick={() => {
-              void loadMembers();
-            }}
-            className="btn-secondary btn-md flex items-center gap-1.5"
-            title="Refresh"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            <span className="hidden sm:inline">Refresh</span>
-          </button>
-        </div>
-      </div>
 
-      {/* Stats */}
-      <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="card-secondary p-4">
-          <div className="mb-1 flex items-center gap-2">
-            <Users className="text-theme-text-muted h-4 w-4" />
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Members with Equipment</p>
-          </div>
-          <p className="text-theme-text-primary text-2xl font-bold">{membersWithEquipment}</p>
-        </div>
-        <div className="card-secondary p-4">
-          <div className="mb-1 flex items-center gap-2">
-            <Package className="text-theme-text-muted h-4 w-4" />
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Total Items Assigned</p>
-          </div>
-          <p className="text-theme-text-primary text-2xl font-bold">{totalAssigned}</p>
-        </div>
-        <div className="card-secondary p-4">
-          <div className="mb-1 flex items-center gap-2">
-            <AlertTriangle className="text-theme-text-muted h-4 w-4" />
-            <p className="text-theme-text-muted text-xs font-medium uppercase">Overdue Returns</p>
-          </div>
-          <p
-            className={`text-2xl font-bold ${totalOverdue > 0 ? 'text-red-700 dark:text-red-400' : 'text-theme-text-primary'}`}
-          >
-            {totalOverdue}
-          </p>
-        </div>
-      </div>
-
-      {searchDebounce && (
-        <p className="text-theme-text-muted -mt-3 mb-6 text-xs">
-          These figures count only the members your search found.
-        </p>
-      )}
-
-      {canManageMembers && <OverduePropertyReturnsPanel tz={tz} />}
-
-      {/* Search + Sort */}
-      <div className="mb-6 flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
-          <Search className="text-theme-text-muted absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search by name, username, or membership number..."
-            placeholder="Search by name, username, or membership number..."
-            className="form-input placeholder-theme-text-muted pr-4 pl-10 text-sm"
-          />
-        </div>
-        <div className="flex items-center gap-1.5">
-          <ArrowUpDown className="text-theme-text-muted h-4 w-4 shrink-0" />
-          <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value as SortOption)}
-            aria-label="Sort members"
-            className="form-input py-2 text-sm"
-          >
-            {SORT_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-
-      {/* Error */}
-      {error && (
-        <div className="mb-6 flex items-center gap-3 rounded-lg border border-red-500/30 bg-red-500/10 p-4">
-          <AlertTriangle className="h-5 w-5 shrink-0 text-red-700 dark:text-red-400" />
-          <p className="flex-1 text-sm text-red-700 dark:text-red-300">{error}</p>
-          <button
-            onClick={() => {
-              void loadMembers();
-            }}
-            className="touch:min-h-11 flex items-center gap-1 text-sm text-red-700 hover:text-red-500 dark:text-red-400"
-          >
-            <RefreshCw className="h-4 w-4" /> Retry
-          </button>
-        </div>
-      )}
-
-      {/* Body */}
-      {/* Only when there is nothing to show yet: a live update refreshes the
-          list behind the rows, and swapping them for a spinner closed the
-          member the officer was reading. */}
-      {loading && members.length === 0 ? (
-        <div className="card-secondary p-12 text-center" role="status" aria-live="polite">
-          <Loader2 className="text-theme-text-muted mx-auto mb-3 h-8 w-8 animate-spin" />
-          <p className="text-theme-text-secondary text-sm">Loading members...</p>
-        </div>
-      ) : error ? null : members.length === 0 ? (
-        // Not after a failed load: "no members with inventory assignments"
-        // beneath the error would state as fact what the page could not read.
-        <div className="card-secondary p-12 text-center">
-          <Users className="text-theme-text-muted mx-auto mb-3 h-12 w-12" />
-          <h2 className="text-theme-text-primary mb-1 text-lg font-semibold">No Members Found</h2>
-          <p className="text-theme-text-secondary text-sm">
-            {searchQuery ? 'Try adjusting your search.' : 'No members with inventory assignments.'}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {sortedMembers.map((member) => {
-            const isExpanded = expandedUserId === member.user_id;
-            const name = displayNameOf(member) || member.username;
-            return (
-              <div key={member.user_id} className="card-secondary overflow-hidden">
-                {/* Row — clicking anywhere expands it for a pointer user. The
-                    keyboard and assistive-technology control is the chevron
-                    button, because a role="button" row would nest the profile
-                    link and the action buttons inside another control. */}
-                <div
-                  className="hover:bg-theme-surface-hover flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors"
-                  onClick={() => {
-                    void handleExpand(member.user_id);
-                  }}
-                >
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    aria-label={`${isExpanded ? 'Hide' : 'Show'} items assigned to ${name}`}
-                    className="text-theme-text-muted touch:min-h-11 touch:min-w-11 inline-flex shrink-0 items-center justify-center"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      void handleExpand(member.user_id);
-                    }}
-                  >
-                    {isExpanded ? (
-                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                    ) : (
-                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                    )}
-                  </button>
-                  <User className="text-theme-text-muted h-5 w-5 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Link
-                        to={`/members/${member.user_id}`}
-                        className="text-theme-text-primary touch:min-h-11 inline-flex items-center text-sm font-semibold hover:underline"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        {name}
-                      </Link>
-                      {member.membership_number && (
-                        <span className="text-theme-text-muted text-xs">#{member.membership_number}</span>
-                      )}
-                    </div>
-                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <CountBadge
-                        label="permanent"
-                        count={member.permanent_count}
-                        color="bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                      />
-                      <CountBadge
-                        label="checked out"
-                        count={member.checkout_count}
-                        color="bg-yellow-500/10 text-yellow-800 dark:text-yellow-400"
-                      />
-                      <CountBadge
-                        label="issued"
-                        count={member.issued_count}
-                        color="bg-purple-500/10 text-purple-700 dark:text-purple-400"
-                      />
-                      {member.overdue_count > 0 && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-red-500/30 bg-red-500/10 px-2 py-0.5 text-xs font-semibold text-red-700 dark:text-red-400">
-                          <AlertTriangle className="h-3 w-3" />
-                          {member.overdue_count} overdue
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <span className="text-theme-text-primary text-lg font-bold">{member.total_items}</span>
-                    <p className="text-theme-text-muted text-xs">items</p>
-                  </div>
-                  {canManage && (
-                    <div
-                      className="flex shrink-0 flex-col items-stretch gap-1.5 sm:flex-row sm:items-center"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <button
-                        type="button"
-                        className="btn-success btn-sm flex items-center justify-center gap-1 active:opacity-80"
-                        onClick={() => openScanModal(member)}
-                        title="Assign items to this member"
-                        aria-label={`Assign items to ${name}`}
-                      >
-                        <ArrowDownToLine className="h-3.5 w-3.5" /> Assign
-                      </button>
-                      {member.total_items > 0 && (
-                        <button
-                          type="button"
-                          className="btn-secondary btn-sm flex items-center justify-center gap-1 active:opacity-80"
-                          onClick={() => openReturnModal(member)}
-                          title="Return items from this member"
-                          aria-label={`Return items from ${name}`}
-                        >
-                          <ArrowUpFromLine className="h-3.5 w-3.5" /> Return
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        className="btn-secondary btn-sm flex items-center justify-center gap-1 active:opacity-80"
-                        onClick={() =>
-                          setSizesTarget({
-                            userId: member.user_id,
-                            memberName: displayNameOf(member) || member.username,
-                          })
-                        }
-                        title="Edit this member's sizes"
-                        aria-label={`Edit sizes for ${name}`}
-                      >
-                        <Ruler className="h-3.5 w-3.5" /> Sizes
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {/* Expanded detail */}
-                {isExpanded && (
-                  <div className="border-theme-surface-border bg-theme-surface-secondary border-t px-4 py-4">
-                    {detailLoading ? (
-                      <div className="flex items-center justify-center py-6" role="status" aria-live="polite">
-                        <Loader2 className="text-theme-text-muted mr-2 h-5 w-5 animate-spin" />
-                        <span className="text-theme-text-muted text-sm">Loading inventory details...</span>
-                      </div>
-                    ) : memberDetail ? (
-                      <div className="space-y-5">
-                        {/* Permanent */}
-                        {memberDetail.permanent_assignments.length > 0 && (
-                          <div>
-                            <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-blue-700 uppercase dark:text-blue-400">
-                              <Package className="h-3.5 w-3.5" /> Permanent Assignments (
-                              {memberDetail.permanent_assignments.length})
-                            </h4>
-                            <div className="card-grid gap-2 [--card-grid-min:18rem]">
-                              {memberDetail.permanent_assignments.map((it) => (
-                                <div key={it.assignment_id} className="card-secondary p-3">
-                                  <Link
-                                    to={`/inventory/items/${it.item_id}`}
-                                    className="text-theme-text-primary touch:min-h-11 inline-flex items-center text-sm font-medium hover:underline"
-                                  >
-                                    {it.item_name}
-                                  </Link>
-                                  <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-3 text-xs">
-                                    {it.serial_number && (
-                                      <span className="font-mono break-all">SN: {it.serial_number}</span>
-                                    )}
-                                    {it.asset_tag && <span className="font-mono break-all">AT: {it.asset_tag}</span>}
-                                    <span className="capitalize">{it.condition.replace(/_/g, ' ')}</span>
-                                    <span>Assigned {formatDate(it.assigned_date, tz)}</span>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {/* Checkouts */}
-                        {memberDetail.active_checkouts.length > 0 && (
-                          <div>
-                            <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-yellow-700 uppercase dark:text-yellow-400">
-                              <Package className="h-3.5 w-3.5" /> Active Checkouts (
-                              {memberDetail.active_checkouts.length})
-                            </h4>
-                            <div className="card-grid gap-2 [--card-grid-min:18rem]">
-                              {memberDetail.active_checkouts.map((it) => (
-                                <div
-                                  key={it.checkout_id}
-                                  className={`card-secondary p-3 ${it.is_overdue ? 'border-red-500/40 bg-red-500/5' : ''}`}
-                                >
-                                  <Link
-                                    to={`/inventory/items/${it.item_id}`}
-                                    className="text-theme-text-primary touch:min-h-11 inline-flex items-center text-sm font-medium hover:underline"
-                                  >
-                                    {it.item_name}
-                                  </Link>
-                                  <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-3 text-xs">
-                                    <span>Out: {formatDate(it.checked_out_at, tz)}</span>
-                                    {it.expected_return_at && <span>Due: {formatDate(it.expected_return_at, tz)}</span>}
-                                    {it.is_overdue && (
-                                      <span className="font-semibold text-red-700 dark:text-red-400">OVERDUE</span>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {/* Issued */}
-                        {memberDetail.issued_items.length > 0 && (
-                          <div>
-                            <h4 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-purple-700 uppercase dark:text-purple-400">
-                              <Package className="h-3.5 w-3.5" /> Issued Items ({memberDetail.issued_items.length})
-                            </h4>
-                            <div className="card-grid gap-2 [--card-grid-min:18rem]">
-                              {memberDetail.issued_items.map((it) => (
-                                <div key={it.issuance_id} className="card-secondary p-3">
-                                  <Link
-                                    to={`/inventory/items/${it.item_id}`}
-                                    className="text-theme-text-primary touch:min-h-11 inline-flex items-center text-sm font-medium hover:underline"
-                                  >
-                                    {it.item_name}
-                                  </Link>
-                                  <div className="text-theme-text-muted mt-1 flex flex-wrap items-center gap-3 text-xs">
-                                    <span>Qty: {it.quantity_issued}</span>
-                                    <VariantCapsules item={{ size: it.size } as InventoryItem} />
-                                    <span>{formatDate(it.issued_at, tz)}</span>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                        {memberDetail.permanent_assignments.length === 0 &&
-                          memberDetail.active_checkouts.length === 0 &&
-                          memberDetail.issued_items.length === 0 && (
-                            <p className="text-theme-text-muted py-4 text-center text-sm">
-                              No items currently assigned to this member.
-                            </p>
-                          )}
-                      </div>
-                    ) : (
-                      <p className="text-theme-text-muted py-4 text-center text-sm">Unable to load details.</p>
-                    )}
-                  </div>
-                )}
+          {/* Only when there is nothing to show yet: a live update refreshes
+              the list behind the rows. */}
+          {members.length === 0 ? (
+            loading ? (
+              <div className="p-3" role="status" aria-label="Loading members">
+                <SkeletonRow />
+                <SkeletonRow />
+                <SkeletonRow />
               </div>
-            );
-          })}
+            ) : (
+              !error && <p className="text-theme-text-muted p-4 text-sm">There are no members to show.</p>
+            )
+          ) : shown.length === 0 ? (
+            <p className="text-theme-text-muted p-4 text-sm" role="status">
+              No member matches that.
+            </p>
+          ) : (
+            <ul aria-label="Members" className="divide-theme-surface-border divide-y overflow-y-auto">
+              {shown.map((member) => {
+                const current = member.user_id === selectedId;
+                const notes = waitingNotes(
+                  requestsOf.get(member.user_id) ?? NO_REQUESTS,
+                  returnsOf.get(member.user_id) ?? NO_RETURNS
+                );
+                const holds =
+                  member.total_items === 0
+                    ? 'Holds nothing'
+                    : `${member.total_items} ${member.total_items === 1 ? 'item' : 'items'}`;
+                return (
+                  <li key={member.user_id}>
+                    <Link
+                      id={`member-gear-${member.user_id}`}
+                      to={memberHref(member.user_id)}
+                      aria-current={current ? 'true' : undefined}
+                      className={`hover:bg-theme-surface-hover flex items-center gap-3 border-l-4 px-3 py-2.5 ${
+                        current
+                          ? 'bg-theme-surface-hover border-l-red-800 dark:border-l-red-400'
+                          : 'border-l-transparent'
+                      }`}
+                    >
+                      <span aria-hidden="true">
+                        <Avatar
+                          size="sm"
+                          firstName={member.first_name}
+                          preferredName={member.preferred_name}
+                          lastName={member.last_name}
+                        />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="text-theme-text-primary block text-sm font-semibold wrap-break-word">
+                          {memberDisplayName(member)}
+                        </span>
+                        <span className="text-theme-text-muted block text-xs wrap-break-word">
+                          {holds}
+                          {member.overdue_count > 0 && (
+                            <>
+                              {' · '}
+                              <span className="font-semibold text-red-800 dark:text-red-200">
+                                {member.overdue_count} overdue
+                              </span>
+                            </>
+                          )}
+                          {notes.map((note) => ` · ${note}`).join('')}
+                        </span>
+                      </span>
+                      <ChevronRight className="text-theme-text-muted h-4 w-4 shrink-0" aria-hidden="true" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
-      )}
 
-      {/* Barcode Scan Modal (Assign) */}
-      <InventoryScanModal
-        isOpen={scanModal.isOpen}
-        onClose={() => setScanModal((prev) => ({ ...prev, isOpen: false }))}
-        mode={scanModal.mode}
-        userId={scanModal.userId}
-        memberName={scanModal.memberName}
-        onComplete={() => {
-          void handleScanComplete();
-        }}
-      />
+        <div ref={paneRef} className={`scroll-mt-20 ${selectedId === '' ? 'max-lg:hidden' : 'min-w-0'}`}>
+          {selectedId !== '' && (
+            <Link
+              to="/inventory/admin/members"
+              className="text-theme-text-primary touch:min-h-11 mb-3 inline-flex items-center gap-1.5 text-sm font-semibold underline lg:hidden"
+            >
+              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+              All members
+            </Link>
+          )}
+          {selected && chosen ? (
+            <MemberGearPanel
+              key={selected.user_id}
+              member={selected}
+              requests={requestsOf.get(selected.user_id) ?? NO_REQUESTS}
+              returns={returnsOf.get(selected.user_id) ?? NO_RETURNS}
+              refreshKey={refreshKey}
+              headingRef={headingRef}
+              onHandOut={() => shell.handOut(chosen)}
+              onTakeBack={(recordId) => shell.takeBack(chosen, recordId)}
+            />
+          ) : (
+            <div className="card p-8 text-center">
+              <Users className="text-theme-text-muted mx-auto mb-3 h-8 w-8" aria-hidden="true" />
+              <p className="text-theme-text-secondary text-sm" role="status">
+                {selectedId === ''
+                  ? 'Choose a member to see what they hold, and to hand out gear or take it back.'
+                  : loading || needsIncluding
+                    ? 'Loading this member...'
+                    : error
+                      ? 'This member did not load.'
+                      : 'That member is not in your department’s records.'}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
 
-      {/* Return Items Modal */}
-      <ReturnItemsModal
-        isOpen={returnModal.isOpen}
-        onClose={() => setReturnModal((prev) => ({ ...prev, isOpen: false }))}
-        userId={returnModal.userId}
-        memberName={returnModal.memberName}
-        onComplete={() => {
-          void handleScanComplete();
-        }}
-      />
-
-      {/* Member ID Scanner Modal */}
       <MemberIdScannerModal
-        isOpen={memberScannerOpen}
-        onClose={() => setMemberScannerOpen(false)}
-        onMemberIdentified={handleMemberScanned}
-      />
-
-      <SizePreferencesModal
-        isOpen={sizesTarget !== null}
-        onClose={() => setSizesTarget(null)}
-        userId={sizesTarget?.userId}
-        memberName={sizesTarget?.memberName}
+        isOpen={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onMemberIdentified={(member) => {
+          setScannerOpen(false);
+          setSearchParams({ user: member.userId });
+        }}
       />
     </div>
   );

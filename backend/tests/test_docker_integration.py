@@ -189,8 +189,11 @@ def _docker_network_rm(name: str):
     _run(["docker", "network", "rm", name], timeout=30)
 
 
-def _start_mysql(container: str, network: str, timeout: int = 180) -> bool:
+def _start_mysql(container: str, network: str, timeout: int = 180) -> str:
     """Start a MySQL container on `network` and block until it accepts queries.
+
+    Returns "" once it does, or what Docker or MySQL said when it does not: a
+    failed image pull and a server that never came up need different fixes.
 
     The backend cannot serve without a database: uvicorn runs the lifespan
     startup — which waits on MySQL and applies migrations — *before* it binds
@@ -224,7 +227,7 @@ def _start_mysql(container: str, network: str, timeout: int = 180) -> bool:
         timeout=120,
     )
     if started.returncode != 0:
-        return False
+        return f"docker run failed: {started.stderr[-2000:]}"
 
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -243,9 +246,13 @@ def _start_mysql(container: str, network: str, timeout: int = 180) -> bool:
             timeout=20,
         )
         if ping.returncode == 0 and "mysqld is alive" in ping.stdout:
-            return True
+            return ""
         time.sleep(3)
-    return False
+    logs = _run(["docker", "logs", "--tail", "40", container], timeout=30)
+    return (
+        f"no answer after {timeout}s. Last ping: {ping.stdout}{ping.stderr}\n"
+        f"Logs:\n{logs.stdout[-2000:]}\n{logs.stderr[-2000:]}"
+    )
 
 
 def _start_upstream_stub(container: str, network: str, alias: str) -> bool:
@@ -425,7 +432,9 @@ class TestBackendImageBuild:
                     'test "$(id -u)" -ne 0; mkdir /app/uploads/test-org; '
                     "touch /app/uploads/test-org/document",
                 ],
-                timeout=30,
+                # The container starts straight after its image is unpacked, while
+                # a slow runner's disk is still catching up: 30s was too short.
+                timeout=180,
             )
             assert result.returncode == 0, result.stderr
         finally:
@@ -636,9 +645,8 @@ class TestBackendContainerHealth:
         assert against, with a 30s budget it could not meet.
         """
         assert _docker_network_create(self._network), "Could not create network"
-        assert _start_mysql(
-            self._mysql, self._network
-        ), "MySQL sidecar did not become ready"
+        mysql_problem = _start_mysql(self._mysql, self._network)
+        assert not mysql_problem, f"MySQL sidecar did not become ready: {mysql_problem}"
 
         result = _run(
             [

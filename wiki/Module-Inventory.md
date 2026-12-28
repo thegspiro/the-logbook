@@ -33,8 +33,7 @@ The canonical terms live in one place
 | **Distribution**   | One mixed batch that may create assignments, temporary loans and issuances |
 
 The glossary is the target vocabulary, not a description of every label on
-every screen. Some screens still use older wording: the expanded row on
-**Member Equipment** says **Active Checkouts**. The batch scanner is titled
+every screen. Some screens still use older wording: the batch scanner is titled
 **Distribute Items**.
 
 **API payload values use the older names** (`checkout`, `assignment`,
@@ -282,8 +281,9 @@ every screen. Some screens still use older wording: the expanded row on
 - **Mobile Card Views & FAB** — responsive card layouts on mobile, and a
   floating action button offering **Add Item** and **Distribute Items** to
   quartermasters
-- **Sort & Filter on Member Equipment** — sort by name, total items, overdue
-  first or most assigned
+- **Member Gear** — the member list beside one member's sizes, requests and
+  everything they hold _(2026-12-28)_. The list sorts by name, most items,
+  overdue first or most assigned to keep
 - **Taxonomy Soft-Delete** — `DELETE` on categories (blocked while active
   items reference them), variant groups and kits sets `active = False` and
   audit-logs rather than hard-deleting

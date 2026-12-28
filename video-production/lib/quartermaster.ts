@@ -20,7 +20,7 @@ export const overdueLoanEmail: Email = mail.overdueLoan;
 export const propertyReturnEmail: Email = mail.propertyReturn;
 
 export interface Counter extends Storeroom {
-  /** Load the Members page searched for `name`. Off camera. */
+  /** Load Member Gear with `name` open beside the list, or nobody when it is empty. Off camera. */
   member: (name: string) => Promise<void>;
   /** Load Pool Items searched for `words`. Off camera. */
   pool: (words: string) => Promise<void>;
@@ -53,7 +53,14 @@ export function quartermasterGuide(
       };
       await film({
         ...on,
-        member: (name) => search('/inventory/admin/members', 'Member Equipment', /Search by name/, name),
+        member: async (name) => {
+          await hub('/inventory/admin/members', page.getByRole('heading', { name: 'Members', level: 2 }));
+          if (!name) return;
+          await page.getByRole('list', { name: 'Members' }).getByRole('link', { name }).click();
+          await page.getByRole('heading', { name, level: 2 }).waitFor();
+          await settle(page);
+          await on.top(page.getByRole('heading', { name: 'Members', level: 2 }));
+        },
         pool: (words) => search('/inventory/admin/pool', 'Pool Items', /Search pool items/, words),
         poolCard: (product, size) =>
           page

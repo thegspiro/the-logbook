@@ -15,6 +15,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { attentionButton, attentionQueue, openAttention } from '../../lib/adminHub';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -28,8 +29,9 @@ import { json } from '../10-pipelines-01-progress/pipeline';
  * officer surfaces:
  *
  * - Scheduling Administration's Overview: the headline metrics and the Needs
- *   attention queue, as get_summary builds them for scheduling (short shifts
- *   inside 48 hours, pending swaps, pending time off, critical first).
+ *   attention queue its button opens, as get_summary builds them for
+ *   scheduling (short shifts inside 48 hours, pending swaps, pending time off,
+ *   critical first).
  * - Planning → Staffing gaps: five short shifts over the default two weeks
  *   (seven seats); Sam Okafor is put in the Driver/Operator seat on Engine 2
  *   tomorrow night (POST body asserted) and the list re-reads to six seats. A
@@ -925,8 +927,8 @@ test('capture 04-chief-06-scheduling', async ({ page }) => {
   const nav = page.getByRole('navigation', { name: 'Side navigation' });
   const areas = page.getByRole('tablist', { name: 'Scheduling admin areas' });
   const area = (name: string) => areas.getByRole('tab', { name, exact: true });
-  const metrics = main.getByRole('region', { name: 'Headline metrics' });
-  const queue = main.locator('section', { has: page.getByRole('heading', { name: 'Needs attention' }) });
+  const metrics = main.getByRole('list', { name: 'Headline metrics' });
+  const queue = attentionQueue(page);
   const toasts = page.locator('[data-rht-toaster] [role="status"]');
   /** Move off any toast (a hovered one never closes) and wait for them all to go. */
   const toastsGone = async () => {
@@ -935,7 +937,7 @@ test('capture 04-chief-06-scheduling', async ({ page }) => {
   };
 
   await main.getByRole('heading', { name: 'Scheduling Administration', level: 1 }).waitFor({ timeout: 15_000 });
-  await queue.waitFor({ timeout: 15_000 });
+  await attentionButton(page).waitFor({ timeout: 15_000 });
   await settle(page);
 
   const gapCount = SHIFTS.filter((s) => openSeats(s) > 0).length;
@@ -945,14 +947,15 @@ test('capture 04-chief-06-scheduling', async ({ page }) => {
     // ── Where oversight lives ──
     await shot('hook', async () => {
       await expect(area('Overview')).toHaveAttribute('aria-selected', 'true');
-      await expect(metrics.getByRole('group', { name: 'Short-staffed' })).toContainText(
+      await expect(metrics.getByRole('listitem').filter({ hasText: 'Short-staffed' })).toContainText(
         String(shortWithin(7 * 24).length)
       );
-      await expect(metrics.getByRole('group', { name: 'Needs attention' })).toContainText('3');
+      await expect(attentionButton(page)).toHaveText('3 need attention');
       await page.waitForTimeout(1500);
     });
 
     await shot('queue', async () => {
+      await openAttention(page);
       await centre(page, queue);
       await expect(queue.getByRole('listitem')).toHaveCount(3);
       await expect(queue.getByRole('listitem').first()).toContainText('short of minimum staffing');
@@ -998,7 +1001,8 @@ test('capture 04-chief-06-scheduling', async ({ page }) => {
     await shot('requests', async () => {
       await toastsGone();
       await tap(page, area('Overview'));
-      await queue.waitFor({ timeout: 15_000 });
+      await attentionButton(page).waitFor();
+      if (!(await queue.isVisible())) await openAttention(page);
       const swapItem = queue.getByRole('listitem').filter({ hasText: 'shift swap' });
       await tap(page, swapItem.getByRole('link', { name: 'Review requests' }));
       await expect(page).toHaveURL(/tab=requests/);

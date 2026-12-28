@@ -20,9 +20,7 @@ quartermasterGuide(
       'hook',
       () => beat(1),
       async () => {
-        await member('Grace');
-        await page.getByRole('button', { name: 'Show items assigned to Grace Tanaka' }).click();
-        await page.getByText(/Issued Items/).waitFor();
+        await member('Grace Tanaka');
       }
     );
     await shot(

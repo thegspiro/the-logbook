@@ -15,6 +15,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { businessMeetingDates, mockPastMeetings, type PastMeetings } from '../../lib/pastMeetings';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -750,6 +751,9 @@ async function mockAttendance(page: Page) {
   );
 }
 
+/** Two meetings from before The Logbook that nobody has confirmed, so neither is in the counts. */
+const past: PastMeetings = { pending: businessMeetingDates(TODAY_KEY, 14).slice(12), members: [], confirmed: [] };
+
 test.use({ viewport: SCREEN, deviceScaleFactor: SCALE, timezoneId: ZONE });
 
 test('capture 8ef-meeting-attendance-page', async ({ page }) => {
@@ -766,6 +770,7 @@ test('capture 8ef-meeting-attendance-page', async ({ page }) => {
   await prepare(page);
   await page.clock.setFixedTime(NOW);
   await mockAttendance(page);
+  await mockPastMeetings(page, past);
 
   // Off camera: plant the session on the app origin.
   await page.goto('/privacy');
@@ -870,6 +875,13 @@ test('capture 8ef-meeting-attendance-page', async ({ page }) => {
       await centre(page, items.nth(0));
       await page.waitForTimeout(2400);
       await centre(page, items.nth(4));
+    });
+
+    await shot('past', async () => {
+      const notice = main.getByText('2 past meetings are not confirmed');
+      await centre(page, notice);
+      await expect(main.getByText('Confirm before the next election.')).toBeVisible();
+      await expect(main.getByRole('link', { name: 'Confirm past meetings' })).toBeVisible();
     });
   });
 

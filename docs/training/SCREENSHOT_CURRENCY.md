@@ -1,5 +1,13 @@
 # Screenshot currency
 
+## Queued by the one-screen Member Gear page _(2026-12-28)_
+
+**Replace** `05-24-member-inventory`: the page is now the member list beside one
+member's gear. Open a member who has a loan, assigned gear and saved sizes.
+`05-46-size-preferences`, `05-57-assign-scan-modal`, `05-58-return-items-modal`,
+`05-138-scan-tap-nfc` and `05-139-scan-member-id-tap-card` show the same windows
+as before with the old page behind them.
+
 ## Queued by the shorter administration header _(2026-12-26)_
 
 **Every picture of an administration page's header is out of date.** The
@@ -2575,7 +2583,7 @@ Nothing was captured by this pass.
 | Guide  | Screen                                                                                                       | Action                                                                             |
 | ------ | ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
 | 05     | Kit editor with a sized line on **Member's size**; the issue review listing resolved sizes                   | Create; re-check `05-27-equipment-kit-modal.png` and `05-95-kit-issue-confirm.png` |
-| 01     | Members roster with linked names; profile **Status: Active · Change** chip and Change Status dialog          | Re-check `01-29-status-change-modal.png` and the roster shots                      |
+| 01     | Members roster with linked names; profile status badge, **Change status** button and Change Status dialog          | Re-check `01-29-status-change-modal.png` and the roster shots                      |
 | 01     | Remove Member dialog, Permanently Delete tab, with the itemized Records affected list                        | Re-check `01-24-delete-member-modal.png`                                           |
 | 04     | Delete Event dialog with **Delete this and future events in this series**                                    | Replace `04-39-delete-event-series.png`                                            |
 | 02     | Programs list with **Show inactive**, an Inactive badge and **Reactivate**; requirement delete outcome toast | Create                                                                             |

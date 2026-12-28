@@ -19,6 +19,7 @@ import { isFileFieldType } from '../../../components/forms/fileAnswers';
 import { toFieldDefinition } from '../../../components/forms/publicFormFields';
 import { publicFollowUpFormService } from '../services/api';
 import type { PublicFollowUpForm } from '../types';
+import { ANSWER_FORMAT_MESSAGE, failsAnswerFormat } from '../../../utils/answerFormat';
 import { getVisibleFieldIds } from '../../../utils/formVisibility';
 import { formatDateTime } from '../../../utils/dateFormatting';
 import { useTimezone } from '../../../hooks/useTimezone';
@@ -138,6 +139,11 @@ const FollowUpFormPage: React.FC = () => {
       if (field.required && !value) errors[field.id] = `${field.label} is required`;
       else if (value && field.field_type === FieldType.EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
         errors[field.id] = 'Enter a valid email address';
+      } else if (
+        !isFileFieldType(field.field_type) &&
+        failsAnswerFormat(field.validation_pattern, values[field.id] ?? '')
+      ) {
+        errors[field.id] = ANSWER_FORMAT_MESSAGE;
       }
     }
     setFieldErrors(errors);

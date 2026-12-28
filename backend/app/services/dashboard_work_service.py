@@ -147,6 +147,8 @@ POSITION_AREAS: dict[str, tuple[WorkAreaId, ...]] = {
     "treasurer": ("finance", "grants"),
     "secretary": ("events", "members"),
     "assistant_secretary": ("events", "members"),
+    "chief_administrative_aide": ("events",),
+    "president_administrative_aide": ("events",),
     "quartermaster": ("gear",),
     "ems_supply_officer": ("gear", "apparatus"),
     "apparatus_officer": ("apparatus", "gear"),

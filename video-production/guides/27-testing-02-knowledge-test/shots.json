@@ -22,11 +22,11 @@
     },
     {
       "id": "start",
-      "say": "Theo goes to Training, and opens Knowledge Tests. The card says what's coming. Five questions, twenty minutes, pass at eighty percent. Press Start, and the clock is running."
+      "say": "Theo goes to Training, and opens Knowledge Tests. The card says what's coming. Five questions, twenty minutes, pass at eighty percent. Press Start, read the rules, and tick the box to say you'll finish in one sitting. Start the test, and the clock is running."
     },
     {
       "id": "answers",
-      "say": "These five were picked for Theo when the test started. Answer them in any order. Each answer saves by itself, so if the tablet dies, the answers don't."
+      "say": "These five were picked for Theo when the test started. Answer them in any order. Each answer saves by itself, so if the tablet dies, the answers don't. But stay on the page. Leaving it is recorded, and the third time hands the test in."
     },
     {
       "id": "written",
