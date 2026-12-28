@@ -38,7 +38,11 @@ from app.models.training import (
 from app.models.user import User
 from app.services import imported_signup_match as signup_match
 from app.services.admin_hours_service import AdminHoursService
-from app.services.event_service import EventService
+from app.services.event_service import (
+    EventService,
+    mark_present,
+    restore_earlier_answer,
+)
 from app.services.imported_signup_service import (
     COVER_KEY,
     ImportedSignupService,
@@ -499,9 +503,10 @@ class SignupReviewService:
             self.db.add(rsvp)
             await self.db.flush()
             row.created_seat_id = str(rsvp.id)
+            await mark_present(self.db, event, rsvp, None)
         else:
             row.previous_status = rsvp.status.value
-            rsvp.status = RSVPStatus.GOING
+            await mark_present(self.db, event, rsvp, rsvp.status)
         rsvp.checked_in = True
         rsvp.checked_in_at = start
         rsvp.override_check_in_at = start
@@ -876,7 +881,9 @@ class SignupReviewService:
             await self.db.delete(rsvp)
             await self.db.flush()
             return
+        restore_earlier_answer(rsvp)
         if row.previous_status:
+            # Crew keep Going through a postponement, but not through this.
             rsvp.status = RSVPStatus(row.previous_status)
         rsvp.checked_in = False
         rsvp.checked_in_at = None

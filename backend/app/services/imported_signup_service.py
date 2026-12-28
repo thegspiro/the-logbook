@@ -44,11 +44,13 @@ from app.models.historical_import import (
     HistoricalImport,
     ImportedRecordKind,
     ImportedSignupReview,
+    ImportedSourceRecord,
     SignupReviewKind,
     SignupReviewStatus,
 )
 from app.models.training import (
     Shift,
+    ShiftAssignment,
     ShiftAttendance,
     TrainingRecord,
     TrainingStatus,
@@ -503,7 +505,9 @@ class ImportedSignupService:
     ) -> Dict[str, Tuple[str, str]]:
         """Shift attendance roster commits paired with a seat they do not
         list, each with the source system and seat. ``besides`` leaves out one
-        import, whose own pairing is being worked out again."""
+        import, whose own pairing is being worked out again. A seat imported
+        twice is paired by both imports and written by one, so undoing that
+        one frees the hours for both."""
         query = select(
             HistoricalImport.source_system,
             HistoricalImport.results["staffing"][PAIRED_HOURS],
@@ -511,12 +515,24 @@ class ImportedSignupService:
         if besides is not None:
             query = query.where(HistoricalImport.id != str(besides))
         rows = await self.db.execute(query.order_by(HistoricalImport.created_at))
-        return {
+        found = {
             str(record_id): (str(source), str(key))
             for source, paired in rows.all()
             if isinstance(paired, dict)
             for record_id, key in paired.items()
         }
+        written: Set[Tuple[str, str]] = set()
+        for keys in _chunks(key for _, key in found.values()):
+            ledger = await self.db.execute(
+                select(
+                    ImportedSourceRecord.source_system, ImportedSourceRecord.source_id
+                ).where(
+                    ImportedSourceRecord.organization_id == str(organization_id),
+                    ImportedSourceRecord.source_id.in_(keys),
+                )
+            )
+            written.update((str(source), str(key)) for source, key in ledger.all())
+        return {rid: seat for rid, seat in found.items() if seat in written}
 
     async def _taken_attendance(self, organization_id: str) -> Set[str]:
         """Shift attendance that answers a seat without ``held`` knowing: what
@@ -1049,6 +1065,38 @@ class ImportedSignupService:
             standing.update(str(i) for i in found.scalars().all())
         return standing
 
+    async def _on_their_own_shift(
+        self, rows: Sequence[ImportedSignupReview]
+    ) -> Set[str]:
+        """Which of these are matched to the member's attendance on the very
+        shift they signed up for. Being there answers it, with or without the
+        hours that answering for something else would take."""
+        there: Set[str] = set()
+        for ids in _chunks(
+            r.id
+            for r in rows
+            if r.kind == SignupReviewKind.SHIFT.value
+            and r.matched_kind == ImportedRecordKind.SHIFT_ATTENDANCE.value
+        ):
+            found = await self.db.scalars(
+                select(ImportedSignupReview.id)
+                .join(
+                    ShiftAssignment,
+                    ShiftAssignment.id == ImportedSignupReview.shift_assignment_id,
+                )
+                .join(
+                    ShiftAttendance,
+                    and_(
+                        ShiftAttendance.id == ImportedSignupReview.matched_record_id,
+                        ShiftAttendance.shift_id == ShiftAssignment.shift_id,
+                        ShiftAttendance.user_id == ImportedSignupReview.user_id,
+                    ),
+                )
+                .where(ImportedSignupReview.id.in_(ids), *recorded_shift_time())
+            )
+            there.update(str(i) for i in found.all())
+        return there
+
     async def _paired_by_hand(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
         """Which of these an importer paired with that very record. They did
         so whatever its times said, so a correction to them changes nothing."""
@@ -1112,11 +1160,15 @@ class ImportedSignupService:
                 kind, [str(r.matched_record_id) for r in mine]
             )
             by_hand = await self._paired_by_hand(mine) if changed else set()
+            there = await self._on_their_own_shift(mine)
             lost += [
                 r
                 for r in mine
-                if str(r.matched_record_id) not in standing
-                or (changed and r.id not in by_hand)
+                if r.id not in there
+                and (
+                    str(r.matched_record_id) not in standing
+                    or (changed and r.id not in by_hand)
+                )
             ]
         if not lost:
             return 0

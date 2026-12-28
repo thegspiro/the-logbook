@@ -419,6 +419,24 @@ class TestLaterHours:
         assert asked == [org]
 
 
+async def _second_roster(db, org, admin, source, seats=(), events=()):
+    """Another import of the sample roster, or of these seats and events."""
+    record = await HistoricalImportService(db).create(
+        org, admin, "hours.csv", staffing_sample.CSV, source, None
+    )
+    import_id = record.id
+    staffing = HistoricalStaffingService(db)
+    for role, sample, lines in (
+        ("seats", staffing_sample.SEATS_CSV, seats),
+        ("events", staffing_sample.EVENTS_CSV, events),
+    ):
+        text_ = "\n".join([sample.splitlines()[0], *lines]) if lines else sample
+        await staffing.upload(org, import_id, role, f"{role}.csv", text_, admin)
+    for name, updates in staffing_sample.DECISIONS.items():
+        await staffing.update_decisions(org, import_id, name, updates)
+    return import_id
+
+
 async def _undo_roster(db, org, import_id, admin):
     record = await HistoricalImportService(db).get(org, import_id, for_update=True)
     counts = await HistoricalImportUndoService(db).undo(record, "staffing", admin)
@@ -2301,20 +2319,14 @@ class TestWhatAnAnswerRestsOn:
         await _hours_entry(db_session, org, alice, _at(2, 12), _at(2, 22))
         service = HistoricalStaffingCommitService(db_session)
         await service.commit(org, import_id, admin)
-        other = await HistoricalImportService(db_session).create(
-            org, admin, "hours.csv", staffing_sample.CSV, "Events DB", None
+        other_id = await _second_roster(
+            db_session,
+            org,
+            admin,
+            "Events DB",
+            ["900,90,Attendee,101,Alice Ng,0"],
+            ["900,2016-05-02,1000,1300,Meeting Hall,Birthday Party"],
         )
-        other_id = other.id
-        staffing = HistoricalStaffingService(db_session)
-        for role, lines in (
-            ("seats", ["900,90,Attendee,101,Alice Ng,0"]),
-            ("events", ["900,2016-05-02,1000,1300,Meeting Hall,Birthday Party"]),
-        ):
-            sample = getattr(staffing_sample, f"{role.upper()}_CSV")
-            text_ = "\n".join([sample.splitlines()[0], *lines])
-            await staffing.upload(org, other_id, role, f"{role}.csv", text_, admin)
-        for name, updates in staffing_sample.DECISIONS.items():
-            await staffing.update_decisions(org, other_id, name, updates)
 
         await service.commit(org, other_id, admin)
 
@@ -2331,6 +2343,105 @@ class TestWhatAnAnswerRestsOn:
         assert ("LA106 Day Staff", alice) not in {
             (r.activity, r.user_id) for r in await _rows(db_session, org)
         }
+
+    async def test_undoing_a_roster_imported_twice_frees_its_hours(self, db_session):
+        org, admin, import_id = await _setup(db_session)
+        alice = await _user(db_session, org, "101")
+        await _hours_entry(db_session, org, alice, _at(2, 12), _at(2, 22))
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        again = await _second_roster(db_session, org, admin, "FCVFD Hours DB")
+        await service.commit(org, again, admin)
+        signups = ImportedSignupService(db_session)
+        assert len(await signups.paired_by_rosters(org)) == 1
+
+        await _undo_roster(db_session, org, import_id, admin)
+
+        assert await signups.paired_by_rosters(org) == {}
+        party = await _second_roster(
+            db_session,
+            org,
+            admin,
+            "Events DB",
+            ["900,90,Attendee,101,Alice Ng,0"],
+            ["900,2016-05-02,1000,1300,Meeting Hall,Birthday Party"],
+        )
+        await service.commit(org, party, admin)
+        assert (await _one(db_session, org, "Birthday Party", alice)).status == (
+            "matched"
+        )
+
+    @pytest.mark.parametrize("crew", [False, True])
+    async def test_time_recorded_at_a_full_event_takes_no_seat(self, db_session, crew):
+        """As any check-in: the earlier answer is kept for a postponement, and
+        taking the time back restores it with its guests."""
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        row_id = row.id
+        rsvp = await _party_rsvp(db_session, org, bob)
+        rsvp.status = RSVPStatus.WAITLISTED
+        rsvp.guest_count = 2
+        rsvp.is_volunteer = crew
+        event = await db_session.get(Event, row.event_id)
+        event.max_attendees = 1
+        db_session.add(
+            EventRSVP(
+                organization_id=org,
+                event_id=event.id,
+                user_id=admin,
+                status=RSVPStatus.GOING,
+            )
+        )
+        await db_session.commit()
+        service = SignupReviewService(db_session)
+
+        await service.record_time(org, row_id, BOTH, admin, _at(7, 14), _at(7, 17))
+
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert (rsvp.status, rsvp.checked_in) == (RSVPStatus.GOING, True)
+        assert rsvp.present_without_seat is not crew
+        assert rsvp.answer_before_check_in == (None if crew else "waitlisted")
+
+        await service.reopen(org, row_id, BOTH)
+
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert (rsvp.status, rsvp.guest_count) == (RSVPStatus.WAITLISTED, 2)
+        assert (rsvp.checked_in, rsvp.present_without_seat) == (False, False)
+        assert rsvp.answer_before_check_in is None
+
+    @pytest.mark.parametrize("edited", [False, True])
+    async def test_a_cover_with_only_a_checkout_on_the_shift_stays_answered(
+        self, db_session, edited
+    ):
+        """Being on that shift answers for it, whatever else is undone."""
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "A106E NS", alice)
+        seat = await db_session.get(ShiftAssignment, row.shift_assignment_id)
+        attendance = ShiftAttendance(
+            shift_id=seat.shift_id, user_id=bob, checked_out_at=_at(4, 11)
+        )
+        db_session.add(attendance)
+        await db_session.commit()
+        attendance_id = attendance.id
+        await SignupReviewService(db_session).mark_covered(
+            org, row.id, BOTH, admin, bob
+        )
+        assert (await _one(db_session, org, "A106E NS", bob)).status == "matched"
+        signups = ImportedSignupService(db_session)
+
+        if edited:
+            await signups.record_changed(org, attendance_id, bob)
+        else:
+            assert await signups.reopen_unbacked(org) == 0
+        assert (await _one(db_session, org, "A106E NS", bob)).status == "matched"
+
+        await db_session.execute(
+            update(ShiftAttendance)
+            .where(ShiftAttendance.id == attendance_id)
+            .values(checked_out_at=None)
+        )
+        await signups.record_changed(org, attendance_id, bob)
+        assert (await _one(db_session, org, "A106E NS", bob)).status == "open"
 
     @pytest.mark.parametrize("answer", ["covered", "absent"])
     @pytest.mark.parametrize("activity", ["Birthday Party", "LA106 Day Staff"])
