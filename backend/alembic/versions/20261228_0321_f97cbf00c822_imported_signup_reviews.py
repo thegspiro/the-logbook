@@ -15,18 +15,16 @@ New table, additive:
 And one column:
 
 * ``external_shift_hours.vouched_for`` — whether somebody other than the
-  member stands behind an outside shift. Set here on shifts another person
-  reviewed and on imported ones the member has not edited since; a shift whose
-  history cannot be told stays unset, so an officer is asked. An import file
-  without row ids left no trace of its shifts, and those stay unset too.
+  member stands behind an outside shift. Unset on every shift already on
+  record: the timestamps cannot prove that a member did not change one just
+  after it was imported or reviewed, so an officer is asked instead.
 
-A roster imported before this release is not
-listed until it is committed again.
+A roster imported before this release is not listed until it is committed again.
 
 The downgrade drops the table, losing which sign-ups were still open and who
 settled the others. The attendance, seats and hours officers recorded from the
 list are ordinary records in their own tables, and stay. It drops the column
-too, which upgrading again works out afresh.
+too, and upgrading again leaves it unset on every shift.
 
 Revision ID: f97cbf00c822
 Revises: b6d41f0e7c25
@@ -34,7 +32,6 @@ Create Date: 2026-12-28 03:21:54.390437
 
 """
 
-from datetime import timedelta
 from typing import Sequence, Union
 
 import sqlalchemy as sa
@@ -61,9 +58,6 @@ PARENTS = (
 
 HOURS = "external_shift_hours"
 VOUCHED = "vouched_for"
-LEDGER = "imported_source_records"
-# Saving a review stamps ``updated_at`` just after ``reviewed_at``.
-REVIEW_SAVES_WITHIN = timedelta(seconds=5)
 
 
 def _hours_columns() -> set[str]:
@@ -82,46 +76,6 @@ def _add_vouched_for() -> None:
         HOURS,
         sa.Column(VOUCHED, sa.Boolean(), nullable=False, server_default="0"),
     )
-    connection = op.get_bind()
-    imported: set[str] = set()
-    if LEDGER in sa.inspect(connection).get_table_names():
-        ledger = sa.table(LEDGER, sa.column("record_kind"), sa.column("record_id"))
-        imported = set(
-            connection.scalars(
-                sa.select(ledger.c.record_id).where(ledger.c.record_kind == HOURS)
-            )
-        )
-    hours = sa.table(
-        HOURS,
-        sa.column("id"),
-        sa.column("user_id"),
-        sa.column("status"),
-        sa.column("reviewed_by"),
-        sa.column("reviewed_at", sa.DateTime()),
-        sa.column("created_at", sa.DateTime()),
-        sa.column("updated_at", sa.DateTime()),
-        sa.column(VOUCHED, sa.Boolean()),
-    )
-    rows = connection.execute(sa.select(hours).where(hours.c.status == "counted"))
-    vouched = [
-        {"entry_id": row.id}
-        for row in rows
-        if (row.id in imported and row.updated_at <= row.created_at)
-        or (
-            row.reviewed_by not in (None, row.user_id)
-            and row.reviewed_at is not None
-            and row.updated_at - row.reviewed_at <= REVIEW_SAVES_WITHIN
-        )
-    ]
-    if vouched:
-        # ``updated_at`` is not the member's or an officer's edit here, and is
-        # left as it was: undoing an import reads it as one.
-        connection.execute(
-            sa.update(hours)
-            .where(hours.c.id == sa.bindparam("entry_id"))
-            .values({VOUCHED: True}),
-            vouched,
-        )
 
 
 def upgrade() -> None:

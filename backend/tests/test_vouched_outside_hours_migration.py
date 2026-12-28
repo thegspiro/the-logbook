@@ -1,5 +1,5 @@
-"""Migration f97cbf00c822: which outside shifts already on record somebody other
-than the member stands behind.
+"""Migration f97cbf00c822: no outside shift already on record is taken as one
+that somebody other than the member stands behind.
 
 Run against a real (SQLite) connection with rows in the table, which the empty
 database CI migrates cannot show.
@@ -77,7 +77,7 @@ def _engine(rows):
     return engine
 
 
-def test_only_reviewed_and_imported_shifts_left_alone_are_vouched_for():
+def test_no_shift_already_on_record_is_vouched_for():
     engine = _engine(
         [
             ("own_word", None, None, MADE, "counted"),
@@ -97,7 +97,7 @@ def test_only_reviewed_and_imported_shifts_left_alone_are_vouched_for():
         rows = connection.execute(
             sa.text("SELECT id, vouched_for FROM external_shift_hours")
         )
-        assert {r.id for r in rows if r.vouched_for} == {"imported", "reviewed"}
+        assert {r.id for r in rows if r.vouched_for} == set()
 
     _run(engine, "downgrade")
     columns = sa.inspect(engine).get_columns("external_shift_hours")
