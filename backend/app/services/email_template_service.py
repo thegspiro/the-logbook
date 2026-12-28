@@ -3964,7 +3964,7 @@ DEFAULT_EVENT_REMINDER_SUBJECT = "Reminder: {{event_title}} — {{event_start}}"
 # Default series end reminder email
 DEFAULT_SERIES_END_REMINDER_HTML = build_shell(
     "Recurring Series Ending Soon",
-    """        <p>Hello {{recipient_name}}, this is a reminder that the following recurring event series is scheduled to end in approximately <strong>6 months</strong>.</p>
+    """        <p>Hello {{recipient_name}}, this is a reminder that the following recurring event series ends on {{series_end_date}}.</p>
 """
     + facts(
         [
@@ -3988,7 +3988,7 @@ DEFAULT_SERIES_END_REMINDER_TEXT = """Recurring Series Ending Soon
 
 Hello {{recipient_name}},
 
-This is a reminder that the following recurring event series is scheduled to end in approximately 6 months:
+This is a reminder that the following recurring event series ends on {{series_end_date}}:
 
 Event: {{event_title}}
 Pattern: {{recurrence_pattern}}
