@@ -351,6 +351,19 @@ class SignupReviewService:
             )
         ).scalar_one_or_none()
 
+    async def _time_there(
+        self, shift_id: str, user_id: str
+    ) -> Optional[ShiftAttendance]:
+        """Their attendance if it holds any time: one an officer cleared is
+        only a place on the shift (see ``recorded_shift_time``)."""
+        found = await self._attendance(shift_id, user_id)
+        if found is None:
+            return None
+        came, left = as_utc(found.checked_in_at), as_utc(found.checked_out_at)
+        if came is not None and left is not None:
+            return found if left > came else None
+        return found if came or left or found.duration_minutes else None
+
     async def _retotal(self, shift: Shift) -> None:
         """A finalized shift stores its hours; keep them the sum of its rows."""
         await self.db.flush()
@@ -418,17 +431,25 @@ class SignupReviewService:
         if seat is None:
             raise ValueError("The seat for this sign-up is no longer there.")
         shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
-        if await self._attendance(str(shift.id), str(row.user_id)) is not None:
+        if await self._time_there(str(shift.id), str(row.user_id)) is not None:
             raise ValueError(
                 "This member already has time on this shift. Dismiss the "
                 "sign-up instead."
             )
+        # One row per member and shift: an empty one gives way, and its calls
+        # are kept.
+        empty = await self._attendance(str(shift.id), str(row.user_id))
+        calls = empty.call_count if empty is not None else None
+        if empty is not None:
+            await self.db.delete(empty)
+            await self.db.flush()
         attendance = ShiftAttendance(
             shift_id=str(shift.id),
             user_id=str(row.user_id),
             checked_in_at=start,
             checked_out_at=end,
             duration_minutes=_minutes(start, end),
+            call_count=calls,
         )
         self.db.add(attendance)
         await self._retotal(shift)
@@ -594,7 +615,7 @@ class SignupReviewService:
             row.previous_status = seat.assignment_status.value
             seat.assignment_status = AssignmentStatus.CANCELLED
             if row.kind == SignupReviewKind.SHIFT.value:
-                attendance = await self._attendance(str(shift.id), cover_id)
+                attendance = await self._time_there(str(shift.id), cover_id)
                 there = str(attendance.id) if attendance is not None else None
         elif row.event_rsvp_id:
             await self._refuse_contradiction(row, cover_id, None, None)
@@ -671,7 +692,7 @@ class SignupReviewService:
         else:
             there = (
                 shift_id is not None
-                and await self._attendance(shift_id, cover_id) is not None
+                and await self._time_there(shift_id, cover_id) is not None
             )
         if not there:
             raise ValueError(

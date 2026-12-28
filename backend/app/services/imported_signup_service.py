@@ -54,6 +54,7 @@ from app.models.training import (
     TrainingSubmission,
 )
 from app.services import imported_signup_match as signup_match
+from app.services.historical_staffing_mapping import Decisions
 from app.utils.edit_window import as_utc, changed_since
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 
@@ -128,15 +129,18 @@ def _vouched_training() -> List[Any]:
     ]
 
 
-def _recorded_shift_time() -> List[Any]:
+def recorded_shift_time() -> List[Any]:
     """An attendance row with neither a time nor hours is a place on the
-    shift, or one an officer cleared; its date alone does not say anybody was there."""
+    shift, or one an officer cleared; its date alone does not say anybody was
+    there. Nor does one corrected down to no time at all."""
+    came, left = ShiftAttendance.checked_in_at, ShiftAttendance.checked_out_at
     return [
         or_(
-            ShiftAttendance.checked_in_at.isnot(None),
-            ShiftAttendance.checked_out_at.isnot(None),
+            came.isnot(None),
+            left.isnot(None),
             ShiftAttendance.duration_minutes > 0,
-        )
+        ),
+        or_(came.is_(None), left.is_(None), left > came),
     ]
 
 
@@ -185,6 +189,8 @@ class FlaggedSeat:
     shift_assignment_id: Optional[str] = None
     event_id: Optional[str] = None
     event_rsvp_id: Optional[str] = None
+    #: The member is already checked in at the event.
+    checked_in: bool = False
 
 
 class ImportedSignupService:
@@ -350,7 +356,7 @@ class ImportedSignupService:
                         Shift.organization_id == org_id,
                         Shift.is_outreach.is_(False),
                         ShiftAttendance.user_id.in_(users),
-                        *_recorded_shift_time(),
+                        *recorded_shift_time(),
                         Shift.shift_date.between(first, last),
                     )
                 )
@@ -568,11 +574,16 @@ class ImportedSignupService:
             )
             self.db.add(row)
             opened += entry is None
-            # The roster checks in the attendance seats itself. A role is only
-            # a seat on the event's sheet, so its attendance is written here.
-            if entry and seat.event_id and seat.shift_assignment_id:
+            # The roster checks in the attendance seats it writes. A role is
+            # only a seat on the event's sheet, and a seat written earlier was
+            # left alone, so theirs is written here.
+            if entry and seat.event_id and not seat.checked_in:
                 if not await self._attendance_closed(row):
                     await self._check_in(row)
+                elif not await self._checked_in(row):
+                    row.status = SignupReviewStatus.OPEN.value
+                    row.matched_kind = row.matched_record_id = None
+                    opened += 1
         await self.db.flush()
         return opened
 
@@ -906,7 +917,7 @@ class ImportedSignupService:
         counts: List[Any] = []
         if kind == ImportedRecordKind.SHIFT_ATTENDANCE.value:
             model = ShiftAttendance
-            counts = _recorded_shift_time()
+            counts = recorded_shift_time()
         elif kind == ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value:
             model = ExternalShiftHours
             counts = _vouched_outside_hours()
@@ -923,6 +934,29 @@ class ImportedSignupService:
             )
             standing.update(str(i) for i in found.scalars().all())
         return standing
+
+    async def _paired_by_hand(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
+        """Which of these an importer paired with that very record. They did
+        so whatever its times said, so a correction to them changes nothing."""
+        rosters = {str(r.historical_import_id) for r in rows if r.historical_import_id}
+        pairs: Dict[str, Dict[str, str]] = {}
+        for ids in _chunks(rosters):
+            found = await self.db.execute(
+                select(HistoricalImport.id, HistoricalImport.staffing_settings).where(
+                    HistoricalImport.organization_id.in_(
+                        {r.organization_id for r in rows}
+                    ),
+                    HistoricalImport.id.in_(ids),
+                )
+            )
+            for roster_id, settings in found.all():
+                pairs[str(roster_id)] = Decisions.from_stored(settings).hours_pairs
+        return {
+            r.id
+            for r in rows
+            if pairs.get(str(r.historical_import_id), {}).get(r.seat_key)
+            == str(r.matched_record_id)
+        }
 
     async def reopen_unbacked(
         self,
@@ -963,8 +997,12 @@ class ImportedSignupService:
             standing = await self._standing(
                 kind, [str(r.matched_record_id) for r in mine]
             )
+            by_hand = await self._paired_by_hand(mine) if changed else set()
             lost += [
-                r for r in mine if changed or str(r.matched_record_id) not in standing
+                r
+                for r in mine
+                if str(r.matched_record_id) not in standing
+                or (changed and r.id not in by_hand)
             ]
         if not lost:
             return 0

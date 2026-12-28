@@ -14,7 +14,7 @@ from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
-from sqlalchemy import func, select, update
+from sqlalchemy import delete, func, select, update
 
 from app.models.admin_hours import (
     AdminHoursCategory,
@@ -1077,6 +1077,144 @@ class TestWhatAnAnswerRestsOn:
         row = await _one(db_session, org, "Birthday Party", bob)
         assert row.status == ("matched" if stands else "open")
         assert (await _party_rsvp(db_session, org, bob)).checked_in is stands
+
+    @pytest.mark.parametrize("cleared", [False, True])
+    async def test_a_pair_made_by_hand_outlives_a_correction(self, db_session, cleared):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        shift = await _hours_entry(db_session, org, bob, _at(7, 20), _at(7, 23))
+        shift.is_finalized = False
+        await db_session.commit()
+        attendance = await db_session.scalar(
+            select(ShiftAttendance.id).where(ShiftAttendance.shift_id == shift.id)
+        )
+        service = HistoricalStaffingCommitService(db_session)
+        party = next(
+            row["key"]
+            for row in (await service.leftovers_view(org, import_id, kind="signups"))[
+                "items"
+            ]
+            if (row["activity"], row["member_id"]) == ("Birthday Party", bob)
+        )
+        await service.update_leftovers(org, import_id, {party: attendance}, {})
+        await service.commit(org, import_id, admin)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert (row.status, row.matched_record_id) == ("matched", attendance)
+
+        done, error = await SchedulingService(db_session).update_attendance(
+            attendance,
+            org,
+            (
+                {
+                    "checked_in_at": None,
+                    "checked_out_at": None,
+                    "duration_minutes": None,
+                }
+                if cleared
+                else {"checked_in_at": _at(7, 21)}
+            ),
+        )
+        assert (bool(done), error) == (True, None)
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert row.status == ("open" if cleared else "matched")
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is not cleared
+
+    @pytest.mark.parametrize("other_time", [False, True])
+    async def test_the_attendance_sheets_check_in_outlives_the_hours(
+        self, db_session, other_time
+    ):
+        org, admin, import_id, _, bob, _ = await _committed(
+            db_session, signups_are_attendance=True
+        )
+        if other_time:
+            entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        else:
+            await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+            entry = await db_session.scalar(
+                select(ShiftAttendance.id).where(ShiftAttendance.user_id == bob)
+            )
+        service = HistoricalStaffingCommitService(db_session)
+        await service.set_options(org, import_id, signups_are_attendance=False)
+        await service.commit(org, import_id, admin)
+
+        await db_session.execute(
+            delete(AdminHoursEntry if other_time else ShiftAttendance).where(
+                (AdminHoursEntry if other_time else ShiftAttendance).id == entry
+            )
+        )
+        await ImportedSignupService(db_session).reopen_unbacked(org, entry)
+
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    @pytest.mark.parametrize("closed", [False, True])
+    async def test_a_place_first_matched_when_written_again(self, db_session, closed):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        service = HistoricalStaffingCommitService(db_session)
+        # Written with nobody asked, as an event still to come is.
+        await service.review_shown_leftovers(org, import_id, kind="signups")
+        await service.commit(org, import_id, admin)
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert rsvp.checked_in is False
+        if closed:
+            event = await db_session.get(Event, rsvp.event_id)
+            event.attendance_finalized_at = as_utc(event.created_at) + timedelta(
+                hours=1
+            )
+        await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+
+        await service.commit(org, import_id, admin)
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert row.status == ("open" if closed else "matched")
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is not closed
+
+    @pytest.mark.parametrize("zero_length", [False, True])
+    async def test_a_place_on_the_shift_with_no_time_is_still_asked_about(
+        self, db_session, zero_length
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        seat = await db_session.get(ShiftAssignment, row.shift_assignment_id)
+        shift_id, came = seat.shift_id, _at(2, 12) if zero_length else None
+        db_session.add(
+            ShiftAttendance(
+                shift_id=shift_id, user_id=bob, checked_in_at=came, checked_out_at=came
+            )
+        )
+        await db_session.execute(delete(ImportedSignupReview))
+        await db_session.commit()
+
+        await service.commit(org, import_id, admin)
+
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        assert row.status == "open"
+        await SignupReviewService(db_session).record_time(
+            org, row.id, BOTH, admin, _at(2, 12), _at(2, 22)
+        )
+        minutes = await db_session.scalars(
+            select(ShiftAttendance.duration_minutes).where(
+                ShiftAttendance.shift_id == shift_id, ShiftAttendance.user_id == bob
+            )
+        )
+        assert minutes.all() == [600]
+
+    async def test_a_cover_with_an_empty_place_is_asked_about(self, db_session):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "A106E NS", alice)
+        seat = await db_session.get(ShiftAssignment, row.shift_assignment_id)
+        db_session.add(ShiftAttendance(shift_id=seat.shift_id, user_id=bob))
+        await db_session.commit()
+
+        await SignupReviewService(db_session).mark_covered(
+            org, row.id, BOTH, admin, bob
+        )
+
+        assert (await _one(db_session, org, "A106E NS", bob)).status == "open"
 
     async def test_time_an_officer_recorded_stays_with_its_sign_up(
         self, db_session, monkeypatch

@@ -38,11 +38,11 @@ import html
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Collection, Dict, List, Mapping, Optional, Sequence, Tuple
 from zoneinfo import ZoneInfo
 
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.utils import generate_uuid
@@ -76,6 +76,7 @@ from app.services.imported_signup_service import (
     PAIRED_HOURS,
     FlaggedSeat,
     ImportedSignupService,
+    recorded_shift_time,
 )
 from app.utils.counted import counted
 
@@ -1013,6 +1014,7 @@ class HistoricalStaffingCommitService:
         decisions: mapping_rules.Decisions,
         backing: _Backing,
         matches: Mapping[str, hours_match.HoursEntry],
+        written_before: Collection[str],
     ) -> int:
         """List the seats officers must settle, and keep the ones other time
         backs so undoing that time opens them again. An event sign-up shift
@@ -1066,7 +1068,8 @@ class HistoricalStaffingCommitService:
                 .outerjoin(
                     ShiftAttendance,
                     (ShiftAttendance.shift_id == ShiftAssignment.shift_id)
-                    & (ShiftAttendance.user_id == ShiftAssignment.user_id),
+                    & (ShiftAttendance.user_id == ShiftAssignment.user_id)
+                    & and_(*recorded_shift_time()),
                 )
                 .where(
                     ShiftAssignment.organization_id == org_id,
@@ -1115,7 +1118,12 @@ class HistoricalStaffingCommitService:
                 if seat.attendance:
                     if record_id not in rsvps_there:
                         continue
-                    if rsvps_there[record_id] and key not in answers_now:
+                    # A check-in from before this commit came from the sheet
+                    # itself or an officer. No recorded time is behind it, so
+                    # none may take it away.
+                    if rsvps_there[record_id] and (
+                        key in written_before or key not in answers_now
+                    ):
                         continue
                 elif record_id not in seats_there:
                     continue
@@ -1144,6 +1152,7 @@ class HistoricalStaffingCommitService:
                     event_rsvp_id=(
                         record_id if not is_shift and seat.attendance else None
                     ),
+                    checked_in=rsvps_there.get(record_id, False),
                 )
             )
         return await self.signups.flag(record, flagged, answers_now)
@@ -1276,6 +1285,7 @@ class HistoricalStaffingCommitService:
             ]
             source_ids += [plan_rules.seat_ledger_id(s.seat) for s in planned.seats]
         ledger = await self._ledger(record, source_ids)
+        written_before = frozenset(ledger)
 
         units = await self.staffing.unit_names(org_id)
         shift_days = sorted(
@@ -1349,7 +1359,14 @@ class HistoricalStaffingCommitService:
         await self.imports._flush_ledgered()
 
         counts["signups_to_review"] = await self._flag_unbacked(
-            record, plan, ledger, member_of, decisions, backing, pairing.matched
+            record,
+            plan,
+            ledger,
+            member_of,
+            decisions,
+            backing,
+            pairing.matched,
+            written_before,
         )
         # Hours a listed sign-up holds are found there, and are free again once
         # it lets them go.
