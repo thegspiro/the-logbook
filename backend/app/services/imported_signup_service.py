@@ -732,7 +732,12 @@ class ImportedSignupService:
                 Event.organization_id == row.organization_id,
             )
         )
-        await mark_present(self.db, event, answer, answer.status)
+        earlier = RSVPStatus(answer.status)
+        await mark_present(self.db, event, answer, earlier)
+        if answer.is_volunteer and earlier != RSVPStatus.GOING:
+            # Not kept for crew there, because a postponement leaves their role
+            # alone. Taking this check-in back has to return what it replaced.
+            answer.answer_before_check_in = earlier.value
         answer.checked_in = True
         answer.checked_in_at = row.starts_at
         await self._save_unmarked(answer)
@@ -783,7 +788,10 @@ class ImportedSignupService:
             return
         from app.services.event_service import restore_earlier_answer
 
+        before = answer.answer_before_check_in
         restore_earlier_answer(answer)
+        if answer.is_volunteer and before is not None:
+            answer.status = RSVPStatus(before)
         answer.checked_in = False
         answer.checked_in_at = None
         await self._save_unmarked(answer)

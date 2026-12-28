@@ -1386,11 +1386,12 @@ class TestWhatAnAnswerRestsOn:
         assert (rsvp is not None) is answered
         assert not (rsvp and rsvp.checked_in)
 
+    @pytest.mark.parametrize("crew", [False, True])
     @pytest.mark.parametrize(
         "answer", [RSVPStatus.NOT_GOING, RSVPStatus.MAYBE, RSVPStatus.WAITLISTED]
     )
     async def test_a_cover_checked_in_by_recorded_time_is_going(
-        self, db_session, answer
+        self, db_session, answer, crew
     ):
         org, admin, _, _, bob, _ = await _committed(db_session)
         place = await _one(db_session, org, "Birthday Party", bob)
@@ -1402,6 +1403,7 @@ class TestWhatAnAnswerRestsOn:
                 event_id=event_id,
                 user_id=admin,
                 status=answer,
+                is_volunteer=crew,
                 updated_at=changed,
             )
         )
