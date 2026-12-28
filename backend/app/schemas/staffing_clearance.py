@@ -44,13 +44,17 @@ class ClearanceHoldResponse(UTCResponseBase):
 
 
 class ClearanceResponse(BaseModel):
-    #: False for a member who is not operational: there is nothing to clear.
+    #: False for a member who is not operational and whom nothing holds: there
+    #: is nothing to clear.
     applies: bool
     cleared: bool
     #: False when the viewer may know only that the member is not cleared.
     #: ``reasons``, ``leave_*`` and ``holds`` are then empty, not merely blank.
     can_see_reason: bool
+    #: Whether the viewer may end a reason, and whether they may add one. They
+    #: differ for a member held when they left the operational class.
     can_change: bool
+    can_add: bool
     reasons: List[ClearanceReason] = Field(default_factory=list)
     leave_start: Optional[date] = None
     #: Null with ``leave_start`` set means the leave has no end date.

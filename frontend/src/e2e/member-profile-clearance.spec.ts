@@ -11,6 +11,7 @@ const HELD = {
   cleared: false,
   can_see_reason: true,
   can_change: true,
+  can_add: true,
   reasons: ['on_leave', 'out_of_compliance'],
   leave_start: '2026-12-20',
   leave_end: '2027-01-10',

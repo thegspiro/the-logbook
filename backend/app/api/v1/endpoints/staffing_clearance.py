@@ -91,11 +91,13 @@ async def _response(
     service = StaffingClearanceService(db)
     today = await resolve_org_today(db, org_id)
     clearance = await service.on_day(org_id, member, today)
+    may_change = viewer.may_confirm and not is_self and clearance.applies
     response = ClearanceResponse(
         applies=clearance.applies,
         cleared=clearance.cleared,
         can_see_reason=can_see,
-        can_change=viewer.may_confirm and not is_self and clearance.applies,
+        can_change=may_change,
+        can_add=may_change and service.staffs(member),
     )
     if not can_see:
         return response

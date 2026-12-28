@@ -36,6 +36,7 @@ const CLEARED: MemberClearance = {
   cleared: true,
   can_see_reason: true,
   can_change: true,
+  can_add: true,
   reasons: [],
   holds: [],
 };
@@ -66,7 +67,7 @@ describe('ClearanceSection', () => {
 
   describe('what each person sees', () => {
     it('tells the member why, who said so and what they can still do, with no buttons', async () => {
-      get.mockResolvedValue({ ...structuredClone(HELD), can_change: false });
+      get.mockResolvedValue({ ...structuredClone(HELD), can_change: false, can_add: false });
       show(true);
       expect(await screen.findByText('Not cleared to staff')).toBeInTheDocument();
       expect(screen.getByText('Out of compliance')).toBeInTheDocument();
@@ -82,6 +83,7 @@ describe('ClearanceSection', () => {
         cleared: false,
         can_see_reason: false,
         can_change: false,
+        can_add: false,
       });
       show();
       expect(await screen.findByText('Not cleared to staff')).toBeInTheDocument();
@@ -90,13 +92,26 @@ describe('ClearanceSection', () => {
     });
 
     it.each([
-      ['a colleague, when the member is cleared', { ...CLEARED, can_see_reason: false, can_change: false }],
-      ['anyone, for a member who is not operational', { ...CLEARED, applies: false, can_change: false }],
+      [
+        'a colleague, when the member is cleared',
+        { ...CLEARED, can_see_reason: false, can_change: false, can_add: false },
+      ],
+      [
+        'anyone, for a member who is not operational',
+        { ...CLEARED, applies: false, can_change: false, can_add: false },
+      ],
     ])('shows nothing to %s', async (_who, answer) => {
       get.mockResolvedValue(answer);
       show();
       await waitFor(() => expect(get).toHaveBeenCalledWith('u1'));
       expect(screen.queryByText(/cleared to staff/i)).not.toBeInTheDocument();
+    });
+
+    it('lets a reason be ended, not added, once the member is not operational', async () => {
+      get.mockResolvedValue({ ...structuredClone(HELD), can_add: false });
+      show();
+      expect(await screen.findByRole('button', { name: 'This is resolved' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Add another reason' })).not.toBeInTheDocument();
     });
 
     it('gives the leave dates, and no button to end a leave here', async () => {

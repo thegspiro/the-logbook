@@ -147,7 +147,7 @@ export const ClearanceSection: React.FC<ClearanceSectionProps> = ({ userId, memb
         </p>
       )}
 
-      {data.can_change && (
+      {data.can_add && (
         <button type="button" className="btn-secondary mt-3 text-sm" onClick={() => setMarking(true)}>
           {data.cleared ? 'Mark not cleared' : 'Add another reason'}
         </button>

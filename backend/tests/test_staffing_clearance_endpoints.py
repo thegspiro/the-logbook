@@ -505,6 +505,22 @@ class TestClearingThem:
         assert again.status_code == 400
         assert len(_to_member(bench)) == 2
 
+    async def test_a_reason_can_be_ended_but_not_added_once_not_operational(
+        self, bench
+    ):
+        placed = await bench.place()
+        assert placed.json()["clearance"]["can_add"] is True
+        hold = placed.json()["clearance"]["holds"][0]["id"]
+        bench.users["alice"].member_class = "administrative"
+        body = (await bench.as_("deputy").client.get(bench.url())).json()
+        assert (body["can_change"], body["can_add"]) == (True, False)
+        refused = await bench.place()
+        assert refused.status_code == 400
+        ended = await bench.as_("deputy").client.post(
+            f"{bench.url()}/holds/{hold}/end", json={}
+        )
+        assert ended.json()["clearance"]["applies"] is False
+
     async def test_with_something_left_they_are_told_what(self, bench):
         placed = await bench.place()
         hold = placed.json()["clearance"]["holds"][0]["id"]

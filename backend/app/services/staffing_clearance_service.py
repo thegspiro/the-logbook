@@ -420,6 +420,10 @@ class StaffingClearanceService:
 
     # ------------------------------------------------------------------
 
+    def staffs(self, user: User) -> bool:
+        """Whether this member's class staffs, so a new reason may be given."""
+        return self._applies(user)
+
     @staticmethod
     def _applies(user: User) -> bool:
         """Whether this member staffs, and so has a clearance to lose.

@@ -16,12 +16,15 @@ export interface ClearanceHold {
 }
 
 export interface MemberClearance {
-  /** False for a member who is not operational: there is nothing to clear. */
+  /** False for a member who is not operational and whom nothing holds. */
   applies: boolean;
   cleared: boolean;
   /** False when the viewer may know only that the member is not cleared. */
   can_see_reason: boolean;
+  /** Whether the viewer may end a reason. */
   can_change: boolean;
+  /** Whether they may give a new one, which only an operational member can have. */
+  can_add: boolean;
   reasons: ClearanceReason[];
   leave_start?: string | null;
   /** Null with `leave_start` set means the leave has no end date. */

@@ -7492,7 +7492,15 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
   ['**/api/v1/users/*/audit-history**', () => []],
   [
     '**/api/v1/users/*/clearance',
-    () => ({ applies: true, cleared: true, can_see_reason: true, can_change: false, reasons: [], holds: [] }),
+    () => ({
+      applies: true,
+      cleared: true,
+      can_see_reason: true,
+      can_change: false,
+      can_add: false,
+      reasons: [],
+      holds: [],
+    }),
   ],
   // The parts of the record that save on their own, shared by the member's
   // profile and the edit page. One closed and one open stint, so the service
