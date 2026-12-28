@@ -87,6 +87,13 @@ def _patch(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> Any:
     async def found_site(_db: Any) -> Any:
         return the_site
 
+    class NoPhotos:
+        def __init__(self, _db: Any) -> None:
+            pass
+
+        async def slot_photos(self, _org: str) -> dict[str, Any]:
+            return {}
+
     async def no_logo(_db: Any) -> None:
         return None
 
@@ -105,6 +112,7 @@ def _patch(settings: dict[str, Any], campaigns: list[dict[str, Any]]) -> Any:
 
     site._site = found_site
     site._logo_version = no_logo
+    site.PublicSitePhotoService = NoPhotos
     site.website_goals = goals
     site.website_goal = goal
     return site
