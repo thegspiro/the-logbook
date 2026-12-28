@@ -80,6 +80,12 @@ def table(monkeypatch):
                     {"id": row_id, "r": value},
                 )
 
+        def widen(self):
+            with engine.begin() as conn:
+                conn.exec_driver_sql(
+                    f"ALTER TABLE {name} MODIFY waiver_reason MEDIUMTEXT"
+                )
+
         def type(self):
             return sa.inspect(engine).get_columns(name)[1]["type"]
 
@@ -106,6 +112,14 @@ class TestMigration:
         table.run("downgrade")
         assert table.rows() == before
         assert not isinstance(table.type(), mysql.MEDIUMTEXT)
+
+    def test_a_run_stopped_after_widening_can_be_repeated(self, table):
+        """MySQL keeps the wider column when the encryption is rolled back."""
+        table.widen()
+        table.run("upgrade")
+        rows = table.rows()
+        assert decrypt_data(rows["a"]) == REASON
+        assert decrypt_data(rows["d"]) == LOOKS_ENCRYPTED
 
     def test_without_a_key_nothing_changes(self, table):
         before = table.rows()

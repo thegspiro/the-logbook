@@ -18,13 +18,18 @@ pytestmark = pytest.mark.unit
 _SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "rotate_encryption_key.py"
 
 
-@pytest.fixture
-def run(monkeypatch):
+def _load():
     spec = importlib.util.spec_from_file_location("rotate_encryption_key", _SCRIPT)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    return module
+
+
+@pytest.fixture
+def run(monkeypatch):
+    module = _load()
 
     @asynccontextmanager
     async def session():
@@ -63,3 +68,11 @@ async def test_a_run_with_rows_left_as_edited_is_not_drained(run, capsys):
     out = capsys.readouterr().out
     assert "run again" in out
     assert "drained" not in out
+
+
+@pytest.mark.parametrize("value", ["", " ", "\n\t "])
+def test_a_blank_value_is_not_reported_as_unreadable(value):
+    """Migrations leave blank text unencrypted, so no key could ever open it."""
+    stats = {"current": 0, "rotated": 0, "unreadable": 0}
+    assert _load()._rotate_value(value, stats) is None
+    assert stats == {"current": 0, "rotated": 0, "unreadable": 0}

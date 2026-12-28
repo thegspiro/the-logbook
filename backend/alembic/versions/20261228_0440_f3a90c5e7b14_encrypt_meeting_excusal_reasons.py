@@ -12,11 +12,12 @@ empty or only whitespace is left as it is, so who was excused does not change.
 "Already ciphertext" means the value decrypts, not that it starts with the
 prefix, so a reason that happens to begin ``$gcm2$`` is encrypted like any other
 and running this twice changes nothing. A column that is ``MEDIUMTEXT`` before
-the upgrade was reached by an earlier run that stopped partway; there a prefixed
-value that does not decrypt means the key has changed since, and the upgrade
-stops rather than encrypt ciphertext a second time. With any reason stored
-``ENCRYPTION_KEY`` must be set, and the upgrade checks that before it changes
-anything. An empty database needs no key.
+the upgrade was reached by an earlier run that stopped partway; there a value
+with the full shape of ciphertext that does not decrypt means the key has changed
+since, and the upgrade stops rather than encrypt ciphertext a second time. A
+reason somebody typed that only starts with the prefix does not stop it. With
+any reason stored ``ENCRYPTION_KEY`` must be set, and the upgrade checks that
+before it changes anything. An empty database needs no key.
 
 The downgrade decrypts every value and restores ``TEXT``. With the wrong key, or
 a reason too long for ``TEXT``, it stops before changing anything.
@@ -27,6 +28,7 @@ Create Date: 2026-12-28 04:40:00.000000
 
 """
 
+import re
 from typing import Iterator, Sequence, Union
 
 import sqlalchemy as sa
@@ -45,6 +47,8 @@ COLUMN = "waiver_reason"
 # Frozen on purpose: a migration must keep transforming rows the way it did the
 # day it ran, so it does not import the application's prefix constant.
 _CIPHERTEXT_PREFIXES = ("$gcm1$", "$gcm2$")
+# The prefix, then base64 of at least a nonce, a tag and one byte.
+_CIPHERTEXT = re.compile(r"\$gcm[12]\$[\w-]{39,}={0,2}", re.ASCII)
 
 _BATCH = 500
 _TEXT_BYTES = 65_535
@@ -102,7 +106,7 @@ def _unreadable() -> int:
     return sum(
         1
         for _id, value in _values()
-        if value.startswith(_CIPHERTEXT_PREFIXES) and _decrypted(value) is None
+        if _CIPHERTEXT.fullmatch(value) and _decrypted(value) is None
     )
 
 
