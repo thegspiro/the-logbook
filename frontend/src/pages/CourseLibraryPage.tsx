@@ -1147,7 +1147,7 @@ const CourseLibraryPage: React.FC<{ embedded?: boolean }> = ({ embedded = false 
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <div className="modal-body">
+                <div className="p-4 sm:p-6">
                   <CourseSyllabusBuilder course={syllabusCourse} onCreateCourse={requestNewCourse} />
                 </div>
               </DialogPanel>

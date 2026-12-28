@@ -857,6 +857,7 @@ export async function serve(page: Page, b: Bench, officerPermissions: string[]):
       });
     }
     if (d && path === `/knowledge-tests/${NEW_TEST_ID}/attempts`) return json(route, []);
+    if (d && path === `/knowledge-tests/${NEW_TEST_ID}/retake-unlocks`) return json(route, []);
     if (d && path === `/knowledge-tests/${NEW_TEST_ID}/scenarios` && method === 'POST') {
       b.draft = addScenario(d, body as KnowledgeScenarioWrite);
       return json(route, b.draft, 201);

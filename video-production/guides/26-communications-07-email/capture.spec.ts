@@ -14,7 +14,7 @@ communicationsGuide(
   CHIEF,
   '/settings?tab=email',
   async ({ page, shot, open, top, ring, beat, type, inbox }) => {
-    const platform = page.getByText('Email Platform');
+    const platform = page.getByRole('group', { name: 'Email Platform' });
     const link = page.getByRole('region', { name: 'Email link address' });
 
     await top(page.getByRole('heading', { name: 'Email Configuration' }), 60);

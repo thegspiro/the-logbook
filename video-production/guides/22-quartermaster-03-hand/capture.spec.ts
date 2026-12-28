@@ -10,21 +10,28 @@ import { danaHoldsUpCard, quartermasterGuide } from '../../lib/quartermaster';
 quartermasterGuide(
   '22-quartermaster-03-hand',
   'hand gear to one member',
-  '/inventory/admin/members',
-  async ({ page, shot, ring, beat, scan, hub, type }) => {
+  '/inventory/admin/quartermaster',
+  async ({ page, shot, ring, beat, scan, type }) => {
     const dialog = page.getByRole('dialog').last();
     const find = page.getByRole('textbox', { name: /Item to add/ });
 
-    await hub('/inventory/admin/members', page.getByRole('heading', { name: 'Member Equipment' }));
+    const counter = page.getByRole('searchbox', { name: 'Find a member by name or number' });
+    const handOut = page.getByRole('button', { name: /^Hand out gear to Dana Cole/ });
+
+    await counter.waitFor();
     await danaHoldsUpCard(page);
     await shot('hook', () => beat(1));
     await shot('scan', async () => {
-      await ring(page.getByPlaceholder(/Search by name/));
+      await beat(1.5);
+      await type(counter, 'Dana');
+      await ring(handOut);
       await beat(2.5);
-      await ring(page.getByRole('button', { name: 'Assign items to Dana Cole' }));
-      await beat(3);
       await ring(null);
-      await tap(page, page.getByRole('button', { name: 'Scan Member ID' }));
+      await counter.fill('');
+      await tap(page, page.getByRole('button', { name: 'Scan ID card' }));
+      await handOut.waitFor({ timeout: 30_000 });
+      await settle(page);
+      await tap(page, handOut);
       await page.getByRole('heading', { name: 'Distribute Items' }).waitFor();
     });
     await shot('check', async () => {

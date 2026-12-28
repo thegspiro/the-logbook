@@ -22,11 +22,11 @@
     },
     {
       "id": "manage",
-      "say": "On the Public Website page, make sure the News page is switched on. Then choose Write and manage posts."
+      "say": "On the Public Website page, open the News page, and make sure it's switched on. Then choose Write and manage posts."
     },
     {
       "id": "write",
-      "say": "Choose New post, and give it a title a neighbor would understand. No call signs. No abbreviations. Then write it in plain words. There are no pictures and no bold, so keep it to a few short paragraphs."
+      "say": "Choose New post, and give it a title a neighbor would understand. No call signs. No abbreviations. Then write it in plain words. There's no bold, so keep it to a few short paragraphs. Once it's saved, you can add a photo."
     },
     {
       "id": "later",

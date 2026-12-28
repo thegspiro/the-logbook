@@ -159,6 +159,7 @@ async function mock(page: Page, backend: Backend) {
     }
   );
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', (route) => {
     const req = route.request();
     if (req.method() === 'GET') {
@@ -249,17 +250,13 @@ test('capture 8cn-preview-website', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const status = main.locator('section[aria-labelledby="public-site-status"]');
+    const status = main.locator('#public-site-form');
+    const edit = main.getByRole('button', { name: 'Edit the Home page' });
     const publish = status.getByRole('switch', { name: 'Publish the website' });
-    const preview = status.getByRole('button', { name: /^Preview website/ });
+    const preview = main.getByRole('button', { name: /^Preview website/ });
     const tagline = main.locator('#public-site-tagline');
     const save = main.getByRole('button', { name: 'Save changes' });
-    const savedHint = status.getByText(
-      'See the website as a visitor would, whether or not it is published. Only members who manage the website can open it.'
-    );
-    const unsavedHint = status.getByText(
-      'The preview shows the settings as they were last saved, not the changes on this screen.'
-    );
+    const unsaved = main.getByText('Not saved yet: Home. The preview shows what was last saved.');
     await preview.waitFor();
     await settle(page);
     await expect(publish).toHaveAttribute('aria-checked', 'false');
@@ -270,28 +267,28 @@ test('capture 8cn-preview-website', async ({ page }) => {
       await shot('hook', async () => {
         await expect(main.getByRole('heading', { name: 'Public Website', level: 1 })).toBeInViewport();
         await page.waitForTimeout(2200);
-        await centre(page, status);
-        await expect(savedHint).toBeVisible();
+        await expect(status).toContainText('Preview it at any time');
+        await expect(preview).toBeInViewport();
+        await centre(page, publish);
       });
 
       await shot('unsaved', async () => {
+        await centre(page, edit);
+        await tap(page, edit);
         await centre(page, tagline);
         await tap(page, tagline);
         await tagline.fill('');
         await tagline.pressSequentially(NEW_TAGLINE, { delay: 25 });
         await expect(tagline).toHaveValue(NEW_TAGLINE);
-        await page.waitForTimeout(400);
-        await centre(page, preview);
-        await expect(unsavedHint).toBeVisible();
+        await expect(unsaved).toBeInViewport();
       });
 
       await shot('save', async () => {
-        await centre(page, save);
         await tap(page, save);
         await expect(page.getByText('Saved. The website is not published.')).toBeVisible();
         await page.waitForTimeout(800);
+        await expect(unsaved).toHaveCount(0);
         await centre(page, preview);
-        await expect(savedHint).toBeVisible();
       });
 
       await shot('open', async () => {

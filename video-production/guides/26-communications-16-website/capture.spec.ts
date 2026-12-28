@@ -15,6 +15,10 @@ communicationsGuide(
   '/admin/public-website',
   async ({ page, shot, open, top, ring, beat, type }) => {
     const headed = (name: string) => page.getByRole('heading', { name, exact: true });
+    const tab = (name: string) =>
+      page.getByRole('navigation', { name: 'Public website sections' }).getByRole('button', { name });
+    const screen = (name: string) =>
+      page.getByRole('navigation', { name: 'Website pages' }).getByRole('button', { name: new RegExp(`^${name}`) });
     const show = (name: string) => page.getByRole('switch', { name: `Show the ${name} page` });
 
     await page.goto(WEBSITE);
@@ -29,37 +33,47 @@ communicationsGuide(
       await ring(page.getByText('The website is set to not published'));
     });
     await shot('look', async () => {
-      await top(headed('Look'));
+      await tap(page, tab('Look'));
+      await headed('Look').waitFor();
       await tap(page, page.getByRole('radio', { name: /^Modern/ }));
+      await beat(0.6);
+      await tap(page, tab('Pages'));
+      await headed('Home page').waitFor();
       await type(page.getByLabel(/^Tagline/), 'Neighbors helping neighbors');
     });
     await shot('pages', async () => {
-      await top(headed('About page'));
+      await tap(page, tab('Overview'));
+      await top(headed('Pages'));
       await ring(show('About'));
       await beat(1);
-      await top(headed('Events page'));
       await ring(show('Events'));
       await beat(0.8);
-      await top(headed('News page'));
       await tap(page, show('News'));
       await ring(show('News'));
     });
     await shot('self', async () => {
       await beat(2.5);
-      await top(headed('Events page'));
-      await beat(1);
-      await top(headed('Contact page'));
+      await ring(null);
+      await tap(page, page.getByRole('button', { name: 'Edit the Events page' }));
+      await headed('Events page').waitFor();
+      await beat(1.5);
+      await tap(page, screen('Contact'));
+      await headed('Contact page').waitFor();
       await ring(page.getByRole('group', { name: 'Show on the website' }));
     });
     await shot('hidden', async () => {
-      await top(headed('Events page'));
-      await ring(headed('Events page').locator('xpath=ancestor::*[contains(@class,"card")][1]'));
+      await ring(null);
+      await tap(page, screen('Events'));
+      await headed('Events page').waitFor();
+      await ring(page.getByText(/^Lists upcoming events of four types/));
     });
     await shot(
       'save',
       async () => {
         await tap(page, page.getByRole('button', { name: 'Save changes' }));
         await page.waitForTimeout(700);
+        await ring(null);
+        await tap(page, tab('Overview'));
         await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
         await page.waitForTimeout(900);
         await ring(page.getByRole('button', { name: /^Preview website/ }));
