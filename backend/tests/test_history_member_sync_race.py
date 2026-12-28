@@ -322,3 +322,82 @@ async def test_an_office_changed_before_the_record_starts_is_read_as_it_is_now(
         assert ends == ([] if change == "removed" else [date(2018, 6, 1)])
     finally:
         await starting.close()
+
+
+async def test_an_edit_outlives_the_office_a_title_was_copied_from(dropped):
+    """The office is removed after the Historian's request read the record."""
+    setup = database_manager.session_factory()
+    try:
+        member = await setup.scalar(select(User).where(User.id == dropped["member"]))
+        await _held(
+            setup,
+            dropped["org"],
+            member,
+            "Secretary",
+            date(2016, 1, 1),
+            date(2017, 1, 1),
+        )
+        await setup.execute(
+            delete(HistoricalMember).where(HistoricalMember.id == dropped["person"])
+        )
+        person = await HistoryMemberSync(setup).start_record(
+            dropped["org"], dropped["member"], dropped["historian"]
+        )
+        person_id = person.id
+        await setup.commit()
+    finally:
+        await setup.close()
+
+    historian = database_manager.session_factory()
+    try:
+        service = HistoryService(historian)
+        person = await service.get_person(dropped["org"], person_id)
+        copied = [t for p in person.service_periods for t in p.titles]
+        assert [t.title.name for t in copied if t.position_term_id] == ["Secretary"]
+        periods = [
+            {
+                "start_date": p.start_date,
+                "start_precision": p.start_precision,
+                "is_ongoing": True,
+                "notes": "Checked against the minutes",
+                "titles": [
+                    {
+                        "title_id": t.title_id,
+                        "held_from_date": t.held_from_date,
+                        "held_from_precision": t.held_from_precision,
+                        "held_to_date": t.held_to_date,
+                        "held_to_precision": t.held_to_precision,
+                    }
+                    for t in p.titles
+                ],
+            }
+            for p in person.service_periods
+        ]
+        officer = database_manager.session_factory()
+        try:
+            await officer.execute(
+                delete(MemberPositionTerm).where(
+                    MemberPositionTerm.user_id == dropped["member"]
+                )
+            )
+            await officer.commit()
+        finally:
+            await officer.close()
+
+        saved = await service.replace_periods(
+            person,
+            periods,
+            edit_kind="minor",
+            edit_note=None,
+            actor_id=dropped["historian"],
+        )
+        await historian.commit()
+        assert [p.notes for p in saved.service_periods] == [
+            "Checked against the minutes" for _ in periods
+        ]
+        titles = [t for p in saved.service_periods for t in p.titles]
+        assert [(t.title.name, t.position_term_id) for t in titles] == [
+            ("Secretary", None)
+        ]
+    finally:
+        await historian.close()

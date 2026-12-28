@@ -50,6 +50,7 @@ from app.models.history import (
     RevisionKind,
     TitleSource,
 )
+from app.models.member_position_term import MemberPositionTerm
 from app.models.operational_rank import OperationalRank
 from app.models.user import Organization, Position, User
 from app.utils.markdown_render import render_markdown
@@ -1229,6 +1230,29 @@ class HistoryService:
         person.updated_by = actor_id
         return await self._after_edit(person, edit_kind, edit_note, actor_id)
 
+    async def _offices_still_on_file(
+        self, organization_id: str, term_ids: set[str]
+    ) -> set[str]:
+        """Which of these offices have not been removed, held until the commit.
+
+        A locking read: a plain one answers from this request's snapshot and
+        would still show an office an officer has since removed. Taken before
+        the titles are touched, the order in which removing an office locks
+        them, so the two cannot deadlock.
+        """
+        if not term_ids:
+            return set()
+        found = await self.db.scalars(
+            select(MemberPositionTerm.id)
+            .where(
+                MemberPositionTerm.id.in_(term_ids),
+                MemberPositionTerm.organization_id == str(organization_id),
+            )
+            .order_by(MemberPositionTerm.id)
+            .with_for_update(read=True)
+        )
+        return set(found.all())
+
     async def replace_periods(
         self,
         person: HistoricalMember,
@@ -1248,6 +1272,18 @@ class HistoryService:
             for link in period.titles
             if link.position_term_id
         }
+        offices = await self._offices_still_on_file(
+            person.organization_id,
+            {
+                *copied_from.values(),
+                *(
+                    str(entry["position_term_id"])
+                    for values in periods
+                    for entry in values.get("titles") or []
+                    if entry.get("position_term_id")
+                ),
+            },
+        )
         for period in list(person.service_periods):
             await self.db.delete(period)
         await self.db.flush()
@@ -1260,10 +1296,12 @@ class HistoryService:
                 for entry in values["titles"]:
                     dates = _held_title_values(entry)
                     began = (dates["held_from_date"], dates["held_from_precision"])
+                    office = entry.get("position_term_id") or copied_from.get(
+                        (str(entry["title_id"]), *began)
+                    )
                     held[str(entry["title_id"])] = {
                         **dates,
-                        "position_term_id": entry.get("position_term_id")
-                        or copied_from.get((str(entry["title_id"]), *began)),
+                        "position_term_id": office if office in offices else None,
                     }
             else:
                 for title_id in values.get("title_ids") or []:
