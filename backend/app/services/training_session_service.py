@@ -68,6 +68,7 @@ from app.services.event_service import (
     attendance_locked_error,
 )
 from app.services.file_storage_service import StorageArea
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.location_service import LocationService
 from app.services.member_files import attachment_paths_by_area
 from app.services.pending_file_deletions import (
@@ -2072,6 +2073,7 @@ class TrainingSessionService:
         records it wrote.
         """
         written: List[TrainingRecord] = []
+        recredited: List[TrainingRecord] = []
         for user_id, minutes in credited.items():
             result = await self.db.execute(
                 EventService.event_training_record_query(
@@ -2090,6 +2092,8 @@ class TrainingSessionService:
                     training_type=TrainingType.CONTINUING_EDUCATION,
                 )
                 self.db.add(record)
+            elif self._credit_differs(record, event_date, minutes):
+                recredited.append(record)
             record.course_name = event.title
             record.course_id = None
             record.course_code = None
@@ -2106,7 +2110,29 @@ class TrainingSessionService:
             record.location = (event.location or "")[:255] or None
             record.updated_at = now
             written.append(record)
+        await self._weigh_signups_again(organization_id, recredited)
         return written
+
+    @staticmethod
+    def _credit_differs(record: TrainingRecord, day: date, minutes: int) -> bool:
+        """Whether crediting this record again changes when it was or how long,
+        or restores credit that had been withdrawn."""
+        return (
+            record.status != TrainingStatus.COMPLETED
+            or record.completion_date != day
+            or round(float(record.hours_completed or 0), 2) != round(minutes / 60.0, 2)
+        )
+
+    async def _weigh_signups_again(
+        self, organization_id: UUID | str, records: Sequence[TrainingRecord]
+    ) -> None:
+        """Compare imported sign-ups again with credit that has changed: each
+        record may answer a different one now, or none."""
+        signups = ImportedSignupService(self.db)
+        for record in records:
+            await signups.record_changed(
+                str(organization_id), str(record.id), str(record.user_id)
+            )
 
     async def _adoptable_event_record(
         self, query, *, earlier_finalize_credited: bool
@@ -2400,6 +2426,7 @@ class TrainingSessionService:
                     records.append(record)
 
         changed = 0
+        withdrawn: List[str] = []
         touched_courses: List[Tuple[str, str]] = []
         orphaned: Dict[str, StorageArea] = {}
         for record in records:
@@ -2442,7 +2469,13 @@ class TrainingSessionService:
                 record.status = TrainingStatus.CANCELLED
                 record.hours_completed = 0.0
                 record.updated_at = datetime.now(timezone.utc)
+                withdrawn.append(str(record.id))
             changed += 1
+
+        # An imported sign-up this credit answered is asked about again.
+        signups = ImportedSignupService(self.db)
+        for record_id in withdrawn:
+            await signups.reopen_unbacked(org, record_id)
 
         if orphaned:
             # Queued in the caller's transaction, so a rolled-back void leaves
@@ -3260,6 +3293,7 @@ class TrainingSessionService:
         """
         pipeline_updates: List[Tuple[str, str, str, float, str]] = []
         completed_records: List[Any] = []
+        recredited: List[TrainingRecord] = []
         # Courses whose qualification has to be recomputed because a record
         # stopped pointing at them (the session's course was cleared or
         # changed).
@@ -3392,6 +3426,8 @@ class TrainingSessionService:
             )
 
             if existing_record:
+                if self._credit_differs(existing_record, event_date, minutes):
+                    recredited.append(existing_record)
                 existing_record.source_event_id = event_id
                 existing_record.hours_completed = hours_completed
                 existing_record.scheduled_date = event_date
@@ -3531,6 +3567,8 @@ class TrainingSessionService:
                         course_id=course_id,
                     )
                 )
+
+        await self._weigh_signups_again(organization_id, recredited)
 
         # A member who already holds this class from a self-report or a
         # hand-entered record is flagged for an officer, never merged.

@@ -10,6 +10,7 @@
 """
 
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -23,7 +24,7 @@ from app.models.admin_hours import (
     AdminHoursEntryStatus,
 )
 from app.models.crr import CrrActivity, CrrActivityType
-from app.models.event import Event, EventRSVP, RSVPStatus
+from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.external_shift_hours import ExternalShiftHours
 from app.models.historical_import import (
     ImportedRecordKind,
@@ -37,6 +38,7 @@ from app.models.training import (
     ShiftAttendance,
     SubmissionStatus,
     TrainingRecord,
+    TrainingSession,
     TrainingStatus,
     TrainingSubmission,
     TrainingType,
@@ -60,6 +62,7 @@ from app.services.signup_review_service import (
     SignupReviewNotFound,
     SignupReviewService,
 )
+from app.services.training_session_service import TrainingSessionService
 from app.services.training_submission_service import TrainingSubmissionService
 from app.utils.edit_window import as_utc
 from tests import test_historical_staffing_commit as staffing_sample
@@ -1777,6 +1780,80 @@ class TestWhatAnAnswerRestsOn:
 
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    @pytest.mark.parametrize("with_details", [True, False])
+    async def test_credit_a_training_event_gave_is_followed(
+        self, db_session, with_details
+    ):
+        """Finalizing the event again can move, withdraw or restore the credit
+        that answered an imported sign-up."""
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        event = Event(
+            id=_uid(),
+            organization_id=org,
+            title="Pump Operations",
+            event_type=EventType.TRAINING,
+            start_datetime=_at(7, 14),
+            end_datetime=_at(7, 17),
+        )
+        db_session.add(event)
+        await db_session.flush()
+        session = TrainingSession(
+            id=_uid(),
+            organization_id=org,
+            event_id=event.id,
+            course_name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            credit_hours=3,
+        )
+        if with_details:
+            db_session.add(session)
+        await db_session.commit()
+        service = TrainingSessionService(db_session)
+        event_id, session_id = event.id, session.id
+
+        async def _credit(day):
+            event = await db_session.get(Event, event_id)
+            event.start_datetime = _at(day, 14)
+            event.end_datetime = _at(day, 17)
+            await db_session.flush()
+            if with_details:
+                await service._finalize_training_records(
+                    SimpleNamespace(
+                        id=None, training_session_id=session_id, event_id=event_id
+                    ),
+                    [SimpleNamespace(user_id=bob, override_duration_minutes=None)],
+                    admin,
+                    {bob: 180},
+                )
+            else:
+                await service._write_sessionless_records(
+                    event, {bob: 180}, date(2016, 5, day), admin, org, NOW
+                )
+            await db_session.commit()
+
+        async def _standing():
+            row = await _one(db_session, org, "Birthday Party", bob)
+            return row.status, (await _party_rsvp(db_session, org, bob)).checked_in
+
+        await _credit(7)
+        record_id = await db_session.scalar(
+            select(TrainingRecord.id).where(TrainingRecord.source_event_id == event_id)
+        )
+        await ImportedSignupService(db_session).recheck_records(org, {record_id: bob})
+        assert await _standing() == ("matched", True)
+
+        await _credit(20)
+        assert await _standing() == ("open", False)
+
+        await _credit(7)
+        assert await _standing() == ("matched", True)
+
+        await service.void_event_records(event_id, org)
+        assert await _standing() == ("open", False)
+
+        await _credit(7)
+        assert await _standing() == ("matched", True)
 
     async def test_deleted_time_leaves_it_to_other_time(self, db_session):
         org, admin, import_id = await _setup(db_session)
