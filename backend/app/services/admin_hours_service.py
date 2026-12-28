@@ -2601,6 +2601,16 @@ class AdminHoursService:
                 ):
                     continue
                 new_minutes = share
+                # That rejection was of hours the attendance no longer earned.
+                # It earns some again, and those nobody has decided on.
+                if (
+                    _sent_back(existing_entry)
+                    and existing_entry.status == AdminHoursEntryStatus.REJECTED
+                ):
+                    existing_entry.status = AdminHoursEntryStatus.PENDING
+                    existing_entry.approved_by = None
+                    existing_entry.approved_at = None
+                    existing_entry.rejection_reason = None
                 # A correction keeps the officer's decision (that is why the
                 # entry is updated in place), unless it grew the session past
                 # the department's threshold into a length the category would
