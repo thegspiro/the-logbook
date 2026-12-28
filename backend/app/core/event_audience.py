@@ -38,6 +38,7 @@ from typing import Any, Optional, Sequence
 from sqlalchemy import ColumnElement, Select, and_, event, exists, func
 from sqlalchemy import inspect as sa_inspect
 from sqlalchemy import literal, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import ORMExecuteState, Session, aliased, with_loader_criteria
 
 from app.models.analytics import AnalyticsEvent
@@ -76,11 +77,26 @@ INCLUDE_RESTRICTED = "include_restricted_events"
 class EventViewer:
     """The member whose request is running, as the audience rule needs them."""
 
-    __slots__ = ("user_id", "sees_all")
+    __slots__ = ("user_id", "sees_all", "suspended")
 
-    def __init__(self, user_id: str, sees_all: bool) -> None:
+    def __init__(self, user_id: str, sees_all: bool, suspended: bool = False) -> None:
         self.user_id = user_id
         self.sees_all = sees_all
+        self.suspended = suspended
+
+    def runs(self, evt: Any) -> bool:
+        """Whether they answer for ``evt``: ``can_manage_organizers`` in
+        event_organizer_service, from what was settled at sign-in. A suspended
+        organizer keeps the name on the event but none of the authority.
+        """
+        if self.sees_all:
+            return True
+        organizers = {
+            str(member)
+            for member in (evt.organizer_id, evt.alternate_organizer_id)
+            if member
+        }
+        return not self.suspended and self.user_id in organizers
 
 
 _viewer: contextvars.ContextVar[Optional[EventViewer]] = contextvars.ContextVar(
@@ -98,10 +114,12 @@ def viewer_for(user: Any) -> EventViewer:
     """
     # Imported here: app.api.dependencies imports this module.
     from app.api.dependencies import user_has_permission
+    from app.services.suspension_policy import is_suspended
 
     return EventViewer(
         user_id=str(user.id),
         sees_all=bool(user_has_permission(user, EVENT_MANAGER_PERMISSION)),
+        suspended=is_suspended(user),
     )
 
 
@@ -480,7 +498,15 @@ def public_event_clause(entity: Any = Event) -> ColumnElement[bool]:
 def audience_fields(evt: Any) -> dict[str, list[str]]:
     """The audience lists of ``evt`` for a response, or nothing when they
     were not loaded: reading an unloaded relationship in async code raises.
+
+    Who a private meeting was opened to, and above all who was left out of it
+    by name, is for whoever runs it. Anyone else gets nothing, even when they
+    are in the audience themselves. Asked of the request's viewer rather than
+    a ``User``: a response is often built after a rollback expired that row.
     """
+    viewer = _viewer.get()
+    if viewer is None or not viewer.runs(evt):
+        return {}
     if "audience_entries" in sa_inspect(evt).unloaded:
         return {}
     by_kind: dict[str, list[str]] = {k.value: [] for k in AudienceEntryKind}
@@ -517,6 +543,43 @@ def booking_title(evt: Any) -> str:
     if viewer is not None and viewer.sees_all:
         return str(evt.title)
     return PRIVATE_MEETING_TITLE
+
+
+async def audit_title(
+    db: AsyncSession, record: Event | Meeting | MeetingMinutes
+) -> str:
+    """The title to write to the audit log for an event, or for a meeting
+    record or minutes belonging to one.
+
+    ``audit.view`` is granted apart from ``events.manage``, so a reader of the
+    log may be outside a private meeting's audience. The entry keeps the
+    record's id, which leads anyone in the audience to the title. Masked for
+    every writer, unlike ``booking_title``: what matters is who reads it.
+    """
+    if isinstance(record, (Meeting, MeetingMinutes)):
+        links = [Event.id == record.event_id] if record.event_id else []
+        if isinstance(record, MeetingMinutes) and record.meeting_id:
+            links.append(
+                Event.id.in_(
+                    select(Meeting.event_id).where(Meeting.id == record.meeting_id)
+                )
+            )
+        restricted = bool(links) and (
+            await db.scalar(
+                select(Event.id)
+                .where(
+                    or_(*links),
+                    Event.organization_id == record.organization_id,
+                    Event.is_restricted.is_(True),
+                )
+                .limit(1)
+                .execution_options(**{INCLUDE_RESTRICTED: True})
+            )
+            is not None
+        )
+    else:
+        restricted = bool(getattr(record, "is_restricted", False))
+    return PRIVATE_MEETING_TITLE if restricted else str(record.title)
 
 
 #: A room-conflict message names at most this many events.

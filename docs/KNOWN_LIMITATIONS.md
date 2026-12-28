@@ -17767,47 +17767,20 @@ it.
 
 ## Events — Two Gaps in the Restricted-Meeting Audience, Found by Security Review EV-16 Pass 21 (2026-12-24)
 
-The restricted/private-meeting feature (owner decisions of 2026-12-19:
-`is_restricted`, `event_audience_entries`, the session-wide visibility
-filter in `app/core/event_audience.py`) hides a private meeting from
-everyone outside its audience on every read this pass checked — the public
-calendar, the lobby display, iCal feeds, chat/webhook announcements, masked
-training records — except the two surfaces below, which were not part of
-the original decision and were not built against it.
+✅ **Both fixed 2026-12-27.** Findings EV-34 and EV-35 in
+`docs/security-review/EV-16-events-requests.md`.
 
-- **The event detail response names who was individually added to or
-  removed from a private meeting's audience, to every member who can see
-  the event — not only its organizer or an `events.manage` holder.** `GET
-/events/{id}` includes `audience_position_ids`/
-  `audience_added_member_ids`/`audience_removed_member_ids` unconditionally
-  (`events.py:684-686`); the frontend never renders them, but the raw JSON
-  reaches any audience member's browser. See
-  `docs/security-review/EV-16-events-requests.md` (EV-34) for the finding.
-  **Decision needed:** whether these three fields should be withheld the
-  way `_attachments_for` already withholds a non-manager's `file_path`
-  (organizer/events.manage only), whether a position-holder may see the
-  position list but never the named add/remove lists, or some other split.
-- **A restricted meeting's real title is written to the audit log in plain
-  text**, readable by anyone holding `audit.view` — a permission distinct
-  from `events.manage` and seeded onto several officer-rank positions
-  independently of it — whether or not they are in the meeting's audience.
-  `event_created`/`event_published`/`event_updated`/`event_duplicated`/
-  `event_attendance_reopened` store `event.title` unmasked; `booking_title()`
-  (`event_audience.py:506-519`), the helper this same feature built to show
-  "Private meeting" to a non-manager everywhere else, is not used here. See
-  `docs/security-review/EV-16-events-requests.md` (EV-35) for the finding.
-  **Decision needed:** mask the title in the audit payload for a restricted
-  event, restrict `audit.view` of `event_category=events` entries to
-  events.manage holders, or accept it as the cost of an unmasked,
-  always-verbatim audit trail.
-  **Wider than first recorded (documentation pass, 2026-12-25, read from the
-  code):** the same titles are stored by entries in other categories, so
-  restricting only `events` entries would not close this. In `meetings.py`:
-  `meeting_created`, `meeting_created_from_event`, `meeting_approved`,
-  `meeting_reopened` and `meeting_attendance_waiver_granted`. In `minutes.py`
-  and `minutes_records.py`: `minutes_created`, `minutes_created_from_meeting`,
-  `minutes_submitted`, `minutes_approved`, `minutes_rejected`,
-  `minutes_reopened`, `minutes_recalled` and `minutes_published`. The other
-  `event_*` entries carry ids only. Masking works only for new entries: those
-  already written are sealed in the hash chain. Until this is decided, guide
-  04 tells officers to use a plain title.
+- **Who was added to or left out of a private meeting** (EV-34) reached every
+  invited member's browser with the event, though no screen showed it. The
+  three audience lists now go only to the event's organizer, its alternate and
+  `events.manage` holders. Everyone else receives them empty.
+- **A private meeting's title was written to the audit log** (EV-35), which
+  `audit.view` holders outside the audience can read. Event, meeting and
+  minutes entries now say "Private meeting" and keep the record's id
+  (`audit_title` in `app/core/event_audience.py`).
+
+**Accepted limits:** entries written before 2026-12-27 are sealed in the hash
+chain and keep the title. A meeting that is made private later keeps its real
+title in the entries written while it was open. The reason typed when
+attendance, a meeting or minutes are reopened, or minutes are rejected, is
+stored as typed.
