@@ -1077,7 +1077,8 @@ async def refresh_evaluation_data(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    """Measure the figures again; allowed until the evaluator locks."""
+    """Measure the figures again; allowed until the evaluator locks, and
+    never on an amended evaluation."""
     service = EvaluationService(db)
     async with handle_service_errors("Failed to refresh the figures"):
         ensure_found(

@@ -7,14 +7,16 @@ import type { PublicSiteSettings } from '../types/publicSite';
 
 const mockGet = vi.fn();
 const mockUpdate = vi.fn();
+const mockPhotos = vi.fn();
+const mockDeletePhoto = vi.fn();
 
 vi.mock('../services/publicSiteApi', () => ({
   getPublicSiteSettings: (...args: unknown[]) => mockGet(...args) as unknown,
   updatePublicSiteSettings: (...args: unknown[]) => mockUpdate(...args) as unknown,
-  listPublicSitePhotos: () => Promise.resolve({}),
+  listPublicSitePhotos: (...args: unknown[]) => mockPhotos(...args) as unknown,
   savePublicSitePhoto: vi.fn(),
-  deletePublicSitePhoto: vi.fn(),
-  photoImageUrl: () => '/photo',
+  deletePublicSitePhoto: (...args: unknown[]) => mockDeletePhoto(...args) as unknown,
+  photoImageUrl: (photo: { id: string }) => `/photo/${photo.id}`,
   apparatusPreviewUrl: (values: Record<string, string>) => `/preview?${new URLSearchParams(values).toString()}`,
 }));
 
@@ -132,13 +134,42 @@ const everyFieldOf = (settings: PublicSiteSettings) => ({
   apparatus_lettering: settings.apparatus_lettering,
 });
 
-const renderPage = async () => {
+type User = ReturnType<typeof userEvent.setup>;
+
+const renderPage = async (address = '') => {
+  window.history.replaceState(null, '', `/admin/public-website${address}`);
   renderWithRouter(<PublicWebsiteSettingsPage />);
   await screen.findByRole('button', { name: 'Save changes' });
 };
 
+const page = (key: string) => `?tab=pages&page=${key}`;
+
+const openSection = (user: User, name: string) =>
+  user.click(within(screen.getByRole('navigation', { name: 'Public website sections' })).getByRole('button', { name }));
+
+/** From anywhere in the editor to one of the website's pages. */
+const openPage = async (user: User, name: string) => {
+  await openSection(user, 'Pages');
+  await user.click(
+    within(screen.getByRole('navigation', { name: 'Website pages' })).getByRole('button', {
+      name: new RegExp(`^${name}`),
+    })
+  );
+};
+
+const refuse = (field: string, msg: string) =>
+  mockUpdate.mockRejectedValue({
+    isAxiosError: true,
+    response: { status: 422, data: { detail: [{ loc: ['body', field], msg, type: 'value_error' }] } },
+  });
+
 describe('PublicWebsiteSettingsPage', () => {
   beforeEach(() => {
+    window.history.replaceState(null, '', '/admin/public-website');
+    mockPhotos.mockReset();
+    mockPhotos.mockResolvedValue({});
+    mockDeletePhoto.mockReset();
+    mockDeletePhoto.mockResolvedValue(undefined);
     mockGet.mockReset();
     mockGet.mockResolvedValue(structuredClone(saved));
     mockUpdate.mockReset();
@@ -159,7 +190,7 @@ describe('PublicWebsiteSettingsPage', () => {
   });
 
   it('opens the contact details themselves from the Contact page section', async () => {
-    await renderPage();
+    await renderPage(page('contact'));
     expect(screen.getByRole('link', { name: 'Organization Settings' })).toHaveAttribute(
       'href',
       '/settings?tab=general&page=contact'
@@ -171,7 +202,6 @@ describe('PublicWebsiteSettingsPage', () => {
       const user = userEvent.setup();
       await renderPage();
 
-      expect(screen.getByText(/whether or not it is published/)).toBeInTheDocument();
       await user.click(screen.getByRole('button', { name: 'Preview website, opens in a new tab' }));
 
       expect(mockOpenPreview).toHaveBeenCalledWith('/api/v1/public-site/preview/');
@@ -180,11 +210,11 @@ describe('PublicWebsiteSettingsPage', () => {
 
     it('says it shows what is saved while there are changes that are not', async () => {
       const user = userEvent.setup();
-      await renderPage();
+      await renderPage(page('home'));
 
       await user.type(screen.getByLabelText(/^Tagline/), '!');
 
-      expect(screen.getByText(/as they were last saved, not the changes on this screen/)).toBeInTheDocument();
+      expect(screen.getByText(/The preview shows what was last saved/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Preview website, opens in a new tab' })).toBeEnabled();
     });
   });
@@ -196,7 +226,7 @@ describe('PublicWebsiteSettingsPage', () => {
 
     it('are asked only for the look that draws an engine', async () => {
       const user = userEvent.setup();
-      await renderPage();
+      await renderPage('?tab=look');
       expect(screen.queryByRole('group', { name: 'Your apparatus colors' })).not.toBeInTheDocument();
 
       await user.click(screen.getByRole('radio', { name: /Fire station/ }));
@@ -207,7 +237,7 @@ describe('PublicWebsiteSettingsPage', () => {
     it('saves a set and the name on the cab', async () => {
       const user = userEvent.setup();
       inStation();
-      await renderPage();
+      await renderPage('?tab=look');
       expect(screen.getByRole('button', { name: 'Red and white' })).toHaveAttribute('aria-pressed', 'true');
 
       await user.click(screen.getByRole('button', { name: 'Lime-yellow' }));
@@ -231,7 +261,7 @@ describe('PublicWebsiteSettingsPage', () => {
     it('sends null for a name that was taken off', async () => {
       const user = userEvent.setup();
       mockGet.mockResolvedValue({ ...structuredClone(saved), theme: 'station', apparatus_lettering: 'OLD' });
-      await renderPage();
+      await renderPage('?tab=look');
 
       await user.clear(screen.getByLabelText(/^Name on the cab/));
       await user.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -242,7 +272,7 @@ describe('PublicWebsiteSettingsPage', () => {
     it('redraws the picture once a color has settled', async () => {
       const user = userEvent.setup();
       inStation();
-      await renderPage();
+      await renderPage('?tab=look');
 
       await user.click(screen.getByRole('button', { name: 'Lime-yellow' }));
 
@@ -252,17 +282,21 @@ describe('PublicWebsiteSettingsPage', () => {
   });
 
   it('shows what is saved and nothing to save until something changes', async () => {
+    const user = userEvent.setup();
     await renderPage();
 
     expect(screen.getByRole('heading', { name: 'The website is set to not published' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/^Tagline/)).toHaveValue('Since 1947');
-    expect(screen.getByRole('radio', { name: /Classic/ })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Show the About page' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+    await openSection(user, 'Look');
+    expect(screen.getByRole('radio', { name: /Classic/ })).toBeChecked();
+    await openPage(user, 'Home');
+    expect(screen.getByLabelText(/^Tagline/)).toHaveValue('Since 1947');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
   });
 
   it('shows each contact detail the record holds, and says when it holds none', async () => {
-    await renderPage();
+    await renderPage(page('contact'));
 
     const phone = screen.getByRole('checkbox', { name: /Phone number/ });
     expect(phone).not.toBeChecked();
@@ -275,10 +309,12 @@ describe('PublicWebsiteSettingsPage', () => {
 
   it('sends every field on a save, with an emptied box as null', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('home'));
 
     await user.clear(screen.getByLabelText(/^Tagline/));
+    await openSection(user, 'Look');
     await user.click(screen.getByRole('radio', { name: /Heritage/ }));
+    await openPage(user, 'Contact');
     await user.click(screen.getByRole('checkbox', { name: /Phone number/ }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
@@ -337,7 +373,7 @@ describe('PublicWebsiteSettingsPage', () => {
   it('keeps what was typed and says why when a save is refused', async () => {
     mockUpdate.mockRejectedValue(createMockApiError('The server is unavailable', 503));
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('home'));
 
     await user.type(screen.getByLabelText(/^Welcome text/), 'Hello');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -349,12 +385,14 @@ describe('PublicWebsiteSettingsPage', () => {
 
   it('sends the events switch, the chosen forms and the website address', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('join'));
 
     expect(screen.getByLabelText(/^Membership interest form/)).toHaveValue('form-join');
+    await user.selectOptions(screen.getByLabelText(/^Membership interest form/), 'No form');
+    await openPage(user, 'Events');
     await user.click(screen.getByRole('switch', { name: 'Show the Events page' }));
     await user.selectOptions(screen.getByLabelText(/^Program request form/), 'Request a visit');
-    await user.selectOptions(screen.getByLabelText(/^Membership interest form/), 'No form');
+    await openSection(user, 'Overview');
     await user.type(screen.getByLabelText(/^Website address/), 'https://www.example.org');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
 
@@ -372,7 +410,7 @@ describe('PublicWebsiteSettingsPage', () => {
   it('clears a link to a form that is no longer offered on the next save', async () => {
     mockGet.mockResolvedValue({ ...structuredClone(saved), join_form_id: 'form-unpublished' });
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('join'));
 
     expect(screen.getByLabelText(/^Membership interest form/)).toHaveValue('');
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
@@ -411,16 +449,19 @@ describe('PublicWebsiteSettingsPage', () => {
 
   it('disables the form pickers and says why when no form can be linked', async () => {
     mockGet.mockResolvedValue({ ...structuredClone(saved), form_links_available: false });
-    await renderPage();
+    const user = userEvent.setup();
+    await renderPage(page('join'));
 
     expect(screen.getByLabelText(/^Membership interest form/)).toBeDisabled();
+    expect(screen.getByText(/No form can be linked right now/)).toBeInTheDocument();
+    await openPage(user, 'Events');
     expect(screen.getByLabelText(/^Program request form/)).toBeDisabled();
-    expect(screen.getAllByText(/No form can be linked right now/)).toHaveLength(2);
+    expect(screen.getByText(/No form can be linked right now/)).toBeInTheDocument();
   });
 
   it('sends the support page, its text and each donation link', async () => {
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('support'));
 
     await user.click(screen.getByRole('switch', { name: 'Show the Support page' }));
     await user.type(screen.getByLabelText(/^Support text/), 'Every gift buys equipment.');
@@ -448,7 +489,7 @@ describe('PublicWebsiteSettingsPage', () => {
       },
     });
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('support'));
 
     await user.type(screen.getByLabelText(/^PayPal link/), 'https://example.org/give');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
@@ -461,7 +502,7 @@ describe('PublicWebsiteSettingsPage', () => {
   it('says the Minutes page shows nothing while the department does not post minutes publicly', async () => {
     mockGet.mockResolvedValue({ ...structuredClone(saved), minutes_posted_publicly: false });
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('minutes'));
 
     expect(screen.getByText(/does not post its minutes publicly/)).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Show the Minutes page' }));
@@ -470,7 +511,7 @@ describe('PublicWebsiteSettingsPage', () => {
   });
 
   it('does not warn about minutes where the department does post them publicly', async () => {
-    await renderPage();
+    await renderPage(page('minutes'));
 
     expect(screen.queryByText(/does not post its minutes publicly/)).not.toBeInTheDocument();
   });
@@ -478,7 +519,7 @@ describe('PublicWebsiteSettingsPage', () => {
   it('says there is no History page while History has made nothing public', async () => {
     mockGet.mockResolvedValue({ ...structuredClone(saved), history_parts_public: false });
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('history'));
 
     expect(screen.getByText(/History has no part switched on/)).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'Show the History pages' }));
@@ -489,7 +530,7 @@ describe('PublicWebsiteSettingsPage', () => {
   it('says no goal is listed while no campaign is marked for the website', async () => {
     mockGet.mockResolvedValue({ ...structuredClone(saved), fundraising_goals_public: false });
     const user = userEvent.setup();
-    await renderPage();
+    await renderPage(page('support'));
 
     expect(screen.getByText(/No active campaign is marked for the public website/)).toBeInTheDocument();
     await user.click(screen.getByRole('switch', { name: 'List fundraising goals' }));
@@ -498,13 +539,13 @@ describe('PublicWebsiteSettingsPage', () => {
   });
 
   it('does not warn about fundraising goals where a campaign is marked', async () => {
-    await renderPage();
+    await renderPage(page('support'));
 
     expect(screen.queryByText(/No active campaign is marked for the public website/)).not.toBeInTheDocument();
   });
 
   it('does not warn about History where it has parts switched on for the public', async () => {
-    await renderPage();
+    await renderPage(page('history'));
 
     expect(screen.queryByText(/History has no part switched on/)).not.toBeInTheDocument();
   });
@@ -522,5 +563,168 @@ describe('PublicWebsiteSettingsPage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No access');
     expect(screen.queryByRole('button', { name: 'Save changes' })).not.toBeInTheDocument();
+  });
+
+  describe('one screen per page', () => {
+    it('opens the Overview, and any address that names no screen does too', async () => {
+      await renderPage('?tab=photos');
+
+      expect(screen.getByRole('switch', { name: 'Publish the website' })).toBeInTheDocument();
+      expect(screen.queryByLabelText(/^About text/)).not.toBeInTheDocument();
+    });
+
+    it('shows only the page that is open, and puts it in the address', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByRole('button', { name: 'Edit the About page' }));
+
+      expect(screen.getByLabelText(/^About text/)).toHaveValue('Our story.');
+      expect(screen.queryByLabelText(/^Join text/)).not.toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'About page' })).toHaveFocus();
+      expect(window.location.search).toBe('?tab=pages&page=about');
+    });
+
+    it('says which pages are on the website, and which are on with nothing to show', async () => {
+      mockGet.mockResolvedValue({ ...structuredClone(saved), show_minutes: true, minutes_posted_publicly: false });
+      await renderPage();
+
+      const row = (name: string) => {
+        const item = screen.getAllByRole('listitem').find((li) => within(li).queryByText(name));
+        if (!item) throw new Error(`no row for ${name}`);
+        return within(item);
+      };
+      expect(row('Home').getByText('Always on')).toBeInTheDocument();
+      expect(row('About').getByText('On')).toBeInTheDocument();
+      expect(row('Contact').getByText('Off')).toBeInTheDocument();
+      expect(row('Minutes').getByText('On, with nothing to show')).toBeInTheDocument();
+    });
+
+    it('keeps changes while moving between screens, names where they are, and saves them together', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('about'));
+
+      await user.type(screen.getByLabelText(/^About text/), ' More.');
+      await openPage(user, 'Every page');
+      await user.type(screen.getByLabelText(/^Emergency notice/), 'Call 911.');
+
+      expect(screen.getByText(/Not saved yet: About, Every page\./)).toBeInTheDocument();
+      await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      await waitFor(() =>
+        expect(mockUpdate).toHaveBeenCalledWith({
+          ...everyFieldOf(saved),
+          about_text: 'Our story. More.',
+          emergency_notice: 'Call 911.',
+        })
+      );
+      await waitFor(() => expect(screen.queryByText(/Not saved yet/)).not.toBeInTheDocument());
+    });
+
+    it('puts back what was saved once discarding is confirmed', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('about'));
+      await user.type(screen.getByLabelText(/^About text/), ' More.');
+
+      await user.click(screen.getByRole('button', { name: 'Discard' }));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Discard changes' }));
+
+      await waitFor(() => expect(screen.getByLabelText(/^About text/)).toHaveValue('Our story.'));
+      expect(mockUpdate).not.toHaveBeenCalled();
+    });
+
+    it('leads from a refused field to the screen it is on', async () => {
+      refuse('paypal_url', 'Enter the address of your PayPal page');
+      const user = userEvent.setup();
+      await renderPage(page('support'));
+      await user.type(screen.getByLabelText(/^PayPal link/), 'https://example.org/give');
+      await openSection(user, 'Overview');
+      await user.click(screen.getByRole('button', { name: 'Save changes' }));
+
+      await user.click(await screen.findByRole('link', { name: /^PayPal link/ }));
+
+      await waitFor(() => expect(screen.getByLabelText(/^PayPal link/)).toHaveFocus());
+      expect(screen.getByLabelText(/^PayPal link/)).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('asks before a link leaves changes behind', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('news'));
+      await user.click(screen.getByRole('switch', { name: 'Show the News page' }));
+
+      await user.click(screen.getByRole('link', { name: 'Write and manage posts' }));
+
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: 'Stay here' }));
+      expect(window.location.pathname).toBe('/admin/public-website');
+      expect(screen.getByRole('switch', { name: 'Show the News page' })).toBeChecked();
+    });
+  });
+
+  describe('the preview of one page', () => {
+    it('opens the page being edited once it is saved as on', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('about'));
+
+      await user.click(screen.getByRole('button', { name: 'Preview this page, opens in a new tab' }));
+
+      expect(mockOpenPreview).toHaveBeenCalledWith('/api/v1/public-site/preview/about');
+    });
+
+    it('opens the home page for one that is not on the website', async () => {
+      const user = userEvent.setup();
+      await renderPage(page('events'));
+      // Switched on here, and not saved, so the preview would not find it.
+      await user.click(screen.getByRole('switch', { name: 'Show the Events page' }));
+
+      await user.click(screen.getByRole('button', { name: 'Preview website, opens in a new tab' }));
+
+      expect(mockOpenPreview).toHaveBeenCalledWith('/api/v1/public-site/preview/');
+    });
+  });
+
+  describe('the photos', () => {
+    const photo = { id: 'photo-1', alt_text: 'A drill', focus: 'center', width: 1600, height: 900, version: 'v1' };
+
+    it.each([
+      ['home', 'Home page'],
+      ['about', 'About'],
+      ['events', 'Ask us to visit'],
+      ['join', 'Join us'],
+      ['support', 'Support us'],
+    ])('offers one on the %s screen', async (key, place) => {
+      await renderPage(page(key));
+      expect(await screen.findByRole('button', { name: `Add photo for ${place}` })).toBeInTheDocument();
+      expect(screen.getAllByRole('button', { name: /photo for/ })).toHaveLength(1);
+    });
+
+    it('offers none on a page that shows none', async () => {
+      await renderPage(page('contact'));
+      expect(screen.queryByRole('heading', { name: 'Photo' })).not.toBeInTheDocument();
+    });
+
+    it('takes out only the photo that was removed', async () => {
+      mockPhotos.mockResolvedValue({ join: photo, about: { ...photo, id: 'photo-2', alt_text: 'A parade' } });
+      const user = userEvent.setup();
+      await renderPage(page('join'));
+      expect(await screen.findByRole('img', { name: 'A drill' })).toHaveAttribute('src', '/photo/photo-1');
+
+      await user.click(screen.getByRole('button', { name: 'Remove photo for Join us' }));
+      await user.click(await screen.findByRole('button', { name: 'Remove photo' }));
+
+      expect(await screen.findByRole('button', { name: 'Add photo for Join us' })).toBeInTheDocument();
+      expect(mockDeletePhoto).toHaveBeenCalledWith('join');
+      await openPage(user, 'About');
+      expect(screen.getByRole('img', { name: 'A parade' })).toBeInTheDocument();
+    });
+
+    it('says so when they cannot be loaded, and leaves the text editable', async () => {
+      mockPhotos.mockRejectedValue(createMockApiError('Not now', 500));
+      await renderPage(page('about'));
+      expect(await screen.findByRole('alert')).toBeInTheDocument();
+      expect(screen.getByLabelText(/^About text/)).toBeEnabled();
+    });
   });
 });

@@ -546,7 +546,7 @@ export const MembersAdminPage: React.FC<MembersAdminPageProps> = ({ population =
         <h2 className="sr-only">{showingFormer ? 'Former Members' : 'Member Management'}</h2>
 
         {/* Former members still holding property (member lifecycle): the
-            same panel the Inventory Member Equipment page shows. */}
+            same panel the Quartermaster's Member Gear page shows. */}
         {checkPermission('members.manage') && <OverduePropertyReturnsPanel tz={tz} />}
 
         {/* The position dialogs show their own error; repeating it here only

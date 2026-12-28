@@ -9,8 +9,9 @@ Pins the rules agreed with the department (2026-12-15):
   * each becomes a past Business Meeting event paired with a draft meeting
     record; the members on its rows are present, and every other current
     member whose stint had begun by that date is listed absent;
-  * the meetings count toward voting attendance at once, and running the step
-    again creates nothing twice.
+  * the meetings wait for a secretary to confirm them before they count toward
+    voting attendance (owner decision, 2026-12-28, replacing "at once"), and
+    running the step again creates nothing twice.
 
 Dates are built from the day the test runs (pitfall #40): the attendance rule
 reads the real clock, so fixed dates would age out of its window.
@@ -34,7 +35,13 @@ from app.api.v1.endpoints.historical_import import (
 )
 from app.models.event import Event, EventType
 from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
-from app.models.meeting import Meeting, MeetingAttendee, MeetingStatus, MeetingType
+from app.models.meeting import (
+    AttendanceReview,
+    Meeting,
+    MeetingAttendee,
+    MeetingStatus,
+    MeetingType,
+)
 from app.models.user import Organization, User
 from app.schemas.historical_import import MeetingPreview, MeetingSettingsUpdate
 from app.services import historical_import_engine as engine
@@ -42,6 +49,10 @@ from app.services.historical_import_service import (
     HistoricalImportNotFound,
     HistoricalImportNotReady,
     HistoricalImportService,
+)
+from app.services.historical_import_undo import (
+    STEP_MEETINGS,
+    HistoricalImportUndoService,
 )
 from app.services.membership_tier_service import MembershipTierService
 from app.utils.edit_window import as_utc
@@ -448,6 +459,15 @@ class TestMeetingCommit:
         await service.commit_meetings(org, record.id, admin, today=TODAY)
 
         # Two of three, as the rule reports it (one decimal place).
+        # Imported, but nobody has compared it with the minutes yet.
+        assert await tiers.get_meeting_attendance_pct(cara, org, 24) == 100.0
+        assert await tiers.get_meeting_attendance_pct(admin, org, 24) == 100.0
+
+        for meeting in await _meetings(db_session, org):
+            assert meeting.attendance_review == AttendanceReview.PENDING
+            meeting.attendance_review = AttendanceReview.CONFIRMED
+        await db_session.flush()
+
         assert await tiers.get_meeting_attendance_pct(cara, org, 24) == 66.7
         assert await tiers.get_meeting_attendance_pct(admin, org, 24) == 0.0
 
@@ -1033,3 +1053,33 @@ class TestDepartmentTimezone:
         preview = await service.meeting_preview(record, today=TODAY)
 
         assert (preview["qualifying_dates"], preview["short_dates"]) == (0, [])
+
+
+@pytest.mark.integration
+async def test_undo_judges_each_meeting_under_its_lock(db_session):
+    """A confirmation saved while the undo is planned must be seen by it, or
+    the undo deletes the roll a secretary has just confirmed (pitfall #27).
+    The preview decides nothing and takes no lock."""
+    service, org, admin, record, _, _ = await _meeting_world(db_session)
+    await service.commit_meetings(org, record.id, admin, today=TODAY)
+    record = await service.get(org, record.id, for_update=True)
+    undo = HistoricalImportUndoService(db_session)
+    reads: list[str] = []
+
+    def capture(conn, cursor, statement, *args):
+        flat = " ".join(statement.split())
+        if flat.startswith("SELECT") and "FROM meetings" in flat:
+            reads.append(flat)
+
+    sync_conn = (await db_session.connection()).sync_connection
+    sa_event.listen(sync_conn, "before_cursor_execute", capture)
+    try:
+        await undo.plan(record, STEP_MEETINGS)
+        assert "FOR UPDATE" not in reads[0]
+        reads.clear()
+        await undo.undo(record, STEP_MEETINGS, admin)
+    finally:
+        sa_event.remove(sync_conn, "before_cursor_execute", capture)
+
+    assert "FOR UPDATE" in reads[0]
+    assert await _meetings(db_session, org) == []

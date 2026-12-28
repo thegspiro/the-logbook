@@ -116,6 +116,7 @@ const UNCACHEABLE_PREFIXES = [
   '/minutes-records', // meeting minutes with potentially sensitive discussions; no
   // trailing slash so GET /minutes-records (the list — titles can name a member,
   // e.g. a disciplinary matter) is covered too, not just a specific record's detail
+  '/past-meetings', // past meetings' rolls: who was absent, and excusal reasons that may be medical
   '/meetings', // meeting list + detail: attendee PII, notes/motions/agenda (no trailing slash covers both)
   '/event-requests', // external event-request intake: contact name/email/phone, venue address (PII)
   '/crr/', // CRR activities carry residents' addresses and contact details (PII), and the activity form's member list

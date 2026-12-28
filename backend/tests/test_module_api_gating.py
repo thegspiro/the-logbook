@@ -254,6 +254,8 @@ EXPECTED_GATES = {
     "/api/v1/meetings": "minutes",
     "/api/v1/minutes-records": "minutes",
     "/api/v1/notifications": "notifications",
+    # Confirming past attendance serves voter rules, so it follows Elections.
+    "/api/v1/past-meetings": "elections",
     "/api/v1/prospective-members": "prospective_members",
     "/api/v1/public-portal": "public_info",
     "/api/v1/public-site": "public_info",

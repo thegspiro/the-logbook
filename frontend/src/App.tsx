@@ -14,6 +14,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 // Update notification — detects new deployments while the user is active
 import { UpdateNotification } from './components/UpdateNotification';
 import { AppToast } from './components/AppToast';
+import { NotificationNavigator } from './components/NotificationNavigator';
 import { RouteAnnouncer } from './components/RouteAnnouncer';
 import { RouteTitleManager } from './components/RouteTitleManager';
 
@@ -119,6 +120,7 @@ function App() {
             <BrowserRouter>
               <RouteTitleManager />
               <RouteAnnouncer />
+              <NotificationNavigator />
               <div className="App">
                 <UpdateNotification />
                 <SignOutUnconfirmedNotice />

@@ -46,7 +46,13 @@ export const FINANCE_ADMIN_AREAS: FinanceAdminArea[] = [
     section: 'Approvals',
   },
   { id: 'dues', label: 'Dues', description: 'Schedules, collection and overdue members', icon: Users, section: 'Dues' },
-  { id: 'reports', label: 'Reports', description: 'Board reports and spending', icon: BarChart3, section: 'Reports' },
+  {
+    id: 'reports',
+    label: 'Reports',
+    description: 'Board reports, spending and clinic bills',
+    icon: BarChart3,
+    section: 'Reports',
+  },
   {
     id: 'settings',
     label: 'Settings',
@@ -71,6 +77,7 @@ export const FINANCE_ADMIN_SHELL_PATHS: ReadonlySet<string> = new Set([
   '/finance/approvals',
   '/finance/dues',
   '/finance/reports',
+  '/finance/screening-invoices',
   '/finance/settings',
   '/finance/settings/approval-chains',
   '/finance/settings/reimbursement-types',

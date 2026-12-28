@@ -1344,8 +1344,8 @@ Four tiles for `scheduling.manage` — Future Coverage Gaps, Open Slots, Pending
 Changes and Incomplete Closeouts — each linking into the schedule already filtered to what it
 counted. Today's Staffing and Workload Balance were removed on 2026-12-26: a
 dashboard number has to be something to follow up or progress against a target. The exception is Incomplete Closeouts: it counts the whole close-out
-backlog, narrowed by platoon only, and those shifts are listed on Shift
-Close-Out, not on the Shift Reports tab it opens. Each tile keeps its own horizon and filters, stored per member
+backlog, narrowed by platoon only, and opens Shift Close-Out, which lists those
+shifts for every platoon. Each tile keeps its own horizon and filters, stored per member
 (`/scheduling/dashboard/widget-preferences`).
 
 A trainee in a training seat fills a crew seat on Open Slots and Future

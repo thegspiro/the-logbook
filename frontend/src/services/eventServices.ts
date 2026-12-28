@@ -2370,6 +2370,9 @@ export interface MemberInventorySummary {
   /** Preferred (else first) + last name. */
   display_name?: string;
   membership_number?: string;
+  /** The rank's code; `useRanks().formatRank` names it. */
+  rank?: string | null;
+  station?: string | null;
   permanent_count: number;
   checkout_count: number;
   issued_count: number;

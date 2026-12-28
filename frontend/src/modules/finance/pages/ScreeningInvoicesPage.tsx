@@ -15,7 +15,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { AdminPageHeader } from '@/components/admin/AdminPageHeader';
 import { EmptyState } from '@/components/ux/EmptyState';
 import { ErrorSummary } from '@/components/ux/ErrorSummary';
 import { FormField } from '@/components/ux/FormField';
@@ -26,6 +25,7 @@ import { useTimezone } from '@/hooks/useTimezone';
 import { formatCurrency } from '@/utils/currencyFormatting';
 import { formatCalendarDate, getTodayLocalDate } from '@/utils/dateFormatting';
 import { getErrorMessage } from '@/utils/errorHandling';
+import { FinancePageHeader } from '../hub/FinancePageHeader';
 import {
   SCREENING_INVOICE_LIMIT,
   SCREENING_VISIT_LIMIT,
@@ -586,7 +586,7 @@ const ScreeningInvoicesPage: React.FC = () => {
   };
 
   const header = (
-    <AdminPageHeader
+    <FinancePageHeader
       title="Screening Invoices"
       description="Clinic bills for physicals and other screenings, and the visits each one covers"
       actions={

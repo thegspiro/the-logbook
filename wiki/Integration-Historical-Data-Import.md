@@ -317,8 +317,12 @@ into past meetings.
   `recorded_via = historical_import`: present for the members on the date's
   rows, absent for every other current member whose current stint
   (`current_stint_start`, the function the voting rule uses) had begun by the
-  meeting's department date. The meetings count toward eligibility at once; the rule does not read
-  a meeting's status.
+  meeting's department date. Each meeting is created with
+  `attendance_review = pending`, and **counts toward eligibility only once a
+  secretary confirms it** _(owner decision, 2026-12-28; before, it counted at
+  once)_. See
+  [Past Meetings](Module-Elections#past-meetings-page-2026-12-28). Do it before
+  the next election.
 - **A date already on record is left alone.** A qualifying date that already
   has a `business` meeting the import did not make (one held live in The
   Logbook, or from another export) is listed in `already_held_dates` and not
@@ -347,7 +351,7 @@ into past meetings.
   has changed: the attendance still matches the snapshot stored in
   `results.meetings.snapshots` at commit (attendance rows carry no
   `updated_at`), no row is excused or waived, the meeting and event are not
-  edited, and no action items, minutes, election or attendance waiver request
+  edited, its attendance was never confirmed or dismissed, and no action items, minutes, election or attendance waiver request
   refers to it or its event.
 
 API (all need `integrations.historical_import`):

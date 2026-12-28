@@ -25,6 +25,7 @@ const attempt = (over: Partial<KnowledgeAttempt> = {}) =>
     leave_count: 0,
     leave_limit: 3,
     open_leave_id: null,
+    questions: [],
     answers: {},
     expires_at: null,
     ...over,
@@ -35,7 +36,7 @@ const getUnsaved = () => unsaved;
 
 function Harness({ start }: { start: KnowledgeAttempt }) {
   const [current, adopt] = useState(start);
-  const stay = useStayInTest({ attempt: current, adopt, unsaved: getUnsaved });
+  const stay = useStayInTest({ attempt: current, adopt, unsaved: getUnsaved, mayBeSaved: () => [current.answers] });
   return (
     <>
       <p>{current.status}</p>

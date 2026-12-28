@@ -17,8 +17,12 @@ const getElection = vi.fn();
 const openElection = vi.fn();
 const openNominations = vi.fn();
 const toastSuccess = vi.fn();
+const toastError = vi.fn();
 vi.mock('react-hot-toast', () => ({
-  default: { success: (...a: unknown[]) => toastSuccess(...a) as unknown, error: vi.fn() },
+  default: {
+    success: (...a: unknown[]) => toastSuccess(...a) as unknown,
+    error: (...a: unknown[]) => toastError(...a) as unknown,
+  },
 }));
 vi.mock('../services/api', () => ({
   // Read by the Governance section strip in the page header.
@@ -177,16 +181,15 @@ describe('ElectionDetailPage open confirmations (W50-56, W50-57)', () => {
     expect(openNominations).not.toHaveBeenCalled();
   });
 
-  it('warns that an election with no race at all cannot email ballots once open (W50-11)', async () => {
+  it('does not offer to open an election with no race at all, which the server refuses', async () => {
     getElection.mockResolvedValue({ ...draftElection, positions: [], ballot_items: [] });
     const user = userEvent.setup();
     renderWithRouter(<ElectionDetailPage />);
 
     await user.click(await screen.findByRole('button', { name: 'Open Election' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Open election' });
-    expect(
-      within(dialog).getByText(/no ballot items or positions, so ballot emails cannot be sent once it opens/)
-    ).toBeInTheDocument();
+    expect(toastError).toHaveBeenCalledWith(expect.stringContaining('nothing to vote on'));
+    expect(screen.queryByRole('dialog', { name: 'Open election' })).not.toBeInTheDocument();
+    expect(openElection).not.toHaveBeenCalled();
   });
 
   it('does not warn for a positions-only election, whose positions are on the emailed ballot', async () => {

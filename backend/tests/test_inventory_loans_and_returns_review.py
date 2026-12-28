@@ -35,6 +35,7 @@ from app.schemas.inventory import (
     BatchScanItem,
     CheckoutExtendRequest,
     ItemAssignmentCreate,
+    MembersInventoryListResponse,
 )
 from app.services.inventory_service import InventoryService
 
@@ -291,6 +292,19 @@ async def test_the_members_list_finds_a_whole_name(db_session):
     for typed in ("Jordan Avery", "jo avery"):
         found = await service.get_members_inventory_summary(org.id, search=typed)
         assert [row["user_id"] for row in found] == [member.id], typed
+
+
+async def test_the_members_list_gives_each_members_rank_and_station(db_session):
+    org = await _org(db_session)
+    member = await _user(db_session, org, "Jordan", "Avery")
+    member.rank = "captain"
+    member.station = "Station 2"
+    await db_session.flush()
+
+    rows = await InventoryService(db_session).get_members_inventory_summary(org.id)
+    listed = MembersInventoryListResponse(members=rows, total=len(rows)).members
+
+    assert [(row.rank, row.station) for row in listed] == [("captain", "Station 2")]
 
 
 async def test_an_annual_allowance_starts_on_the_departments_new_year(db_session):

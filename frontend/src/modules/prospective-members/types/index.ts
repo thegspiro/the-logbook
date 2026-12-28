@@ -416,6 +416,7 @@ export interface PublicFollowUpFormField {
   max_length?: number | null | undefined;
   min_value?: number | null | undefined;
   max_value?: number | null | undefined;
+  validation_pattern?: string | null | undefined;
   options?: { value: string; label: string }[] | null | undefined;
   condition_field_id?: string | null | undefined;
   condition_operator?: string | null | undefined;
