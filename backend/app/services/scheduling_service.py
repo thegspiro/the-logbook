@@ -3446,10 +3446,6 @@ class SchedulingService:
 
     async def _holds_day(self, shift: Shift, organization_id: UUID | str) -> date:
         """``holds_day`` for a shift that carries a date."""
-        # No timezone is a day ahead of UTC's tomorrow, so most seats need no
-        # look at the department.
-        if shift.shift_date > datetime.now(timezone.utc).date():
-            return shift.shift_date
         org = await self.db.scalar(
             select(Organization).where(Organization.id == str(organization_id))
         )
