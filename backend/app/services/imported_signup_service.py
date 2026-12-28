@@ -142,6 +142,17 @@ def _vouched_training() -> List[Any]:
     ]
 
 
+def _recorded_shift_time() -> List[Any]:
+    """An attendance row with neither a check-in nor hours is a place on the
+    shift, or one an officer cleared; its date alone does not say anybody was there."""
+    return [
+        or_(
+            ShiftAttendance.checked_in_at.isnot(None),
+            ShiftAttendance.duration_minutes > 0,
+        )
+    ]
+
+
 def answer_untouched(rsvp: EventRSVP) -> bool:
     """Whether an event answer matching wrote is still as it wrote it. The time
     of change alone would miss an edit made right after."""
@@ -348,6 +359,7 @@ class ImportedSignupService:
                         Shift.organization_id == org_id,
                         Shift.is_outreach.is_(False),
                         ShiftAttendance.user_id.in_(users),
+                        *_recorded_shift_time(),
                         Shift.shift_date.between(first, last),
                     )
                 )
@@ -579,7 +591,7 @@ class ImportedSignupService:
         at an event an officer has closed since stays open if settling it would
         check the member in there."""
         closed = await self._attendance_closed(row)
-        if closed and row.id in await self._shut_out([row]):
+        if closed and not await self._checked_in(row):
             return False
         row.status = SignupReviewStatus.MATCHED.value
         row.matched_kind = entry.kind.value
@@ -588,9 +600,25 @@ class ImportedSignupService:
             await self._check_in(row)
         return True
 
+    async def _checked_in(self, row: ImportedSignupReview) -> bool:
+        """Whether the member is checked in at the event. A locking read: the
+        event may have been closed after this transaction took its snapshot,
+        and a plain read would answer from before that."""
+        present = await self.db.scalar(
+            select(EventRSVP.checked_in)
+            .where(
+                EventRSVP.organization_id == row.organization_id,
+                EventRSVP.event_id == row.event_id,
+                EventRSVP.user_id == row.user_id,
+            )
+            .with_for_update()
+        )
+        return bool(present)
+
     async def _shut_out(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
         """Which of these no recorded time can settle: an officer has closed
-        the event since the import, without the member checked in."""
+        the event since the import, without the member checked in. A first
+        sort of a whole list; ``back`` decides each one under the lock."""
         org_ids = {r.organization_id for r in rows}
         event_ids = {str(r.event_id) for r in rows if r.event_id}
         closed: Set[str] = set()
@@ -645,6 +673,9 @@ class ImportedSignupService:
                 EventRSVP.event_id == row.event_id,
                 EventRSVP.user_id == row.user_id,
             )
+            # Sees an answer saved since this transaction's snapshot, which a
+            # second one would collide with.
+            .with_for_update()
         )
         if answer is None:
             if row.shift_assignment_id is None:
@@ -866,6 +897,7 @@ class ImportedSignupService:
         counts: List[Any] = []
         if kind == ImportedRecordKind.SHIFT_ATTENDANCE.value:
             model = ShiftAttendance
+            counts = _recorded_shift_time()
         elif kind == ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value:
             model = ExternalShiftHours
             counts = _vouched_outside_hours()

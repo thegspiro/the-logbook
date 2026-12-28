@@ -6,6 +6,7 @@ user may not CREATE DATABASE):
 
 * upgrade and downgrade each run twice without changing anything the second
   time;
+* the column it adds to outside shifts is worked on in a scratch copy of them;
 * a database without the parents, which ``create_all`` builds later, is
   skipped;
 * columns, nullability, keys and indexes are the model's.
@@ -47,17 +48,31 @@ MIGRATION = _migration()
 
 
 REAL = MIGRATION.TABLE
+REAL_HOURS = MIGRATION.HOURS
 
 
 @pytest.fixture
 def engine(monkeypatch):
-    monkeypatch.setattr(MIGRATION, "TABLE", f"t{uuid.uuid4().hex[:8]}_reviews")
+    scratch = f"t{uuid.uuid4().hex[:8]}"
+    monkeypatch.setattr(MIGRATION, "TABLE", f"{scratch}_reviews")
+    # The migration also adds and drops a column here, so it works on a copy:
+    # the rest of the suite needs the real one whole.
+    monkeypatch.setattr(MIGRATION, "HOURS", f"{scratch}_hours")
     made = sa.create_engine(settings.SYNC_DATABASE_URL)
     try:
+        with made.connect() as conn:
+            conn.exec_driver_sql(
+                f"CREATE TABLE `{MIGRATION.HOURS}` LIKE `{REAL_HOURS}`"
+            )
+            conn.exec_driver_sql(
+                f"ALTER TABLE `{MIGRATION.HOURS}` DROP COLUMN {MIGRATION.VOUCHED}"
+            )
+            conn.commit()
         yield made
     finally:
         with made.connect() as conn:
             conn.exec_driver_sql(f"DROP TABLE IF EXISTS `{MIGRATION.TABLE}`")
+            conn.exec_driver_sql(f"DROP TABLE IF EXISTS `{MIGRATION.HOURS}`")
             conn.commit()
         made.dispose()
 
@@ -78,13 +93,23 @@ def _built(engine) -> bool:
         return sa.inspect(conn).has_table(MIGRATION.TABLE)
 
 
+def _vouched_column(engine):
+    with engine.connect() as conn:
+        for column in sa.inspect(conn).get_columns(MIGRATION.HOURS):
+            if column["name"] == MIGRATION.VOUCHED:
+                return column
+    return None
+
+
 def test_upgrade_and_downgrade_each_run_twice(engine):
     for _ in range(2):
         _run(engine, MIGRATION.upgrade)
         assert _built(engine)
+        assert _vouched_column(engine)["nullable"] is False
     for _ in range(2):
         _run(engine, MIGRATION.downgrade)
         assert not _built(engine)
+        assert _vouched_column(engine) is None
 
 
 def test_a_database_without_the_parents_is_left_for_create_all(engine, monkeypatch):

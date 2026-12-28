@@ -11,6 +11,7 @@
 
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
+from unittest.mock import AsyncMock
 
 import pytest
 from sqlalchemy import func, select, update
@@ -992,6 +993,44 @@ class TestWhatAnAnswerRestsOn:
             {"checked_in_at": _at(7, 14), "checked_out_at": _at(7, 14)},
         )
         assert (bool(done), error) == (True, None)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    async def test_cleared_shift_hours_answer_nothing(self, db_session):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, bob, _at(7, 6), _at(7, 8))
+        shift.is_finalized = False
+        await db_session.commit()
+        assert await ImportedSignupService(db_session).recheck(org) == 0
+        attendance = await db_session.scalar(
+            select(ShiftAttendance.id).where(ShiftAttendance.shift_id == shift.id)
+        )
+
+        done, error = await SchedulingService(db_session).update_attendance(
+            attendance,
+            org,
+            {"checked_in_at": None, "checked_out_at": None, "duration_minutes": None},
+        )
+        assert (bool(done), error) == (True, None)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    async def test_an_event_closed_while_the_time_was_being_matched(
+        self, db_session, monkeypatch
+    ):
+        """The first look can predate the close; the locked one decides."""
+        org, _, _, _, bob, _ = await _committed(db_session)
+        await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        rsvp = await _party_rsvp(db_session, org, bob)
+        event = await db_session.get(Event, rsvp.event_id)
+        event.attendance_finalized_at = datetime.now(timezone.utc) + timedelta(hours=1)
+        await db_session.commit()
+        signups = ImportedSignupService(db_session)
+        monkeypatch.setattr(signups, "_shut_out", AsyncMock(return_value=set()))
+
+        assert await signups.recheck(org) == 0
 
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
