@@ -26,4 +26,15 @@ describe('pageWords', () => {
       )
     ).toEqual([{ text: 'Yes', level: undefined }]);
   });
+
+  it('reads a closed menu as its button, and leaves out a decoration inside a line', () => {
+    expect(
+      read(
+        '<details><summary>Menu</summary><ul><li>About</li></ul></details><p>May 4<span aria-hidden="true"> *</span></p>'
+      )
+    ).toEqual([
+      { text: 'Menu', level: undefined },
+      { text: 'May 4', level: undefined },
+    ]);
+  });
 });
