@@ -17,6 +17,23 @@ export const ANSWER_FORMAT_MESSAGE = "Doesn't match the required format";
  */
 const READ_DIFFERENTLY = /\\(?![bBdDsSwWfnrtvxu])[A-Za-z]|\{,\d|\[\^?\]/;
 
+/** Backtracking steps this page may risk; well under a second of matching. */
+const MAX_STEPS = 1e8;
+
+/**
+ * Whether matching could take long enough to freeze the page. A match here has
+ * no time limit; the server's has. A repeated group can take exponential time,
+ * and otherwise each open repeat multiplies the worst case by the answer's
+ * length and each `?` by two. Overestimates, which only leaves more to the
+ * server.
+ */
+function mayRunLong(pattern: string, answer: string): boolean {
+  if (/\)[*+{]/.test(pattern)) return true;
+  const repeats = pattern.match(/[*+]|\{\d*,\d*\}/g)?.length ?? 0;
+  const optionals = pattern.match(/\?/g)?.length ?? 0;
+  return answer.length ** repeats * 2 ** optionals > MAX_STEPS;
+}
+
 /** Printable ASCII, tabs and line breaks. */
 const PLAIN_TEXT = /^[\t\n\r\x20-\x7e]*$/;
 
@@ -25,6 +42,7 @@ export function failsAnswerFormat(pattern: string | null | undefined, answer: st
   // Python's \w and \d take accented letters and other scripts' digits, and
   // JavaScript's do not: "José" matches \w+ on the server only.
   if (READ_DIFFERENTLY.test(pattern) || !PLAIN_TEXT.test(answer)) return false;
+  if (mayRunLong(pattern, answer)) return false;
   try {
     // The whole answer, untrimmed, because it is sent as typed.
     return !new RegExp(`^(?:${pattern})$`).test(answer);

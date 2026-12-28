@@ -516,7 +516,9 @@ For each field you can set:
   was sent)_. An applicant's follow-up form and an outreach feedback form mark
   it when **Submit** or **Send feedback** is pressed. The answer is checked
   again when the form is sent, and refused with _"Value for '…' does not match
-  the required format"_ if the browser could not check it. To do this the page
+  the required format"_ if the browser left it to the server, as it does for
+  accented letters and for a pattern that repeats a group, such as
+  `(\d{3}-){2}`. To do this the page
   carries the pattern, so anyone with the form's link can find it: never put
   anything secret in one. Spaces count: `12345 ` with a trailing space does not match
   `\d{5}`;

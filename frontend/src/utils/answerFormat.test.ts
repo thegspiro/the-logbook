@@ -31,6 +31,21 @@ describe('failsAnswerFormat', () => {
     expect(failsAnswerFormat('(?P<zip>\\d{5})', '22046')).toBe(false);
   });
 
+  it("still checks the field editor's own formats", () => {
+    expect(failsAnswerFormat('^\\d{3}-\\d{2}-\\d{4}$', '123-45-678')).toBe(true);
+    expect(failsAnswerFormat('^https?://.+', 'example.org')).toBe(true);
+    expect(failsAnswerFormat('^[A-Z]{2}\\d{6,8}$', 'FF123')).toBe(true);
+  });
+
+  it.each([
+    ['a repeated group', '(a+)+$', `${'a'.repeat(24)}!`],
+    ['many repeats over a long answer', '.*.*.*x', 'a'.repeat(5000)],
+    ['many optional parts', `${'a?'.repeat(27)}${'a'.repeat(27)}`, `${'a'.repeat(26)}!`],
+  ])('leaves %s to the server, which has a time limit', (_what, pattern, answer) => {
+    // Matching any of these here would hold up the visitor's tab.
+    expect(failsAnswerFormat(pattern, answer)).toBe(false);
+  });
+
   it('leaves an accented answer to the server, whose \\w includes accented letters', () => {
     expect(failsAnswerFormat('\\w+', 'José')).toBe(false);
   });
