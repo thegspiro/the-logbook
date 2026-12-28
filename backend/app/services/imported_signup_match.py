@@ -44,6 +44,8 @@ class OpenSignup:
     #: Set on a sign-up flagged earlier: only time recorded since can answer
     #: it, because everything older was weighed when it was flagged.
     flagged_at: Optional[datetime] = None
+    #: The event it is for, once the import has written one.
+    event_id: Optional[str] = None
 
 
 @dataclass(frozen=True)
@@ -64,6 +66,8 @@ class TimeEntry:
     #: How much of the span was not worked, when its hours are fewer
     #: (``historical_hours_match.unplaced_time``).
     unplaced: timedelta = timedelta(0)
+    #: The event whose attendance credited it.
+    event_id: Optional[str] = None
 
     @property
     def ref(self) -> Tuple[str, str]:
@@ -85,8 +89,13 @@ def shared_time(signup: OpenSignup, entry: TimeEntry) -> Optional[timedelta]:
     that the shift was never recorded. With no times to compare, the same day
     counts, except that a class or office work never answers for a shift that
     way. Such a pairing scores zero, so a timed one always wins.
+
+    Credit an event gave never answers a sign-up for that event: it comes from
+    the check-in this is deciding, and would outlive the hours behind it.
     """
     if entry.user_id != signup.user_id:
+        return None
+    if entry.event_id is not None and entry.event_id == signup.event_id:
         return None
     if (
         signup.flagged_at is not None

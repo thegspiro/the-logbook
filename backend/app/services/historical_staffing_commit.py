@@ -970,6 +970,14 @@ class HistoricalStaffingCommitService:
     ) -> _Backing:
         tz = ZoneInfo(record.timezone)
         by_key = {s.key: s for s in signups}
+        event_ids = await self._ledger(
+            record,
+            [
+                plan_rules.ledger_id(plan_rules.EVENT_PREFIX, p.event.key)
+                for p in event_of.values()
+                if p.kind == mapping_rules.EVENT
+            ],
+        )
         opened: List[signup_match.OpenSignup] = []
         for key in pairing.unmatched_signups:
             planned, signup = event_of[key], by_key[key]
@@ -986,6 +994,9 @@ class HistoricalStaffingCommitService:
                     end=signup.end,
                     day=planned.event.day or signup.start.astimezone(tz).date(),
                     has_times=planned.event.start is not None,
+                    event_id=event_ids.get(
+                        plan_rules.ledger_id(plan_rules.EVENT_PREFIX, planned.event.key)
+                    ),
                 )
             )
         # Shift hours the overlap rule left over still answer a sign-up that
@@ -1168,6 +1179,7 @@ class HistoricalStaffingCommitService:
                         end=ended,
                         day=planned.event.day,
                         has_times=planned.event.start is not None,
+                        event_id=event_id,
                     ),
                     activity=html.unescape(planned.event.activity),
                     title=seat.seat.title,

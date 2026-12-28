@@ -276,6 +276,15 @@ class ImportedSignupService:
     def _current[*Ts](self, query: Select[*Ts]) -> Select[*Ts]:
         return query.with_for_update() if self._matching else query
 
+    def _evidence[*Ts](self, query: Select[*Ts], record: Any) -> Select[*Ts]:
+        """``_current`` for recorded time. Whoever withdraws an entry changes
+        it first and then waits for the matching lock, so waiting for theirs
+        would deadlock. An entry being changed is passed over instead: they
+        weigh it again themselves once they have the lock."""
+        if not self._matching:
+            return query
+        return query.with_for_update(skip_locked=True, of=record)
+
     # ------------------------------------------------------------------
     # Recorded time
     # ------------------------------------------------------------------
@@ -328,6 +337,7 @@ class ImportedSignupService:
             recorded_at: Optional[datetime],
             activity: Optional[str] = None,
             minutes: Optional[int] = None,
+            event_id: Optional[str] = None,
         ) -> None:
             start, end = as_utc(start), as_utc(end)
             if start is not None:
@@ -354,43 +364,50 @@ class ImportedSignupService:
                         if start and end
                         else timedelta(0)
                     ),
+                    event_id=event_id,
                 )
             )
 
         for users in _chunks(user_ids):
             external = await self.db.execute(
-                select(
-                    ExternalShiftHours.id,
-                    ExternalShiftHours.user_id,
-                    ExternalShiftHours.start_at,
-                    ExternalShiftHours.end_at,
-                    ExternalShiftHours.shift_date,
-                    ExternalShiftHours.created_at,
-                ).where(
-                    ExternalShiftHours.organization_id == org_id,
-                    ExternalShiftHours.user_id.in_(users),
-                    *_vouched_outside_hours(),
-                    ExternalShiftHours.shift_date.between(first, last),
+                self._evidence(
+                    select(
+                        ExternalShiftHours.id,
+                        ExternalShiftHours.user_id,
+                        ExternalShiftHours.start_at,
+                        ExternalShiftHours.end_at,
+                        ExternalShiftHours.shift_date,
+                        ExternalShiftHours.created_at,
+                    ).where(
+                        ExternalShiftHours.organization_id == org_id,
+                        ExternalShiftHours.user_id.in_(users),
+                        *_vouched_outside_hours(),
+                        ExternalShiftHours.shift_date.between(first, last),
+                    ),
+                    ExternalShiftHours,
                 )
             )
             for row in external.all():
                 add(ImportedRecordKind.EXTERNAL_SHIFT_HOURS, *row)
 
             admin = await self.db.execute(
-                select(
-                    AdminHoursEntry.id,
-                    AdminHoursEntry.user_id,
-                    AdminHoursEntry.clock_in_at,
-                    AdminHoursEntry.clock_out_at,
-                    AdminHoursEntry.created_at,
-                    AdminHoursEntry.source_crr_activity_id,
-                ).where(
-                    AdminHoursEntry.organization_id == org_id,
-                    AdminHoursEntry.user_id.in_(users),
-                    *_vouched_admin_hours(),
-                    AdminHoursEntry.entry_method
-                    != AdminHoursEntryMethod.EVENT_ATTENDANCE,
-                    AdminHoursEntry.clock_in_at.between(low, high),
+                self._evidence(
+                    select(
+                        AdminHoursEntry.id,
+                        AdminHoursEntry.user_id,
+                        AdminHoursEntry.clock_in_at,
+                        AdminHoursEntry.clock_out_at,
+                        AdminHoursEntry.created_at,
+                        AdminHoursEntry.source_crr_activity_id,
+                    ).where(
+                        AdminHoursEntry.organization_id == org_id,
+                        AdminHoursEntry.user_id.in_(users),
+                        *_vouched_admin_hours(),
+                        AdminHoursEntry.entry_method
+                        != AdminHoursEntryMethod.EVENT_ATTENDANCE,
+                        AdminHoursEntry.clock_in_at.between(low, high),
+                    ),
+                    AdminHoursEntry,
                 )
             )
             for rid, user_id, clock_in, clock_out, made, activity in admin.all():
@@ -406,48 +423,52 @@ class ImportedSignupService:
                 )
 
             training = await self.db.execute(
-                select(
-                    TrainingRecord.id,
-                    TrainingRecord.user_id,
-                    TrainingRecord.completion_date,
-                    TrainingRecord.start_time,
-                    TrainingRecord.hours_completed,
-                    TrainingRecord.created_at,
-                    # Named as on the event and its answer: ``credited_from``
-                    # reads them from the row.
-                    Event.start_datetime,
-                    Event.actual_start_time,
-                    Event.volunteer_setup_minutes,
-                    func.coalesce(Event.actual_end_time, Event.end_datetime).label(
-                        "closes_at"
+                self._evidence(
+                    select(
+                        TrainingRecord.id,
+                        TrainingRecord.user_id,
+                        TrainingRecord.completion_date,
+                        TrainingRecord.start_time,
+                        TrainingRecord.hours_completed,
+                        TrainingRecord.created_at,
+                        # Named as on the event and its answer: ``credited_from``
+                        # reads them from the row.
+                        Event.start_datetime,
+                        Event.actual_start_time,
+                        Event.volunteer_setup_minutes,
+                        func.coalesce(Event.actual_end_time, Event.end_datetime).label(
+                            "closes_at"
+                        ),
+                        EventRSVP.is_volunteer,
+                        EventRSVP.checked_in,
+                        EventRSVP.checked_in_at,
+                        EventRSVP.override_check_in_at,
+                        TrainingRecord.source_event_id,
+                    )
+                    # Credit an event gave carries no clock times of its own.
+                    .outerjoin(
+                        Event,
+                        and_(
+                            Event.id == TrainingRecord.source_event_id,
+                            Event.organization_id == org_id,
+                        ),
+                    )
+                    .outerjoin(
+                        EventRSVP,
+                        and_(
+                            EventRSVP.event_id == Event.id,
+                            EventRSVP.user_id == TrainingRecord.user_id,
+                        ),
+                    )
+                    .where(
+                        TrainingRecord.organization_id == org_id,
+                        TrainingRecord.user_id.in_(users),
+                        *_vouched_training(),
+                        # A record of no hours is valid, and shows no time spent.
+                        TrainingRecord.hours_completed > 0,
+                        TrainingRecord.completion_date.between(first, last),
                     ),
-                    EventRSVP.is_volunteer,
-                    EventRSVP.checked_in,
-                    EventRSVP.checked_in_at,
-                    EventRSVP.override_check_in_at,
-                )
-                # Credit an event gave carries no clock times of its own.
-                .outerjoin(
-                    Event,
-                    and_(
-                        Event.id == TrainingRecord.source_event_id,
-                        Event.organization_id == org_id,
-                    ),
-                )
-                .outerjoin(
-                    EventRSVP,
-                    and_(
-                        EventRSVP.event_id == Event.id,
-                        EventRSVP.user_id == TrainingRecord.user_id,
-                    ),
-                )
-                .where(
-                    TrainingRecord.organization_id == org_id,
-                    TrainingRecord.user_id.in_(users),
-                    *_vouched_training(),
-                    # A record of no hours is valid, and shows no time spent.
-                    TrainingRecord.hours_completed > 0,
-                    TrainingRecord.completion_date.between(first, last),
+                    TrainingRecord,
                 )
             )
             for credit in training.all():
@@ -478,26 +499,30 @@ class ImportedSignupService:
                     ended,
                     day,
                     saved,
+                    event_id=credit.source_event_id,
                 )
 
             if include_shifts:
                 shifts = await self.db.execute(
-                    select(
-                        ShiftAttendance.id,
-                        ShiftAttendance.user_id,
-                        ShiftAttendance.checked_in_at,
-                        ShiftAttendance.checked_out_at,
-                        ShiftAttendance.duration_minutes,
-                        Shift.shift_date,
-                        ShiftAttendance.created_at,
-                    )
-                    .join(Shift, Shift.id == ShiftAttendance.shift_id)
-                    .where(
-                        Shift.organization_id == org_id,
-                        Shift.is_outreach.is_(False),
-                        ShiftAttendance.user_id.in_(users),
-                        *measured_shift_time(),
-                        Shift.shift_date.between(first, last),
+                    self._evidence(
+                        select(
+                            ShiftAttendance.id,
+                            ShiftAttendance.user_id,
+                            ShiftAttendance.checked_in_at,
+                            ShiftAttendance.checked_out_at,
+                            ShiftAttendance.duration_minutes,
+                            Shift.shift_date,
+                            ShiftAttendance.created_at,
+                        )
+                        .join(Shift, Shift.id == ShiftAttendance.shift_id)
+                        .where(
+                            Shift.organization_id == org_id,
+                            Shift.is_outreach.is_(False),
+                            ShiftAttendance.user_id.in_(users),
+                            *measured_shift_time(),
+                            Shift.shift_date.between(first, last),
+                        ),
+                        ShiftAttendance,
                     )
                 )
                 for rid, user_id, came, left, minutes, day, made in shifts.all():
@@ -1123,6 +1148,7 @@ class ImportedSignupService:
             day=local_date(start, tz),
             has_times=row.has_times,
             flagged_at=as_utc(row.created_at),
+            event_id=row.event_id,
         )
 
     async def recheck(self, organization_id: str) -> int:

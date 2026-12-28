@@ -2682,6 +2682,50 @@ class TestWhatAnAnswerRestsOn:
         )
         assert left == admin
 
+    @pytest.mark.parametrize("again", ["recheck", "commit"])
+    async def test_credit_from_the_event_itself_is_not_evidence(
+        self, db_session, again
+    ):
+        """The event was made a Training event and finalized with the check-in
+        matching gave it. That credit does not stand in for the office time the
+        check-in rested on."""
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        office = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert rsvp.checked_in is True
+        event = await db_session.get(Event, rsvp.event_id)
+        event.attendance_finalized_at = None
+        db_session.add(
+            TrainingRecord(
+                id=_uid(),
+                organization_id=org,
+                user_id=bob,
+                source_event_id=rsvp.event_id,
+                course_name="Birthday Party",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                completion_date=date(2016, 5, 7),
+                hours_completed=3,
+                status=TrainingStatus.COMPLETED,
+            )
+        )
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == office)
+        )
+        await db_session.commit()
+
+        assert await ImportedSignupService(db_session).reopen_unbacked(org) == 1
+        if again == "commit":
+            await service.commit(org, import_id, admin)
+        else:
+            row = await _one(db_session, org, "Birthday Party", bob)
+            await ImportedSignupService(db_session).answer_from_records(row)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
     @pytest.mark.parametrize("before", [True, False])
     async def test_a_role_and_a_place_at_one_event(
         self, db_session, monkeypatch, before

@@ -16,7 +16,7 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import select, text, update
 
 from app.api.v1.endpoints.event_requests import schedule_request
 from app.core.database import database_manager
@@ -177,6 +177,66 @@ async def test_time_taken_while_waiting_answers_nothing_else(department):
         await waiter.rollback()
         await waiter.close()
         await holder.close()
+
+
+async def _reject(db, ids):
+    await db.execute(
+        update(AdminHoursEntry)
+        .where(AdminHoursEntry.id == ids["entry"])
+        .values(status=AdminHoursEntryStatus.REJECTED)
+    )
+
+
+async def test_time_rejected_while_waiting_answers_nothing(department):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        holder.add(_review(ids, "First DB"))
+        await holder.commit()
+        # The waiting recheck's snapshot opens while the entry still counts.
+        assert await waiter.scalar(select(ImportedSignupReview.status)) == "open"
+
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        rechecking = asyncio.create_task(
+            ImportedSignupService(waiter).recheck_records(
+                ids["org"], {ids["entry"]: ids["user"]}
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not rechecking.done()
+        await _reject(holder, ids)
+        await holder.commit()
+
+        assert await rechecking == 0
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+async def test_time_being_rejected_is_passed_over_and_not_waited_for(department):
+    """A rejection holds the entry and then asks for the matching lock, so a
+    match that waited for the entry would deadlock with it."""
+    ids = department
+    rejecting = database_manager.session_factory()
+    matching = database_manager.session_factory()
+    try:
+        matching.add(_review(ids, "First DB"))
+        await matching.commit()
+        await _reject(rejecting, ids)
+        signups = ImportedSignupService(matching)
+
+        settled = await asyncio.wait_for(
+            signups.recheck_records(ids["org"], {ids["entry"]: ids["user"]}), 5
+        )
+
+        assert settled == 0
+    finally:
+        await rejecting.rollback()
+        await matching.rollback()
+        await matching.close()
+        await rejecting.close()
 
 
 async def test_a_second_import_waits_and_sees_what_the_first_paired(department):
