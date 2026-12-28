@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockHubFigures } from '../../lib/adminHub';
 import {
   DEV_SERVER,
   SCALE,
@@ -129,7 +130,10 @@ async function mock(page: Page, shippedRoles: Shipped) {
     ...shippedRoles.template,
     sent_count: 0,
   });
-  if (!templates.some((t) => t.id === row.id)) templates.push(row);
+  // The shared list has a stand-in for every type; this one is the real wording.
+  const standIn = templates.findIndex((t) => t.id === row.id);
+  if (standIn < 0) templates.push(row);
+  else templates[standIn] = row;
   // Guide 07's list predates the rename of 2026-12-13.
   const closeout = templates.find((t) => t.template_type === CLOSEOUT_TYPE);
   if (closeout) Object.assign(closeout, shippedRoles.closeout);
@@ -210,6 +214,7 @@ test('capture 8cw-outreach-reminders', async ({ page }) => {
   await page.clock.setFixedTime(zoned(zoneDay(0), 10, 0));
   await signIn(page, { permissions: PERMISSIONS });
   const row = await mock(page, roles);
+  await mockHubFigures(page, 'events');
   await page.goto('/events/admin?tab=settings');
   await settle(page);
 

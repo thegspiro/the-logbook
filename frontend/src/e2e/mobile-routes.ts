@@ -933,7 +933,7 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxSmallTargets: 0,
     maxTinyText: 0,
     permissions: ['inventory.manage'],
-    expectText: 'Member Equipment',
+    expectText: 'Member Gear',
   },
   {
     path: '/inventory/admin/charges',
@@ -1444,6 +1444,7 @@ export const ALL_ROUTES: RouteCheck[] = [
   // sub-44px controls were switches, and both its unnamed selects are named.
   { path: '/elections/settings', maxSmallTargets: 0, maxTinyText: 0, permissions: ['elections.manage'] },
   { path: '/elections/attendance', maxSmallTargets: 0, maxTinyText: 0, permissions: ['elections.manage'] },
+  { path: '/elections/past-meetings', maxSmallTargets: 0, maxTinyText: 0, permissions: ['meetings.manage'] },
   { path: '/account', maxSmallTargets: 0, maxTinyText: 0 },
   { path: '/testing', maxSmallTargets: 0, maxTinyText: 0 },
 
@@ -1871,6 +1872,20 @@ export const ALL_ROUTES: RouteCheck[] = [
     maxTinyText: 0,
     permissions: ['settings.manage'],
     expectText: 'Public Website',
+  },
+  {
+    path: '/admin/public-website?tab=look',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['settings.manage'],
+    expectText: 'Your apparatus colors',
+  },
+  {
+    path: '/admin/public-website?tab=pages&page=support',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['settings.manage'],
+    expectText: 'Fundraising goals',
   },
   {
     path: '/admin/public-website/news',

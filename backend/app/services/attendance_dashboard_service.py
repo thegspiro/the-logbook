@@ -13,7 +13,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
-from app.models.meeting import AttendanceRecordedVia, Meeting, MeetingAttendee
+from app.models.meeting import (
+    AttendanceRecordedVia,
+    Meeting,
+    MeetingAttendee,
+    attendance_counts,
+)
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
     MemberLeaveOfAbsence,
@@ -83,6 +88,7 @@ class AttendanceDashboardService:
             Meeting.organization_id == org_id,
             Meeting.meeting_date >= cutoff,
             Meeting.meeting_date <= today,
+            attendance_counts(),
             # The voting check leaves restricted meetings out, so the
             # dashboard beside it does too (owner decision, 2026-12-19).
             not_from_restricted_event(Meeting.event_id),

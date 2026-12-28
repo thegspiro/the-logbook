@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test';
 
 import { TEST_USER, signIn } from '../../../frontend/src/e2e/helpers';
+import { mockHubFigures } from '../../lib/adminHub';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
 
 /**
@@ -185,6 +186,7 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
   await prepare(page);
   await signIn(page, { permissions: [...TEST_USER.permissions, 'finance.view', 'finance.manage'] });
   await mockFinance(page);
+  await mockHubFigures(page, 'finance');
   await page.goto('/finance/budget-requests/review');
 
   const main = page.getByRole('main');
@@ -203,6 +205,13 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
     await expect(page.getByText(REFUSAL)).toBeVisible();
     await page.waitForTimeout(3000);
   };
+  /** An error message stays until it is closed, and would sit over the next shot. */
+  const closeRefusal = async () => {
+    await tap(page, dialog.getByRole('button', { name: 'Cancel' }));
+    await expect(dialog).toBeHidden();
+    await tap(page, page.getByRole('button', { name: 'Close this notice' }));
+    await expect(page.getByText(REFUSAL)).toBeHidden();
+  };
 
   await recordShots(page, '04-chief-19-second-person', async (shot) => {
     await shot('requests', async () => {
@@ -217,8 +226,7 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
     });
 
     await shot('owner', async () => {
-      await tap(page, dialog.getByRole('button', { name: 'Cancel' }));
-      await expect(dialog).toBeHidden();
+      await closeRefusal();
       await expect(row('Office Supplies · Department')).toContainText('Treasurer');
       await centre(page, row('Office Supplies · Department'));
       await page.waitForTimeout(1200);
@@ -227,8 +235,7 @@ test('capture 04-chief-19-second-person', async ({ page }) => {
     });
 
     await shot('second', async () => {
-      await tap(page, dialog.getByRole('button', { name: 'Cancel' }));
-      await expect(dialog).toBeHidden();
+      await closeRefusal();
       await centre(page, row('Apparatus Maintenance · Station 1'));
       await tap(page, main.getByRole('button', { name: 'Review Apparatus Maintenance · Station 1' }));
       await expect(dialog.getByText('Riya Patel asked for', { exact: false })).toBeVisible();

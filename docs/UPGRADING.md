@@ -161,6 +161,23 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### Imported meetings stop counting toward voting until confirmed (2026-12-28)
+
+Migration `b6d41f0e7c25` adds `attendance_review`, `attendance_confirmed_by`
+and `attendance_confirmed_at` to `meetings`. It does not stop startup, but it
+changes who may vote:
+
+- Business meetings created by the Historical Data Import are marked as
+  waiting to be confirmed, and voter rules leave them out until someone does.
+  This includes imported meetings that were already approved.
+- **Before the next election**, have the secretary confirm them at **Elections
+  → Meeting Attendance → Past meetings**. The Elections pages show how many are
+  left.
+- Meetings recorded in The Logbook are unaffected.
+
+Downgrading drops the three columns. The attendance rows stay, every imported
+meeting counts again, and which ones had been confirmed is lost.
+
 ### Chiefs can confirm who is cleared to staff (2026-12-27)
 
 Nothing blocks a restart. Migration `a5d17c3e9f42` creates the

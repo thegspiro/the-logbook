@@ -1,5 +1,13 @@
 # Screenshot currency
 
+## Queued by the one-screen Member Gear page _(2026-12-28)_
+
+**Replace** `05-24-member-inventory`: the page is now the member list beside one
+member's gear. Open a member who has a loan, assigned gear and saved sizes.
+`05-46-size-preferences`, `05-57-assign-scan-modal`, `05-58-return-items-modal`,
+`05-138-scan-tap-nfc` and `05-139-scan-member-id-tap-card` show the same windows
+as before with the old page behind them.
+
 ## Queued by the shorter administration header _(2026-12-26)_
 
 **Every picture of an administration page's header is out of date.** The

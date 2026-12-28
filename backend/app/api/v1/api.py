@@ -95,6 +95,7 @@ from app.api.v1.endpoints import (
     organizations,
     outlook_calendar_oauth,
     outreach_goals,
+    past_meetings,
     platform_analytics,
     public_site,
     qualifications,
@@ -301,6 +302,14 @@ api_router.include_router(
 api_router.include_router(
     elections.router,
     prefix="/elections",
+    tags=["elections"],
+    dependencies=module_gate("elections", "Elections"),
+)
+# Gated with Elections, the module it serves: confirming what a new
+# installation's voters attended must not need Meeting Minutes switched on.
+api_router.include_router(
+    past_meetings.router,
+    prefix="/past-meetings",
     tags=["elections"],
     dependencies=module_gate("elections", "Elections"),
 )

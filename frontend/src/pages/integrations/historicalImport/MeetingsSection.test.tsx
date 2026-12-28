@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { HistoricalImportDetail, MeetingPreview } from '../../../modules/integrations/types/historicalImport';
 
@@ -18,6 +19,20 @@ vi.mock('../../../modules/integrations/services/historicalImportApi', () => ({
     getUndoPreview: (...a: unknown[]) => mockUndoPreview(...a) as unknown,
     undoStep: (...a: unknown[]) => mockUndo(...a) as unknown,
   },
+}));
+
+const mockIsModuleOn = vi.fn();
+vi.mock('../../../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({
+    enabledModules: null,
+    isModuleOn: (key: string) => mockIsModuleOn(key) as boolean,
+    isLoading: false,
+  }),
+}));
+
+const mockCheckPermission = vi.fn();
+vi.mock('../../../stores/authStore', () => ({
+  useAuthStore: () => ({ checkPermission: (p: string) => mockCheckPermission(p) as boolean }),
 }));
 
 vi.mock('react-hot-toast', () => ({
@@ -85,9 +100,11 @@ const preview = (overrides: Partial<MeetingPreview> = {}): MeetingPreview => ({
 const openSection = async (found = /23 meetings/) => {
   const user = userEvent.setup();
   render(
-    <ConfirmProvider>
-      <MeetingsSection detail={detail} />
-    </ConfirmProvider>
+    <MemoryRouter>
+      <ConfirmProvider>
+        <MeetingsSection detail={detail} />
+      </ConfirmProvider>
+    </MemoryRouter>
   );
   await user.click(screen.getByRole('button', { name: 'Set up meetings' }));
   await screen.findByText(found);
@@ -97,6 +114,8 @@ const openSection = async (found = /23 meetings/) => {
 describe('MeetingsSection', () => {
   beforeEach(() => {
     for (const mock of [mockPreview, mockSettings, mockCommit, mockUndoPreview, mockUndo]) mock.mockReset();
+    mockIsModuleOn.mockReset().mockReturnValue(true);
+    mockCheckPermission.mockReset().mockReturnValue(true);
     mockUndoPreview.mockRejectedValue(new Error('not in this test'));
     mockPreview.mockResolvedValue(preview());
     mockSettings.mockResolvedValue(preview());
@@ -229,11 +248,31 @@ describe('MeetingsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Create meetings' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/count toward voting eligibility/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/None counts toward voting eligibility until your secretary confirms/)
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Create meetings' }));
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));
     expect(await screen.findByText(/23 meetings created/)).toBeInTheDocument();
+  });
+
+  it('links to the page where the meetings are confirmed', async () => {
+    mockPreview.mockResolvedValue(preview({ meetings_created: 23 }));
+    await openSection();
+    expect(screen.getByRole('link', { name: 'Confirm past meetings' })).toHaveAttribute(
+      'href',
+      '/elections/past-meetings'
+    );
+    expect(screen.queryByText(/Elections module is off/)).not.toBeInTheDocument();
+  });
+
+  it('says Elections must be turned on instead of linking to a page that is off', async () => {
+    mockIsModuleOn.mockImplementation((key: string) => key !== 'elections');
+    mockPreview.mockResolvedValue(preview({ meetings_created: 23 }));
+    await openSection();
+    expect(screen.getByText(/The Elections module is off/)).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Confirm past meetings' })).not.toBeInTheDocument();
   });
 
   it('reads the undo control again once the meetings are made', async () => {
@@ -279,9 +318,11 @@ describe('MeetingsSection', () => {
     };
     const user = userEvent.setup();
     render(
-      <ConfirmProvider>
-        <MeetingsSection detail={detail} />
-      </ConfirmProvider>
+      <MemoryRouter>
+        <ConfirmProvider>
+          <MeetingsSection detail={detail} />
+        </ConfirmProvider>
+      </MemoryRouter>
     );
     await user.click(screen.getByRole('button', { name: 'Set up meetings' }));
 

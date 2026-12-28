@@ -264,6 +264,15 @@ export const DEMO_TREASURER_CREDENTIALS = {
   password: "DemoMember!2026",
 };
 
+/** On the Quartermaster's Member Gear page, open one member: the first listed, or the one named. */
+async function openGearOfMember(page, name = /./) {
+  await page
+    .getByRole("list", { name: "Members", exact: true })
+    .getByRole("link", { name })
+    .first()
+    .click({ timeout: 20_000 });
+}
+
 /**
  * Click a control by its visible label.
  *
@@ -9357,34 +9366,28 @@ export const SHOTS = [
     },
   }),
   adminScreenshot("08-131-public-website-settings", 1812, {
-    route: "/admin/public-website", fullPage: true,
-    expect: { selector: '#public-site-look' },
-    allowEmptyState: "No form is the default for optional public form links.",
-    alt: "Public Website settings show publishing off, the Classic look selected and the phone, email and address on record",
-    beforeNavigate: demoWebsiteSettings({
-      enabled: false, theme: "classic", show_contact: true, show_phone: true, show_email: true, show_address: true,
-      contact_on_record: { phone: "703-555-0148", email: "info@oakvillefd.example.org",
-        address_lines: ["12 Demo Lane", "Oakville, VA 22046"] },
-    }),
-    prepare: (page) => page.getByRole("radio", { name: /^Classic/ }).waitFor(),
+    route: "/admin/public-website", viewport: { width: 1440, height: 1210 },
+    expect: "The website is set to not published",
+    alt: "The Public Website Overview shows publishing off and the list of pages, each with an Edit button and a switch",
+    beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true, show_minutes: false, show_history: false }),
   }),
   adminScreenshot("08-133-public-website-events-join-settings", 1821, {
-    route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
+    route: "/admin/public-website?tab=pages&page=join", viewport: { width: 1440, height: 1000 },
     expect: { selector: '#public-site-join_form_id' },
-    allowEmptyState: "No form is the default for the optional program request form.",
-    alt: "Events, News and Join settings show the enabled pages and the selected Membership interest form",
+    alt: "The Join page's screen shows its text, the selected Membership interest form and its photo",
     beforeNavigate: demoWebsiteSettings({
       show_events: true, show_join: true, form_links_available: true, join_form_id: "demo-membership-interest",
       form_options: [{ id: "demo-membership-interest", name: "Membership interest" }],
     }),
-    prepare: (page) => page.locator("#public-site-events").evaluate((section) => section.scrollIntoView()),
   }),
   adminScreenshot("08-179-public-website-preview-button", 1909, {
-    route: "/admin/public-website",
-    selector: 'section[aria-labelledby="public-site-status"]',
-    expect: "See the website as a visitor would, whether or not it is published.",
-    alt: "Public Website settings with the Publish the website switch, Preview website button and explanation",
-    beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true }),
+    route: "/admin/public-website?tab=pages&page=about", viewport: { width: 1440, height: 1000 },
+    expect: "Not saved yet: About.",
+    alt: "The About page being edited, with Preview this page at the top and the bar at the bottom naming About as not saved yet",
+    beforeNavigate: demoWebsiteSettings({ enabled: false, servable: true, show_about: true }),
+    prepare: (page) => page.getByLabel(/^About text/).fill(
+      "Founded in 1926 by eleven farmers with a single hand-me-down pumper.\n\nToday sixty volunteers answer every call from two stations.",
+    ),
   }),
   adminScreenshot("08-185-email-preview-appearance-dark", 3013, {
     route: "/communications/email-templates",
@@ -9442,14 +9445,10 @@ export const SHOTS = [
     },
   }),
   adminScreenshot("08-142-public-website-minutes-history-support", 1662, {
-    route: "/admin/public-website", viewport: { width: 1440, height: 1400 },
-    expect: { selector: '#public-site-paypal-url' },
-    allowEmptyState: "No form is the default for the optional membership interest form.",
-    alt: "Minutes, History and Support settings show the public-posting warning and a filled PayPal link",
-    beforeNavigate: demoWebsiteSettings({
-      show_minutes: true, minutes_posted_publicly: false, show_support: true, paypal_url: "https://paypal.me/OakvilleDemo",
-    }),
-    prepare: (page) => page.locator("#public-site-minutes").evaluate((section) => section.scrollIntoView()),
+    route: "/admin/public-website?tab=pages&page=minutes", viewport: { width: 1440, height: 900 },
+    expect: "Your department does not post its minutes publicly",
+    alt: "The Minutes page's screen shows the public-posting warning, and the list beside it says On, with nothing to show",
+    beforeNavigate: demoWebsiteSettings({ show_minutes: true, minutes_posted_publicly: false }),
   }),
   adminScreenshot("08-161-short-links-list", 1484, {
     route: "/links", expect: "Spring fundraiser",
@@ -15149,8 +15148,8 @@ export const SHOTS = [
     allowEmptyState:
       '"Former members still holding property" is correctly empty: no demo member has been dropped.',
     prepare: async (page) => {
-      // "Assign items to <member>" since #2821; the visible text is still Assign.
-      await clickByName(/^Assign items to /)(page);
+      await openGearOfMember(page);
+      await clickByName(/^Hand out gear to /)(page);
       // Staged through the live search rather than the camera: a headless
       // browser has no camera, and the typed path is the one a desk assignment
       // actually uses. Two items, so the staged list reads as a list.
@@ -15187,10 +15186,9 @@ export const SHOTS = [
     prepare: async (page) => {
       // The member the seeder issues a full kit to. Any other row holds one
       // item, and a "batch" return of one row shows none of the mechanism.
-      // The row buttons carry the member's name since #2821 ("Return items
-      // from <member>"), so the button finds the row by itself.
+      await openGearOfMember(page, /Nadia Belhaj/);
       await page
-        .getByRole("button", { name: /^Return items from Nadia Belhaj/ })
+        .getByRole("button", { name: /^Take back gear from Nadia Belhaj/ })
         .first()
         .click({ timeout: 15_000 });
       await page.waitForTimeout(1200);
@@ -22613,11 +22611,12 @@ export const SHOTS = [
     line: 765,
     anchor:
       "Screenshot of the Members inventory tab showing a list of members with",
-    alt: "Members inventory tab listing each member and their assigned item count",
+    alt: "Member Gear: the member list beside one member's sizes, loans and assigned gear",
     route: "/inventory/admin/members",
     allowEmptyState:
       '"Former members still holding property" is correctly empty: no demo member has been dropped.',
-    expect: "Member Equipment",
+    prepare: (page) => openGearOfMember(page, /Nadia Belhaj/),
+    expect: "Member Gear",
   },
   {
     id: "05-25-admin-hub",
@@ -29984,8 +29983,10 @@ export const SHOTS = [
       'Screenshot of the Size Preferences modal titled "Sizes — Jane Doe"',
     alt: "Size preferences modal for one member",
     route: "/inventory/admin/members",
-    // "Edit sizes for <member>" since #2821; the visible text is still Sizes.
-    prepare: clickByName(/^Edit sizes for /),
+    prepare: async (page) => {
+      await openGearOfMember(page);
+      await clickByName(/^Edit sizes for /)(page);
+    },
     fullPage: false,
   },
   {
@@ -38206,8 +38207,9 @@ export const SHOTS = [
     prepare: withInventoryNfc(async (page) => {
       await page.evaluate(() => sessionStorage.setItem("shots:web-nfc", "on"));
       await page.reload({ waitUntil: "domcontentloaded" });
+      await openGearOfMember(page);
       await page
-        .getByRole("button", { name: /^Assign items to / })
+        .getByRole("button", { name: /^Hand out gear to / })
         .first()
         .click({ timeout: 20_000 });
       await page
@@ -38260,7 +38262,7 @@ export const SHOTS = [
       await page.evaluate(() => sessionStorage.setItem("shots:web-nfc", "on"));
       await page.reload({ waitUntil: "domcontentloaded" });
       await page
-        .getByRole("button", { name: /^Scan( Member ID)?$/ })
+        .getByRole("button", { name: /^Scan ID card$/ })
         .first()
         .click({ timeout: 20_000 });
       await page

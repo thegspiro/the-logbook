@@ -224,6 +224,7 @@ export interface PublicFormField {
   max_length?: number;
   min_value?: number | undefined;
   max_value?: number | undefined;
+  validation_pattern?: string | null | undefined;
   options?: FormFieldOption[];
   condition_field_id?: string;
   condition_operator?: string;

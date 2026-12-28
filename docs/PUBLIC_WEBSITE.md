@@ -44,6 +44,11 @@ bare `404 Not found` that names nobody.
 (`/admin/public-website`). It needs the
 `settings.manage` permission and the Public Information module.
 
+The editor has a screen for each page of the website (`?tab=pages&page=about`),
+one for its **Look** and an **Overview** with the Publish switch, the address
+and a switch for each page. The screens share one form and one **Save
+changes**; a page's photo is on that page's screen and is saved on its own.
+
 | Setting             | What it does                                                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Publish the website | The master switch. Off, nothing is served.                                                                                                       |
@@ -554,7 +559,8 @@ off it serves nothing either way.
 ## Previewing it
 
 **Preview website** on the settings screen opens the website in a browser tab
-of its own, whether or not it is published. It shows the settings as they
+of its own, whether or not it is published. On the screen of a page that is
+saved as on, the button is **Preview this page** and opens that page. It shows the settings as they
 were last saved, with a band across the top saying it is a preview, and its
 links stay inside the preview. It sets aside the Publish switch and nothing
 else: a page that is switched off is not previewed, and a news post that is

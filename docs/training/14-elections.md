@@ -2420,7 +2420,8 @@ behind the count, newest first: how each one counted (**Attended**,
 **Absent**, **Excused** or **On leave**), the check-in time, who recorded it,
 and where the record came from (**Entered on the meeting**, **Event
 check-in**, **Event RSVP**, **Waiver granted**, **Waiver request
-approved** or **Historical Data Import**). Records made before 2026-11-13 have
+approved** or **Historical Data Import**). Past meetings appear here once they
+are [confirmed](#confirming-past-meetings-before-an-election-2026-12-28). Records made before 2026-11-13 have
 no check-in time or recorder.
 
 Excused meetings and meetings during a leave of absence are not counted
@@ -2442,6 +2443,65 @@ in Election Settings, the same check the ballot send uses. Those rules count
 their own meetings, whatever period that page shows. Before, the column read
 the membership tier's attendance look-back and could disagree with the
 ballots once the voter rules were edited.
+
+### Confirming past meetings before an election _(2026-12-28)_
+
+> **Do this before your next election.** A past meeting counts toward voting
+> only after someone confirms who was there. Leave it undone and your
+> attendance rules judge members on fewer meetings than your department held,
+> or on none, in which case a percentage rule passes everyone.
+
+**Who can do this:** roles that can manage meetings, such as the Secretary.
+You may confirm meetings you attended yourself; the audit log records that you
+did.
+
+**Where to find it:** **Governance → Elections → Meeting Attendance**, then
+**Past meetings**. While any are waiting, a yellow notice on the Elections
+list, on Meeting Attendance and on each election that has not closed says how
+many, with a **Confirm past meetings** link.
+
+**What is on the list:** meetings the
+[Historical Data Import](./16-integrations.md#historical-data-import) worked
+out from old hours, and past meetings you add. Meetings you hold in The
+Logbook are not on it. They count without this step.
+
+**Before you start,** have the minutes of each meeting ready.
+
+1. Select **Check attendance** on a meeting. Members the import found are
+   already ticked.
+2. Copy the names of those present from the minutes, paste them into
+   **Members present**, and select **Tick these names**. Put one name on each
+   line, or separate them with commas.
+3. Settle any **Names to check**. The app ticks a name only when it is
+   certain. For the rest, select the right member, or **Skip**.
+4. Read **Ticked, but not in the names you pasted**, if it appears. The import
+   found these members and the minutes do not name them. Untick anyone who was
+   not there.
+5. If the minutes excuse someone, select **Excuse** beside their name and give
+   the reason. An excused meeting does not count against the member. You
+   cannot excuse yourself; another officer must. The President can.
+6. Select **Confirm and next**. Everyone not ticked or excused is recorded
+   absent.
+
+When the import already agrees with the minutes, step 6 is all there is to do.
+
+- **A meeting is missing:** select **Add a past meeting** and enter its date.
+  It opens ready for you to paste the names.
+- **It was not a meeting:** select **Not a meeting**. It never counts, and it
+  stays under the **Not a meeting** filter, where **Restore** puts it back.
+- **You find a mistake later:** open the meeting under **Confirmed**, select
+  **Reopen to correct it** and give a reason. It stops counting until you
+  confirm it again. If the meeting itself is approved, reopen it on the
+  Minutes page instead.
+- **Approving a meeting or its minutes does not confirm it.** The minutes keep
+  their own list of who was there, so compare it here and confirm.
+- **An election linked to one of these meetings** cannot copy its attendance
+  as check-ins until the meeting is confirmed.
+- **Joined after this meeting** lists members whose membership began later.
+  They are left off the record unless you tick them. If the minutes name one,
+  their join date may be wrong.
+- **An election with meetings still waiting is not blocked.** Voter rules use
+  the confirmed meetings only, and the notice stays up.
 
 ### How to Link an Election to a Meeting
 
@@ -2565,34 +2625,35 @@ forwards it to the department herself.
 
 ## Troubleshooting
 
-| Problem                                               | What to do                                                                                                                                                                                                        |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Elections is not in the menu                          | An administrator must turn it on under **Organization Settings → Modules → Additional Modules**. Look under **Governance**                                                                                        |
-| A member did not get a ballot email                   | Check the banner for skipped members. Check their email address. Select **Resend Ballot Emails**                                                                                                                  |
-| The ballot link goes to the wrong site                | Ask your administrator to check the web address The Logbook uses for links, then resend the ballots                                                                                                               |
-| A voter's link has expired                            | Links expire at the election's end, or after 30 days. Resend the ballots                                                                                                                                          |
-| A voter is told they may not vote on an item          | Check the **Eligibility** section. If they should vote, add an override and resend their ballot; the new link includes the change                                                                                 |
-| The election was closed by mistake                    | Select **Roll Back** and give a reason (leadership is told). An anonymous election that already has votes cannot be reopened; create a new one                                                                    |
-| A candidate wants to withdraw                         | Remove them if nobody has voted for them. Once there are votes, they cannot be removed or renamed                                                                                                                 |
-| A proxy holder cannot vote for the other member       | Check the authorization exists on **Proxy Voting** and the election is open. Then use **Voting for** on **Cast Vote**                                                                                             |
-| Results do not show after closing                     | Reload the page. Another officer may have rolled the election back to open                                                                                                                                        |
-| The vote count does not match attendance              | Check for proxy votes and overrides (members not on the attendance list)                                                                                                                                          |
-| **Run Check** shows a problem                         | Open the **Integrity & Audit** section, and contact your system administrator                                                                                                                                     |
-| No runoff was created                                 | Check **Enable Automatic Runoffs** was on and the winning rule was right                                                                                                                                          |
-| A paper batch does not change the results             | It is probably **Pending**. It needs the set number of other officers to select **Attest Count**                                                                                                                  |
-| **Attest Count** is missing or refused                | The recorder cannot confirm their own batch, each officer confirms once, and it works only while voting is open                                                                                                   |
-| A paper tally is refused as too high                  | Recount. If it is right (for example, overrides let in extra voters), tick **The tally is correct — override the eligible-voter count check**                                                                     |
-| There is no way to nominate                           | Check the **Nomination phase** feature is on, and that nominations are open                                                                                                                                       |
-| A nominated member is not on the ballot               | They must **accept** first. Check the **Candidates** section for pending nominations                                                                                                                              |
-| **Remind Non-Voters** is missing or refused           | It shows only after ballots are emailed, needs the **Non-voter reminders** feature, and works once an hour                                                                                                        |
-| The election did not open at its start time           | **Open Automatically at Start Time** must be ticked and **Scheduled opening** on. It can take up to 15 minutes. A draft with problems (for example, no accepted candidates) is skipped and tried again            |
-| A member became active during voting but cannot vote  | The voter list froze at opening. Add an override                                                                                                                                                                  |
-| A tie shows with no winner                            | Expected for any tie rule except co-winners. Follow your bylaws                                                                                                                                                   |
-| Write-in spellings split the vote                     | Use **Merge Write-Ins** before certifying                                                                                                                                                                         |
-| The Nominations section says it couldn't load         | Select **Try again**. If only the member list failed, you can still nominate yourself and answer your own nominations                                                                                             |
-| You need a quorum                                     | Set **Quorum** under **Election Settings → Defaults** before you create the election. The create form has no quorum box of its own                                                                                |
-| A member is held back by a waiting period they served | Their date may be a best guess from the upgrade. On their profile, under **Voting eligibility**, set **Count the wait from** or tick **Waive the waiting period**, give a **Reason** and select **Save override** |
-| A Senior member gets no Regular ballot                | Set the tier's **Counts as** under **Members Admin → Settings → Membership Tiers**. Check the member's class is operational too                                                                                   |
+| Problem                                                  | What to do                                                                                                                                                                                                        |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Elections is not in the menu                             | An administrator must turn it on under **Organization Settings → Modules → Additional Modules**. Look under **Governance**                                                                                        |
+| A member did not get a ballot email                      | Check the banner for skipped members. Check their email address. Select **Resend Ballot Emails**                                                                                                                  |
+| The ballot link goes to the wrong site                   | Ask your administrator to check the web address The Logbook uses for links, then resend the ballots                                                                                                               |
+| A voter's link has expired                               | Links expire at the election's end, or after 30 days. Resend the ballots                                                                                                                                          |
+| A voter is told they may not vote on an item             | Check the **Eligibility** section. If they should vote, add an override and resend their ballot; the new link includes the change                                                                                 |
+| The election was closed by mistake                       | Select **Roll Back** and give a reason (leadership is told). An anonymous election that already has votes cannot be reopened; create a new one                                                                    |
+| A candidate wants to withdraw                            | Remove them if nobody has voted for them. Once there are votes, they cannot be removed or renamed                                                                                                                 |
+| A proxy holder cannot vote for the other member          | Check the authorization exists on **Proxy Voting** and the election is open. Then use **Voting for** on **Cast Vote**                                                                                             |
+| Results do not show after closing                        | Reload the page. Another officer may have rolled the election back to open                                                                                                                                        |
+| The vote count does not match attendance                 | Check for proxy votes and overrides (members not on the attendance list)                                                                                                                                          |
+| **Run Check** shows a problem                            | Open the **Integrity & Audit** section, and contact your system administrator                                                                                                                                     |
+| No runoff was created                                    | Check **Enable Automatic Runoffs** was on and the winning rule was right                                                                                                                                          |
+| A paper batch does not change the results                | It is probably **Pending**. It needs the set number of other officers to select **Attest Count**                                                                                                                  |
+| **Attest Count** is missing or refused                   | The recorder cannot confirm their own batch, each officer confirms once, and it works only while voting is open                                                                                                   |
+| A paper tally is refused as too high                     | Recount. If it is right (for example, overrides let in extra voters), tick **The tally is correct — override the eligible-voter count check**                                                                     |
+| There is no way to nominate                              | Check the **Nomination phase** feature is on, and that nominations are open                                                                                                                                       |
+| A nominated member is not on the ballot                  | They must **accept** first. Check the **Candidates** section for pending nominations                                                                                                                              |
+| **Remind Non-Voters** is missing or refused              | It shows only after ballots are emailed, needs the **Non-voter reminders** feature, and works once an hour                                                                                                        |
+| The election did not open at its start time              | **Open Automatically at Start Time** must be ticked and **Scheduled opening** on. It can take up to 15 minutes. A draft with problems (for example, no accepted candidates) is skipped and tried again            |
+| A member became active during voting but cannot vote     | The voter list froze at opening. Add an override                                                                                                                                                                  |
+| A tie shows with no winner                               | Expected for any tie rule except co-winners. Follow your bylaws                                                                                                                                                   |
+| Write-in spellings split the vote                        | Use **Merge Write-Ins** before certifying                                                                                                                                                                         |
+| The Nominations section says it couldn't load            | Select **Try again**. If only the member list failed, you can still nominate yourself and answer your own nominations                                                                                             |
+| You need a quorum                                        | Set **Quorum** under **Election Settings → Defaults** before you create the election. The create form has no quorum box of its own                                                                                |
+| A member is held back by a waiting period they served    | Their date may be a best guess from the upgrade. On their profile, under **Voting eligibility**, set **Count the wait from** or tick **Waive the waiting period**, give a **Reason** and select **Save override** |
+| **Past meetings are not confirmed** shows on an election | Imported meetings do not count toward voting yet. Follow [Confirming past meetings](#confirming-past-meetings-before-an-election-2026-12-28)                                                                      |
+| A Senior member gets no Regular ballot                   | Set the tier's **Counts as** under **Members Admin → Settings → Membership Tiers**. Check the member's class is operational too                                                                                   |
 
 ---
 
