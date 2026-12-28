@@ -9,14 +9,17 @@
 * each answer writes what it says and can be taken back whole.
 """
 
+import io
 from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi import UploadFile
 from sqlalchemy import delete, func, select, update
 
+from app.api.v1.endpoints import training as training_api
 from app.models.admin_hours import (
     AdminHoursCategory,
     AdminHoursEntry,
@@ -33,6 +36,9 @@ from app.models.historical_import import (
 )
 from app.models.training import (
     AssignmentStatus,
+    ExternalProviderType,
+    ExternalTrainingImport,
+    ExternalTrainingProvider,
     Shift,
     ShiftAssignment,
     ShiftAttendance,
@@ -42,14 +48,22 @@ from app.models.training import (
     TrainingStatus,
     TrainingSubmission,
     TrainingType,
+    XAPIStatement,
 )
 from app.models.user import User
+from app.schemas.training import (
+    BulkTrainingRecordCreate,
+    HistoricalImportConfirmRequest,
+    HistoricalImportParsedRow,
+    TrainingRecordCreate,
+)
 from app.services import historical_hours_match as hours_match
 from app.services.admin_hours_service import AdminHoursService
 from app.services.crr_activity_service import CrrActivityService
 from app.services.data_export_service import DataExportService
 from app.services.event_service import EventService
 from app.services.external_shift_hours_service import ExternalShiftHoursService
+from app.services.external_training_service import ExternalTrainingSyncService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.historical_import_undo import HistoricalImportUndoService
 from app.services.historical_staffing_commit import HistoricalStaffingCommitService
@@ -62,6 +76,7 @@ from app.services.signup_review_service import (
     SignupReviewNotFound,
     SignupReviewService,
 )
+from app.services.training_enhancement_service import XAPIService
 from app.services.training_session_service import TrainingSessionService
 from app.services.training_submission_service import TrainingSubmissionService
 from app.utils.edit_window import as_utc
@@ -1875,6 +1890,96 @@ class TestWhatAnAnswerRestsOn:
         )
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
+
+    @pytest.mark.parametrize(
+        "way", ["one", "bulk", "sheet", "csv", "learning_system", "provider"]
+    )
+    async def test_training_added_after_the_roster_answers(self, db_session, way):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        officer = await db_session.get(User, admin)
+        member = await db_session.get(User, bob)
+        member.email = "bob@dept.test"
+        await db_session.commit()
+        day = date(2016, 5, 7)
+        fields = {
+            "user_id": bob,
+            "course_name": "Pump Operations",
+            "completion_date": day,
+            "hours_completed": 3,
+        }
+
+        if way == "one":
+            await training_api.create_record(
+                TrainingRecordCreate(
+                    **fields, training_type="continuing_education", status="completed"
+                ),
+                db_session,
+                officer,
+            )
+        elif way == "bulk":
+            done = await training_api.create_records_bulk(
+                BulkTrainingRecordCreate(records=[fields]), db_session, officer
+            )
+            assert done.created == 1
+        elif way == "sheet":
+            row = HistoricalImportParsedRow(row_number=1, member_matched=True, **fields)
+            done = await training_api.confirm_historical_import(
+                HistoricalImportConfirmRequest(rows=[row]), db_session, officer
+            )
+            assert done.imported == 1
+        elif way == "csv":
+            text_ = (
+                "memberEmail,courseName,trainingType,completionDate,hoursCompleted\n"
+                "bob@dept.test,Pump Operations,continuing_education,2016-05-07,3\n"
+            )
+            done = await training_api.import_training_csv(
+                UploadFile(io.BytesIO(text_.encode()), filename="training.csv"),
+                db_session,
+                officer,
+            )
+            assert done["success"] == 1
+        elif way == "learning_system":
+            db_session.add(
+                XAPIStatement(
+                    organization_id=org,
+                    user_id=bob,
+                    verb_id="http://adlnet.gov/expapi/verbs/completed",
+                    object_id="https://lms.test/pump",
+                    object_name="Pump Operations",
+                    completion=True,
+                    duration_seconds=3 * 3600,
+                    statement_timestamp=_at(7, 17),
+                    raw_statement={},
+                )
+            )
+            await db_session.flush()
+            assert await XAPIService(db_session).process_unprocessed(org) == 1
+        else:
+            provider = ExternalTrainingProvider(
+                organization_id=org,
+                name="Provider",
+                provider_type=ExternalProviderType.TARGET_SOLUTIONS,
+            )
+            db_session.add(provider)
+            await db_session.flush()
+            staged = ExternalTrainingImport(
+                organization_id=org,
+                provider_id=provider.id,
+                user_id=bob,
+                external_record_id="T-1",
+                course_title="Pump Operations",
+                duration_minutes=180,
+                completion_date=datetime(2016, 5, 7, tzinfo=timezone.utc),
+            )
+            db_session.add(staged)
+            await db_session.flush()
+            assert await ExternalTrainingSyncService(db_session).import_single_record(
+                staged
+            )
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert (row.status, row.matched_kind) == ("matched", "training_record")
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
 
     async def test_a_voided_class_no_longer_answers(self, db_session):
         org, admin, import_id = await _setup(db_session)

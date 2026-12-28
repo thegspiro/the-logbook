@@ -46,6 +46,7 @@ from app.services.external_course_mapping import (
     mapped_course_id,
     notify_new_course_matches,
 )
+from app.services.imported_signup_service import ImportedSignupService
 from app.utils.org_timezone import resolve_scheduling_timezone
 from app.utils.ssrf_transport import SSRFSafeAsyncTransport, join_endpoint
 
@@ -2273,6 +2274,12 @@ class ExternalTrainingSyncService:
         import_record.import_error = None
         import_record.imported_at = datetime.now(timezone.utc)
         import_record.course_hours_credited = course_hours_credited
+
+        # It may answer an imported sign-up still waiting on an officer.
+        await ImportedSignupService(self.db).recheck_records(
+            str(training_record.organization_id),
+            {str(training_record.id): str(training_record.user_id)},
+        )
 
         if target_course_id and training_record.status == TrainingStatus.COMPLETED:
             # The mapped course may certify a qualification, and this is a

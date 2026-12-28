@@ -9,6 +9,7 @@ missed set is decided by joins across classes, RSVPs and decisions.
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from sqlalchemy import select, text
@@ -30,6 +31,7 @@ from app.models.training import (
 )
 from app.schemas.course_cohort import CohortMakeupCreate
 from app.services.course_cohort_service import CourseCohortService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.separation_of_duties import SeparationOfDutiesError
 from tests.clock_support import reread_each_test
 
@@ -220,6 +222,20 @@ class TestCreditingAMissedClass:
 
         entries = await _missed(svc, s)
         assert [e["pending"] for e in entries] == [False, True]
+
+    async def test_the_credit_is_compared_with_imported_sign_ups(
+        self, db_session, cohort_setup
+    ):
+        s = cohort_setup
+        with patch.object(
+            ImportedSignupService, "recheck_records", AsyncMock(return_value=0)
+        ) as compared:
+            _, record, _ = await CourseCohortService(db_session).credit_missed_class(
+                s["cohort"].id, s["late"], s["classes"][0].id, s["org"], s["officer"]
+            )
+        compared.assert_awaited_once_with(
+            str(s["org"]), {str(record.id): str(s["late"])}
+        )
 
     async def test_a_class_cannot_be_credited_twice(self, db_session, cohort_setup):
         s = cohort_setup

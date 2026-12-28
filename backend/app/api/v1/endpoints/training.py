@@ -1440,6 +1440,7 @@ async def create_record(
     )
 
     db.add(new_record)
+    await _answer_imported_signups(db, current_user, [new_record])
     await db.commit()
     await db.refresh(new_record)
 
@@ -1467,6 +1468,18 @@ async def create_record(
             "existing_record_id": str(dupes[0].id),
         }
     return response_data
+
+
+async def _answer_imported_signups(
+    db: AsyncSession, current_user: User, records: list[TrainingRecord]
+) -> None:
+    """Settle the imported sign-ups training an officer has just entered
+    answers. The caller commits."""
+    await db.flush()
+    await ImportedSignupService(db).recheck_records(
+        str(current_user.organization_id),
+        {str(r.id): str(r.user_id) for r in records},
+    )
 
 
 # ------------------------------------------------------------------
@@ -1687,6 +1700,7 @@ async def create_records_bulk(
             errors.append(f"Row {idx + 1}: {safe_error_detail(e)}")
             failed += 1
 
+    await _answer_imported_signups(db, current_user, created_records)
     await db.commit()
 
     await _sync_qualifications(db, created_records)
@@ -4306,6 +4320,7 @@ async def confirm_historical_import(
             errors.append(f"Row {row.row_number}: {safe_error_detail(e)}")
 
     await ledger_csv_imports(db, str(current_user.organization_id), imported_records)
+    await _answer_imported_signups(db, current_user, imported_records)
     await db.commit()
 
     # A backfilled certification confers the same qualification a freshly
@@ -5263,6 +5278,7 @@ async def import_training_csv(
         await ledger_csv_imports(
             db, str(current_user.organization_id), imported_records
         )
+        await _answer_imported_signups(db, current_user, imported_records)
         await db.commit()
         await _sync_qualifications(db, imported_records)
 

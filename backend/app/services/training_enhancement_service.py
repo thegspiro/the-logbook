@@ -50,6 +50,7 @@ from app.models.training import (
 )
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Position, User
 from app.schemas.training_enhancements import refuse_expiry_before_issue
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.training_compliance import (
     CATCH_UP_STATUS,
     NOT_YET_HELD_STATUS,
@@ -1229,6 +1230,7 @@ class XAPIService:
         )
         statements = result.scalars().all()
         processed = 0
+        added: Dict[str, str] = {}
         # A statement's timestamp is UTC; the completion date is the day it
         # was on the department's calendar.
         tz = await resolve_scheduling_timezone(self.db, organization_id)
@@ -1275,9 +1277,14 @@ class XAPIService:
 
             stmt.processed = True
             stmt.training_record_id = record.id
+            added[str(record.id)] = str(record.user_id)
             processed += 1
 
         await self.db.flush()
+        # They may answer imported sign-ups still waiting on an officer.
+        await ImportedSignupService(self.db).recheck_records(
+            str(organization_id), added
+        )
         return processed
 
     @staticmethod

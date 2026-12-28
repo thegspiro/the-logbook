@@ -172,7 +172,7 @@ lists the answers given, and **Take back** undoes one, including any time it
 recorded. Time somebody has corrected since cannot be taken back here: change it
 on the shift or the event instead.
 
-Hours, administrative hours or training imported _after_ the roster answer the
+Hours, administrative hours or training added _after_ the roster answer the
 open sign-ups they match, which then move to **Matched to other time**. Time a
 member entered for themselves counts here only once somebody else has approved
 it, even where the department lets such hours count without approval, because a

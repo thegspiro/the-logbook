@@ -78,6 +78,7 @@ from app.services.event_service import (
     attendance_is_finalized,
     attendance_locked_error,
 )
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.location_service import LocationService
 from app.services.separation_of_duties import assert_different_person
 from app.utils.model_updates import apply_updates
@@ -2054,6 +2055,10 @@ class CourseCohortService:
             MissedClassResolution.CREDITED,
             actor_id,
             training_record_id=record.id,
+        )
+        # It may answer an imported sign-up still waiting on an officer.
+        await ImportedSignupService(self.db).recheck_records(
+            str(organization_id), {str(record.id): str(record.user_id)}
         )
         await self.db.commit()
 
