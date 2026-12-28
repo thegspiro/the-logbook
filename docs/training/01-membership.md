@@ -2447,14 +2447,14 @@ You change a member's account status from their profile page.
 ### Changing a Member's Status
 
 1. Open the member's profile.
-2. Select the **status chip** next to the member's name (it reads, for
-   example, "Status: Active · Change"), or the pencil next to **Status** in the
+2. Select **Change status** at the top of the page (the badge beside the
+   member's name shows the current status), or the pencil next to **Status** in the
    Membership panel. Both open the **Change Member Status** dialog. It is a
    true dialog: **Esc** closes it (not while it is saving), and keyboard focus
    stays inside it.
 3. Choose the new status under **New Status**: Active, Inactive, Suspended,
    Probationary, On Leave, Retired, Dropped (voluntary) or Dropped
-   (involuntary). The profile's status chip, its badge and the Membership panel
+   (involuntary). The badge beside the member's name and the Membership panel
    use the same names as the roster _(2026-12-13; before, the same status could
    read "Dropped Voluntary", "dropped voluntary" or "leave" on one profile)_.
 4. Optionally enter a **Reason**.
@@ -2698,7 +2698,7 @@ date 35 days back gets its 30-day reminder at the next daily check.
 panel lists every dropped member with items still out. It shows when they
 were dropped (the effective date), how many items, their value, which reminders
 have gone and which came due but could not be emailed. You
-find it on the Inventory **Member Equipment** page and on **Members Admin →
+find it on **Quartermaster → Member Gear** and on **Members Admin →
 Member Management**. Select a name to open the member's profile.
 
 **Send due reminders** runs the same check as the daily one, after asking you
@@ -3341,6 +3341,13 @@ The dialog asks how their **Earlier service** counts:
 | **Continue prior service** | Earlier stints plus the new one, minus the time away | Keep counting                                 |
 | **Restart at zero**        | The new stint only, from the return date             | Kept on record and shown as **prior service** |
 
+**Life status follows this choice** _(2026-12-26)_. With **Continue prior
+service**, a life member comes back as Life. With **Restart at zero** they come
+back as a Regular member, or on probation if you return them as Probationary. A
+tier of your own that **Counts as** Life is treated the same way. Any other
+status, such as Senior, stays as it was. If your bylaws keep the honor, set the
+**Membership status** back to Life on the member's edit page.
+
 Your department's default is set under **Members Admin → Settings → Membership
 Tiers → When a former member rejoins**. The dialog marks it
 **(department default)**. The officer can choose the other option for any one
@@ -3438,20 +3445,20 @@ chooses the numbers on the hub's **Settings** tab. See
 
 ### Where Each Lifecycle Task Lives
 
-| Task                                         | Where to do it                                                                                                                       |
-| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                 |
-| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                  |
-| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                        |
-| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                  |
-| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                            |
-| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                    |
-| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))      |
-| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                          |
-| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                  |
-| **Chase property a former member still has** | Inventory → Member Equipment, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
-| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                              |
-| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                  |
+| Task                                         | Where to do it                                                                                                                      |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Change a member's status**                 | Member profile → status control. Archiving happens automatically; it is not a choice                                                |
+| **Create a leave of absence**                | [Waivers](#waivers)                                                                                                                 |
+| **See a leave of absence**                   | Member profile (read-only card), and on the Waivers page and Training Waivers                                                       |
+| **Change a leave's dates or reason**         | Waivers → Active Waivers → **Edit**                                                                                                 |
+| **End a leave of absence**                   | Waivers → Active Waivers → **Deactivate**                                                                                           |
+| **Ask for leave (a member)**                 | Own profile → **Ask for leave**, or `/members/leave-requests`, when the department takes requests                                   |
+| **Decide a leave request**                   | **Leave Requests** → **To decide** (see [Leave requests](#leave-reminders-the-open-ended-digest-and-leave-requests-2026-11-14))     |
+| **Set leave reminders and who decides**      | Members Admin → Settings → Leave of Absence                                                                                         |
+| **Find and reactivate an archived member**   | Members list → status filter **Archived** → **Reactivate**, or the member's profile                                                 |
+| **Chase property a former member still has** | Quartermaster → Member Gear, or Members Administration → Member Management. Use **Send due reminders** to email everyone who is due |
+| **Set up membership tiers**                  | Members Admin → Settings → Membership Tiers (see [Membership Tiers](#membership-tiers))                                             |
+| **Set up the hours board for awards**        | Members Admin → Settings → Hours Board (see [Hours Board](#hours-board-2026-12-16))                                                 |
 
 > **Tip.** A leave of absence lives on the Waivers page, not on the member's
 > profile. The profile only shows it, and an approved leave request is

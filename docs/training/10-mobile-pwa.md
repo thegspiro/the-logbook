@@ -1110,11 +1110,12 @@ else leaves the scan waiting, with a message.
 
 For **officers who can manage inventory**:
 
-1. Open **Quartermaster → Member Gear** (the **Member Equipment** page).
-2. Select **Scan Member ID** (on a phone the button reads **Scan**).
+1. Open **Quartermaster → Member Gear**.
+2. Select **Scan ID card**.
 3. Your camera turns on. Point it at the member's ID card.
-4. The **Distribute Items** dialog opens for that member, ready for you to
-   scan or search for the items you are handing out.
+4. The member opens, with everything they hold. Select **Hand out**. The
+   **Distribute Items** dialog opens, ready for you to scan or search for the
+   items you are handing out.
 
 This is especially useful at equipment handouts, where you process many
 members quickly.
@@ -1144,8 +1145,8 @@ the webcam.
 If the camera does not work on any device, the search box always works. A
 failed camera slows the job down; it does not stop it.
 
-**Returns do not use the camera.** On the **Member Equipment** page, select
-**Return** on a member's row (it appears only when they hold items). The
+**Returns do not use the camera.** On **Quartermaster → Member Gear**, open the
+member and select **Take back**. The
 **Return Items** dialog lists everything the member holds. Select the items
 coming back, or use **Select All**. Set each item's **Condition**, and for
 items issued in a quantity, how many are coming back. Then select **Return**
@@ -1350,8 +1351,8 @@ During a break, Sarah needs a portable gas monitor. She goes to the
 quartermaster, Lt. Ruiz.
 
 Lt. Ruiz opens **Quartermaster → Member Gear** on his phone, selects
-**Scan**, and scans Sarah's ID card. The **Distribute Items** dialog opens for
-Sarah. He selects **Start Camera** and scans the barcode on the monitor: **MSA
+**Scan ID card**, and scans Sarah's ID card. Sarah's gear opens. He selects
+**Hand out**, and the **Distribute Items** dialog opens. He selects **Start Camera** and scans the barcode on the monitor: **MSA
 Altair 5X**, asset tag **INV-000234**. He chooses **Temporary loan**, sets today as the
 expected return date, selects **Review 1 Item**, and confirms.
 

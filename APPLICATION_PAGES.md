@@ -711,7 +711,7 @@ wrap their page in `QuartermasterLayout`, and `QUARTERMASTER_PATHS`
 | `/inventory/admin/pool`                    | Pool Items                | `inventory.manage`                                                            |
 | `/inventory/admin/categories`              | Categories                | `inventory.manage`                                                            |
 | `/inventory/admin/maintenance`             | Maintenance Records       | `inventory.manage`                                                            |
-| `/inventory/admin/members`                 | Members Inventory         | `inventory.manage`                                                            |
+| `/inventory/admin/members`                 | Member Gear               | `inventory.manage`                                                            |
 | `/inventory/admin/charges`                 | Charges & Fees            | `inventory.manage`                                                            |
 | `/inventory/admin/vendors`                 | Vendors                   | `inventory.manage`                                                            |
 | `/inventory/admin/returns`                 | Return Requests           | `inventory.manage`                                                            |

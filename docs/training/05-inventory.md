@@ -714,7 +714,7 @@ planning orders, and the request form uses them to pick the right size.
 
 - **Members** edit their own sizes from **My Issued Gear** → **My Sizes**.
 - **Quartermasters** edit any member's sizes from **Quartermaster →
-  Member Gear** → **Sizes** on the member's row. Seeing or changing another
+  Member Gear**: open the member, then select **Edit sizes**. Seeing or changing another
   member's sizes needs the **Manage gear, uniforms and equipment** permission.
 
 ### Recording Size Preferences
@@ -868,8 +868,8 @@ choose the person first, then work on their gear.
 <!-- video: 22-quartermaster-03-hand.mp4 -->
 <!-- /video -->
 
-1. Go to **Quartermaster → Member Gear** and select **Assign** on the
-   member's row. Or select **Assign to Member** at the top of **Inventory
+1. Go to **Quartermaster → Member Gear**, open the member and select **Hand
+   out**. Or select **Assign to Member** at the top of **Inventory
    Administration** and pick the member there. The **Distribute Items** window
    opens.
 2. Under **Intended duration**, choose one:
@@ -914,7 +914,7 @@ new holder.
 ![The member picker opened from Assign to Member, with its search field and roster](./images/05-55-member-picker.png)
 
 Under each name, the picker says what that member already holds, by kind, in
-the same words as the **Members** page: for example "1 permanent · 2 issued", or
+the same words as the Quartermaster's **Desk**: for example "1 permanent · 2 issued", or
 "3 checked out". Pool stock issued to a member counts as **issued**, not as an
 assigned item.
 
@@ -923,10 +923,11 @@ assigned item.
 <!-- video: 22-quartermaster-10-back.mp4 -->
 <!-- /video -->
 
-1. Go to **Quartermaster → Member Gear**.
-2. Select **Return** on the member's row. The **Return Items** window lists
-   everything they hold, with nothing selected. Tick what came back, or use
-   **Select All**.
+1. Go to **Quartermaster → Member Gear** and open the member.
+2. Select **Take back**. The **Return Items** window lists everything they hold,
+   with nothing selected. Tick what came back, or use **Select All**. For one
+   item, select **Return** (or **Check in**, for a loan) beside it instead: the
+   window opens with that item already ticked.
 3. Set a return condition for each item: **Excellent**, **Good**, **Fair**,
    **Poor** or **Damaged**. Each one starts at **Good**. For pool items you can return fewer than were
    issued.
@@ -1099,23 +1100,40 @@ You can enter another amount before you apply the charge.
 
 Needs the **Manage gear, uniforms and equipment** permission.
 
-**Quartermaster → Member Gear** opens the **Member Equipment** page, a
-view of every member's gear. For each member it shows:
+**Quartermaster → Member Gear** shows the member list beside one member's gear
+_(2026-12-28)_. On a phone you see the list first, then the member you choose;
+**All members** goes back.
 
-- Counts of permanent assignments, active loans, issued items and anything
-  overdue.
-- A row you can expand to see each item. Loans are listed under **Active
-  Checkouts**.
-- **Assign**, **Return** and **Sizes** buttons. Each is named for the member
-  ("Assign items to _name_"), so a screen reader can tell them apart.
+**The list.** Search by name or membership number, or change the order to **Most
+items**, **Overdue first** or **Most assigned to keep**. Each row says how many
+items the member holds, how many are overdue, and what they have asked for or are
+bringing back.
+
+**The member.** Select a row to see, on one screen:
+
+- Their rank, membership number and station. Select the name to open their
+  profile.
+- **Hand out** (see [Item Distribution](#item-distribution)) and **Take back**
+  (see [Batch Return](#batch-return)).
+- The sizes they have saved, with **Edit sizes**.
+- **Waiting for you**: their gear requests and return notices, each with
+  **Review**. Shown only when there are some.
+- **On loan**, with the due date or how many days overdue, and **Check in** for
+  each.
+- **Assigned to keep**, with the date, condition, serial number and asset tag, and
+  **Return** for each.
+- **Issued from stock**, with the quantity, size and date, and **Return** for each.
+
+A sort order or search changes only the list. The member you have open stays open.
 
 Officers who can manage member profiles also see a **Former members still
-holding property** panel above the list. It shows each dropped member with
+holding property** panel above the list when any former member still has gear. It
+shows each dropped member with
 items still out: when they were dropped, the number and value of items, and
 which reminders have gone. **Send due reminders** runs the daily reminder check
 straight away. See [Membership](./01-membership.md#member-status-management).
 
-![Members inventory tab listing each member and their assigned item count](./images/05-24-member-inventory.png)
+![Member Gear: the member list beside one member's sizes, loans and assigned gear](./images/05-24-member-inventory.png)
 
 ### Scanning a Member's ID Card
 
@@ -1124,10 +1142,11 @@ straight away. See [Membership](./01-membership.md#member-status-management).
 
 Instead of searching by name, scan the member's ID card:
 
-1. Select **Scan Member ID** at the top of the page.
+1. Select **Scan ID card** at the top of the member list.
 2. Your camera opens.
 3. Point it at the QR code or barcode on the member's card.
-4. The member is selected and their gear loads.
+4. The member opens, with everything they hold. Select **Hand out** or **Take
+   back**.
 
 This is useful on a phone at a handout, when you have many members to process.
 
@@ -2044,13 +2063,12 @@ yet gets one when it prints.
 
 ## Barcode and QR Scanning
 
-Scanning happens **inside** the assign and return windows. It is not a lookup
-screen of its own: you choose the person and what you are doing first, then
-scan.
+Scanning happens **inside** the hand-out window. It is not a lookup screen of
+its own: you choose the person first, then scan.
 
 1. Go to **Quartermaster → Member Gear**, or select **Hand Out Gear**
    at the top of **Quartermaster**.
-2. Select **Assign** or **Return** for the member.
+2. On Member Gear, open the member and select **Hand out**.
 3. Select **Start Camera** and hold the barcode or QR code up to it. Each
    successful read adds the item to the list.
 4. Repeat for every item, then confirm the whole batch.
@@ -4414,7 +4432,7 @@ and the completion is recorded in the audit log.
 
 Every line is settled and nothing he was assigned or lent is left on FF Garcia's
 record, so The Logbook archives him. He drops off the **Former members still
-holding property** panel at the top of **Member Equipment** (and on **Members
+holding property** panel at the top of **Member Gear** (and on **Members
 Administration → Member Management**), and no more return reminders go to him.
 
 > **Tip.** If FF Garcia could not be reached and some items would never come
@@ -4698,7 +4716,7 @@ have moved, been renamed or work differently.
 - **Gear request statuses** read **Pending**, **Approved**, **Declined** and
   **Issued** (they were Pending, Approved, Denied and Fulfilled). The review
   button is **Decline**.
-- **The members page** is headed **Member Equipment**.
+- **The members page** is **Member Gear**, under **Quartermaster**.
 - **The browser-print button on shared label pages** reads **Print in
   browser**, and the test button reads **Download test label**.
 

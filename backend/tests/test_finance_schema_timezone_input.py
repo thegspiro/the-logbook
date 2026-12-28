@@ -17,7 +17,7 @@ converting an offset would move them to another day.
 
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pymysql.converters
 import pytest
@@ -70,6 +70,7 @@ def _db(existing=None):
     db = MagicMock()
     db.add = MagicMock()
     db.commit = AsyncMock()
+    db.flush = AsyncMock()
     db.refresh = AsyncMock()
     db.execute = AsyncMock(
         return_value=MagicMock(scalar_one_or_none=MagicMock(return_value=existing))
@@ -77,7 +78,7 @@ def _db(existing=None):
     return db
 
 
-USER = SimpleNamespace(id="u-1", organization_id="org-1")
+USER = SimpleNamespace(id="u-1", username="officer", organization_id="org-1")
 
 
 class TestScheduledEmail:
@@ -85,13 +86,14 @@ class TestScheduledEmail:
     stale client sending local wall time is told so rather than scheduled
     hours off. An aware value is converted by the endpoint before storing."""
 
-    BODY = {"template_type": "welcome", "to_emails": ["a@example.com"]}
+    BODY = {"template_type": "event_reminder", "to_emails": ["a@example.com"]}
 
     async def test_schedule_offset_is_stored_as_the_utc_instant(self):
         db = _db()
         body = ScheduledEmailCreate(**self.BODY, scheduled_at=_future())
 
-        await schedule_email(body=body, db=db, current_user=USER)
+        with patch("app.api.v1.endpoints.email_templates.log_audit_event", AsyncMock()):
+            await schedule_email(body=body, db=db, current_user=USER)
 
         stored = db.add.call_args.args[0].scheduled_at
         year = datetime.now(timezone.utc).year + 1

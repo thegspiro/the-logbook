@@ -35,7 +35,11 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
 
   // Choosing a member first, and then the task for the member chosen.
   const [choosingFor, setChoosingFor] = useState<CounterTask | null>(null);
-  const [serving, setServing] = useState<{ task: CounterTask; member: CounterMember } | null>(null);
+  const [serving, setServing] = useState<{
+    task: CounterTask;
+    member: CounterMember;
+    recordId?: string | undefined;
+  } | null>(null);
 
   const [completions, setCompletions] = useState(0);
   const handleComplete = () => {
@@ -60,7 +64,7 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
   const shell: QuartermasterShell = {
     data,
     handOut: (member) => setServing({ task: 'handOut', member }),
-    takeBack: (member) => setServing({ task: 'takeBack', member }),
+    takeBack: (member, recordId) => setServing({ task: 'takeBack', member, recordId }),
     chooseTakeBack: () => setChoosingFor('takeBack'),
     completions,
   };
@@ -163,6 +167,7 @@ export const QuartermasterLayout: React.FC<{ children: React.ReactNode }> = ({ c
         <ReturnItemsModal
           isOpen={serving?.task === 'takeBack'}
           onClose={() => setServing(null)}
+          selectedRecordId={serving?.recordId}
           userId={serving?.member.userId ?? ''}
           memberName={serving?.member.memberName ?? ''}
           onComplete={handleComplete}

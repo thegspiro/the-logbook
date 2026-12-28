@@ -12,6 +12,11 @@ export function loadPage(path: string): void {
   window.location.replace(path);
 }
 
+/** Load the page that is open again, for one already at the address asked for. */
+export function reloadPage(): void {
+  window.location.reload();
+}
+
 /**
  * `target` if it is an http(s) URL, else null. The OAuth consent screen
  * follows only a web address — defence in depth behind the backend, which

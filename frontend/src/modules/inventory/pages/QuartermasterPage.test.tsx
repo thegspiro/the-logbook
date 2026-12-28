@@ -172,6 +172,17 @@ describe('QuartermasterPage', () => {
     );
   });
 
+  it('finds the longest wait on the last page of requests, which come newest first', async () => {
+    const all = Array.from({ length: 205 }, (_, index) => request(`${index}`));
+    all[204] = request('oldest', { created_at: '2025-11-01T12:00:00Z' });
+    api.getEquipmentRequests.mockImplementation(({ skip, limit }: { skip: number; limit: number }) =>
+      Promise.resolve({ requests: all.slice(skip, skip + limit), total: all.length })
+    );
+    renderDesk();
+    const rows = within(await panel('Asking for gear')).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Asker oldest');
+  });
+
   it('lists overdue loans ahead of return notices, and words only the loan as overdue', async () => {
     api.getOverdueCheckouts.mockResolvedValue({
       checkouts: [
