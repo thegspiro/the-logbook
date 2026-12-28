@@ -810,6 +810,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         anyPermission: ['inventory.manage', 'inventory.check_manage', 'storefront.manage'],
         module: 'inventory',
       },
+      {
+        path: '/inventory/admin/quartermaster',
+        label: 'Quartermaster desk',
+        permission: 'inventory.manage',
+        module: 'inventory',
+      },
       { path: '/inventory/admin/setup', label: 'Inventory setup', permission: 'inventory.manage', module: 'inventory' },
       { path: '/inventory/admin/items', label: 'Admin — items', permission: 'inventory.manage', module: 'inventory' },
       {

@@ -39,6 +39,7 @@ import type { InventoryItem } from '../types';
 import { ReturnItemsModal } from '../../../components/ReturnItemsModal';
 import { OverduePropertyReturnsPanel } from '../../../components/members/OverduePropertyReturnsPanel';
 import { MemberIdScannerModal } from '../../../components/MemberIdScannerModal';
+import { useCounterCompletion, useRefreshHeader } from '../components/quartermasterShell';
 import { SizePreferencesModal } from '../components/SizePreferencesModal';
 
 type SortOption = 'name' | 'total_items' | 'overdue' | 'assigned';
@@ -221,6 +222,8 @@ const InventoryMembersPage: React.FC = () => {
     const openUserId = expandedRef.current;
     if (openUserId) await loadDetail(openUserId);
   };
+  useCounterCompletion(() => void handleScanComplete());
+  const refreshHeader = useRefreshHeader();
 
   const sortedMembers = useMemo(() => {
     const s = [...members];
@@ -620,6 +623,7 @@ const InventoryMembersPage: React.FC = () => {
         memberName={scanModal.memberName}
         onComplete={() => {
           void handleScanComplete();
+          refreshHeader();
         }}
       />
 
@@ -631,6 +635,7 @@ const InventoryMembersPage: React.FC = () => {
         memberName={returnModal.memberName}
         onComplete={() => {
           void handleScanComplete();
+          refreshHeader();
         }}
       />
 

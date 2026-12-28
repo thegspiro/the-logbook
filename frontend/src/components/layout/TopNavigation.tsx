@@ -27,6 +27,8 @@ import { OPEN_MOBILE_NAV_EVENT } from './BottomNavigation';
 import {
   EVENTS_OWNED_ELSEWHERE,
   INVENTORY_ADMIN_OWNED_ELSEWHERE,
+  QUARTERMASTER_PATH,
+  QUARTERMASTER_PATHS,
   SCHEDULING_OWNED_ELSEWHERE,
   canOpenAdministrationSection,
   membersOwnedElsewhere,
@@ -71,6 +73,8 @@ interface SubNavItem {
    * not Reports.
    */
   excludePrefixes?: string[];
+  /** Every prefix the entry is current on, when its pages share no single one. */
+  activePrefixes?: string[];
 }
 
 interface NavItem {
@@ -392,6 +396,12 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
                   // neighbouring row's gate instead of this one.
                   [
                     {
+                      label: 'Quartermaster',
+                      path: QUARTERMASTER_PATH,
+                      permission: 'inventory.manage',
+                      activePrefixes: QUARTERMASTER_PATHS,
+                    },
+                    {
                       label: 'Inventory Administration',
                       path: '/inventory/admin',
                       anyPermission: ['inventory.manage', 'inventory.check_manage'],
@@ -468,12 +478,16 @@ export const TopNavigation: React.FC<TopNavigationProps> = ({ departmentName, lo
   const isExcluded = (entry: { excludePrefixes?: string[] | undefined }) =>
     (entry.excludePrefixes ?? []).some((prefix) => isActive(prefix));
 
-  const isEntryActive = (entry: { path: string; excludePrefixes?: string[] | undefined }) =>
-    isActive(entry.path) && !isExcluded(entry);
+  const isEntryActive = (entry: {
+    path: string;
+    activePrefixes?: string[] | undefined;
+    excludePrefixes?: string[] | undefined;
+  }) => (entry.activePrefixes ?? [entry.path]).some(isActive) && !isExcluded(entry);
 
   const isSubItemActive = (subItem: SubNavItem, siblings: { path: string }[]) => {
     const { path } = subItem;
     if (isExcluded(subItem)) return false;
+    if (subItem.activePrefixes) return isEntryActive(subItem);
     if (location.pathname === path) return true;
     if (!location.pathname.startsWith(path + '/')) return false;
     // Don't prefix-match if a sibling is a more specific match
