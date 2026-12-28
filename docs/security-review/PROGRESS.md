@@ -1017,6 +1017,34 @@ Session Running" 30-minute routine. The two dead-end branches
 feature started, per Step 0. This is a new, actionable state (CI finished
 green, not merely draining), so flagged to the owner at this tend.
 
+**Watchdog tend (2026-12-28, ~15:46 UTC):** ~1h53m after the ~13:53 tend
+above. Head has moved to `67b3cef9` (that tend's own commit, pushed
+~13:53 UTC) — the push itself retriggered a fresh CI run on the new head,
+so the fully-green state recorded above describes the _previous_ head,
+not this one; this is the same push-retriggers-CI cycle seen throughout
+this PR's history, not a regression. `gh api
+repos/thegspiro/the-logbook/pulls/5837` reports `mergeable: true`,
+`mergeable_state: blocked` (CI running on the new head, not a conflict —
+no base-branch commit touches this PR's three files). `commits/
+67b3cef983.../check-runs`: 21 `success`, 3 correctly `skipped`, and `CI
+Success` itself now `queued` (started `15:46:07Z`) once every real test
+job — including `Backend Integration Tests (MySQL 8.0 3/3)`, `in_progress`
+since `15:15:04Z` — finished; so this head is in its final drain, not
+stalled. Repo-wide `actions/runs?status=queued` returns 36,
+`status=in_progress` 0 — within the oscillating backlog range seen
+throughout this PR's history, not a new spike. `ccr/review_threads`
+returns `[]`; `gh api .../issues/5837/comments` still shows the same 3
+comments as every tend since ~15:47 on the 27th — nothing new.
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. No new feature started, per
+Step 0. Not re-notifying the owner: the substance is unchanged from the
+~13:53 tend (PR fully reviewed, zero findings, zero conflicts, blocked
+only on CI finishing and then a maintainer's direct merge — already
+reported); this check-in only confirms the head moved and CI is draining
+again on it, not a new actionable state. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
