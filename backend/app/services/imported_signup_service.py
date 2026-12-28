@@ -158,6 +158,8 @@ def answer_untouched(rsvp: EventRSVP) -> bool:
         and not changed_since(rsvp.updated_at, made)
         and rsvp.status == RSVPStatus.GOING
         and rsvp.checked_out_at is None
+        # Written when an officer closes the event's attendance.
+        and rsvp.attendance_duration_minutes is None
         and rsvp.override_check_in_at is None
         and rsvp.override_check_out_at is None
         and rsvp.override_duration_minutes is None
@@ -581,15 +583,51 @@ class ImportedSignupService:
         self, row: ImportedSignupReview, entry: signup_match.TimeEntry
     ) -> bool:
         """Settle an open sign-up with the recorded time that answers it. One
-        at an event an officer has closed since stays open: settling it would
+        at an event an officer has closed since stays open if settling it would
         check the member in there."""
-        if await self._attendance_closed(row):
+        closed = await self._attendance_closed(row)
+        if closed and row.id in await self._shut_out([row]):
             return False
         row.status = SignupReviewStatus.MATCHED.value
         row.matched_kind = entry.kind.value
         row.matched_record_id = entry.record_id
-        await self._check_in(row)
+        if not closed:
+            await self._check_in(row)
         return True
+
+    async def _shut_out(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
+        """Which of these no recorded time can settle: an officer has closed
+        the event since the import, without the member checked in."""
+        org_ids = {r.organization_id for r in rows}
+        event_ids = {str(r.event_id) for r in rows if r.event_id}
+        closed: Set[str] = set()
+        present: Set[Tuple[str, str]] = set()
+        for ids in _chunks(event_ids):
+            events = await self.db.execute(
+                select(Event.id, Event.attendance_finalized_at, Event.created_at).where(
+                    Event.organization_id.in_(org_ids), Event.id.in_(ids)
+                )
+            )
+            closed.update(
+                str(event_id)
+                for event_id, finalized, made in events.all()
+                if closed_since_import(finalized, made)
+            )
+        for ids in _chunks(closed):
+            here = await self.db.execute(
+                select(EventRSVP.event_id, EventRSVP.user_id).where(
+                    EventRSVP.organization_id.in_(org_ids),
+                    EventRSVP.event_id.in_(ids),
+                    EventRSVP.checked_in.is_(True),
+                )
+            )
+            present.update((str(e), str(u)) for e, u in here.all())
+        return {
+            str(r.id)
+            for r in rows
+            if str(r.event_id) in closed
+            and (str(r.event_id), str(r.user_id)) not in present
+        }
 
     async def unback(self, row: ImportedSignupReview) -> None:
         """Ask again: the time that answered this sign-up no longer does."""
@@ -795,6 +833,9 @@ class ImportedSignupService:
             .scalars()
             .all()
         )
+        # One nothing can settle must not take time another could be settled by.
+        shut_out = await self._shut_out(rows)
+        rows = [r for r in rows if r.id not in shut_out]
         if not rows:
             return 0
         tz = await resolve_scheduling_timezone(self.db, org_id)
@@ -898,9 +939,14 @@ class ImportedSignupService:
         tz = await resolve_scheduling_timezone(self.db, org_id)
         # Time older than the question was weighed when it was first asked, but
         # may have lost to the record that has just gone.
+        shut_out = await self._shut_out(lost)
         found = await self.match(
             org_id,
-            [replace(self._as_signup(r, tz), flagged_at=None) for r in lost],
+            [
+                replace(self._as_signup(r, tz), flagged_at=None)
+                for r in lost
+                if r.id not in shut_out
+            ],
             tz,
             include_shifts=True,
         )

@@ -1216,6 +1216,95 @@ class TestWhatAnAnswerRestsOn:
         assert await ImportedSignupService(db_session).recheck(org) == 0
         assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
 
+    async def test_corrected_shift_hours_may_answer_another_sign_up(
+        self, db_session, monkeypatch
+    ):
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-09,1000,1300,Meeting Hall,Birthday Party"],
+        )
+        org, _, _, _, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        shift.is_finalized = False
+        await db_session.commit()
+        await ImportedSignupService(db_session).recheck(org)
+
+        async def _parties():
+            return [
+                r.status
+                for r in await _rows(db_session, org)
+                if (r.activity, r.user_id) == ("Birthday Party", bob)
+            ]
+
+        assert await _parties() == ["matched", "open"]
+        row = await _one(db_session, org, "Birthday Party", bob)
+
+        _, error = await SchedulingService(db_session).update_attendance(
+            row.matched_record_id,
+            org,
+            {"checked_in_at": _at(9, 14), "checked_out_at": _at(9, 17)},
+        )
+        assert error is None
+        assert await _parties() == ["open", "matched"]
+
+    async def test_a_closed_event_does_not_use_up_time_another_needs(
+        self, db_session, monkeypatch
+    ):
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-07,1200,1500,Meeting Hall,Birthday Party"],
+        )
+        org, _, _, _, bob, _ = await _committed(db_session)
+        first, second = [
+            r
+            for r in await _rows(db_session, org)
+            if (r.activity, r.user_id) == ("Birthday Party", bob)
+        ]
+        event = await db_session.get(Event, first.event_id)
+        event.attendance_finalized_at = as_utc(event.created_at) + timedelta(hours=1)
+        await db_session.commit()
+        # All of the closed event, and an hour of the other.
+        await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+
+        assert await ImportedSignupService(db_session).recheck(org) == 1
+        await db_session.refresh(first)
+        await db_session.refresh(second)
+        assert (first.status, second.status) == ("open", "matched")
+
+    async def test_time_corrected_after_the_event_closed_still_answers(
+        self, db_session
+    ):
+        org, _, _, _, bob, _ = await _committed(db_session)
+        shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        shift.is_finalized = False
+        await db_session.commit()
+        await ImportedSignupService(db_session).recheck(org)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        event = await db_session.get(Event, row.event_id)
+        event.attendance_finalized_at = as_utc(event.created_at) + timedelta(hours=1)
+        await db_session.commit()
+
+        await SchedulingService(db_session).update_attendance(
+            row.matched_record_id, org, {"checked_out_at": _at(7, 16)}
+        )
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "matched"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    async def test_undo_keeps_attendance_an_officer_closed_right_away(self, db_session):
+        org, admin, import_id, alice, _, _ = await _committed(db_session)
+        await _office_time(db_session, org, alice, _at(7, 14), _at(7, 17))
+        await ImportedSignupService(db_session).recheck(org)
+        rsvp = await _party_rsvp(db_session, org, alice)
+        rsvp.attendance_duration_minutes = 180
+        await db_session.commit()
+
+        await _undo_roster(db_session, org, import_id, admin)
+
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is True
+
     async def test_an_approved_class_submission_answers(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)
         submission = TrainingSubmission(

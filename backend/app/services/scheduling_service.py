@@ -4400,8 +4400,8 @@ class SchedulingService:
                 attendance.duration_minutes = None
 
             # An imported sign-up these hours answered is weighed again.
-            await ImportedSignupService(self.db).reopen_unbacked(
-                str(organization_id), str(attendance_id), changed=True
+            await ImportedSignupService(self.db).record_changed(
+                str(organization_id), str(attendance_id), str(attendance.user_id)
             )
             await self.db.commit()
             await self._sync_outreach_credit(attendance.shift_id, organization_id)
