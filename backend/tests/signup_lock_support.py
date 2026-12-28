@@ -15,16 +15,16 @@ import pytest
 
 def without_signup_lock(*services: str) -> Any:
     """An autouse fixture for the module that assigns it, naming the modules
-    of ``app.services`` whose writes it calls::
+    of ``app.services`` whose writes it calls, or an endpoint's in full::
 
         _no_signup_lock = without_signup_lock("event_service")
+        _no_signup_lock = without_signup_lock("app.api.v1.endpoints.training")
     """
 
     @pytest.fixture(autouse=True)
     def _unlocked(monkeypatch: pytest.MonkeyPatch) -> None:
         for service in services:
-            monkeypatch.setattr(
-                f"app.services.{service}.lock_organization_scope", AsyncMock()
-            )
+            module = service if "." in service else f"app.services.{service}"
+            monkeypatch.setattr(f"{module}.lock_organization_scope", AsyncMock())
 
     return _unlocked

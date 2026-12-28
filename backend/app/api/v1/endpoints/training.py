@@ -200,6 +200,7 @@ from app.services.upload_scanning import reject_if_malicious
 from app.utils.certification_currency import held_by_current_member, not_renewed
 from app.utils.csv_reading import surplus_values_problem
 from app.utils.membership import effective_member_class
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_all_in_org
 from app.utils.org_timezone import resolve_org_today
 from app.utils.upload_limits import read_upload_limited
@@ -1439,6 +1440,9 @@ async def create_record(
         **record_data,
     )
 
+    await lock_organization_scope(
+        db, str(current_user.organization_id), SIGNUP_MATCHING
+    )
     db.add(new_record)
     await _answer_imported_signups(db, current_user, [new_record])
     await db.commit()
@@ -1558,6 +1562,7 @@ async def create_records_bulk(
     errors: list[str] = []
     created_ids: list[str] = []
     created_records: list[TrainingRecord] = []
+    await lock_organization_scope(db, org_id, SIGNUP_MATCHING)
 
     # Pre-fetch members (scoped to this org) for rank/station and to validate
     # that every record targets an in-org member — never trust client user_ids.
@@ -1813,6 +1818,15 @@ async def update_record(
 
     before = snapshot(record)
     expiry_before = record.expiration_date
+    # It may answer a different imported sign-up afterwards, or none.
+    weigh_signups = bool(
+        {"status", "completion_date", "start_time", "hours_completed"}
+        & update_fields.keys()
+    )
+    if weigh_signups:
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
     for field, value in update_fields.items():
         setattr(record, field, value)
 
@@ -1848,13 +1862,7 @@ async def update_record(
         )
     if record.expiration_date != expiry_before:
         restart_expiry_alerts(record)
-    if {
-        "status",
-        "completion_date",
-        "start_time",
-        "hours_completed",
-    } & update_fields.keys():
-        # It may answer a different imported sign-up now, or none.
+    if weigh_signups:
         await ImportedSignupService(db).record_changed(
             str(current_user.organization_id), str(record.id), str(record.user_id)
         )
@@ -1985,6 +1993,9 @@ async def void_record(
             verified_by=current_user.id,
         )
 
+    await lock_organization_scope(
+        db, str(current_user.organization_id), SIGNUP_MATCHING
+    )
     record.status = TrainingStatus.CANCELLED
     record.voided_at = datetime.now(timezone.utc)
     record.voided_by = str(current_user.id)
@@ -4141,6 +4152,9 @@ async def confirm_historical_import(
     """
     from app.schemas.training import HistoricalImportResult
 
+    await lock_organization_scope(
+        db, str(current_user.organization_id), SIGNUP_MATCHING
+    )
     courses = await _ImportCourses.load(db, request, str(current_user.organization_id))
     created_courses: dict[str, str] = {}
 
@@ -5239,6 +5253,10 @@ async def import_training_csv(
         str(current_user.organization_id),
         ((r["user_id"], r["completion_date"]) for _number, r in readable),
     )
+    if readable:
+        await lock_organization_scope(
+            db, str(current_user.organization_id), SIGNUP_MATCHING
+        )
     for row_num, values in readable:
         seen = (
             row_num,

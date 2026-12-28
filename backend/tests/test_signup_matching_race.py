@@ -13,12 +13,15 @@ import asyncio
 import contextlib
 import inspect
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from fastapi import BackgroundTasks
 from sqlalchemy import select, text, update
 
 from app.api.v1.endpoints.event_requests import schedule_request
+from app.api.v1.endpoints.training import update_record, void_record
 from app.core.database import database_manager
 from app.models.admin_hours import (
     AdminHoursCategory,
@@ -32,12 +35,16 @@ from app.models.historical_import import (
     ImportedSignupReview,
     ImportedSourceRecord,
 )
+from app.models.training import TrainingRecord, TrainingStatus, TrainingType
+from app.schemas.training import TrainingRecordUpdate
+from app.services.admin_hours_service import AdminHoursService
 from app.services.event_service import EventService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.imported_signup_service import PAIRED_HOURS, ImportedSignupService
 from app.services.scheduling_service import SchedulingService
 from app.services.shift_history_import_service import ShiftHistoryImportService
 from app.services.training_session_service import TrainingSessionService
+from app.services.training_submission_service import TrainingSubmissionService
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from tests.audit_cleanup import discard_committed_audit_rows
 from tests.test_apparatus_files import _org, _user
@@ -119,6 +126,7 @@ async def department(_initialize_database):
         try:
             for table in (
                 "imported_signup_reviews",
+                "training_records",
                 "imported_source_records",
                 "historical_imports",
                 "admin_hours_entries",
@@ -302,6 +310,10 @@ async def test_a_second_import_waits_and_sees_what_the_first_paired(department):
         (EventService, "finalize_event_attendance_detailed"),
         (TrainingSessionService, "submit_training_approval"),
         (ShiftHistoryImportService, "commit"),
+        (TrainingSubmissionService, "review_submission"),
+        (TrainingSubmissionService, "reverse_approval"),
+        (AdminHoursService, "approve_or_reject"),
+        (AdminHoursService, "bulk_approve"),
     ],
 )
 async def test_a_write_waits_before_it_holds_the_shift_or_event(
@@ -338,6 +350,68 @@ async def test_a_write_waits_before_it_holds_the_shift_or_event(
         writing.cancel()
         with contextlib.suppress(asyncio.CancelledError):
             await writing
+    finally:
+        await holder.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+@pytest.mark.parametrize("change", ["corrected", "voided"])
+async def test_a_training_record_is_free_while_its_change_waits(department, change):
+    """Finalizing an event holds the matching lock and then takes the records
+    it credits, so an officer's change to one must not hold it while waiting."""
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        record = TrainingRecord(
+            organization_id=ids["org"],
+            user_id=ids["user"],
+            course_name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            completion_date=START.date(),
+            hours_completed=3,
+            status=TrainingStatus.COMPLETED,
+        )
+        holder.add(record)
+        reviewer = await _user(holder, SimpleNamespace(id=ids["org"]))
+        await holder.commit()
+        record_id = record.id
+        officer = SimpleNamespace(
+            id=reviewer.id, organization_id=ids["org"], username="officer"
+        )
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        if change == "corrected":
+            changing = update_record(
+                record_id,
+                TrainingRecordUpdate(hours_completed=2),
+                BackgroundTasks(),
+                reason=None,
+                db=waiter,
+                current_user=officer,
+            )
+        else:
+            changing = void_record(
+                record_id,
+                BackgroundTasks(),
+                reason="Wrong member",
+                db=waiter,
+                current_user=officer,
+            )
+        task = asyncio.create_task(changing)
+        await asyncio.sleep(0.5)
+        assert not task.done()
+
+        held = await holder.scalar(
+            select(TrainingRecord.id)
+            .where(TrainingRecord.id == record_id)
+            .with_for_update(nowait=True)
+        )
+
+        assert held == record_id
+        task.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await task
     finally:
         await holder.rollback()
         await waiter.close()

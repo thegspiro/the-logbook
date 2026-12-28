@@ -80,6 +80,7 @@ from app.utils.certification_currency import newest_per_card, not_renewed
 from app.utils.csv_export import SafeCsvChunks, collect_csv
 from app.utils.hours import round_hours_to_quarter, sum_hours_to_quarter
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import (
     assert_all_in_org,
     assert_current_members,
@@ -1234,6 +1235,8 @@ class XAPIService:
         # A statement's timestamp is UTC; the completion date is the day it
         # was on the department's calendar.
         tz = await resolve_scheduling_timezone(self.db, organization_id)
+        if statements:
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
 
         for stmt in statements:
             reported_hours = (stmt.duration_seconds or 0) / 3600

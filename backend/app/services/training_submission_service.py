@@ -46,7 +46,11 @@ from app.services.separation_of_duties import assert_different_person
 from app.utils.counted import counted
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
-from app.utils.org_locks import FIRST_USE_DEFAULTS, lock_organization_scope
+from app.utils.org_locks import (
+    FIRST_USE_DEFAULTS,
+    SIGNUP_MATCHING,
+    lock_organization_scope,
+)
 from app.utils.org_scoping import assert_in_org
 from app.utils.training_attachments import with_entry_ids
 
@@ -216,6 +220,8 @@ class TrainingSubmissionService:
             client_request_id=client_request_id or None,
             **{k: v for k, v in kwargs.items() if v is not None},
         )
+        if status == SubmissionStatus.APPROVED:
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         self.db.add(submission)
 
         # One transaction for the submission and any record it spawns, so a
@@ -292,6 +298,7 @@ class TrainingSubmissionService:
         # Before the locks: get_config commits when it creates the default
         # row, and a commit would release them.
         config = await self.get_config(organization_id)
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         await self._lock_submitter(submission_id, organization_id)
         submission = await self.get_submission(
             submission_id, organization_id, for_update=True
@@ -1006,6 +1013,7 @@ class TrainingSubmissionService:
         so a member's removal, upload or delete waits for it and then sees
         the decision (pitfall #27).
         """
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         await self._lock_submitter(submission_id, organization_id)
         submission = await self.get_submission(
             submission_id, organization_id, for_update=True
@@ -1187,6 +1195,7 @@ class TrainingSubmissionService:
         """
         from app.services.training_program_service import TrainingProgramService
 
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         submission = await self.get_submission(
             submission_id, organization_id, for_update=True
         )

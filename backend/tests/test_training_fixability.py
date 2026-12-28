@@ -20,6 +20,9 @@ from app.services.imported_signup_service import ImportedSignupService
 from app.services.qualification_service import QualificationService
 from app.services.training_program_service import TrainingProgramService
 from app.services.training_submission_service import TrainingSubmissionService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("training_submission_service")
 
 
 @pytest.fixture(autouse=True)

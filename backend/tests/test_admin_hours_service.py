@@ -23,6 +23,9 @@ from app.services.training_waiver_service import (
     SOURCE_WAIVER,
     WaiverPeriod,
 )
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("admin_hours_service")
 
 
 @pytest.fixture(autouse=True)

@@ -38,6 +38,7 @@ from app.models.training import (
     TrainingRecord,
 )
 from app.models.user import Organization, User
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.sql_results import rows_affected
 
 # Where an officer maps courses: Training Admin → Setup → Integrations.
@@ -309,6 +310,7 @@ async def apply_course_mapping(
     officer linked to some other course by hand keeps it. Returns how many
     training records changed.
     """
+    await lock_organization_scope(db, mapping.organization_id, SIGNUP_MATCHING)
     previous = mapping.internal_course_id
     mapping.internal_course_id = internal_course_id
     mapping.is_mapped = internal_course_id is not None

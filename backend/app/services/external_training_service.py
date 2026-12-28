@@ -47,6 +47,7 @@ from app.services.external_course_mapping import (
     notify_new_course_matches,
 )
 from app.services.imported_signup_service import ImportedSignupService
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import resolve_scheduling_timezone
 from app.utils.ssrf_transport import SSRFSafeAsyncTransport, join_endpoint
 
@@ -2221,6 +2222,9 @@ class ExternalTrainingSyncService:
                 expiration_date = parsed.date()
 
         # Create training record
+        await lock_organization_scope(
+            self.db, import_record.organization_id, SIGNUP_MATCHING
+        )
         training_record = TrainingRecord(
             user_id=target_user_id,
             organization_id=import_record.organization_id,

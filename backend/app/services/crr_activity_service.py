@@ -57,7 +57,11 @@ from app.services.imported_signup_service import ImportedSignupService
 from app.services.zip_lookup import lookup_zip, normalize_zip
 from app.utils.address_match import address_key
 from app.utils.hours import split_minutes_by_percentage
-from app.utils.org_locks import lock_organization_row
+from app.utils.org_locks import (
+    SIGNUP_MATCHING,
+    lock_organization_row,
+    lock_organization_scope,
+)
 
 #: Fields only crr.view_contact holders see or change.
 RESIDENT_FIELDS = (
@@ -757,6 +761,7 @@ class CrrActivityService:
             .scalars()
             .all()
         )
+        await lock_organization_scope(self.db, org_id, SIGNUP_MATCHING)
         await self.db.execute(delete(AdminHoursEntry).where(*credited))
         await self.db.delete(activity)
         await self.db.flush()

@@ -56,6 +56,7 @@ from app.utils.hours import (
 )
 from app.utils.member_names import format_display_name
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import (
     local_day_start_utc,
     resolve_scheduling_timezone,
@@ -1337,6 +1338,7 @@ class AdminHoursService:
         rejection_reason: Optional[str] = None,
     ) -> AdminHoursEntry:
         """Approve or reject a pending admin hours entry."""
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Locking read (Pitfall #27): without it, this and a concurrent
         # `edit_pending_entry`/another approval on the same entry could both
         # read PENDING before either writes, and the two updates would
@@ -1553,6 +1555,7 @@ class AdminHoursService:
         # members' entries costs no extra query.
         allow_self: Optional[bool] = None
 
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Lock the affected members' User rows *before* any entry row
         # (Pitfall #27), in sorted member-id order — the same "member rows
         # first, then entry rows, both in a stable order" protocol
