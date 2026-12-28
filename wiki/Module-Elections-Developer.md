@@ -6,13 +6,14 @@ elections module. What the module does and how departments use it is on
 
 ## Pages
 
-| URL                      | Page               | Permission                                                    |
-| ------------------------ | ------------------ | ------------------------------------------------------------- |
-| `/elections`             | Elections List     | Authenticated, module enabled (API requires `elections.view`) |
-| `/elections/:electionId` | Election Detail    | Authenticated, module enabled (API requires `elections.view`) |
-| `/elections/settings`    | Election Settings  | `elections.manage`                                            |
-| `/elections/attendance`  | Meeting Attendance | `elections.manage` (2026-11-13)                               |
-| `/ballot`                | Ballot Voting      | Public (token-based, rate-limited)                            |
+| URL                        | Page               | Permission                                                    |
+| -------------------------- | ------------------ | ------------------------------------------------------------- |
+| `/elections`               | Elections List     | Authenticated, module enabled (API requires `elections.view`) |
+| `/elections/:electionId`   | Election Detail    | Authenticated, module enabled (API requires `elections.view`) |
+| `/elections/settings`      | Election Settings  | `elections.manage`                                            |
+| `/elections/attendance`    | Meeting Attendance | `elections.manage` (2026-11-13)                               |
+| `/elections/past-meetings` | Past Meetings      | `meetings.manage` (2026-12-28)                                |
+| `/ballot`                  | Ballot Voting      | Public (token-based, rate-limited)                            |
 
 The elections list shows four summary cards — **Active Elections**, **Need
 Attention** (drafts and overdue elections), **Completed** and **Total Votes
@@ -327,19 +328,20 @@ older versions cannot verify the new signature format.
 
 ## Frontend Architecture
 
-| Location                           | Contents                                                                        |
-| ---------------------------------- | ------------------------------------------------------------------------------- |
-| `modules/elections/routes.tsx`     | `getElectionsRoutes()` (protected) and `getElectionsPublicRoutes()` (`/ballot`) |
-| `pages/ElectionsPage.tsx`          | List, summary cards and create form                                             |
-| `pages/ElectionDetailPage.tsx`     | Detail page, workflow tabs, panels and modals                                   |
-| `pages/ElectionsSettingsPage.tsx`  | Election Settings, rendered through `SettingsLayout`                            |
-| `pages/ElectionAttendancePage.tsx` | Meeting Attendance (`/elections/attendance`)                                    |
-| `pages/BallotVotingPage.tsx`       | Public token ballot                                                             |
-| `services/electionService.ts`      | API client for every elections endpoint                                         |
-| `types/election.ts`                | Election, ballot, candidate and result types                                    |
-| `utils/electionHelpers.ts`         | `getVictoryDescription` and other display helpers                               |
-| `utils/electionForensics.ts`       | Forensics report formatting                                                     |
-| `constants/enums.ts`               | `VotingMethod`, `VictoryCondition`, `BallotChoice`, `RunoffType`, `QuorumType`  |
+| Location                           | Contents                                                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `modules/elections/routes.tsx`     | `getElectionsRoutes()` (protected) and `getElectionsPublicRoutes()` (`/ballot`)                           |
+| `pages/ElectionsPage.tsx`          | List, summary cards and create form                                                                       |
+| `pages/ElectionDetailPage.tsx`     | Detail page, workflow tabs, panels and modals                                                             |
+| `pages/ElectionsSettingsPage.tsx`  | Election Settings, rendered through `SettingsLayout`                                                      |
+| `pages/ElectionAttendancePage.tsx` | Meeting Attendance (`/elections/attendance`)                                                              |
+| `pages/PastMeetingsPage.tsx`       | Past Meetings (`/elections/past-meetings`); its parts are in `modules/elections/components/pastMeetings/` |
+| `pages/BallotVotingPage.tsx`       | Public token ballot                                                                                       |
+| `services/electionService.ts`      | API client for every elections endpoint                                                                   |
+| `types/election.ts`                | Election, ballot, candidate and result types                                                              |
+| `utils/electionHelpers.ts`         | `getVictoryDescription` and other display helpers                                                         |
+| `utils/electionForensics.ts`       | Forensics report formatting                                                                               |
+| `constants/enums.ts`               | `VotingMethod`, `VictoryCondition`, `BallotChoice`, `RunoffType`, `QuorumType`                            |
 
 Module components (`modules/elections/components/`):
 
