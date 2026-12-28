@@ -866,6 +866,32 @@ class TestWhatAnAnswerRestsOn:
             await db_session.get(ShiftAssignment, seat_id, populate_existing=True)
         ) is None
 
+    async def test_a_cover_handed_over_takes_the_hours_still_covered(self, db_session):
+        # Two rosters gave one shift different hours, and the member worked
+        # elsewhere through each half.
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        hers = await _one(db_session, org, "LA106 Day Staff", alice)
+        his = await _one(db_session, org, "LA106 Day Staff", bob)
+        noon = as_utc(hers.starts_at) + timedelta(hours=4)
+        start, end = noon - timedelta(hours=4), noon + timedelta(hours=4)
+        hers.ends_at = noon
+        his.source_system, his.starts_at, his.ends_at = "Another system", noon, end
+        ids = [hers.id, his.id]
+        await db_session.commit()
+        morning = await _office_time(db_session, org, admin, start, noon)
+        afternoon = await _office_time(db_session, org, admin, noon, end)
+        service = SignupReviewService(db_session)
+        for review_id in ids:
+            await service.mark_covered(org, review_id, BOTH, admin, admin)
+
+        async def _asked():
+            (row,) = [r for r in await _rows(db_session, org) if r.user_id == admin]
+            return row.matched_record_id, as_utc(row.starts_at), as_utc(row.ends_at)
+
+        assert await _asked() == (morning, start, noon)
+        await service.reopen(org, ids[0], BOTH)
+        assert await _asked() == (afternoon, noon, end)
+
     async def test_taking_back_time_keeps_a_place_another_answer_is_about(
         self, db_session
     ):

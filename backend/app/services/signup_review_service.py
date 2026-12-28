@@ -36,7 +36,6 @@ from app.models.training import (
     ShiftAttendance,
 )
 from app.models.user import User
-from app.services import imported_signup_match as signup_match
 from app.services.admin_hours_service import AdminHoursService
 from app.services.event_service import (
     EventService,
@@ -52,7 +51,6 @@ from app.services.pre_shift_work_service import PreShiftWorkService
 from app.utils.edit_window import as_utc
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import (
-    local_date,
     local_day_start_utc,
     resolve_scheduling_timezone,
     today_in,
@@ -755,8 +753,6 @@ class SignupReviewService:
         rsvp_id: Optional[str],
         attendance_id: Optional[str],
     ) -> None:
-        tz = await resolve_scheduling_timezone(self.db, row.organization_id)
-        start = as_utc(row.starts_at) or row.starts_at
         asked = ImportedSignupReview(
             organization_id=row.organization_id,
             historical_import_id=row.historical_import_id,
@@ -781,20 +777,7 @@ class SignupReviewService:
             asked.matched_kind = ImportedRecordKind.SHIFT_ATTENDANCE.value
             asked.matched_record_id = attendance_id
             return
-        signup = signup_match.OpenSignup(
-            key=str(asked.id),
-            user_id=cover_id,
-            kind=SignupReviewKind(row.kind),
-            start=start,
-            end=as_utc(row.ends_at) or row.ends_at,
-            day=local_date(start, tz),
-            has_times=row.has_times,
-        )
-        found = await self.signups.match(
-            row.organization_id, [signup], tz, include_shifts=True
-        )
-        if signup.key in found:
-            await self.signups.back(asked, found[signup.key])
+        await self.signups.answer_from_records(asked)
 
     # ------------------------------------------------------------------
     # Taking an answer back
@@ -917,6 +900,23 @@ class SignupReviewService:
         ).scalar_one_or_none()
         other = await self._other_cover(row)
         if other is not None:
+            # It asks about the sign-up still covered, whose hours may differ
+            # on another roster. Time that answered the old hours may not
+            # answer these, unless it is their attendance on the shift itself.
+            again = (
+                asked is not None
+                and asked.status in (OPEN, MATCHED)
+                and (asked.starts_at, asked.ends_at, asked.has_times)
+                != (other.starts_at, other.ends_at, other.has_times)
+            )
+            if asked is not None and again:
+                if asked.status == MATCHED and not (
+                    await self.signups.on_their_own_shift([asked])
+                ):
+                    await self.signups.unback(asked)
+                asked.starts_at = other.starts_at
+                asked.ends_at = other.ends_at
+                asked.has_times = other.has_times
             # The same member covered a second sign-up here, and it may rest on
             # the question and seat this one made: hand them over. A role and a
             # place at one event are two seats, so there only the question goes
@@ -933,6 +933,8 @@ class SignupReviewService:
                 asked.source_system = other.source_system
                 asked.historical_import_id = other.historical_import_id
             await self.db.flush()
+            if asked is not None and again and asked.status == OPEN:
+                await self.signups.answer_from_records(asked)
         elif asked is not None:
             self._refuse_settled(asked)
             if asked.status == MATCHED:

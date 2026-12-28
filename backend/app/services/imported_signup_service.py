@@ -1077,6 +1077,22 @@ class ImportedSignupService:
         await self.db.flush()
         return settled
 
+    async def answer_from_records(self, row: ImportedSignupReview) -> None:
+        """Settle one open sign-up with any recorded time that answers it,
+        however long ago that was entered. The caller commits."""
+        await self.db.flush()
+        # A row just written has not read back the times the database set.
+        await self.db.refresh(row, ["created_at"])
+        tz = await resolve_scheduling_timezone(self.db, row.organization_id)
+        found = await self.match(
+            row.organization_id,
+            [replace(self._as_signup(row, tz), flagged_at=None)],
+            tz,
+            include_shifts=True,
+        )
+        if row.id in found:
+            await self.back(row, found[row.id])
+
     async def record_changed(
         self, organization_id: str, record_id: str, user_id: str
     ) -> None:
@@ -1119,7 +1135,7 @@ class ImportedSignupService:
             standing.update(str(i) for i in found.scalars().all())
         return standing
 
-    async def _on_their_own_shift(
+    async def on_their_own_shift(
         self, rows: Sequence[ImportedSignupReview]
     ) -> Set[str]:
         """Which of these are matched to the member's attendance on the very
@@ -1213,7 +1229,7 @@ class ImportedSignupService:
                 kind, [str(r.matched_record_id) for r in mine]
             )
             by_hand = await self._paired_by_hand(mine) if changed else set()
-            there = await self._on_their_own_shift(mine)
+            there = await self.on_their_own_shift(mine)
             lost += [
                 r
                 for r in mine
