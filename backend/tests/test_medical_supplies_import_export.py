@@ -33,6 +33,7 @@ from app.models.inventory import (
 )
 from app.models.user import Organization, User
 from app.services.inventory_service import InventoryService
+from app.utils.csv_export import UTF8_BOM
 
 ORG = "org-1"
 MEDICAL_CAT = "11111111-1111-1111-1111-111111111111"
@@ -581,7 +582,7 @@ class TestMedicalExports:
             text = await _body(response)
 
         assert svc.get_items_page.await_args.kwargs["item_types"] == MEDICAL_ITEM_TYPES
-        rows = list(csv.reader(io.StringIO(text)))
+        rows = list(csv.reader(io.StringIO(text.removeprefix(UTF8_BOM))))
         assert rows[0] == ms._MEDICAL_EXPORT_COLUMNS
         record = dict(zip(rows[0], rows[1]))
         assert record["Also Called"] == "BVM; Ambu bag"
@@ -711,7 +712,7 @@ class TestMedicalExports:
             text = await _body(response)
 
         assert svc.get_lots_for_export.await_args.args == (ORG, MEDICAL_ITEM_TYPES)
-        rows = list(csv.reader(io.StringIO(text)))
+        rows = list(csv.reader(io.StringIO(text.removeprefix(UTF8_BOM))))
         record = dict(zip(rows[0], rows[1]))
         assert record["Item"] == "Gauze"
         assert record["Days Until Expiration"] == "5"
@@ -761,7 +762,7 @@ class TestMedicalExports:
         kwargs = checks.apparatus_expiring_stock.await_args.kwargs
         assert kwargs["days_ahead"] is None
         assert kwargs["include_undated"] is True
-        rows = list(csv.reader(io.StringIO(text)))
+        rows = list(csv.reader(io.StringIO(text.removeprefix(UTF8_BOM))))
         # Appended: the existing columns keep their positions.
         assert rows[0][-3:] == ["Notes", "Location", "Where"]
         records = [dict(zip(rows[0], row)) for row in rows[1:]]
@@ -781,7 +782,9 @@ class TestMedicalExports:
 
     async def test_the_template_carries_only_medical_rows(self):
         response = await ms.download_medical_import_template(current_user=_user())
-        rows = list(csv.reader(io.StringIO(await _body(response))))
+        rows = list(
+            csv.reader(io.StringIO((await _body(response)).removeprefix(UTF8_BOM)))
+        )
 
         assert rows[0] == ms._MEDICAL_TEMPLATE_HEADER
         names = {row[0] for row in rows[1:]}

@@ -342,9 +342,10 @@ refused with a 422; leave a parameter out to leave that end open.
 
 ### Titles of private meetings
 
-_(2026-12-24, EV-35; not fixed)_ The audience rule that hides a restricted event
-(`app/core/event_audience.py`) does not cover `audit_logs`. These entries store
-the title as typed, and every `audit.view` holder can read them, invited or not:
+_(EV-35, fixed 2026-12-27)_ `audit.view` holders are not always in a private
+meeting's audience. For a restricted event, or a meeting record or minutes
+linked to one, these entries store "Private meeting" instead of the title, and
+keep the record's id:
 
 | Category        | Event types                                                                                                                                                                 |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -354,8 +355,8 @@ the title as typed, and every `audit.view` holder can read them, invited or not:
 
 The seeded Captain, Lieutenant, Vice President, Treasurer and Board of Directors
 positions hold `audit.view` without `events.manage`. Entries are sealed into the
-hash chain, so a title already written cannot be masked later. Exports carry it
-too.
+hash chain, so entries written before 2026-12-27 keep the title, in exports too.
+So do entries written while an event was still open to everyone.
 
 ### Department scope
 
