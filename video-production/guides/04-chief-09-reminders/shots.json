@@ -44,7 +44,7 @@
     },
     {
       "id": "require",
-      "say": "To send reminder emails to everyone regardless, open Member Emails and Texts, under Forms and Comms, and require Event reminders for every member."
+      "say": "To send reminder emails to everyone regardless, open Member Emails and Texts, under Forms and Communications, and require Event reminders for every member."
     }
   ]
 }
