@@ -98,9 +98,11 @@ officer's. Scroll slowly from top to bottom once before narrating.]**
 > An empty dashboard means nothing needs you. If you see red, tap it and it
 > takes you straight to My Training."
 
-**[SCREEN: Point to the Log Training button]**
+**[SCREEN: Point to the row of three buttons: Log Training, Take a Shift, Clock
+In]**
 
-> "The big button is Log Training, because it's the thing members do most."
+> "These buttons are for the things members do most: **Log Training**, **Take a
+> Shift**, and **Clock In** for administrative hours."
 
 **[SCREEN: Point to the four hours cards — Total Hours, Training, Standby,
 Administrative]**
@@ -197,15 +199,16 @@ the code is not expected to appear offline. Check on a device before saying
 otherwise. The code is random (e.g. MB-7KQ2W9HXRT) and is not the membership
 number.]**
 
-**[SCREEN: Scroll to My Training Progress, then My Issued Gear]**
+**[SCREEN: Scroll to My Training Progress, then Gear to Return]**
 
 > "If you're enrolled in a training pipeline — a recruit school, an officer
 > track — **My Training Progress** shows where you are in it and what's next.
 > **This panel only appears if you're enrolled in something**, so don't worry if
 > you don't have it."
 
-> "And **My Issued Gear** is everything the department has issued you. We'll come
-> back to that one."
+> "And **Gear to Return** appears when something is on loan to you. It counts the
+> items, and anything overdue. Everything the department has issued you is on
+> your equipment page. We'll come back to that one."
 
 **[CALLOUT: "Your dashboard = your personal fire department briefing"]**
 
@@ -1425,19 +1428,27 @@ capture is current. Narrate this beat over it.
 ### Add to Chapter 4, "Your Training & Certifications" — about 0:40
 
 **[SCREEN: Training → **Knowledge Tests**: a test card with its question count,
-"pass at 70%", "Counts toward:" and **Start**; then the attempt page.]**
+"pass at 70%", "Counts toward:" and **Start**; the rules, with **I am ready to
+finish this test in one sitting** ticked and **Start the test**; then the
+attempt page.]**
 
 > "If your training officer gives written tests, they're under **Training →
 > Knowledge Tests**. Each card says how many questions, the passing score, and
-> which requirements it counts toward. Press **Start**, read the rules, and tick
-> the box to say you can finish in one sitting. Stay on the test until you
-> submit it. If you switch away you're warned, and on most tests the third time
-> hands it in as it stands."
+> which requirements it counts toward. Press **Start**, and read the rules.
+> You're agreeing to finish in one sitting. Tick the box, then press **Start
+> the test**. Your answers save as you go."
 
-**[PRODUCTION NOTE — 2026-12-27. RE-RECORD this line and re-film the start
-(`6-member-10-knowledge-tests`). The filmed version says "You can leave and come
-back", which can now cost a member the test (#5832). Show the **Before you
-start** window.]**
+**[SCREEN: The questions covered by "You left the test", "You have left this
+test once.", and **Return to the test**.]**
+
+> "Stay with it until you submit. If you switch to another tab or app, the
+> questions are covered until you come back, and it's recorded. Unless your
+> department changed the limit, the third time submits your test as it
+> stands."
+
+**[PRODUCTION NOTE — 2026-12-27. The rules and the leave limit are #5832. A new
+test submits itself on the third leave; an officer can set another number for
+a test, or clear it, which only records each leave.]**
 
 **[SCREEN: A locked scenario question with **Lock answer and continue**; then
 **Submit answers**.]**

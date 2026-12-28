@@ -107,7 +107,7 @@ from app.services.inventory_nfc_service import (
     InventoryNfcTagNotFound,
 )
 from app.services.nfc_tag_service import NfcTagService
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 from app.utils.inventory_nfc import inventory_nfc_enabled, require_inventory_nfc
 from app.utils.nfc_integration import require_nfc_id_cards
 from app.utils.org_timezone import resolve_scheduling_timezone, to_local
@@ -733,7 +733,7 @@ async def export_inventory_nfc_register(
         username=current_user.username,
     )
     return Response(
-        content=output.getvalue(),
+        content=for_excel(output.getvalue()),
         media_type="text/csv",
         headers={
             "Content-Disposition": 'attachment; filename="inventory_nfc_tags.csv"'

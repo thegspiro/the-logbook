@@ -101,6 +101,7 @@ from app.services.skills_testing_service import (
 )
 from app.services.suspension_policy import is_suspended
 from app.services.training_module_config_service import get_practical_skills_method
+from app.utils.csv_export import for_excel
 from app.utils.held_positions import position_ids_held_by
 from app.utils.model_updates import apply_updates
 from app.utils.org_timezone import (
@@ -4288,7 +4289,7 @@ async def export_tests_csv(
 
     output.seek(0)
     return StreamingResponse(
-        iter([output.getvalue()]),
+        iter([for_excel(output.getvalue())]),
         media_type="text/csv",
         headers={
             "Content-Disposition": f"attachment; filename=skill_tests_{detail}.csv"

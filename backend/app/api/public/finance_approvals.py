@@ -37,6 +37,7 @@ from app.services.finance_service import (
     BudgetLimitExceededError,
     FinanceService,
 )
+from app.utils.link_tokens import link_token_hash
 
 router = APIRouter(
     prefix="/public/v1/finance/approvals", tags=["public-finance-approvals"]
@@ -114,7 +115,7 @@ async def _load_record(db: AsyncSession, token: str) -> ApprovalStepRecord:
         )
     result = await db.execute(
         select(ApprovalStepRecord)
-        .where(ApprovalStepRecord.approval_token == token)
+        .where(ApprovalStepRecord.approval_token_hash == link_token_hash(token))
         .options(
             selectinload(ApprovalStepRecord.step),
             selectinload(ApprovalStepRecord.chain),

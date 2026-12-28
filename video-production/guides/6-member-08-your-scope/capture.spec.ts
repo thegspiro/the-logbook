@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 import { signIn } from '../../../frontend/src/e2e/helpers';
 import { SCALE, ZONE, centre, prepare, recordShots, settle, tap } from '../../lib/recorder';
+import { NO_WORK } from '../../lib/dashboardWork';
 import { json } from '../10-pipelines-01-progress/pipeline';
 import { CHIEF, CHIEF_PERMISSIONS, SCREEN, mock } from '../04-chief-01-dashboard/dashboard';
 
@@ -109,6 +110,8 @@ test('capture 6-member-08-your-scope', async ({ page }) => {
   await signIn(page, { permissions: MEMBER_PERMISSIONS });
   await mock(page);
   await page.route('**/api/v1/auth/me', (route) => json(route, MEMBER));
+  // No position of theirs carries department work, so there is no second tab.
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NO_WORK));
   // The pulse is grant-gated on the server (finance.manage, fundraising.view,
   // events.manage); none is a member's, so every section comes back empty.
   await page.route('**/api/v1/dashboard/widgets**', (route) =>

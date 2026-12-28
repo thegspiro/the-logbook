@@ -7543,7 +7543,7 @@ across the 3 apparatus:
 | Attack hose (1.75")     | 12 lengths | Issued from stock           | June 13, 16:00 |
 
 > **Choosing Temporary.** Serialized gear such as the SCBA units goes out from
-> **Inventory Administration > Members > Assign**. Under **Intended duration**, choose
+> **Quartermaster > Member Gear > Assign**. Under **Intended duration**, choose
 > **Temporary loan** (or **Temporary assignment**, for gear held through a
 > posting) and set the **Expected return**. Assigning one item from its own
 > page asks **Permanent** or **Temporary** after you pick the member;

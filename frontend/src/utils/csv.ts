@@ -183,9 +183,15 @@ export function buildCsv(rows: readonly (readonly CsvValue[])[]): string {
   return rows.map((row) => row.map((cell) => escapeCsvCell(cell == null ? '' : String(cell))).join(',')).join('\r\n');
 }
 
-/** Hand a built CSV to the browser as a download. */
+/**
+ * Hand a built CSV to the browser as a download.
+ *
+ * Starts the file with a UTF-8 byte order mark: without one, Excel on Windows
+ * reads it in the machine's legacy code page and garbles accented names. Every
+ * import that takes one of these files back skips the mark.
+ */
 export function downloadCsv(contents: string, filename: string): void {
-  const blob = new Blob([contents], { type: 'text/csv;charset=utf-8' });
+  const blob = new Blob(['\uFEFF', contents], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;

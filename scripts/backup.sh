@@ -152,6 +152,18 @@ first_running() {
     done
 }
 
+# Prints the first of the named containers that exists and is not running.
+first_stopped() {
+    local all name
+    all="$(docker ps -a --format '{{.Names}}' 2>/dev/null)" || return 0
+    for name in "$@"; do
+        if grep -qxF -- "$name" <<<"$all" && [[ -z "$(first_running "$name")" ]]; then
+            printf '%s\n' "$name"
+            return 0
+        fi
+    done
+}
+
 # With LOGBOOK_CONTAINER_PREFIX set (one of several departments on this host),
 # only this install's own containers count. The default names then belong to a
 # different department, whose data a restore would overwrite.
@@ -292,16 +304,36 @@ detect_backend_container() {
     fi
 }
 
-# Sets UPLOADS_SOURCE to "container" (UPLOADS_CONTAINER names it), "host"
-# (UPLOADS_HOST_PARENT/uploads), or "" when neither holds the uploads.
+# The backend container that exists but is not running, if there is one. A
+# restore is done before the backend starts, and the stopped container still
+# names the volume its uploads are on.
+detect_stopped_backend_container() {
+    if [[ -n "${BACKEND_CONTAINER:-}" ]]; then
+        first_stopped "$BACKEND_CONTAINER"
+    elif [[ -n "$LOGBOOK_CONTAINER_PREFIX" ]]; then
+        first_stopped "$LOGBOOK_CONTAINER_PREFIX-backend"
+    else
+        first_stopped logbook-backend intranet-backend
+    fi
+}
+
+# Sets UPLOADS_SOURCE to "container" (UPLOADS_CONTAINER names it), "stopped"
+# (the same, not running), "host" (UPLOADS_HOST_PARENT/uploads), or "" when
+# none of them holds the uploads.
 resolve_uploads_source() {
+    local stopped=""
     UPLOADS_SOURCE=""
     UPLOADS_HOST_PARENT="$PROJECT_DIR"
     UPLOADS_CONTAINER="${BACKEND_CONTAINER:-}"
-    if [[ -z "$UPLOADS_CONTAINER" ]] && command -v docker >/dev/null 2>&1; then
-        UPLOADS_CONTAINER="$(detect_backend_container)"
+    if command -v docker >/dev/null 2>&1; then
+        [[ -n "$UPLOADS_CONTAINER" ]] || UPLOADS_CONTAINER="$(detect_backend_container)"
+        [[ -n "$UPLOADS_CONTAINER" && -z "${BACKEND_CONTAINER:-}" ]] \
+            || stopped="$(detect_stopped_backend_container)"
     fi
-    if [[ -n "$UPLOADS_CONTAINER" ]]; then
+    if [[ -n "$stopped" ]]; then
+        UPLOADS_SOURCE="stopped"
+        UPLOADS_CONTAINER="$stopped"
+    elif [[ -n "$UPLOADS_CONTAINER" ]]; then
         UPLOADS_SOURCE="container"
     elif [[ -d "$UPLOADS_CONTAINER_PATH" ]]; then
         UPLOADS_SOURCE="host"
@@ -319,8 +351,8 @@ backup_uploads() {
     [[ -z "$LOGBOOK_CONTAINER_PREFIX" ]] || wanted="$LOGBOOK_CONTAINER_PREFIX-backend"
     resolve_uploads_source
     case "$UPLOADS_SOURCE" in
-        container)
-            if ! docker exec "$UPLOADS_CONTAINER" test -d "$UPLOADS_CONTAINER_PATH"; then
+        container|stopped)
+            if [[ "$UPLOADS_SOURCE" == "container" ]] && ! docker exec "$UPLOADS_CONTAINER" test -d "$UPLOADS_CONTAINER_PATH"; then
                 print_warning "Uploaded files were NOT backed up: $UPLOADS_CONTAINER_PATH does not exist in container $UPLOADS_CONTAINER"
                 return 0
             fi
@@ -657,6 +689,34 @@ restore_backup() {
     fi
     BACKUP_EXTRACT_DIR="${extracted_dirs[0]}"
 
+    # Before anything is dropped, for the same reason as the dump check below.
+    # A database in a container means a Docker install, whose uploads are only
+    # on the backend's volume; a folder beside this script is not where the
+    # backend looks, and files put there read as restored when they are lost.
+    if [[ -f "$BACKUP_EXTRACT_DIR/uploads.tar.gz" ]]; then
+        resolve_db_target
+        resolve_uploads_source
+        # BACKEND_CONTAINER is taken at its word above, but `docker compose
+        # down` removes the container it names.
+        if [[ "$UPLOADS_SOURCE" == "container" ]] \
+            && ! docker container inspect "$UPLOADS_CONTAINER" >/dev/null 2>&1; then
+            print_error "There is no container named $UPLOADS_CONTAINER (BACKEND_CONTAINER), so the uploaded files have nowhere to go. Nothing was changed."
+            print_error "Create it without starting it, then restore again:"
+            print_error "  docker compose create backend"
+            exit 1
+        fi
+        if [[ -n "$MYSQL_CONTAINER" ]] && {
+            [[ -z "$UPLOADS_SOURCE" ]] ||
+            [[ "$UPLOADS_SOURCE" == "host" && ! -d "$UPLOADS_CONTAINER_PATH" ]]
+        }; then
+            print_error "There is no backend container, so the uploaded files have nowhere to go. Nothing was changed."
+            print_error "Create it without starting it, then restore again:"
+            print_error "  docker compose create backend"
+            print_error "Set BACKEND_CONTAINER if yours has another name."
+            exit 1
+        fi
+    fi
+
     # Restore database. In the compose stacks MySQL's port is not published
     # to the host, so restore through the container when DB_HOST points at the
     # bundled database; a configured remote DB_HOST is restored to directly —
@@ -699,7 +759,7 @@ restore_uploads() {
 
     print_info "Restoring uploads..."
     resolve_uploads_source
-    if [[ "$UPLOADS_SOURCE" == "container" ]]; then
+    if [[ "$UPLOADS_SOURCE" == "container" || "$UPLOADS_SOURCE" == "stopped" ]]; then
         # Validate on the host first: safe_extract_tar.py rejects traversal,
         # links and special files, and tar inside the container has no such
         # guard. Only the vetted tree is streamed in.
@@ -712,8 +772,17 @@ restore_uploads() {
         print_info "Restoring into $UPLOADS_CONTAINER_PATH in container: $UPLOADS_CONTAINER"
         # --no-overwrite-dir leaves the mount point's own owner and mode alone;
         # the app user cannot change them, and trying fails the extraction.
+        local -a unpack=(docker exec -i "$UPLOADS_CONTAINER" tar)
+        if [[ "$UPLOADS_SOURCE" == "stopped" ]]; then
+            # The backend's own image, so the files belong to the user it runs
+            # as, on the volumes of the container that has not started yet.
+            local image
+            image="$(docker inspect --type container --format '{{.Image}}' "$UPLOADS_CONTAINER")"
+            unpack=(docker run --rm -i --network none --volumes-from "$UPLOADS_CONTAINER"
+                --entrypoint tar "$image")
+        fi
         tar -cf - -C "$staged/uploads" . \
-            | docker exec -i "$UPLOADS_CONTAINER" tar -xf - --no-overwrite-dir -C "$UPLOADS_CONTAINER_PATH"
+            | "${unpack[@]}" -xf - --no-overwrite-dir -C "$UPLOADS_CONTAINER_PATH"
     else
         python3 "$SCRIPT_DIR/safe_extract_tar.py" "$archive" "$UPLOADS_HOST_PARENT"
     fi

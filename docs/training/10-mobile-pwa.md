@@ -1110,7 +1110,7 @@ else leaves the scan waiting, with a message.
 
 For **officers who can manage inventory**:
 
-1. Open **Inventory Administration → Members** (the **Member Equipment** page).
+1. Open **Quartermaster → Member Gear** (the **Member Equipment** page).
 2. Select **Scan Member ID** (on a phone the button reads **Scan**).
 3. Your camera turns on. Point it at the member's ID card.
 4. The **Distribute Items** dialog opens for that member, ready for you to
@@ -1349,7 +1349,7 @@ check-in page opens. She selects **Check In to This Event**.
 During a break, Sarah needs a portable gas monitor. She goes to the
 quartermaster, Lt. Ruiz.
 
-Lt. Ruiz opens **Inventory Administration → Members** on his phone, selects
+Lt. Ruiz opens **Quartermaster → Member Gear** on his phone, selects
 **Scan**, and scans Sarah's ID card. The **Distribute Items** dialog opens for
 Sarah. He selects **Start Camera** and scans the barcode on the monitor: **MSA
 Altair 5X**, asset tag **INV-000234**. He chooses **Temporary loan**, sets today as the

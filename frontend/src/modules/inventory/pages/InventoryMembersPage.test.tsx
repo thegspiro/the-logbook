@@ -40,6 +40,7 @@ vi.mock('../../../components/ReturnItemsModal', () => ({ ReturnItemsModal: () =>
 vi.mock('../../../components/MemberIdScannerModal', () => ({ MemberIdScannerModal: () => null }));
 
 import InventoryMembersPage from './InventoryMembersPage';
+import { InsideQuartermaster } from '../test/InsideQuartermaster';
 
 const makeMember = (overrides: Partial<MemberInventorySummary> = {}): MemberInventorySummary => ({
   user_id: 'u-1',
@@ -116,6 +117,26 @@ describe('InventoryMembersPage', () => {
     act(() => liveUpdate());
     expect(screen.getByText('Jane Doe')).toBeInTheDocument();
     expect(screen.queryByText('Loading members...')).not.toBeInTheDocument();
+  });
+
+  it('refreshes the open member once gear is handed out from the Quartermaster header', async () => {
+    mockGetMembersSummary.mockResolvedValue({ members: [makeMember()], total: 1 });
+    const user = userEvent.setup();
+    renderWithRouter(
+      <InsideQuartermaster>
+        <InventoryMembersPage />
+      </InsideQuartermaster>
+    );
+    await screen.findByText('Jane Doe');
+    await user.click(screen.getByText('items'));
+    await screen.findByText('Helmet');
+
+    mockGetUserInventory.mockResolvedValue({
+      ...detail,
+      permanent_assignments: detail.permanent_assignments.map((row) => ({ ...row, item_name: 'Portable Radio' })),
+    });
+    await user.click(screen.getByRole('button', { name: 'finish hand-out' }));
+    expect(await screen.findByText('Portable Radio')).toBeInTheDocument();
   });
 
   it('expands a member to load their inventory detail', async () => {

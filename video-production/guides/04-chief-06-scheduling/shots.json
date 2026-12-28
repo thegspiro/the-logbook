@@ -15,12 +15,12 @@
     {
       "id": "hook",
       "section": "Where oversight lives",
-      "say": "Every day, a chief needs to know whether the trucks will be staffed. Scheduling Administration opens with four numbers: shifts still to close out, short-staffed shifts in the next seven days, hours worked this month, and how many things are waiting on a decision.",
-      "speak": "Every day, a chief needs to know whether the trucks will be staffed. Sked-yooling Administration opens with four numbers: shifts still to close out, short-staffed shifts in the next seven days, hours worked this month, and how many things are waiting on a decision."
+      "say": "Every day, a chief needs to know whether the trucks will be staffed. Scheduling Administration opens with a line of numbers: shifts still to close out, short-staffed shifts in the next seven days, and hours worked this month. The red button beside them counts what needs attention.",
+      "speak": "Every day, a chief needs to know whether the trucks will be staffed. Sked-yooling Administration opens with a line of numbers: shifts still to close out, short-staffed shifts in the next seven days, and hours worked this month. The red button beside them counts what needs attention."
     },
     {
       "id": "queue",
-      "say": "Below them is the Needs attention list. Shifts short of minimum staffing in the next two days come first, in red. Then shift swaps and time-off requests waiting for an officer. Each item clears as you finish it."
+      "say": "Press it, and the list opens. Shifts short of minimum staffing in the next two days come first, in red. Then shift swaps and time-off requests waiting for an officer. Each item clears as you finish it."
     },
     {
       "id": "gaps",

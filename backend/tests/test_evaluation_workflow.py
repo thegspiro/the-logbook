@@ -62,6 +62,7 @@ from app.services.evaluation_notice_service import (
     reminder_due,
 )
 from app.services.evaluation_service import EvaluationService
+from app.utils.csv_export import UTF8_BOM
 
 pytestmark = [pytest.mark.integration]
 
@@ -4371,7 +4372,7 @@ class TestPeriodResults:
         assert response.status_code == 200, response.text
         assert response.headers["content-type"].startswith("text/csv")
         assert "attachment" in response.headers["content-disposition"]
-        lines = response.text.strip().splitlines()
+        lines = response.text.removeprefix(UTF8_BOM).strip().splitlines()
         assert lines[0] == "Member,Form,Evaluator,Status,Waiting on,Overall grade"
         assert lines[1].startswith(dept.member.full_name + ",")
         assert lines[1].endswith(

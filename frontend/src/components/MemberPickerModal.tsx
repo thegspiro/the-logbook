@@ -19,7 +19,7 @@ import { Search, User, Loader2, AlertTriangle, ScanLine } from 'lucide-react';
 import { inventoryService, type MemberInventorySummary } from '../services/api';
 import { getErrorMessage } from '../utils/errorHandling';
 import { MemberIdScannerModal } from './MemberIdScannerModal';
-import { displayNameOf } from '../utils/memberName';
+import { holdingsSummary, memberDisplayName, searchMembers } from '../modules/inventory/utils/memberSearch';
 
 interface SelectedMember {
   userId: string;
@@ -31,28 +31,6 @@ interface MemberPickerModalProps {
   onClose: () => void;
   onSelect: (member: SelectedMember) => void;
   title?: string;
-}
-
-function memberDisplayName(m: MemberInventorySummary): string {
-  return displayNameOf(m) || m.username;
-}
-
-/**
- * What the member holds, by kind, in the Members page's words ("1 permanent ·
- * 2 issued"). The total adds assignments, loans and issued pool units, so
- * calling it "items assigned" told a quartermaster that two boxes of gloves
- * issued from a pool were two assigned items (workflow review W40-9).
- */
-function holdingsSummary(m: MemberInventorySummary): string {
-  const parts: Array<[number, string]> = [
-    [m.permanent_count, 'permanent'],
-    [m.checkout_count, 'checked out'],
-    [m.issued_count, 'issued'],
-  ];
-  return parts
-    .filter(([count]) => count > 0)
-    .map(([count, label]) => `${count} ${label}`)
-    .join(' · ');
 }
 
 export const MemberPickerModal: React.FC<MemberPickerModalProps> = ({
@@ -110,20 +88,7 @@ export const MemberPickerModal: React.FC<MemberPickerModalProps> = ({
     return () => cancelAnimationFrame(id);
   }, [isOpen, scannerOpen]);
 
-  const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const sorted = [...members].sort((a, b) => memberDisplayName(a).localeCompare(memberDisplayName(b)));
-    if (!q) return sorted;
-    return sorted.filter((m) => {
-      // The legal name too, so a member can be found by either name.
-      const name = `${memberDisplayName(m)} ${m.full_name ?? ''}`.toLowerCase();
-      return (
-        name.includes(q) ||
-        (m.membership_number ?? '').toLowerCase().includes(q) ||
-        m.username.toLowerCase().includes(q)
-      );
-    });
-  }, [members, search]);
+  const filtered = useMemo(() => searchMembers(members, search), [members, search]);
 
   // Reset the keyboard highlight whenever the visible list changes.
   useEffect(() => {

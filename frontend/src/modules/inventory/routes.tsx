@@ -17,6 +17,9 @@ const InventoryItemsPage = lazyWithRetry(() => import('./pages/InventoryItemsPag
 // pages it wraps: it carries the assign-to-member scan flow, which has no place
 // in the bundle every route loads.
 const InventoryAdminLayout = lazyWithRetry(() => import('./components/InventoryAdminLayout'));
+// The same for the Quartermaster's pages.
+const QuartermasterLayout = lazyWithRetry(() => import('./components/QuartermasterLayout'));
+const QuartermasterPage = lazyWithRetry(() => import('./pages/QuartermasterPage'));
 const MyEquipmentPage = lazyWithRetry(() => import('./pages/MyEquipmentPage'));
 const InventoryAdminHub = lazyWithRetry(() =>
   import('./pages/InventoryAdminHub').then((m) => ({
@@ -143,6 +146,22 @@ export const getInventoryRoutes = () => {
         }
       />
 
+      {/* Quartermaster - the counter: hand out, take back, and who is waiting */}
+      <Route
+        path="/inventory/admin/quartermaster"
+        element={
+          <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
+            <Suspense fallback={null}>
+              <QuartermasterLayout>
+                <Suspense fallback={null}>
+                  <QuartermasterPage />
+                </Suspense>
+              </QuartermasterLayout>
+            </Suspense>
+          </ProtectedRoute>
+        }
+      />
+
       {/* Inventory - Guided first-run setup */}
       <Route
         path="/inventory/admin/setup"
@@ -225,11 +244,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <InventoryMembersPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -240,11 +259,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <ChargesPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -255,11 +274,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <ReturnRequestsPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -270,11 +289,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <EquipmentRequestsPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -296,11 +315,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <WriteOffsPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -326,11 +345,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <EquipmentKitsPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -356,11 +375,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <AllowancesPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -386,11 +405,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryAdminLayout>
+              <QuartermasterLayout>
                 <Suspense fallback={null}>
                   <ImpactPlannerPage />
                 </Suspense>
-              </InventoryAdminLayout>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }
@@ -402,7 +421,11 @@ export const getInventoryRoutes = () => {
         element={
           <ProtectedRoute requiredModule="inventory" moduleLabel="Inventory" requiredPermission="inventory.manage">
             <Suspense fallback={null}>
-              <InventoryCheckoutsPage />
+              <QuartermasterLayout>
+                <Suspense fallback={null}>
+                  <InventoryCheckoutsPage />
+                </Suspense>
+              </QuartermasterLayout>
             </Suspense>
           </ProtectedRoute>
         }

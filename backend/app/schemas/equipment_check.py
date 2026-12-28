@@ -28,6 +28,7 @@ from app.utils.check_types import (
     STRUCTURAL_TYPES,
     normalize_check_type,
 )
+from app.utils.external_url import validate_picture_url
 from app.utils.signature_image import clean_signature_data
 
 SignatureData = Annotated[Optional[str], AfterValidator(clean_signature_data)]
@@ -113,6 +114,9 @@ class CheckTemplateItemCreate(BaseModel):
     serial_number: Optional[str] = Field(None, max_length=100)
     lot_number: Optional[str] = Field(None, max_length=100)
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     equipment_id: Optional[str] = None
     inventory_item_id: Optional[str] = None
     has_expiration: bool = False
@@ -190,6 +194,9 @@ class CheckTemplateItemUpdate(BaseModel):
     serial_number: Optional[str] = Field(None, max_length=100)
     lot_number: Optional[str] = Field(None, max_length=100)
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     equipment_id: Optional[str] = None
     inventory_item_id: Optional[str] = None
     has_expiration: Optional[bool] = None
@@ -303,6 +310,9 @@ class CheckTemplateCompartmentCreate(BaseModel):
     description: Optional[str] = None
     sort_order: int = Field(0, ge=INT32_MIN, le=INT32_MAX)
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     is_header: bool = False
     container_type: str = Field("compartment", max_length=50)
     is_sealed: bool = False
@@ -348,6 +358,9 @@ class CheckTemplateCompartmentUpdate(BaseModel):
     description: Optional[str] = None
     sort_order: Optional[int] = Field(None, ge=INT32_MIN, le=INT32_MAX)
     image_url: Optional[str] = Field(None, max_length=500)
+    _validate_image_url = field_validator("image_url", mode="before")(
+        validate_picture_url
+    )
     is_header: Optional[bool] = None
     container_type: Optional[str] = Field(None, max_length=50)
     is_sealed: Optional[bool] = None

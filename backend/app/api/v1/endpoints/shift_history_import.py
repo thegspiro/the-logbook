@@ -46,7 +46,7 @@ from app.services.shift_history_import_service import (
     template_csv,
 )
 from app.services.upload_scanning import reject_if_malicious
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 from app.utils.upload_limits import read_upload_limited
 
 router = APIRouter()
@@ -75,7 +75,7 @@ async def download_template(
         writer.writerow(row)
     output.seek(0)
     return StreamingResponse(
-        iter([output.getvalue()]),
+        iter([for_excel(output.getvalue())]),
         media_type="text/csv",
         headers={
             "Content-Disposition": 'attachment; filename="shift_history_template.csv"'

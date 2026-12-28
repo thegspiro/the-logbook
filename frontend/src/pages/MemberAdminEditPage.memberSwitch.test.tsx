@@ -15,6 +15,7 @@ let routeUserId = 'u1';
 
 vi.mock('../services/api', () => ({
   userService: {
+    getUserConsents: () => Promise.resolve([]),
     getUserWithRoles: (...args: unknown[]) => mockGetUserWithRoles(...args) as unknown,
     updateUserProfile: (...args: unknown[]) => mockUpdateUserProfile(...args) as unknown,
     changeMembershipType: vi.fn(),
@@ -26,6 +27,18 @@ vi.mock('../services/api', () => ({
   locationsService: {
     getLocations: () => Promise.resolve([]),
   },
+}));
+
+// The parts of the record that save on their own have their own tests.
+vi.mock('../components/member-profile/ServiceHistorySection', () => ({ ServiceHistorySection: () => null }));
+vi.mock('../components/member-profile/SupervisorSection', () => ({ SupervisorSection: () => null }));
+vi.mock('../components/member-profile/QualificationsSection', () => ({ QualificationsSection: () => null }));
+vi.mock('../components/member-profile/MemberStatusControls', () => ({ MemberStatusControls: () => null }));
+vi.mock('../hooks/useEnabledModules', () => ({
+  useEnabledModules: () => ({ isLoading: false, isModuleOn: () => true, enabledModules: null }),
+}));
+vi.mock('../hooks/useConnectedIntegrations', () => ({
+  useConnectedIntegrations: () => ({ isConnected: () => false, loading: false }),
 }));
 
 vi.mock('react-router', async () => {

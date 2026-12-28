@@ -84,6 +84,7 @@ from app.services.training_waiver_service import (
     get_leave_month_rule,
 )
 from app.utils.certification_currency import not_renewed
+from app.utils.csv_export import for_excel
 from app.utils.held_positions import holds_any_position
 from app.utils.org_timezone import resolve_org_today
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
@@ -1285,7 +1286,7 @@ async def export_my_training(
             include_certifications=include_certifications,
         )
         return Response(
-            content=csv_content,
+            content=for_excel(csv_content),
             media_type="text/csv",
             headers={
                 "Content-Disposition": ('attachment; filename="my_training_record.csv"')

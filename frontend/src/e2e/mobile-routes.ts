@@ -887,6 +887,13 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Inventory Administration',
   },
   {
+    path: '/inventory/admin/quartermaster',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['inventory.manage'],
+    expectText: 'Who is at the counter?',
+  },
+  {
     path: '/inventory/admin/setup',
     maxSmallTargets: 0,
     maxTinyText: 0,

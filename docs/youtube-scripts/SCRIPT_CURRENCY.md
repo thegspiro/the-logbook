@@ -27,6 +27,10 @@ now needs the box ticked and **Start the test** pressed. `6-member-10` also
 leaves the test on purpose. The narration of `09-pipelines-officer-06` is still
 true.
 
+**Updated 2026-12-28:** #5872 has since rewritten the narration and the capture of
+`6-member-10` and `04-chief-01` for the new screens. Both videos still need
+recording.
+
 **Narration still roughly true, picture out of date:**
 
 - **`6-member-07-profile`**, **already on YouTube**: names class and status as two

@@ -2,10 +2,12 @@
 
 import uuid
 from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
 
 import pytest
 from pydantic import ValidationError
 
+from app.core.event_audience import EventViewer
 from app.mcp.principal import McpPrincipal, event_viewer_for
 from app.schemas.event import EventCreate, EventUpdate
 
@@ -51,6 +53,24 @@ class TestConnectionsSeeAsTheirMember:
         )
 
         assert viewer.sees_all is True
+
+
+class TestWhoRunsAMeeting:
+    EVENT = SimpleNamespace(organizer_id="host", alternate_organizer_id=None)
+
+    @pytest.mark.parametrize(
+        ("viewer", "runs"),
+        [
+            (EventViewer("host", sees_all=False), True),
+            (EventViewer("host", sees_all=False, suspended=True), False),
+            (EventViewer("other", sees_all=False), False),
+            (EventViewer("other", sees_all=True), True),
+            # A service key has no member; a blank must not match an empty slot.
+            (EventViewer("", sees_all=False), False),
+        ],
+    )
+    def test_organizers_and_managers_only(self, viewer, runs):
+        assert viewer.runs(self.EVENT) is runs
 
 
 def _create(**extra):

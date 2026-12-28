@@ -7381,6 +7381,51 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
     }),
   ],
   ['**/api/v1/users/*/audit-history**', () => []],
+  // The parts of the record that save on their own, shared by the member's
+  // profile and the edit page. One closed and one open stint, so the service
+  // table is measured with its rows.
+  [
+    '**/api/v1/users/*/service-history',
+    () => ({
+      user_id: TEST_USER.id,
+      hire_date: '2012-06-15',
+      periods: [
+        {
+          id: 'e2e-stint-1',
+          start_date: '2012-06-15',
+          start_is_hire_date: true,
+          end_date: '2016-04-30',
+          separation_status: 'dropped_voluntary',
+          counts_toward_service: true,
+          notes: null,
+          days: 1415,
+        },
+        {
+          id: 'e2e-stint-2',
+          start_date: '2018-01-10',
+          start_is_hire_date: false,
+          end_date: null,
+          separation_status: null,
+          counts_toward_service: true,
+          notes: null,
+          days: 3275,
+        },
+      ],
+      credited_days: 4690,
+      credited_years: 12.8,
+      prior_days: 0,
+      effective_service_start: '2014-02-24',
+      is_recorded: true,
+      is_estimated: false,
+      default_rejoin_credit: 'continue',
+    }),
+  ],
+  ['**/api/v1/users/*/supervisor', () => ({ member_id: TEST_USER.id, current: null, history: [] })],
+  ['**/api/v1/users/*/qualifications', () => []],
+  [
+    '**/api/v1/users/*/status-change',
+    () => ({ user_id: TEST_USER.id, status: 'active', status_changed_at: null, status_change_reason: null }),
+  ],
 
   // Member evaluations: one in progress, and the member's figures measured
   // now, so the evaluation pages are measured with their content rather than

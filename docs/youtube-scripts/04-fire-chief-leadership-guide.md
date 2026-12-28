@@ -80,18 +80,20 @@ Both = leadership oversight."]**
 > applicable** rather than a free hundred percent, and is left out of the
 > department figure."
 
-> "**Your work**, at the top of My Department, is new. It lists what's waiting because
-> of the positions you hold: shifts without an officer, requests to approve,
-> an apparatus out of service. A red edge means urgent. Choose areas lets you
-> put what matters most to you at the top."
+> "**Your work** is at the top of the **My Department** tab. It lists what's
+> waiting because of the positions you hold: shifts without an officer,
+> requests to approve, an apparatus out of service. A red edge means urgent.
+> The buttons underneath open the areas with more waiting, and Choose areas
+> lets you put what matters most to you at the top."
 
 **[PRODUCTION NOTE — 2026-12-26. Replaces the Member Stats line: the dashboard
 no longer shows plain totals such as active members or upcoming events (#5822).
-Not filmed yet. Choose areas is a button on the section's heading. Updated
-2026-12-27: the section moved from Personal to **My Department** (#5826), and
-that tab shows a count, red when something is urgent. Film it there.]**
+Not filmed yet. Choose areas is a button on the section's heading.
+2026-12-27: the list moved from Personal to the top of My Department (#5826).
+The guide `04-chief-01-dashboard` is written for it: its `shots.json` is the
+narration.]**
 
-**[SCREEN: My Department tab, the department pulse cards (money, grants,
+**[SCREEN: My Department tab, below Your work: the department pulse cards (money, grants,
 outreach) under one section heading; then Critical exceptions and Pending
 approvals, each listing what is waiting with the clear checks folded into one
 line ("2 other checks clear", or "All clear · N checks"), opened to show its rows]**
@@ -417,10 +419,10 @@ gains a **Youth Firesetter Cases** page between **CRR Activities** and
 Interventionist and the IT Manager). Record the pan in a test department with no
 real child's details on screen. Narration unchanged.]**
 
-> "Events Administration is laid out as area cards over a strip of pages, the
-> same as Training and Inventory: Events, Community Outreach, Check-ins and
-> Settings. A red count on a card means the Needs attention list has something
-> in that area."
+> "Events Administration is laid out in areas, one tab each, the same as
+> Training and Inventory: Events, Community Outreach, Check-ins and Settings.
+> An area's pages are in the row below. A count on a tab means something in
+> that area needs attention."
 
 **[PRODUCTION NOTE — 2026-12-18. Re-shot as its own guide,
 `04-chief-13-monitoring`. The monitoring view is the event page's **More →
@@ -1317,42 +1319,45 @@ Events — same frame each time]**
 
 > "Something changed across four screens at once, and it's aimed at you more
 > than anyone. Members, Training, Inventory and Events administration pages all
-> open the same way now: four numbers, a Needs attention queue, then the tabs
-> you already know. The tabs didn't change. What sat above them did."
+> open the same way now: a line of numbers under the title, a red button that
+> counts what needs attention, then the tabs. Press the red button. Each item
+> in the list says what's waiting and how long, and its button takes you to it.
+> Learn one page, and you know them all."
 
 **[SCREEN: Open the metrics settings]**
 
-> "Three of those four numbers are yours to choose. The fourth is always the
-> count that the attention queue is about — you can't configure a page into
-> hiding the number its own queue is measuring, and you shouldn't want to."
+> "Three of the numbers are yours to choose. The fourth is always the count of
+> what needs attention. You can't set a page up to hide it, and you shouldn't
+> want to."
 
 **[CALLOUT: "Department default, or let each officer pick their own"]**
 
 > "There are two scopes. You set a department default that everybody sees. And
 > you decide whether individual officers may keep their own selection on top of
-> it — turn that off and the whole command staff is looking at the same four
+> it — turn that off and the whole command staff is looking at the same
 > numbers, which is sometimes exactly what you want before a meeting."
 
-> "If you change nothing, you keep the built-in four. This upgrade does not
+> "If you change nothing, you keep the built-in ones. This upgrade does not
 > blank anybody's page."
 
 **[SCREEN: The Members page under an account without `medical_screening.view`,
-showing the screening tile reading 'unknown']**
+showing a dash for the screening number]**
 
 > "One change to know before somebody reports it as broken. The screening
 > compliance number and the members attention queue read medical information,
 > and until this release anybody with member management could see them. Now
 > they need `medical_screening.view` as well."
 
-> "Notice what it does without it: the tile says **unknown**. It doesn't
-> vanish. That's deliberate — a tile that disappears makes people hunt for it
-> and file a ticket. A tile that says it can't tell you is answering the
+> "Notice what it does without it: the number shows as a dash. It doesn't
+> vanish. That's deliberate — a number that disappears makes people hunt for it
+> and file a ticket. A number that says it can't tell you is answering the
 > question."
 
 **[PRODUCTION NOTE — 2026-12-18. Recorded as `04-chief-18-admin-numbers`. The
-card does not print the word "unknown": it shows a dash (`—`, `UNKNOWN_VALUE`
-in `admin_hub_service.py`), and the members attention queue is empty for that
-account. The narration says "a dash". The metrics settings are the page's
+number shows a dash (`—`, `UNKNOWN_VALUE` in `admin_hub_service.py`), and the
+members attention queue is empty for that account. 2026-12-27: the four cards
+and the always-open list became one line of numbers and a button (#5856); the
+guide's `shots.json` has the new wording and is not filmed yet. The metrics settings are the page's
 **Settings** tab, under **Headline metrics**; the scope switch is "Apply these
 four metrics to everyone who can see this page", and "keep their own" is that
 switch turned off. The video saves the department default with the switch on.]**
@@ -1637,8 +1642,10 @@ again.]**
 
 **[CALLOUT: Daily routine steps appearing one at a time]**
 
-> "**Morning:** Check the dashboard. See tonight's event RSVPs. Review any
-> pending shift swap requests. Check the training compliance number."
+> "**Morning:** Open the dashboard's My Department tab and read Your work:
+> what's waiting on you, urgent things first, with training compliance under
+> the list. Review any shift swap requests in it. Then open Events to see
+> tonight's RSVPs."
 
 > "**Before Events:** Pull up the event detail to see who's coming. If it's a
 > training event, verify the instructor and materials are set."
@@ -1711,8 +1718,8 @@ again.]**
 > meeting it skips anyone on leave that day unless they answered anyway. No reminders disables delivery. Optional
 > events default to sign-ups; mandatory events default to all active members
 > until I make an explicit choice. Email still follows each member's own Event
-> reminders switch — unless you make it mandatory: Administration, Forms &
-> Comms, Member Emails & Texts, Require Event reminders for every member."
+> reminders switch — unless you make it mandatory: Administration, Forms and
+> Communications, Member Emails & Texts, Require Event reminders for every member."
 >
 > "Flexible self-check-in now opens sixty minutes early. Strict opens at the
 > actual or scheduled start; Window defaults to fifteen minutes on either side.

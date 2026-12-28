@@ -65,6 +65,32 @@ describe('VotingEligibilitySection', () => {
     expect(fields.className).not.toMatch(/grid-cols/);
   });
 
+  it('drops the old date when a new standing has cleared it', async () => {
+    const overridden = { ...waiting, voting_wait_from: '2019-01-01', voting_wait_override_reason: 'Transferred in' };
+    getMemberVotingEligibility.mockResolvedValue(overridden);
+    const { rerender } = renderWithRouter(
+      <VotingEligibilitySection userId="u1" memberName="Sam Admin" refreshKey="regular" />
+    );
+    expect(await screen.findByLabelText(/^Count the wait from/)).toHaveValue('2019-01-01');
+
+    getMemberVotingEligibility.mockResolvedValue(waiting);
+    rerender(<VotingEligibilitySection userId="u1" memberName="Sam Admin" refreshKey="life" />);
+    await waitFor(() => expect(screen.getByLabelText(/^Count the wait from/)).toHaveValue(''));
+  });
+
+  it('keeps an unsaved reason when only the service dates changed', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithRouter(
+      <VotingEligibilitySection userId="u1" memberName="Sam Admin" refreshKey="2010" />
+    );
+    await user.type(await screen.findByLabelText(/^Reason/), 'Board vote');
+
+    getMemberVotingEligibility.mockResolvedValue({ ...waiting, type_since: '2024-02-03' });
+    rerender(<VotingEligibilitySection userId="u1" memberName="Sam Admin" refreshKey="2011" />);
+    expect(await screen.findByText('Feb 3, 2024')).toBeInTheDocument();
+    expect(screen.getByLabelText(/^Reason/)).toHaveValue('Board vote');
+  });
+
   it('requires a reason before waiving the wait', async () => {
     const user = userEvent.setup();
     renderWithRouter(<VotingEligibilitySection userId="u1" memberName="Sam Admin" />);

@@ -337,6 +337,7 @@ export interface AuditLogFilters {
 interface AuditLogExportFilters {
   event_category?: string | undefined;
   severity?: AuditSeverity | undefined;
+  search?: string | undefined;
 }
 
 export const auditLogService = {
@@ -973,10 +974,14 @@ export const memberStatusService = {
   /** Replaces the member's whole stint list; the backend validates it as a set. */
   async replaceServicePeriods(
     userId: string,
-    periods: import('../types/user').ServicePeriodInput[]
+    periods: import('../types/user').ServicePeriodInput[],
+    revision: string,
+    hireDate: string | null
   ): Promise<import('../types/user').ServiceHistory> {
     const response = await api.put<import('../types/user').ServiceHistory>(`/users/${userId}/service-periods`, {
       periods,
+      revision,
+      hire_date: hireDate,
     });
     return response.data;
   },

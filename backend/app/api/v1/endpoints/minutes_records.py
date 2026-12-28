@@ -40,6 +40,7 @@ from app.api.v1.endpoints.minutes import (
 )
 from app.core.audit import log_audit_event
 from app.core.database import get_db
+from app.core.event_audience import audit_title
 from app.core.security_middleware import check_rate_limit
 from app.core.utils import ensure_found, handle_service_errors, safe_error_detail
 from app.models.user import User
@@ -1101,7 +1102,7 @@ async def recall_minutes(
         event_type="minutes_recalled",
         event_category="meetings",
         severity="info",
-        event_data={"minutes_id": minutes_id, "title": minutes.title},
+        event_data={"minutes_id": minutes_id, "title": await audit_title(db, minutes)},
         user_id=str(current_user.id),
     )
     return await _respond(db, current_user, minutes)

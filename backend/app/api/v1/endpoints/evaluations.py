@@ -116,6 +116,7 @@ from app.services.evaluation_document_service import EvaluationDocumentService
 from app.services.evaluation_grading import grade_content
 from app.services.evaluation_service import EvaluationService
 from app.services.evaluation_template_service import EvaluationTemplateService
+from app.utils.csv_export import for_excel
 
 router = APIRouter()
 
@@ -750,7 +751,7 @@ async def export_period_results(
         {"period_id": period_id},
     )
     return Response(
-        content=csv_text,
+        content=for_excel(csv_text),
         media_type="text/csv; charset=utf-8",
         headers={
             "Content-Disposition": 'attachment; filename="evaluation-results.csv"',
