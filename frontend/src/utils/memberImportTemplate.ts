@@ -120,12 +120,15 @@ export const importableStatuses = (tiers: readonly MembershipTierName[]): string
  * Every screen shows a tier by its name ("Senior Member") and the server knows
  * it only by its id, so both are accepted. Ids are entered last: a name that is
  * also another standing's id reads as the id, which is how the server reads it.
+ *
+ * A tier whose id the server refuses is still here, so its name cannot fall
+ * through to a built-in status: check the result against MEMBER_STATUS_SHAPE.
  */
 export const statusLookup = (tiers: readonly MembershipTierName[]): Map<string, string> => {
   const lookup = new Map<string, string>();
   const add = (word: string, status: string | undefined) => {
     const key = word.trim().toLowerCase();
-    if (key && status && MEMBER_STATUS_SHAPE.test(status)) lookup.set(key, status);
+    if (key && status) lookup.set(key, status);
   };
   Object.values(MemberStatus).forEach((status) => add(`${status} member`, status));
   tiers.forEach((tier) => add(tier.name, canonicalMemberStatus(tier.id)));

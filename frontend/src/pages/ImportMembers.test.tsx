@@ -1394,6 +1394,16 @@ describe('ImportMembers — the department’s own values', () => {
     expect(await screen.findByText(/memberStatus "_Volunteer" is not a membership status or tier/)).toBeInTheDocument();
   });
 
+  it('does not read a refused tier as the built-in status its name also spells', async () => {
+    mockGetTierNames.mockResolvedValue([{ id: '_volunteer', name: 'Regular Member' }]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,Regular Member');
+
+    expect(
+      await screen.findByText(/memberStatus "Regular Member" is not a membership status or tier/)
+    ).toBeInTheDocument();
+  });
+
   it('still ships usable examples when no ranks, tiers or stations are set up', async () => {
     mockGetRankLadder.mockResolvedValue([]);
     mockGetTierNames.mockRejectedValue(new Error('down'));

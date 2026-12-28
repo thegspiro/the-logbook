@@ -681,7 +681,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
     if (data.memberStatus) {
       const status = statuses.get(data.memberStatus.trim().toLowerCase()) ?? canonicalMemberStatus(data.memberStatus);
       const known =
-        tiers === null ? MEMBER_STATUS_SHAPE.test(status ?? '') : [...statuses.values()].includes(status ?? '');
+        MEMBER_STATUS_SHAPE.test(status ?? '') && (tiers === null || [...statuses.values()].includes(status ?? ''));
       if (known) {
         data.memberStatus = status;
       } else {
