@@ -1787,9 +1787,8 @@ with `readOnly`: the settings, sections and steps as text, with **Print** and
 there** (#5016). See [Knowledge Tests](#knowledge-tests).
 
 **One Training header** (#5062, owner decisions 2026-12-07). The Training
-sections strip now sits above the admin header on Training Administration and
-Compliance Settings (`TrainingSectionStrip`), and keeps **Course Library**
-marked on the hub's Courses tab. Programs, a program's page, Skills Testing and
+sections strip that #5062 put above the admin header on Training Administration
+and Compliance Settings was removed on 2026-12-27 (#5856). Programs, a program's page, Skills Testing and
 Course Library drop the officer-only crumb through Training Administration; the
 officer-only pages (Cohorts, Log Shift Report, Skills Templates, Approval,
 Compliance Settings) keep it. The waiver pages sit in the page column. A

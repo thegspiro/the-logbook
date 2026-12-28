@@ -161,6 +161,13 @@ See [RELEASING.md](RELEASING.md#upgrade-and-roll-back).
 Newest first. Every entry here is a change that was safe on a fresh install
 and refused to boot an existing one.
 
+### The series-ending email gives the real date (2026-12-27)
+
+Nothing blocks a restart. Migration `c7d25e8f1a36` rewrites the stored
+**Recurring Series Ending Soon** email so it names the last date instead of saying "approximately
+6 months". A template your department has edited is left alone: open it under
+**Email Templates** and check that wording yourself.
+
 ### Reasons for meeting excusals are encrypted (2026-12-28)
 
 Migration `f3a90c5e7b14` encrypts why each member was excused from a meeting.

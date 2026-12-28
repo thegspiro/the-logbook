@@ -5,6 +5,50 @@ section at the top of the current month's page, and a new month starts a
 new page. The engineering audit behind each pass is in
 [`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md).
 
+## Recent changes: December 27 – 28, 2026
+
+The engineering audit is
+[`docs/CHANGE_AUDIT_2026-12.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/CHANGE_AUDIT_2026-12.md#change-audit-december-27--28-2026).
+Before upgrading, read
+[`docs/UPGRADING.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/UPGRADING.md):
+more data is encrypted, and imported meetings stop counting toward voting until
+somebody confirms them.
+
+- **Before your next election, confirm past meetings.** Meetings brought in by the
+  Historical Data Import count toward voting only after an officer has checked who
+  was there. Open **Elections → Meeting Attendance → Past meetings**. See
+  [Elections](Module-Elections).
+- **Quartermaster has its own menu entry.** Its **Desk** finds the member at the
+  counter and shows who is asking for gear or bringing it back. **Member Gear**
+  shows everything one member holds on one screen. Inventory Administration keeps
+  the catalog and stock. See [Inventory](Module-Inventory).
+- **Administration pages have a shorter header.** Figures are on one line, sections
+  are tabs, and a red button opens the list of what needs attention.
+- **Only the IT Manager can change the mail server** or sending account. Emails
+  carrying a password, a sign-in link or a ballot can no longer be scheduled.
+- **More is encrypted:** performance evaluations, notes about members and
+  applicants, reasons for being excused, and links that work without signing in.
+  Backups taken before the upgrade still hold the plain text. See
+  [Encryption](Security-Encryption).
+- **Private meetings stay private.** The Audit Log no longer shows their titles,
+  and invited members' browsers no longer receive the list of who was left out.
+- **Notifications.** Tapping one opens its page without restarting the app, and
+  asks first if you have unsaved work.
+- **Members.** The Edit Member page can now change everything an officer can change
+  on the profile. A Life member who rejoins with service restarted at zero comes
+  back as Regular.
+- **Public website.** Each page is edited on its own screen, with its photo.
+- **Public forms** point out a wrongly formatted answer before the form is sent.
+- **Driver exceptions.** A chief can take back a request they raised, or turn down
+  one raised for them. Approving still needs another chief.
+- **Evaluations.** Amending one keeps the figures it was first written on.
+- **Exports.** The Audit Log file follows your search, and Excel shows accented
+  names correctly.
+- **Finance.** Screening Invoices is under **Reports** in Finance Administration.
+
+**Screenshots:** 18 need replacing, 7 are needed and 1 needs checking; see
+[`docs/training/SCREENSHOT_CURRENCY.md`](https://github.com/thegspiro/the-logbook/blob/main/docs/training/SCREENSHOT_CURRENCY.md).
+
 ## Recent changes: December 26 – 27, 2026
 
 The engineering audit is

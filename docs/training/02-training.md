@@ -2967,7 +2967,7 @@ type is **Training**. **Edit** on the event page changes it later.
   and record**.
 
   _(2026-12-14)_ The approval page opens under the Administration header (trail
-  **⌂ › Administration**, the ADMINISTRATION label). Its title is the event's
+  **⌂ › Administration**). Its title is the event's
   name, and the line beneath it reads **Approve training credit · Open the
   event**, linking back to the event. **Course Cohorts** and **Manual Shift
   Report Entry** use the same header.

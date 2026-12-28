@@ -311,7 +311,8 @@ training program. They are managed through `/api/v1/apparatus/evoc-levels`.
 - **Driver exceptions** — a member can request an exception to the EVOC
   requirement (`POST /apparatus/driver-exceptions`). It confers nothing until
   someone else holding `apparatus.approve_driver_exception` approves it, and it
-  can be revoked. _(2026-12-09, AP2-37)_ The **Request exception** form on
+  can be revoked. The requester or the driver, if they hold that permission,
+  can turn a pending request down _(2026-12-28)_. _(2026-12-09, AP2-37)_ The **Request exception** form on
   **Who Can Fill What → Driver exceptions** lists the Apparatus module's
   vehicles; it used to list the scheduling rigs, whose ids the backend
   refuses, so only **Any apparatus** could be sent. The blocked-driver window

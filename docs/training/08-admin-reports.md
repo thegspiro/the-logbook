@@ -1043,6 +1043,9 @@ Scheduling's numbers count what officers expect:
 
 ### Inventory Administration
 
+Handing gear out and taking it back are on the separate **Quartermaster** page
+_(2026-12-27)_; see [Quartermaster](./05-inventory.md#quartermaster).
+
 The Inventory Administration hub links to the equipment-check console and the department
 store. It opens for officers who manage inventory, who create and edit
 equipment check templates (**inventory.check_manage**), or who manage the store.
@@ -1094,7 +1097,7 @@ pages, Storage Areas, Training Cohorts, training credit approval, the skills
 test and evaluation template builders, and the Finance dashboard, budgets,
 approvals, reports and dues. Each now shows the same trail starting **⌂ >
 Administration** and the title. Pages in an area
-with a row of sections keep that row, between the trail and the label. Pages
+with a row of sections keep that row, between the trail and the title. Pages
 that members also use keep their area's own header: attendance requests, CRR
 activities, purchase, expense and check requests, equipment checklists, and
 a member's own evaluations.

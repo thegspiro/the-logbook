@@ -1,5 +1,38 @@
 # Script currency
 
+## 2026-12-28 documentation pass
+
+Covers #5856 to #5894. The recorded narration was searched for what changed.
+Footage was not watched, and nothing was recorded. **#5893, still open, already
+rewrites most of what these changes made wrong**, so its scripts were left alone
+here:
+
+- **22 Quartermaster (all 15 episodes) and 23 Inventory manager (1, 14)**: the
+  Issuance & Members and Requests & Approvals areas are gone; that work is under
+  **Quartermaster**.
+- **26 Communications (7)**: only the IT Manager can change the mail server.
+- **Public website**: each page has its own screen.
+- **12 Elections (1), 07 Secretary (7) and 03 Historical import**: confirming past
+  meetings. `07-secretary-07-elections` is **already on YouTube**, without this step, so the upload
+  needs replacing.
+
+If #5893 is not merged, all of these still need re-recording.
+
+**Narration still true, with something to add at the next re-record:**
+
+- **Short 8BB (former member)**: **Restart at zero** now also brings a Life member
+  back as Regular.
+- **`02-setup-03-positions`**: the same line about restarting service.
+
+**Voice:** videos are now narrated with Kokoro's Heart voice (#5871). See
+`video-production/README.md` before recording.
+
+**Edited:** 03 (what is encrypted, the header note), 04 (the header note) and 08
+(8BB).
+
+**Candidate new shorts:** confirming a past meeting from its minutes, handing out
+gear from the Quartermaster's Desk, and taking back a driver exception request.
+
 ## 2026-12-27 documentation pass
 
 Covers #5817 and #5823 to #5859. The recorded narration was searched for what

@@ -1,5 +1,47 @@
 # Screenshot currency
 
+## Queued by the December 27 – 28 documentation pass
+
+Source: [CHANGE_AUDIT_2026-12](../CHANGE_AUDIT_2026-12.md#change-audit-december-27--28-2026).
+Nothing was captured by this pass. Each Replace image was opened and compared
+with the code. The queues below are still open as well.
+
+**Replace (18 images)**
+
+| Guide | Image | What is out of date |
+| --- | --- | --- |
+| 05 | `05-97-needs-attention-pending-return`, `05-132-departure-clearance-needs-attention` | **Take these first.** The captions describe the Quartermaster's Desk; the pictures still show **Waiting for action** on Inventory Administration |
+| 05 | `05-11-allowances`, `05-12-new-allowance-modal`, `05-27-equipment-kit-modal`, `05-31-equipment-kits` | Now under **Quartermaster → Kits & Limits** |
+| 05 | `05-45-impact-planner`, `05-59-impact-planner-results`, `05-71-impact-planner-replacement` | The same |
+| 05 | `05-68-equipment-request-states` | Now under **Quartermaster → Requests & Returns** |
+| 05 | `05-14-reorder-requests` | Now under **Catalog**; the Issuance & Members and Requests & Approvals areas are gone |
+| 05 | `05-54-admin-hub-assign`, `05-60-admin-hub-groups` | The same two areas, and the old header |
+| 00 | `00-16-sidebar-admin`, `00-26-sidebar-officer-operations` | No **Quartermaster** in the Administration menu |
+| 01 | `01-07-admin-member-edit` | No photo, notification, Account Status, Service History, Reports To or Qualifications controls |
+| 01 | `01-49-anonymize-member` | **Kept** does not list the donor record |
+| 02 | `02-101-expired-enrollment-reopen` | Says the new deadline is optional; it is required |
+
+**Create (7)**
+
+| Guide | Screen |
+| --- | --- |
+| 05 | The Quartermaster's **Desk** with a name typed, one match showing **Hand out** and **Take back**, and the Asking for gear and Coming back lists filled |
+| 14 | **Past meetings** with several meetings waiting |
+| 14 | **Check attendance** after pasting names, with one under **Names to check** |
+| 14 | The yellow notice on the Elections list, with **Confirm past meetings** |
+| 08 | **Settings → Email** as an officer who is not the IT Manager: the platform shown but locked |
+| 03 | A pending driver exception as the chief who raised it: **Withdraw request** and no **Approve** |
+| 10 | **Open the notification?** on a phone, over a half-filled form |
+
+Use invented members and names.
+
+**Check (1):** `03-630-driver-exception-request-apparatus` (browser frame and the
+old Scheduling Administration header).
+
+The 08 row in the queue below for Public Website settings with **Fire station**
+chosen is now the **Look** tab. `08-131`, `08-133`, `08-142` and `08-179` were
+retaken by #5885 and are current.
+
 ## Queued by the one-screen Member Gear page _(2026-12-28)_
 
 **Replace** `05-24-member-inventory`: the page is now the member list beside one

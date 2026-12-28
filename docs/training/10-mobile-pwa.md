@@ -1005,6 +1005,13 @@ switches save as soon as you change them.
 schedule changes, apparatus maintenance due, election notices and the rest.
 You do not turn it on per type.
 
+**Tapping a notification opens its page** _(2026-12-28)_. If The Logbook is
+already open, it moves to that page without restarting, and shows the latest
+information. If you have entered something and not saved it, or a window is
+open, it asks **Open the notification?** first: **Stay here** keeps your work,
+and **Open it** loses it. Before, tapping reloaded the app and anything you had
+typed was gone.
+
 **Push is per device, not per account.** If you use the app on your phone and on
 the station tablet, turn it on in both, and you will be reached on both.
 

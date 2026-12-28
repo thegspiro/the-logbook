@@ -2167,6 +2167,9 @@ department's default marked; the **Return date**.]**
 > time away. **Restart at zero** starts them over and keeps the old years on
 > record as prior service. Set the return date, then **Reactivate**."
 
+**[PRODUCTION NOTE — 2026-12-28. Still true. Optional add: with **Restart at
+zero**, a Life member comes back as Regular (#5841).]**
+
 **[0:36 — SCREEN: Their profile's **Service History** card.]**
 
 > "Their Service History shows every stint. Years of service now count only the
