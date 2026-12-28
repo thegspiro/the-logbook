@@ -66,7 +66,11 @@ from app.services.historical_hours_match import unplaced_time
 from app.services.historical_staffing_mapping import Decisions
 from app.utils.edit_window import as_utc, changed_since
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
-from app.utils.org_timezone import local_date, resolve_scheduling_timezone
+from app.utils.org_timezone import (
+    local_date,
+    local_day_start_utc,
+    resolve_scheduling_timezone,
+)
 from app.utils.volunteer_setup import credited_from
 
 _CHUNK = 500
@@ -101,7 +105,10 @@ def attendance_is_settled(
 
 
 def moved_since_import(
-    row: ImportedSignupReview, start: Optional[datetime], end: Optional[datetime]
+    row: ImportedSignupReview,
+    start: Optional[datetime],
+    end: Optional[datetime],
+    tz: ZoneInfo,
 ) -> bool:
     """Whether the event now runs at a time the sign-up was not for: an officer
     moved it in the event editor, which leaves no postponement behind. What was
@@ -113,7 +120,10 @@ def moved_since_import(
     if not (begins and ends and signed_from and signed_to):
         return False
     if not row.has_times:
-        signed_to = max(signed_to, signed_from + timedelta(days=1))
+        # To the next midnight on the department's clock: a day the clocks
+        # change on is not 24 hours long.
+        next_day = local_date(signed_from, tz) + timedelta(days=1)
+        signed_to = max(signed_to, local_day_start_utc(next_day, tz))
     return begins >= signed_to or ends <= signed_from
 
 
@@ -163,6 +173,24 @@ def _vouched_training() -> List[Any]:
         .correlate(record)
         .exists()
     )
+    submitted = (
+        select(TrainingSubmission.id)
+        .where(
+            TrainingSubmission.organization_id == record.organization_id,
+            TrainingSubmission.training_record_id == record.id,
+        )
+        .correlate(record)
+        .exists()
+    )
+    # A training officer can bring in a learning system's report that names
+    # themselves. A submission keeps its member as the creator and is judged by
+    # its review; an event's credit rests on its attendance.
+    brought_in_by_another = or_(
+        record.created_by.is_(None),
+        record.created_by != record.user_id,
+        record.source_event_id.isnot(None),
+        submitted,
+    )
     # Credit for a class held before the member joined its cohort: they
     # covered the material some other way, so the class's date says nothing
     # about where they were.
@@ -179,6 +207,7 @@ def _vouched_training() -> List[Any]:
         record.status == TrainingStatus.COMPLETED,
         record.voided_at.is_(None),
         ~self_reported,
+        brought_in_by_another,
         ~missed,
     ]
 
@@ -267,6 +296,7 @@ class ImportedSignupService:
     def __init__(self, db: AsyncSession):
         self.db = db
         self._matching_in: Optional[SessionTransaction] = None
+        self._zones: Dict[str, ZoneInfo] = {}
 
     @property
     def _matching(self) -> bool:
@@ -395,6 +425,8 @@ class ImportedSignupService:
                         ExternalShiftHours.end_at,
                         ExternalShiftHours.shift_date,
                         ExternalShiftHours.created_at,
+                        # An import can credit less than the times span.
+                        ExternalShiftHours.duration_minutes,
                     ).where(
                         ExternalShiftHours.organization_id == org_id,
                         ExternalShiftHours.user_id.in_(users),
@@ -404,8 +436,17 @@ class ImportedSignupService:
                     ExternalShiftHours,
                 )
             )
-            for row in external.all():
-                add(ImportedRecordKind.EXTERNAL_SHIFT_HOURS, *row)
+            for rid, who, start, end, on, made, credited in external.all():
+                add(
+                    ImportedRecordKind.EXTERNAL_SHIFT_HOURS,
+                    rid,
+                    who,
+                    start,
+                    end,
+                    on,
+                    made,
+                    minutes=credited,
+                )
 
             admin = await self.db.execute(
                 self.current(
@@ -853,6 +894,18 @@ class ImportedSignupService:
         await self.db.flush()
         return opened
 
+    async def moved(
+        self,
+        row: ImportedSignupReview,
+        start: Optional[datetime],
+        end: Optional[datetime],
+    ) -> bool:
+        """``moved_since_import`` on the department's calendar."""
+        org_id = str(row.organization_id)
+        if org_id not in self._zones:
+            self._zones[org_id] = await resolve_scheduling_timezone(self.db, org_id)
+        return moved_since_import(row, start, end, self._zones[org_id])
+
     async def _attendance_closed(
         self, row: ImportedSignupReview, *, clearing: bool = False
     ) -> bool:
@@ -885,7 +938,7 @@ class ImportedSignupService:
         closed, made, postponed, cancelled, start, end = event
         return attendance_is_settled(
             closed, made, postponed, cancelled and not clearing
-        ) or (not clearing and moved_since_import(row, start, end))
+        ) or (not clearing and await self.moved(row, start, end))
 
     async def back(
         self, row: ImportedSignupReview, entry: signup_match.TimeEntry
@@ -951,7 +1004,7 @@ class ImportedSignupService:
                 barred = {
                     str(r.id)
                     for r in about[str(event_id)]
-                    if settled or moved_since_import(r, start, end)
+                    if settled or await self.moved(r, start, end)
                 }
                 if barred:
                     closed[str(event_id)] = barred
@@ -1093,13 +1146,12 @@ class ImportedSignupService:
         flag_modified(answer, "updated_at")
         await self.db.flush()
 
-    async def _check_out(self, row: ImportedSignupReview) -> None:
-        """Clear the check-in matching this sign-up wrote, never one an officer
-        or the event itself recorded, and not while other time still backs it."""
-        wrote, row.created_time_id = row.created_time_id, None
-        if not row.event_id or await self._attendance_closed(row, clearing=True):
-            return
-        still = await self.db.scalar(
+    async def other_match(
+        self, row: ImportedSignupReview
+    ) -> Optional[ImportedSignupReview]:
+        """A sign-up of the same member at the same event that recorded time
+        still answers, for a caller whose own no longer rests on any."""
+        found: Optional[ImportedSignupReview] = await self.db.scalar(
             select(ImportedSignupReview)
             .where(
                 ImportedSignupReview.organization_id == row.organization_id,
@@ -1112,6 +1164,39 @@ class ImportedSignupService:
             .with_for_update()
             .execution_options(populate_existing=True)
         )
+        return found
+
+    async def hand_over_recorded(
+        self,
+        row: ImportedSignupReview,
+        still: ImportedSignupReview,
+        answer: EventRSVP,
+    ) -> None:
+        """An officer has taken back the time they recorded for ``row``: leave
+        the member checked in for ``still``, which recorded time answers, and
+        make the check-in that one's to take back. The caller has cleared what
+        the officer entered, and not saved it."""
+        still.created_time_id = still.created_time_id or str(answer.id)
+        if row.created_seat_id:
+            still.created_seat_id = still.created_seat_id or row.created_seat_id
+        if (
+            answer.is_volunteer
+            and row.previous_status
+            and row.previous_status != RSVPStatus.GOING.value
+        ):
+            # As ``_check_in`` keeps it for crew, whose answer ``mark_present``
+            # leaves alone.
+            answer.answer_before_check_in = row.previous_status
+        answer.checked_in_at = still.starts_at
+        await self._save_unmarked(answer)
+
+    async def _check_out(self, row: ImportedSignupReview) -> None:
+        """Clear the check-in matching this sign-up wrote, never one an officer
+        or the event itself recorded, and not while other time still backs it."""
+        wrote, row.created_time_id = row.created_time_id, None
+        if not row.event_id or await self._attendance_closed(row, clearing=True):
+            return
+        still = await self.other_match(row)
         if still is not None:
             still.created_time_id = still.created_time_id or wrote
             if row.created_seat_id:

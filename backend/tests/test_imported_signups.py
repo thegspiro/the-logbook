@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi import UploadFile
@@ -76,7 +77,10 @@ from app.services.historical_import_undo import HistoricalImportUndoService
 from app.services.historical_staffing_commit import HistoricalStaffingCommitService
 from app.services.historical_staffing_service import HistoricalStaffingService
 from app.services.imported_signup_match import OpenSignup, TimeEntry, match
-from app.services.imported_signup_service import ImportedSignupService
+from app.services.imported_signup_service import (
+    ImportedSignupService,
+    moved_since_import,
+)
 from app.services.member_anonymization_service import MemberAnonymizationService
 from app.services.scheduling_service import SchedulingService
 from app.services.signup_review_service import (
@@ -130,6 +134,34 @@ def _entry(kind, rid="r", start=None, end=None, day=2, user="alice", **more):
 CLASS = ImportedRecordKind.TRAINING_RECORD
 OFFICE = ImportedRecordKind.ADMIN_HOURS_ENTRY
 OUTSIDE = ImportedRecordKind.EXTERNAL_SHIFT_HOURS
+
+
+@pytest.mark.unit
+class TestADateOnlySignUpsDay:
+    """The clocks went back on 6 November 2016 and forward on 13 March."""
+
+    @pytest.mark.parametrize(
+        ("day", "begins", "moved"),
+        [
+            (date(2016, 11, 6), datetime(2016, 11, 6, 23), False),
+            (date(2016, 11, 6), datetime(2016, 11, 7, 0, 15), True),
+            (date(2016, 3, 13), datetime(2016, 3, 13, 23), False),
+            (date(2016, 3, 13), datetime(2016, 3, 14, 0, 15), True),
+        ],
+    )
+    def test_it_ends_at_the_departments_midnight(self, day, begins, moved):
+        tz = ZoneInfo("America/New_York")
+        midnight = datetime(day.year, day.month, day.day, tzinfo=tz)
+        row = ImportedSignupReview(
+            starts_at=midnight.astimezone(timezone.utc),
+            ends_at=midnight.astimezone(timezone.utc) + timedelta(hours=1),
+            has_times=False,
+        )
+        start = begins.replace(tzinfo=tz).astimezone(timezone.utc)
+
+        assert (
+            moved_since_import(row, start, start + timedelta(minutes=30), tz) is moved
+        )
 
 
 @pytest.mark.unit
@@ -1076,6 +1108,57 @@ class TestWhatAnAnswerRestsOn:
         assert his_id in {r.id for r in await _rows(db_session, org)}
         assert (await _party_rsvp(db_session, org, alice)).checked_in is False
 
+    @pytest.mark.parametrize("seat", ["role", "place"])
+    async def test_taking_back_time_keeps_a_check_in_other_time_answers(
+        self, db_session, seat
+    ):
+        """A later roster can give the member a second sign-up at the event,
+        answered by hours of their own while they are already checked in."""
+        org, admin, import_id, alice, bob, _ = await _committed(db_session)
+        who = alice if seat == "role" else bob
+        row = await _one(db_session, org, "Birthday Party", who)
+        review_id, event_id = row.id, row.event_id
+        before = await _party_rsvp(db_session, org, who)
+        status = before.status if before else None
+        second = ImportedSignupReview(
+            organization_id=org,
+            historical_import_id=import_id,
+            source_system=row.source_system,
+            seat_key="staff-seat:second",
+            kind=SignupReviewKind.EVENT.value,
+            status="open",
+            user_id=who,
+            event_id=event_id,
+            activity="Second sheet",
+            title="Second",
+            starts_at=as_utc(row.starts_at) + timedelta(minutes=30),
+            ends_at=row.ends_at,
+        )
+        service = SignupReviewService(db_session)
+        await service.record_time(org, review_id, BOTH, admin, _at(7, 14), _at(7, 17))
+        entry = await _office_time(db_session, org, who, _at(7, 14), _at(7, 17))
+        db_session.add(second)
+        await db_session.flush()
+        signups = ImportedSignupService(db_session)
+        assert await signups.back(second, _entry(OFFICE, entry)) is True
+        await db_session.commit()
+
+        await service.reopen(org, review_id, BOTH)
+
+        rsvp = await _party_rsvp(db_session, org, who)
+        assert rsvp.checked_in is True
+        assert as_utc(rsvp.checked_in_at) == as_utc(second.starts_at)
+        assert rsvp.override_check_in_at is None
+        assert rsvp.override_duration_minutes is None
+
+        # The check-in now goes with the hours that answer the second.
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+        )
+        assert await signups.reopen_unbacked(org) == 1
+        rsvp = await _party_rsvp(db_session, org, who)
+        assert (rsvp and (rsvp.checked_in, rsvp.status)) == (status and (False, status))
+
     @pytest.mark.parametrize("role_first", [True, False])
     async def test_one_member_covering_a_role_and_a_place(self, db_session, role_first):
         org, admin, _, alice, bob, _ = await _committed(db_session)
@@ -1173,6 +1256,25 @@ class TestWhatAnAnswerRestsOn:
             for r in await _rows(db_session, org)
             if r.activity == "Birthday Party"
         } == {alice, bob}
+
+    @pytest.mark.parametrize(("credited", "status"), [(120, "open"), (690, "matched")])
+    async def test_an_outside_shift_backs_only_what_it_credits(
+        self, db_session, credited, status
+    ):
+        """Two hours of a twelve-hour span could be any two of them."""
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        entry_id = await _outside_shift(db_session, org, bob)
+        entry = await db_session.get(ExternalShiftHours, entry_id)
+        entry.start_at, entry.end_at = _at(7, 10), _at(7, 22)
+        entry.duration_minutes = credited
+        await db_session.commit()
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == status
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert rsvp.checked_in is (status == "matched")
 
     async def test_an_outside_shift_moved_to_another_day(self, db_session):
         org, admin, import_id = await _setup(db_session)
@@ -2288,6 +2390,55 @@ class TestWhatAnAnswerRestsOn:
         row = await _one(db_session, org, "Birthday Party", bob)
         assert (row.status, row.matched_kind) == ("matched", "training_record")
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    @pytest.mark.parametrize("own", [True, False])
+    @pytest.mark.parametrize("way", ["upload", "statement"])
+    async def test_a_report_an_officer_brought_in_for_themselves(
+        self, db_session, way, own
+    ):
+        """Nothing stops the file naming the officer who uploads it."""
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        (await db_session.get(User, bob)).membership_number = "77"
+        await db_session.commit()
+        by = bob if own else admin
+        if way == "upload":
+            provider = ExternalTrainingProvider(
+                organization_id=org,
+                name="Provider",
+                provider_type=ExternalProviderType.TARGET_SOLUTIONS,
+            )
+            db_session.add(provider)
+            await db_session.flush()
+            _, created, _ = await ExternalTrainingSyncService(
+                db_session
+            ).upload_target_solutions_report(
+                provider,
+                "Employee ID,Email,Transcript ID,Assignment Name,Completion Date,"
+                "Duration (hours)\n77,,1,Pump Operations,05/07/2016,3\n",
+                by,
+            )
+            assert created == 1
+        else:
+            db_session.add(
+                XAPIStatement(
+                    organization_id=org,
+                    user_id=bob,
+                    verb_id="http://adlnet.gov/expapi/verbs/completed",
+                    object_id="https://lms.test/pump",
+                    object_name="Pump Operations",
+                    completion=True,
+                    duration_seconds=3 * 3600,
+                    statement_timestamp=_at(7, 17),
+                    raw_statement={},
+                )
+            )
+            await db_session.flush()
+            service = XAPIService(db_session)
+            assert await service.process_unprocessed(org, created_by=by) == 1
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert row.status == ("open" if own else "matched")
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is not own
 
     async def test_hours_from_a_course_mapping_come_and_go(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)

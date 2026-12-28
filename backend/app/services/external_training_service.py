@@ -2358,7 +2358,9 @@ class ExternalTrainingSyncService:
         await self.db.flush()
 
         await self._stage_records(provider, sync_log, records)
-        created, awaiting_member = await self.credit_matched_members(provider, sync_log)
+        created, awaiting_member = await self.credit_matched_members(
+            provider, sync_log, created_by=user_id
+        )
         sync_log.completed_at = datetime.now(timezone.utc)
         return sync_log, created, awaiting_member
 
@@ -2366,13 +2368,15 @@ class ExternalTrainingSyncService:
         self,
         provider: ExternalTrainingProvider,
         sync_log: ExternalTrainingSyncLog,
+        created_by: Optional[str] = None,
     ) -> Tuple[int, int]:
         """Turn this run's matched completions into training records.
 
         Runs after staging, for API sync and upload alike, so a completion is
         credited the moment its member is known however it arrived. Rows with
-        no member wait under Imports. Returns (records created, rows waiting
-        for a member).
+        no member wait under Imports. ``created_by`` is the officer who
+        uploaded the report; a sync has none. Returns (records created, rows
+        waiting for a member).
         """
         await self.db.flush()
         staged = (
@@ -2401,7 +2405,9 @@ class ExternalTrainingSyncService:
             if not import_record.user_id:
                 awaiting_member += 1
                 continue
-            training_record = await self._import_or_mark_failed(import_record)
+            training_record = await self._import_or_mark_failed(
+                import_record, created_by=created_by
+            )
             if training_record is not None:
                 created.append(training_record)
         await self.feed_imported_records_to_pipelines(created)

@@ -47,7 +47,6 @@ from app.services.imported_signup_service import (
     COVER_KEY,
     ImportedSignupService,
     closed_since_import,
-    moved_since_import,
 )
 from app.services.pre_shift_work_service import PreShiftWorkService
 from app.utils.edit_window import as_utc
@@ -351,8 +350,7 @@ class SignupReviewService:
             )
         return event
 
-    @staticmethod
-    def _refuse_not_held(row: ImportedSignupReview, event: Event) -> None:
+    async def _refuse_not_held(self, row: ImportedSignupReview, event: Event) -> None:
         if event.is_cancelled or event.postponed_at is not None:
             what = "cancelled" if event.is_cancelled else "postponed"
             raise ValueError(
@@ -360,7 +358,7 @@ class SignupReviewService:
                 "its imported date cannot be recorded on it. Dismiss the "
                 "sign-up instead."
             )
-        if moved_since_import(row, event.start_datetime, event.end_datetime):
+        if await self.signups.moved(row, event.start_datetime, event.end_datetime):
             raise ValueError(
                 "This event has been moved since the import, so attendance on "
                 "its imported date cannot be recorded on it. Dismiss the "
@@ -531,7 +529,7 @@ class SignupReviewService:
         self, row: ImportedSignupReview, by: str, start: datetime, end: datetime
     ) -> None:
         event = await self._lock_event(row)
-        self._refuse_not_held(row, event)
+        await self._refuse_not_held(row, event)
         now = datetime.now(timezone.utc)
         rsvp = await self._rsvp(row.organization_id, str(event.id), str(row.user_id))
         if rsvp is not None and rsvp.checked_in:
@@ -655,7 +653,7 @@ class SignupReviewService:
         there: Optional[str] = None
         present = False
         if row.event_id:
-            self._refuse_not_held(row, await self._lock_event(row))
+            await self._refuse_not_held(row, await self._lock_event(row))
         seat = await self._hold_seat(row)
         if seat is not None:
             shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
@@ -918,6 +916,20 @@ class SignupReviewService:
             rsvp.override_duration_minutes,
         )
         hours = AdminHoursService(self.db)
+        still = await self.signups.other_match(row)
+        rsvp.override_check_in_at = None
+        rsvp.override_check_out_at = None
+        rsvp.override_duration_minutes = None
+        rsvp.overridden_by = None
+        rsvp.overridden_at = None
+        if still is not None:
+            await self.signups.hand_over_recorded(row, still, rsvp)
+            # The hours came from the officer's times. Those approved go back
+            # to a supervisor (EV2-7).
+            await hours.withdraw_unearned_event_entries(
+                row.organization_id, rsvp_id=str(rsvp.id)
+            )
+            return
         if str(rsvp.id) == row.created_seat_id and not await self._asked_about(
             row, rsvp
         ):
@@ -927,7 +939,6 @@ class SignupReviewService:
             await self.db.delete(rsvp)
             await self.db.flush()
             return
-        # Hours a supervisor approved go back to them (EV2-7).
         await hours.withdraw_unearned_event_entries(
             row.organization_id, rsvp_id=str(rsvp.id)
         )
@@ -937,11 +948,6 @@ class SignupReviewService:
             rsvp.status = RSVPStatus(row.previous_status)
         rsvp.checked_in = False
         rsvp.checked_in_at = None
-        rsvp.override_check_in_at = None
-        rsvp.override_check_out_at = None
-        rsvp.override_duration_minutes = None
-        rsvp.overridden_by = None
-        rsvp.overridden_at = None
 
     async def _take_back_cover(self, row: ImportedSignupReview) -> None:
         asked = (

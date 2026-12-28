@@ -1219,7 +1219,9 @@ class XAPIService:
             "errors": errors[:50],  # Cap error list
         }
 
-    async def process_unprocessed(self, organization_id: str) -> int:
+    async def process_unprocessed(
+        self, organization_id: str, created_by: Optional[str] = None
+    ) -> int:
         """Process ingested xAPI statements into training records"""
         result = await self.db.execute(
             select(XAPIStatement)
@@ -1274,6 +1276,7 @@ class XAPIService:
                 score=stmt.score_raw,
                 passed=stmt.success,
                 notes=notes,
+                created_by=created_by,
             )
             self.db.add(record)
             await self.db.flush()
