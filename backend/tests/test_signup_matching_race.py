@@ -857,3 +857,67 @@ async def test_an_event_reopened_while_a_match_waited_is_open_to_it(department):
         await waiter.rollback()
         await waiter.close()
         await holder.close()
+
+
+async def test_a_seat_is_given_by_the_limit_the_event_has_now(department):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        going = await _user(holder, SimpleNamespace(id=ids["org"]))
+        event = Event(
+            organization_id=ids["org"],
+            title="Station Open House",
+            event_type=EventType.PUBLIC_EDUCATION,
+            start_datetime=START,
+            end_datetime=END,
+            max_attendees=5,
+        )
+        holder.add(event)
+        await holder.flush()
+        review = _review(ids, "First DB", event_id=event.id)
+        review.kind = "event"
+        waitlisted = EventRSVP(
+            organization_id=ids["org"],
+            event_id=event.id,
+            user_id=ids["user"],
+            status=RSVPStatus.WAITLISTED,
+        )
+        holder.add_all(
+            [
+                review,
+                waitlisted,
+                EventRSVP(
+                    organization_id=ids["org"],
+                    event_id=event.id,
+                    user_id=going.id,
+                    status=RSVPStatus.GOING,
+                ),
+            ]
+        )
+        await holder.commit()
+        event_id, waitlisted_id = event.id, waitlisted.id
+        # The waiting recheck's snapshot opens while the event has room.
+        assert await waiter.scalar(select(ImportedSignupReview.status)) == "open"
+
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        rechecking = asyncio.create_task(
+            ImportedSignupService(waiter).recheck_records(
+                ids["org"], {ids["entry"]: ids["user"]}
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not rechecking.done()
+        await holder.execute(
+            update(Event).where(Event.id == event_id).values(max_attendees=1)
+        )
+        await holder.commit()
+
+        assert await rechecking == 1
+        rsvp = await waiter.get(EventRSVP, waitlisted_id)
+        assert rsvp.checked_in is True
+        assert rsvp.present_without_seat is True
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()

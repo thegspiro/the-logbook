@@ -1014,12 +1014,16 @@ class ImportedSignupService:
         # this module.
         from app.services.event_service import mark_present
 
-        # The caller holds this event's row lock.
+        # The caller holds this event's row lock, but the seats are counted
+        # against its limit as it is now, not as the snapshot has it.
         event = await self.db.scalar(
-            select(Event).where(
+            select(Event)
+            .where(
                 Event.id == row.event_id,
                 Event.organization_id == row.organization_id,
             )
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         earlier = RSVPStatus(answer.status)
         await mark_present(self.db, event, answer, earlier)
@@ -1071,6 +1075,8 @@ class ImportedSignupService:
                 EventRSVP.user_id == row.user_id,
                 EventRSVP.checked_in_at == row.starts_at,
                 EventRSVP.checked_out_at.is_(None),
+                # Written when an officer closes the event's attendance.
+                EventRSVP.attendance_duration_minutes.is_(None),
                 EventRSVP.override_check_in_at.is_(None),
                 EventRSVP.override_check_out_at.is_(None),
                 EventRSVP.override_duration_minutes.is_(None),

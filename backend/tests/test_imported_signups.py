@@ -511,6 +511,33 @@ class TestUndoingTheRoster:
         rsvp = await _party_rsvp(db_session, org, bob)
         assert (rsvp.id, rsvp.checked_in, rsvp.checked_in_at) == (rsvp_id, False, None)
 
+    async def test_a_role_loses_the_check_in_it_gave_an_earlier_answer(
+        self, db_session
+    ):
+        """The seat takes its question with it, so the check-in goes first."""
+        org, admin, import_id, alice, _, _ = await _committed(db_session)
+        role = await _one(db_session, org, "Birthday Party", alice)
+        db_session.add(
+            EventRSVP(
+                organization_id=org,
+                event_id=role.event_id,
+                user_id=alice,
+                status=RSVPStatus.MAYBE,
+            )
+        )
+        await db_session.commit()
+        entry = await _office_time(db_session, org, alice, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entry: alice}) == 1
+        await db_session.commit()
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is True
+
+        await _undo_roster(db_session, org, import_id, admin)
+
+        assert await _rows(db_session, org) == []
+        rsvp = await _party_rsvp(db_session, org, alice)
+        assert (rsvp.checked_in, rsvp.status) == (False, RSVPStatus.MAYBE)
+
     async def test_a_check_in_an_officer_made_stays(self, db_session):
         """They can check somebody in as of the scheduled start, the time
         matching writes; which of the two did it is kept, not guessed."""

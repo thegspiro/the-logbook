@@ -791,10 +791,11 @@ class HistoricalImportUndoService:
                 )
 
     async def _delete_staffing(
-        self, org_id: str, plan: StepUndoPlan, undone_by: str
+        self, record: HistoricalImport, plan: StepUndoPlan, undone_by: str
     ) -> int:
         """Re-seated members back where they were, then check-ins and seats,
         then the events and shifts they were on."""
+        org_id = record.organization_id
         removed = 0
         by_kind = plan._remove_by_kind
         leaving = set(by_kind.get(ImportedRecordKind.SHIFT_ASSIGNMENT.value, []))
@@ -812,6 +813,9 @@ class HistoricalImportUndoService:
         removed += await self._delete_ids(
             EventRSVP, org_id, by_kind.get(ImportedRecordKind.EVENT_RSVP.value, [])
         )
+        # Before the seats: deleting one takes its question with it, and that
+        # is what says which check-in on a surviving answer matching gave.
+        await ImportedSignupService(self.db).forget(record, plan._kept_ids)
         # The bulk delete below bypasses the hook that clears a shift's
         # officer when their seat goes (SCH2-84), so it is done here first.
         await clear_officers_of_seats_about_to_go(
@@ -1125,7 +1129,7 @@ class HistoricalImportUndoService:
                 record, plan._remove_ids, undone_by
             )
         elif step == STEP_STAFFING:
-            counts["removed"] = await self._delete_staffing(org_id, plan, undone_by)
+            counts["removed"] = await self._delete_staffing(record, plan, undone_by)
             counts["positions_restored"] = plan.positions_restored
         elif step == STEP_MEETINGS:
             counts["removed"] = await self._delete_meetings(
@@ -1140,12 +1144,9 @@ class HistoricalImportUndoService:
                     ImportedSourceRecord.id.in_(chunk),
                 )
             )
-        signups = ImportedSignupService(self.db)
-        if step == STEP_STAFFING:
-            await signups.forget(record, plan._kept_ids)
-        else:
+        if step != STEP_STAFFING:
             # Hours that answered a sign-up may have just gone.
-            await signups.reopen_unbacked(org_id)
+            await ImportedSignupService(self.db).reopen_unbacked(org_id)
         counts["members_removed"], counts["members_kept"] = (
             await self._remove_unused_members(record)
         )
