@@ -59,6 +59,8 @@ from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 _CHUNK = 500
 # An overnight entry can start the day before the sign-up it backs.
 _MARGIN = timedelta(days=2)
+#: Where a roster commit keeps, in its results, the shift attendance it paired.
+PAIRED_HOURS = "paired_hours"
 
 # Begins the key of the question an officer's "someone else covered" asks about
 # the covering member, whose seat the roster never wrote.
@@ -286,6 +288,21 @@ class ImportedSignupService:
             for kind, rid, source, key in rows.all()
         }
 
+    async def _paired_with_seats(self, organization_id: str) -> Set[str]:
+        """Shift attendance a roster commit paired with a seat of its own.
+        Those seats are not listed, so ``held`` cannot say it is taken."""
+        rows = await self.db.execute(
+            select(HistoricalImport.results["staffing"][PAIRED_HOURS]).where(
+                HistoricalImport.organization_id == str(organization_id)
+            )
+        )
+        return {
+            str(record_id)
+            for paired in rows.scalars().all()
+            if isinstance(paired, list)
+            for record_id in paired
+        }
+
     async def answered_keys(self, roster: HistoricalImport) -> Set[str]:
         """The roster's seats that are listed and no longer open: hours
         imported since, or an officer, answered them."""
@@ -324,6 +341,14 @@ class ImportedSignupService:
             include_shifts=include_shifts,
         )
         usable = [*entries, *extra]
+        if include_shifts:
+            paired = await self._paired_with_seats(organization_id)
+            usable = [
+                e
+                for e in usable
+                if e.kind != ImportedRecordKind.SHIFT_ATTENDANCE
+                or e.record_id not in paired
+            ]
         held = await self.held(organization_id)
         by_ref = {e.ref: e for e in usable}
         backed: Dict[str, signup_match.TimeEntry] = {}

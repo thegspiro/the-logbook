@@ -998,6 +998,40 @@ class TestWhatAnAnswerRestsOn:
             ("open", None, _at(7, 16)),
         ]
 
+    async def test_shift_hours_that_answered_one_event_do_not_answer_another(
+        self, db_session, monkeypatch
+    ):
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-07,1200,1500,Meeting Hall,Birthday Party"],
+        )
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        # The shift covers the first event and half of the second.
+        await _hours_entry(
+            db_session, org, bob, _at(7, 14), _at(7, 17) + timedelta(minutes=30)
+        )
+        entry = await _office_time(db_session, org, bob, _at(7, 16), _at(7, 19))
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+
+        async def _second():
+            return [
+                (r.status, r.matched_record_id)
+                for r in await _rows(db_session, org)
+                if (r.activity, r.user_id) == ("Birthday Party", bob)
+            ]
+
+        assert await _second() == [("matched", entry)]
+        assert "paired_hours" not in (await service.preview(org, import_id))["result"]
+
+        await db_session.execute(
+            AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == entry)
+        )
+        await ImportedSignupService(db_session).reopen_unbacked(org, entry)
+        assert await _second() == [("open", None)]
+
     async def test_a_members_download_leaves_out_the_officers_note(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "LA106 Day Staff", bob)

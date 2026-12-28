@@ -72,7 +72,11 @@ from app.services.historical_import_service import (
     _member_views,
 )
 from app.services.historical_staffing_service import HistoricalStaffingService
-from app.services.imported_signup_service import FlaggedSeat, ImportedSignupService
+from app.services.imported_signup_service import (
+    PAIRED_HOURS,
+    FlaggedSeat,
+    ImportedSignupService,
+)
 from app.utils.counted import counted
 
 _LEDGER_CHUNK = 1_000
@@ -197,8 +201,17 @@ class HistoricalStaffingCommitService:
                 record.organization_id
             ),
             "can_commit": bool(plan.events) and not undecided,
-            "result": (record.results or {}).get("staffing"),
+            "result": self._shown_result(record),
         }
+
+    @staticmethod
+    def _shown_result(record: HistoricalImport) -> Optional[Dict[str, Any]]:
+        """What the last commit wrote, without the hours it paired: one id for
+        each of thousands of seats, which only later matching reads."""
+        result = (record.results or {}).get("staffing")
+        if not isinstance(result, dict):
+            return None
+        return {k: v for k, v in result.items() if k != PAIRED_HOURS}
 
     @staticmethod
     def _preview_member_of(
@@ -1332,6 +1345,7 @@ class HistoricalStaffingCommitService:
         results["staffing"] = {
             **dict(counts),
             "reseated": reseated,
+            PAIRED_HOURS: sorted(e.attendance_id for e in pairing.matched.values()),
             "committed_at": now.isoformat(),
             "committed_by": str(committed_by),
         }
