@@ -58,6 +58,18 @@ for (const { name, width, height } of VIEWPORTS) {
       await expect(page.getByLabel(/^Middle Name/)).toHaveValue('Jordan');
     });
 
+    test('leaves a refused field in view, not scrolled past to the message above', async ({ page }) => {
+      await open(page, '?tab=contact');
+      await page.getByRole('button', { name: /Add .*contact/i }).click();
+      await page.locator('#contact-0-name').fill('Sam Tester');
+      await page.locator('#contact-0-relationship').fill('Spouse');
+      await page.getByRole('button', { name: 'Save Changes' }).click();
+
+      const refused = page.locator('#contact-0-phone');
+      await expect(refused).toBeFocused();
+      await expect(refused).toBeInViewport({ ratio: 1 });
+    });
+
     test('opens on the tab in its address, and Back leaves the member', async ({ page }) => {
       await open(page, '?tab=membership');
       await expect(page.getByRole('heading', { name: 'Department Information' })).toBeVisible();

@@ -409,18 +409,23 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   // A tab this viewer is not shown opens the first one instead.
   const activeTab = tabs.find((tab) => tab.id === requestedTab)?.id ?? 'personal';
 
+  // Save is pinned to the foot of the screen, and what it answers is written at
+  // the top of the page, which may be scrolled out of view. A refused field says
+  // what is wrong beside itself, so it is left in view instead. This runs before
+  // the effect below, which clears the pending field.
+  useEffect(() => {
+    if (saving || pendingFocus.current || !(error || successMessage)) return;
+    messagesRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [saving, error, successMessage]);
+
+  // Follows the refusals as well as the save: one found before anything is sent
+  // starts and ends the save in a single update, so `saving` never changes here.
   useEffect(() => {
     const target = pendingFocus.current;
     if (!target || saving || target.tab !== activeTab) return;
     pendingFocus.current = null;
     document.getElementById(target.id)?.focus();
-  }, [activeTab, saving]);
-
-  // Save is pinned to the foot of the screen, and what it answers is written at
-  // the top of the page, which may be scrolled out of view.
-  useEffect(() => {
-    if (!saving && (error || successMessage)) messagesRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [saving, error, successMessage]);
+  }, [activeTab, saving, fieldErrors]);
 
   // An administrative member holds no operational rank: the server refuses the
   // pair, so the rank is cleared in the same request as the class. The rank they
