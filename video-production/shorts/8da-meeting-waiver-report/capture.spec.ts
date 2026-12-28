@@ -17,6 +17,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
@@ -207,6 +208,7 @@ const member = (name: string, pct: number, attended: number, waived: number, abs
 });
 
 async function mock(page: Page) {
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route('**/api/v1/organization/modules', (route) =>
     json(route, { configured: true, enabled_modules: ['events', 'minutes'], module_settings: {} })

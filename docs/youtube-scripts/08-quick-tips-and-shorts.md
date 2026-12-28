@@ -7427,6 +7427,12 @@ by" and **Event check-in** or **Entered on the meeting**; **Excused** with
 > "On any row, the Meetings button lists each one: how it counted, the
 > check-in time, and who recorded it."
 
+**[SCREEN: Back at the top: the yellow notice, "2 past meetings are not
+confirmed", with **Confirm past meetings**.]**
+
+> "See a yellow notice? Past meetings are waiting. They don't count until
+> someone confirms who was there, so finish them before the next election."
+
 **Production:** new footage (`frontend/src/pages/ElectionAttendancePage.tsx`
 at `/elections/attendance`, `elections.manage`, reached from **Meeting
 Attendance** in the Elections pages row, **Attendance** on a phone, or from

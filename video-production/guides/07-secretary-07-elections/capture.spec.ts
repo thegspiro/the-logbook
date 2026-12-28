@@ -14,6 +14,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { businessMeetingDates, mockPastMeetings, type PastMeetings } from '../../lib/pastMeetings';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -835,11 +836,25 @@ test('capture 07-secretary-07-elections', async ({ page }) => {
       ...TEST_USER.permissions,
       'elections.view',
       'elections.manage',
+      'meetings.manage',
       'notifications.manage',
       'settings.manage',
     ],
   });
   await mock(page);
+  // Three meetings from the old system. The import found all but two of those
+  // the minutes name; the minutes write one of the two as "P. Natarajan".
+  const past: PastMeetings = {
+    pending: businessMeetingDates(dayKey(zoneDay(0)), 3),
+    members: users.map((u) => ({
+      id: u.id,
+      name: u.full_name,
+      present: !['u-lee', 'u-natarajan', OKAFOR, RIVERA].includes(u.id),
+    })),
+    unclear: { text: 'P. Natarajan', id: 'u-natarajan' },
+    confirmed: [],
+  };
+  await mockPastMeetings(page, past);
   await page.goto('/elections/settings');
 
   const main = page.getByRole('main');
@@ -880,6 +895,54 @@ test('capture 07-secretary-07-elections', async ({ page }) => {
       await page.waitForTimeout(1500);
       await centre(page, main.getByRole('heading', { name: 'Voter Eligibility', exact: true }));
     });
+
+    await shot('past', async () => {
+      const area = page.getByRole('navigation', { name: 'Elections pages' });
+      await tap(page, area.getByRole('link', { name: 'All Elections', exact: true }));
+      const notice = main.getByText('3 past meetings are not confirmed');
+      await notice.waitFor();
+      await expect(main.getByText('Confirm before the next election.')).toBeVisible();
+      await centre(page, notice);
+      await page.waitForTimeout(4200);
+      await tap(page, main.getByRole('link', { name: 'Confirm past meetings' }));
+      await main.getByText('Finish this before the next election.').waitFor();
+      await page.waitForTimeout(1600);
+      await tap(page, main.getByRole('link', { name: /^Check attendance/ }).first());
+      await main.getByRole('heading', { name: 'Paste names from the minutes' }).waitFor();
+    });
+
+    await shot(
+      'past-confirm',
+      async () => {
+        const box = main.getByLabel('Members present');
+        await centre(page, box);
+        await tap(page, box);
+        // Pasted whole, as from the minutes.
+        await box.fill(
+          past.members
+            .filter((m) => m.present || m.id === 'u-lee')
+            .map((m) => m.name)
+            .concat('P. Natarajan')
+            .join('\n')
+        );
+        await page.waitForTimeout(900);
+        await tap(page, main.getByRole('button', { name: 'Tick these names' }));
+        await expect(main.getByText('1 name to check.', { exact: false })).toBeVisible();
+        await page.waitForTimeout(900);
+        await tap(page, main.getByRole('button', { name: 'P. Natarajan is Priya Natarajan' }));
+        await expect(main.getByRole('checkbox', { name: 'Priya Natarajan' })).toBeChecked();
+        await page.waitForTimeout(900);
+        await tap(page, main.getByRole('button', { name: 'Confirm and next' }));
+        await expect.poll(() => past.confirmed.length).toBe(1);
+        await expect(main.getByText('2 meetings left to confirm', { exact: false })).toBeVisible();
+        expect((past.confirmed[0]?.roll as { present_user_ids: string[] }).present_user_ids).toHaveLength(10);
+      },
+      async () => {
+        await page.goto('/elections/settings');
+        await sections.getByRole('button', { name: 'Voter Eligibility' }).waitFor();
+        await settle(page);
+      }
+    );
 
     await shot(
       'test-ballot',
