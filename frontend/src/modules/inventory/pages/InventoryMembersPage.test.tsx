@@ -100,10 +100,12 @@ const holding = (itemName: string): UserInventoryResponse => ({
 const handOut = vi.fn();
 const takeBack = vi.fn();
 
+const reloadHeader = vi.fn(() => Promise.resolve());
+
 const renderPage = (query = '', queues: Record<string, unknown[]> = {}) => {
   window.history.replaceState({}, '', `/inventory/admin/members${query}`);
   return renderWithRouter(
-    <InsideQuartermaster shell={{ handOut, takeBack }} queues={queues}>
+    <InsideQuartermaster reload={reloadHeader} shell={{ handOut, takeBack }} queues={queues}>
       <InventoryMembersPage />
     </InsideQuartermaster>
   );
@@ -136,6 +138,16 @@ describe('InventoryMembersPage', () => {
       });
       expect(await row(/Jane Doe/)).toHaveTextContent('2 items · 1 overdue · Bringing 2 back');
       expect(await row(/Bob Smith/)).toHaveTextContent('5 items · Asked for Structural gloves');
+    });
+
+    it('reloads what members are waiting for, with the list, from its Refresh button', async () => {
+      const user = userEvent.setup();
+      renderPage();
+      await row(/Jane Doe/);
+      reloadHeader.mockClear();
+      await user.click(screen.getByRole('button', { name: 'Refresh members' }));
+      expect(reloadHeader).toHaveBeenCalledTimes(1);
+      expect(api.getMembersSummary).toHaveBeenCalledTimes(2);
     });
 
     it('finds a member by name or number, without asking the server again', async () => {

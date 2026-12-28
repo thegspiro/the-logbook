@@ -21,7 +21,7 @@ import { useTimezone } from '../../../hooks/useTimezone';
 import { useAuthStore } from '../../../stores/authStore';
 import { getErrorMessage } from '../../../utils/errorHandling';
 import { MemberGearPanel } from '../components/MemberGearPanel';
-import { useCounterCompletion, useQuartermasterShell } from '../components/quartermasterShell';
+import { useCounterCompletion, useQuartermasterShell, useRefreshHeader } from '../components/quartermasterShell';
 import type { EquipmentRequestItem, ReturnRequestItem } from '../types';
 import { memberDisplayName, searchMembers } from '../utils/memberSearch';
 
@@ -119,6 +119,7 @@ const InventoryMembersPage: React.FC = () => {
   }, [loadMembers]);
   useInventoryWebSocket({ onEvent: refresh });
   useCounterCompletion(refresh);
+  const refreshHeader = useRefreshHeader();
 
   const shown = useMemo(() => searchMembers(members, search).sort(COMPARE[sortBy]), [members, search, sortBy]);
 
@@ -181,7 +182,16 @@ const InventoryMembersPage: React.FC = () => {
                 <ScanLine className="h-4 w-4" aria-hidden="true" />
                 Scan ID card
               </button>
-              <button type="button" className="btn-icon" aria-label="Refresh members" onClick={refresh}>
+              <button
+                type="button"
+                className="btn-icon"
+                aria-label="Refresh members"
+                // What members are waiting for comes from the header's queues.
+                onClick={() => {
+                  refresh();
+                  refreshHeader();
+                }}
+              >
                 <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
             </div>
