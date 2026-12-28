@@ -368,6 +368,22 @@ errorReason column]**
 
 ### CREATING CUSTOM POSITIONS (12:30 – 13:30)
 
+**[SCREEN: Scroll to the two Administrative Aide positions, then edit the
+Chief's aide and tick Manage notification rules]**
+
+> "Two positions are for people who work in the office, not on the trucks:
+> **Administrative Aide to the Chief** and **Administrative Aide to the
+> President**. Both run events, meetings, minutes, documents and forms, and can
+> read reports. The Chief's aide can also look at apparatus and facilities.
+> Closed-session minutes are open to them too, so choose who holds these with
+> care."
+
+> "What an aide can do is yours to change. If the Chief's aide also posts
+> announcements, open the position, tick **Manage notification rules**, and
+> save. Clear a box to take something away. Neither aide starts with money,
+> medical records, settings, or any approval that belongs to the Chief or
+> President."
+
 **[SCREEN: Click "Create Custom Role" button; the dialog's Priority hint in
 view]**
 

@@ -37,6 +37,11 @@ or Platform Analytics are absent.]**
 > elections, meeting minutes, and financial oversight. Since these roles overlap
 > significantly, this guide covers both."
 
+> "If someone handles the office side for you, there's an Administrative Aide
+> position for the Chief, and one for the President. An aide runs events,
+> meetings, minutes and forms, and doesn't approve anything in your name. In
+> Role Management you can add to what they may do, or take some away."
+
 **[CALLOUT: "Chief = operational authority. President = governance authority.
 Both = leadership oversight."]**
 
