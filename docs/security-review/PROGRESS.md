@@ -808,6 +808,42 @@ started, per Step 0. Nothing new to flag to the owner beyond the
 already-reported, still-not-worsening backlog condition from the ~06:43
 tend. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~03:48 UTC):** head is still `af9b4004`
+(the ~01:42 tend's own commit, unchanged — no push from any other session
+in between). CI continues to drain: of 23 check-runs, 19 `completed` (all
+`success` or correctly `skipped`), 3 `in_progress` (`Backend API Contract
+Tests (MySQL 8.0)`, `Backend Integration Tests (MySQL 8.0 1/3)`, `Docker
+Image Build & Container Tests`), 1 still `queued` (`Backend Security
+Scan`) — up from 12 completed at the ~01:42 tend, continuing the drain, no
+failed check-run. `mergeable: true`, `mergeable_state: blocked` — still
+reads as CI-not-finished, not a conflict. `ccr/review_threads` returns
+`[]`; `gh api .../issues/5837/comments` still shows the same 3 comments
+(1 from `chatgpt-codex-connector[bot]`, 2 from the maintainer) as every
+tend since ~15:47 — nothing new.
+
+Repo-wide, `.../actions/runs?status=queued` returns **56**,
+`status=in_progress` shows **2** at the instant checked — comparable to
+the ~01:42 tend's **40**, read as the same fluctuating-but-not-unbounded
+backlog rather than a new condition. `gh api
+.../pulls?state=open&per_page=100` filtered to `claude/security-review-`
+heads returns the same two results as every tend since ~20:50: this PR,
+and **#5874** (re-confirmed unrelated — still "Requested by Gabriel",
+still entirely outside `docs/security-review/`, `mergeable_state:
+blocked` on its own stalled `Docker Image Build & Container Tests` job,
+queued since 03:02 — also repo-wide-backlog, not a PR-specific defect).
+The two dead-end branches (`-apparatus-nfc-p29`, `-apparatus-p29`) remain
+closed, unmerged — re-confirmed via `gh api .../pulls/5551` and
+`.../pulls/5719`.
+
+`ListAgents` again reported no reachable agents — the dedicated loop
+session (`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this
+machine at check-in time; this tend ran from a fresh session fired by the
+"Security Session Running" 30-minute routine. Not arming auto-merge — CI
+has not finished and `mergeable_state` is not `clean`. No new feature
+started, per Step 0. Nothing new to flag to the owner beyond the
+already-reported, still-not-worsening backlog condition from the ~06:43
+tend. Re-checking next firing.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
