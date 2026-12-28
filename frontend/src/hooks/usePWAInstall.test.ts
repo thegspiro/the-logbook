@@ -6,6 +6,10 @@ const IPHONE_SAFARI =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';
 const IPHONE_CHROME =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126.0 Mobile/15E148 Safari/604.1';
+const IPAD_CHROME_DESKTOP_SITE =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/126 Version/11.1.1 Safari/605.1.15';
+const IPAD_FIREFOX_DESKTOP_SITE =
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:126.0) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/126.0 Safari/605.1.15';
 const IPHONE_CHROME_16_3 = IPHONE_CHROME.replace('17_5', '16_3');
 const IPHONE_IN_APP =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
@@ -14,6 +18,10 @@ const ANDROID_CHROME =
 
 function setUserAgent(ua: string) {
   Object.defineProperty(navigator, 'userAgent', { value: ua, configurable: true });
+}
+
+function setSecureContext(value: boolean) {
+  Object.defineProperty(window, 'isSecureContext', { value, configurable: true });
 }
 
 function setStandalone(value: boolean) {
@@ -108,6 +116,8 @@ describe('usePWAInstall', () => {
 
 describe('pushNeedsHomeScreenInstall', () => {
   beforeEach(() => {
+    setSecureContext(true);
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true });
     setStandalone(false);
     delete (navigator as Navigator & { standalone?: boolean }).standalone;
   });
@@ -122,10 +132,18 @@ describe('pushNeedsHomeScreenInstall', () => {
     ],
     ['Chrome on iOS 17.5', IPHONE_CHROME, true],
     ["another app's built-in browser", IPHONE_IN_APP, false],
+    ['Chrome on an iPad asking for desktop sites', IPAD_CHROME_DESKTOP_SITE, true],
+    ['Firefox on an iPad asking for desktop sites', IPAD_FIREFOX_DESKTOP_SITE, true],
     ['Chrome on Android', ANDROID_CHROME, false],
   ])('answers for %s', (_where, ua, expected) => {
     setUserAgent(ua);
     expect(pushNeedsHomeScreenInstall()).toBe(expected);
+  });
+
+  it('is false over plain HTTP, where the installed app has no push either', () => {
+    setUserAgent(IPHONE_SAFARI);
+    setSecureContext(false);
+    expect(pushNeedsHomeScreenInstall()).toBe(false);
   });
 
   it('is false in the installed app', () => {

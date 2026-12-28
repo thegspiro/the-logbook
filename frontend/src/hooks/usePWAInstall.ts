@@ -17,6 +17,8 @@ function isIOS(): boolean {
   return /iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
+const OTHER_IOS_BROWSER = /CriOS|FxiOS|EdgiOS/;
+
 /** Whether this iOS browser's Share sheet offers Add to Home Screen. Safari
  *  always has; other browsers can since iOS 16.4. A webview inside another app
  *  never can, and it is recognizable by claiming neither a browser name nor
@@ -25,7 +27,10 @@ function isIOS(): boolean {
 function canAddToIOSHomeScreen(): boolean {
   if (!isIOS()) return false;
   const ua = navigator.userAgent;
-  if (/CriOS|FxiOS|EdgiOS/.test(ua)) {
+  if (OTHER_IOS_BROWSER.test(ua)) {
+    // An iPad asking for desktop sites gives a macOS version in place of its
+    // own, so the system's age is unknown. Nearly all are past 16.4.
+    if (/Macintosh/.test(ua)) return true;
     const [, major = '0', minor = '0'] = /OS (\d+)_(\d+)/.exec(ua) ?? [];
     return Number(major) > 16 || (Number(major) === 16 && Number(minor) >= 4);
   }
@@ -44,15 +49,15 @@ function isStandalone(): boolean {
 /** Whether this is an iPhone or iPad browser tab whose missing push support
  *  would arrive with installation. iOS exposes push only to an app on the Home
  *  Screen, and only since 16.4: on an older version installing would not help,
- *  so nothing is promised there. */
+ *  so nothing is promised there. Nor over plain HTTP, where an installed copy
+ *  has no push either. */
 export function pushNeedsHomeScreenInstall(): boolean {
-  if (!canAddToIOSHomeScreen() || isStandalone()) return false;
-  // Safari's own version tracks the system's. Other browsers carry no
-  // `Version/` token, and canAddToIOSHomeScreen has already held them to 16.4.
-  const safari = /Version\/(\d+)(?:\.(\d+))?/.exec(navigator.userAgent);
-  if (!safari) return true;
-  const major = Number(safari[1] ?? '0');
-  return major > 16 || (major === 16 && Number(safari[2] ?? '0') >= 4);
+  if (!window.isSecureContext || !canAddToIOSHomeScreen() || isStandalone()) return false;
+  // canAddToIOSHomeScreen has already held the other browsers to 16.4, and the
+  // `Version/` token some of them send is not the system's. Safari's is.
+  if (OTHER_IOS_BROWSER.test(navigator.userAgent)) return true;
+  const [, major = '0', minor = '0'] = /Version\/(\d+)(?:\.(\d+))?/.exec(navigator.userAgent) ?? [];
+  return Number(major) > 16 || (Number(major) === 16 && Number(minor) >= 4);
 }
 
 export function usePWAInstall() {
