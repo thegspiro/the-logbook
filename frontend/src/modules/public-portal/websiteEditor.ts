@@ -258,10 +258,10 @@ export const PHOTO_ON: Partial<Record<ScreenKey, PublicSitePhotoSlot>> = {
   support: 'support',
 };
 
-/** Changes when any of the photos, or how one is shown, does. */
+/** Changes when any of the photos, or how one is shown or described, does. */
 export const photoKey = (photos: PublicSitePhotos | null): string =>
   Object.entries(photos ?? {})
-    .map(([slot, photo]) => [slot, photo.id, photo.version, photo.focus].join(' '))
+    .map(([slot, photo]) => [slot, photo.id, photo.version, photo.focus, photo.alt_text].join(' '))
     .sort()
     .join();
 
