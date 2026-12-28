@@ -5623,6 +5623,32 @@ const routes = ({
   ],
   ['**/api/v1/security/download-activity**', () => ({ exports: [] })],
 
+  // Without these the catch-all `{}` gave the elections pages' reminder a count
+  // of NaN and the Past Meetings page no list. The reminder reads zero, so the
+  // elections specs see the page most departments do.
+  [
+    '**/api/v1/past-meetings**',
+    () => ({
+      meetings: [
+        {
+          id: 'past-meeting-1',
+          title: 'Business Meeting',
+          meeting_type: 'business',
+          meeting_date: '2026-11-09',
+          state: 'pending',
+          present: 18,
+          recorded: 42,
+          imported: true,
+          confirmed_by_name: null,
+          confirmed_at: null,
+        },
+      ],
+      total: 1,
+      counts: { pending: 1, confirmed: 0, dismissed: 0 },
+    }),
+  ],
+  ['**/api/v1/past-meetings/pending-count', () => ({ pending: 0 })],
+
   // Both pages print these numbers straight into stat tiles, so the catch-all
   // `{}` rendered "NaN MB" and a bare "%" — screenshots of a broken page that
   // the real API, whose schemas make every field required, never produces.

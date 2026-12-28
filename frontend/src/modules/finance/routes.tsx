@@ -456,7 +456,11 @@ export const getFinanceRoutes = () => {
             requiredModule="finance"
             moduleLabel="Finance"
           >
-            <ScreeningInvoicesPage />
+            <FinanceAdminLayout>
+              <Suspense fallback={null}>
+                <ScreeningInvoicesPage />
+              </Suspense>
+            </FinanceAdminLayout>
           </ProtectedRoute>
         }
       />

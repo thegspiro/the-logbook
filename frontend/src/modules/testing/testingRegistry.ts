@@ -1083,6 +1083,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         permission: 'elections.manage',
         module: 'elections',
       },
+      {
+        path: '/elections/past-meetings',
+        label: 'Confirm past meetings',
+        permission: 'meetings.manage',
+        module: 'elections',
+      },
     ],
   },
   {
