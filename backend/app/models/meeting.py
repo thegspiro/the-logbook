@@ -28,6 +28,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
 from app.core.database import Base
+from app.core.encrypted_types import MEDIUMTEXT_LENGTH, EncryptedText
 from app.core.utils import generate_uuid
 
 if TYPE_CHECKING:
@@ -280,7 +281,10 @@ class MeetingAttendee(Base):
     excused: Mapped[Optional[bool]] = mapped_column(Boolean, default=False)
 
     # Waiver — excuses the member from attendance % penalty (can't vote in this meeting)
-    waiver_reason: Mapped[Optional[str]] = mapped_column(Text)
+    # Encrypted because it can be medical. Only its presence may be tested in SQL.
+    waiver_reason: Mapped[Optional[str]] = mapped_column(
+        EncryptedText(MEDIUMTEXT_LENGTH)
+    )
     waiver_granted_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="RESTRICT")
     )

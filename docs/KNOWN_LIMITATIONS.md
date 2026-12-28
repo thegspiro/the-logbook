@@ -2627,7 +2627,9 @@ Still plaintext, and staying that way unless decided otherwise:
 
 The 2026-12-27 review encrypted evaluations, the notes and reasons kept about
 members and applicants, and the links that work without a sign-in (migrations
-`e839afc3b079`, `87d438b7c5da`). Still plain text, on purpose:
+`e839afc3b079`, `87d438b7c5da`). The reason a member was excused from a meeting
+followed on 2026-12-28 (owner decision, migration `f3a90c5e7b14`). Still plain
+text, on purpose:
 
 - **Names, ranks, dates, hours, scores and statuses.** Screens search, sort and
   count them in the database, which cannot read ciphertext.
