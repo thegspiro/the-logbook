@@ -300,12 +300,20 @@ class ImportedSignupService:
             for kind, rid, source, key in rows.all()
         }
 
-    async def _paired_with_seats(self, organization_id: str) -> Set[str]:
-        """Shift attendance a roster commit paired with a seat of its own.
-        Those seats are not listed, so ``held`` cannot say it is taken."""
+    async def _taken_attendance(self, organization_id: str) -> Set[str]:
+        """Shift attendance that answers a seat without ``held`` knowing: what
+        a roster commit paired with a seat of its own, which is not listed,
+        and what an officer recorded to settle one that is."""
         rows = await self.db.execute(
             select(HistoricalImport.results["staffing"][PAIRED_HOURS]).where(
                 HistoricalImport.organization_id == str(organization_id)
+            )
+        )
+        recorded = await self.db.execute(
+            select(ImportedSignupReview.created_time_id).where(
+                ImportedSignupReview.organization_id == str(organization_id),
+                ImportedSignupReview.kind == SignupReviewKind.SHIFT.value,
+                ImportedSignupReview.created_time_id.isnot(None),
             )
         )
         return {
@@ -313,7 +321,7 @@ class ImportedSignupService:
             for paired in rows.scalars().all()
             if isinstance(paired, list)
             for record_id in paired
-        }
+        } | {str(record_id) for record_id in recorded.scalars().all()}
 
     async def answered_keys(self, roster: HistoricalImport) -> Set[str]:
         """The roster's seats that are listed and no longer open: hours
@@ -354,12 +362,12 @@ class ImportedSignupService:
         )
         usable = [*entries, *extra]
         if include_shifts:
-            paired = await self._paired_with_seats(organization_id)
+            taken = await self._taken_attendance(organization_id)
             usable = [
                 e
                 for e in usable
                 if e.kind != ImportedRecordKind.SHIFT_ATTENDANCE
-                or e.record_id not in paired
+                or e.record_id not in taken
             ]
         held = await self.held(organization_id)
         by_ref = {e.ref: e for e in usable}

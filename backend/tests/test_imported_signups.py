@@ -703,6 +703,35 @@ class TestWhatAnAnswerRestsOn:
         assert rsvp.checked_in is True
         assert as_utc(rsvp.override_check_out_at) == _at(7, 16)
 
+    async def test_a_length_corrected_on_its_own_is_not_erased(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        service = SignupReviewService(db_session)
+        await service.record_time(org, row.id, BOTH, admin, _at(7, 14), _at(7, 17))
+        rsvp = await _party_rsvp(db_session, org, bob)
+        rsvp.override_duration_minutes = 90
+        await db_session.commit()
+
+        with pytest.raises(ValueError, match="Correct it on the event"):
+            await service.reopen(org, row.id, BOTH)
+
+    async def test_time_an_officer_recorded_answers_only_that_sign_up(
+        self, db_session, monkeypatch
+    ):
+        # A second event during Bob's day shift.
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-02,1000,1300,Meeting Hall,Birthday Party"],
+        )
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        await SignupReviewService(db_session).record_time(
+            org, row.id, BOTH, admin, _at(2, 12), _at(2, 22)
+        )
+
+        assert await ImportedSignupService(db_session).recheck(org) == 0
+
     async def test_shift_time_corrected_since_is_not_erased(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "LA106 Day Staff", bob)

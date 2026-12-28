@@ -87,6 +87,10 @@ def _name(first: Optional[str], last: Optional[str]) -> str:
     return " ".join(part for part in (first, last) if part)
 
 
+def _minutes(start: datetime, end: datetime) -> int:
+    return int((end - start).total_seconds() // 60)
+
+
 class SignupReviewService:
     def __init__(self, db: AsyncSession):
         self.db = db
@@ -424,7 +428,7 @@ class SignupReviewService:
             user_id=str(row.user_id),
             checked_in_at=start,
             checked_out_at=end,
-            duration_minutes=int((end - start).total_seconds() // 60),
+            duration_minutes=_minutes(start, end),
         )
         self.db.add(attendance)
         await self._retotal(shift)
@@ -461,7 +465,7 @@ class SignupReviewService:
         rsvp.checked_in_at = start
         rsvp.override_check_in_at = start
         rsvp.override_check_out_at = end
-        rsvp.override_duration_minutes = int((end - start).total_seconds() // 60)
+        rsvp.override_duration_minutes = _minutes(start, end)
         rsvp.overridden_by = str(by)
         rsvp.overridden_at = now
         await self.db.flush()
@@ -737,13 +741,17 @@ class SignupReviewService:
         row: ImportedSignupReview,
         start: Optional[datetime],
         end: Optional[datetime],
+        minutes: Optional[int],
         *,
         corrected: bool = False,
     ) -> None:
-        """Refuse to take back time that has been corrected since."""
-        if corrected or (as_utc(start), as_utc(end)) != (
-            as_utc(row.recorded_start_at),
-            as_utc(row.recorded_end_at),
+        """Refuse to take back time that has been corrected since. The length
+        can be corrected on its own, so it is compared too."""
+        came, left = as_utc(row.recorded_start_at), as_utc(row.recorded_end_at)
+        if (
+            corrected
+            or (as_utc(start), as_utc(end)) != (came, left)
+            or (came and left and minutes != _minutes(came, left))
         ):
             raise ValueError(
                 "This time has been changed since it was recorded here. "
@@ -762,6 +770,7 @@ class SignupReviewService:
                     row,
                     attendance.checked_in_at,
                     attendance.checked_out_at,
+                    attendance.duration_minutes,
                     # Calls are only ever put on it afterwards.
                     corrected=attendance.call_count is not None,
                 )
@@ -773,7 +782,12 @@ class SignupReviewService:
         )
         if rsvp is None or str(rsvp.id) != row.created_time_id:
             return
-        self._unchanged(row, rsvp.override_check_in_at, rsvp.override_check_out_at)
+        self._unchanged(
+            row,
+            rsvp.override_check_in_at,
+            rsvp.override_check_out_at,
+            rsvp.override_duration_minutes,
+        )
         await AdminHoursService(self.db).delete_event_attendance_entries(
             str(rsvp.id), row.organization_id
         )
