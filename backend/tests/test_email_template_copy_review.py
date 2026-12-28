@@ -120,3 +120,12 @@ def test_course_and_leave_notices_still_give_their_counts():
     for part in ("html", "text"):
         assert "{{course_count}}." in course[part]
         assert "{{leave_count}}." in leave[part]
+
+
+def test_the_series_end_reminder_gives_the_date_not_a_guess():
+    """It goes out for any series ending within 180 days, so one set up in May
+    to end in July was told "approximately 6 months"."""
+    defn = _DEFS[EmailTemplateType.SERIES_END_REMINDER]
+    for part in ("html", "text"):
+        assert "6 months" not in defn[part], part
+        assert "ends on {{series_end_date}}" in defn[part], part

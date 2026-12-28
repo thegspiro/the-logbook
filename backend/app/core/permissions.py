@@ -602,6 +602,16 @@ SYSTEM_MANAGE_LINK_DOMAIN = Permission(
     "Change the address links in outgoing email use",
     PermissionCategory.ADMIN,
 )
+# The mail server receives every password-reset link and ballot the department
+# sends, so whoever chooses it can read them and sign in as somebody with more
+# access. Held by no default role but the wildcard one (owner decision,
+# 2026-12-27); settings.manage still covers the sender name and the on/off
+# switch.
+SYSTEM_MANAGE_MAIL_SERVER = Permission(
+    "system.manage_mail_server",
+    "Change the mail server or account that sends the department's email",
+    PermissionCategory.ADMIN,
+)
 
 # Minutes
 MINUTES_VIEW = Permission(
@@ -1030,6 +1040,7 @@ ALL_PERMISSIONS: list[Permission] = [
     ADMIN_ACCESS,
     SYSTEM_RUN_TASKS,
     SYSTEM_MANAGE_LINK_DOMAIN,
+    SYSTEM_MANAGE_MAIL_SERVER,
     # Minutes
     MINUTES_VIEW,
     MINUTES_MANAGE,

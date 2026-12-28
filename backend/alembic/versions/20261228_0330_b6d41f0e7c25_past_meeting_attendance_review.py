@@ -17,7 +17,7 @@ The downgrade drops the columns, after which every meeting counts again,
 including those not yet confirmed and those marked as not a meeting.
 
 Revision ID: b6d41f0e7c25
-Revises: 87d438b7c5da
+Revises: c7d25e8f1a36
 Create Date: 2026-12-28 03:30:00.000000
 
 """
@@ -28,7 +28,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "b6d41f0e7c25"
-down_revision: Union[str, None] = "87d438b7c5da"
+down_revision: Union[str, None] = "c7d25e8f1a36"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
