@@ -2838,6 +2838,35 @@ class TestWhatAnAnswerRestsOn:
             assert await signups.reopen_unbacked(org, entries[lost]) == 1
             assert (await _party_rsvp(db_session, org, bob)).checked_in is left
 
+    async def test_an_uninvited_importer_adds_nobody_to_a_restricted_event(
+        self, db_session
+    ):
+        org, _, _, alice, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        event_id = row.event_id
+        event = await db_session.get(Event, event_id)
+        event.is_restricted = True
+        rsvp = await _party_rsvp(db_session, org, bob)
+        # The ledger's seat is new to the roster, so only the event stops it.
+        await db_session.execute(
+            delete(ImportedSourceRecord).where(
+                ImportedSourceRecord.organization_id == org,
+                ImportedSourceRecord.record_id == rsvp.id,
+            )
+        )
+        await db_session.delete(rsvp)
+        await db_session.commit()
+        again = await _second_roster(db_session, org, alice, "FCVFD Hours DB")
+        db_session.expunge_all()
+
+        token = set_viewer(EventViewer(alice, sees_all=False))
+        try:
+            await HistoricalStaffingCommitService(db_session).commit(org, again, alice)
+        finally:
+            reset_event_viewer(token)
+
+        assert await _party_rsvp(db_session, org, bob) is None
+
     @pytest.mark.parametrize("listed", [False, True])
     async def test_a_restricted_event_called_off_takes_no_check_in(
         self, db_session, listed

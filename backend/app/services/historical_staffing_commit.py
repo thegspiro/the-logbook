@@ -45,7 +45,6 @@ from loguru import logger
 from sqlalchemy import and_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.event_audience import INCLUDE_RESTRICTED
 from app.core.utils import generate_uuid
 from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.historical_import import (
@@ -1695,12 +1694,9 @@ class HistoricalStaffingCommitService:
         event_key = plan_rules.ledger_id(plan_rules.EVENT_PREFIX, event.key)
         calendar: Optional[Event] = None
         if event_key in ledger:
-            # One restricted since is still there for an importer it leaves out.
-            calendar = await self.db.get(
-                Event,
-                ledger[event_key],
-                execution_options={INCLUDE_RESTRICTED: True},
-            )
+            # An event restricted since is not found by an importer outside its
+            # audience, who may not add anybody to it.
+            calendar = await self.db.get(Event, ledger[event_key])
             if calendar is None or calendar.organization_id != org_id:
                 # Left deleted, with its check-ins and outreach sheet. The
                 # hours its members logged are on duty shifts of their own,
