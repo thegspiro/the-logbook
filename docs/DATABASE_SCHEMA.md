@@ -10727,7 +10727,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `user_id` | VARCHAR(36) | no | FK, IDX |  | → `users.id` ON DELETE CASCADE |
 | `present` | BOOL | yes |  | `True` |  |
 | `excused` | BOOL | yes |  | `False` |  |
-| `waiver_reason` | TEXT | yes |  |  |  |
+| `waiver_reason` | TEXT(16777215) | yes |  |  |  |
 | `waiver_granted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE RESTRICT |
 | `waiver_granted_at` | DATETIME | yes |  |  |  |
 | `waiver_request_id` | VARCHAR(36) | yes | FK, IDX |  | → `attendance_waiver_requests.id` ON DELETE SET NULL |

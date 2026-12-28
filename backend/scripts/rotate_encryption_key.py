@@ -142,6 +142,7 @@ _PLAIN_COLUMNS = [
     ("member_leaves_of_absence", "id", ["reason"]),
     ("staffing_holds", "id", ["note", "end_note"]),
     ("member_service_periods", "id", ["notes"]),
+    ("meeting_attendees", "id", ["waiver_reason"]),
     ("prospect_election_packages", "id", ["coordinator_notes"]),
     ("prospect_interviews", "id", ["notes", "recommendation_notes"]),
     ("evaluations", "id", ["data_snapshot"]),
@@ -280,7 +281,9 @@ _PLAIN_COLUMNS = [
 
 def _rotate_value(value: str, stats: dict) -> str | None:
     """Return the re-encrypted value, or None when no rewrite is needed."""
-    if not value:
+    # Blank text is left unencrypted by the encrypting migrations, so there is
+    # nothing here a key could open.
+    if not value or not value.strip():
         return None
     if decrypts_with_current_key(value):
         stats["current"] += 1
