@@ -1494,12 +1494,32 @@ as locking reads (Pitfall #27). An expense report's lines are summed per fund.
 
 - Detail responses carry `fundName` (per line on an expense report) and, until
   approval, `fundShortfall`: how far the payment would take its funds past what
-  they have left, excluding its own charge. `GET /finance/approvals/pending`
-  and `/approvals/unrouted` carry `fundShortfall` per row; the pending list
-  projects whether a row charges a fund in its one query, so payments charging
-  none cost nothing extra.
+  they have left, excluding its own charge, and `fundOverspent`, whether it
+  would at all. `GET /finance/approvals/pending` and `/approvals/unrouted`
+  (`finance.approve`) carry `fundShortfall` per row; the pending list projects
+  whether a row charges a fund in its one query, so payments charging none cost
+  nothing extra.
 - `GET /finance/funds` (`finance.request` and up) — the active restricted funds
   with `available`, for the request forms' picker.
+- **A fund's figures are for its readers** _(owner decision, 2026-12-28)_.
+  `available` and `fundShortfall` are sent only to a holder of
+  `fundraising.view`, `finance.view`, `finance.approve` or `finance.manage`
+  (`viewer_sees_fund_figures`, the same set that reads a grant's figures); for
+  anyone else both are null, since the shortfall is the balance read
+  backwards. Such a requester sees the picker as fund names alone, and the
+  detail page's notice reads _"This is more than its restricted fund has
+  left."_ with no amount (`fundOverspent`). The form's warning asks
+  `POST /finance/funds/{campaign_id}/shortfall-check` (`finance.request` or
+  `finance.manage`; an active restricted fund of the caller's department, else 404) and gets `{"short": bool}`, worded _"This is more than the fund has
+  left."_ and then the department rule's consequence. As for a grant line, a
+  member without the figures gets 10 checks per fund in any 24 hours
+  (`check_rate_limit`, scope `fund_shortfall_check`, keyed on the fund's stored
+  id), then 429 _"Too many checks on this fund today. Save the request and
+  Finance will review the amount."_, shown in one muted line; every answered
+  check writes `finance.fund_shortfall_checked` (fund id, amount, result).
+  Under `off` the form does not ask. The 409 that refuses an approval or a
+  payment under `block` still names the amount: it goes to whoever is deciding
+  the payment, not to the requester.
 - `GET /finance/reports/fund-balances?format` (`finance.view`) —
   **Finance › Reports › Restricted funds**: every restricted fund, closed ones
   included, with the five figures and totals. CSV via `SafeCsvWriter`.

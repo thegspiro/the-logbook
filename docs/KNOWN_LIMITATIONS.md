@@ -6358,6 +6358,16 @@ on purpose:
   the donations as they stand, so a refunded gift lowers it even when payments
   were already approved against it; the report marks the fund Overspent rather
   than undoing anything.
+- **A requester learns whether a charge fits, not by how much** _(owner
+  decision, 2026-12-28)_. A member without `fundraising.view`, `finance.view`,
+  `finance.approve` or `finance.manage` is sent no fund balance and no
+  shortfall amount: the picker names the funds, and the form and detail page
+  say only that a charge is more than its fund has left. The form's yes/no
+  check is limited to 10 per member per fund a day and audit-logged, the same
+  terms as a grant line's, and likewise slows a probe rather than preventing
+  one. A draft's detail page also answers yes or no each time its amount is
+  edited, with no limit: the same gap a grant line's figure-free warning has,
+  left as it is because an edit is a saved, attributable record.
 - **Requests created before this change cannot be charged retroactively except
   by editing them,** which a purchase request allows while it is a draft or
   submitted; a check request has no edit screen, and an expense line none

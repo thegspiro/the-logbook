@@ -386,9 +386,11 @@ class TestTheBalance:
 
 @pytest.mark.integration
 class TestCharging:
-    async def test_a_member_sees_the_active_funds_and_what_they_have_left(
+    async def test_a_member_sees_the_active_funds_but_not_their_balances(
         self, db_session, funds
     ):
+        # Owner decision of 2026-12-28: a member who only raises requests is
+        # not sent what a fund has left (test_fund_figures_for_viewer.py).
         async with _client(db_session, funds["member"]) as client:
             resp = await client.get("/finance/funds")
 
@@ -398,13 +400,13 @@ class TestCharging:
                 "campaignId": funds["engine"],
                 "name": "Engine fund",
                 "purpose": "Replace E2",
-                "available": "380.00",
+                "available": None,
             },
             {
                 "campaignId": funds["gear"],
                 "name": "Gear fund",
                 "purpose": "Turnout gear",
-                "available": "0.00",
+                "available": None,
             },
         ]
 

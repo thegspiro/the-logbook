@@ -501,7 +501,7 @@ const CheckRequestDetailPage: React.FC = () => {
           </div>
         )}
 
-        <FundShortfallNotice shortfall={cr.fundShortfall} />
+        <FundShortfallNotice shortfall={cr.fundShortfall} overspent={cr.fundOverspent} />
         {(cr.grantWarnings ?? []).length > 0 && (
           <div className="mt-4">
             <GrantWarningsNotice warnings={cr.grantWarnings} />
