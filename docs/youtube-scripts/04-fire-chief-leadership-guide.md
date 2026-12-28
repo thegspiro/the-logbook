@@ -349,8 +349,8 @@ and every meeting you make from it starts private."_]**
 **[PRODUCTION NOTE — 2026-12-14 (#5237). Re-shoot the top of the page.
 Event Templates, Check-In Monitoring and Attendance Trends are officer pages
 and now open with the administration header: a trail starting "Administration
-› Events" above the Events sections row, then the small ADMINISTRATION label
-and the title, with no icon beside it. Footage from before shows the Events
+› Events" above the Events sections row, then the title,
+with no icon beside it (the small ADMINISTRATION label was removed on 2026-12-27). Footage from before shows the Events
 header with an icon. Narration unchanged.]**
 
 **[PRODUCTION NOTE — 2026-12-18. Filmed as its own guide,

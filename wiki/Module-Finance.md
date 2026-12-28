@@ -877,7 +877,8 @@ Rules worth knowing:
 - **Each payment is sent once.** Resending a period needs **Include payments
   already sent to QuickBooks**, and resending payments from a file you confirmed
   as imported is refused (error `LB-FIN-001`) until you confirm the earlier
-  entries were deleted in QuickBooks. See [Error Codes](Error-Codes).
+  entries were deleted in QuickBooks. _(2026-12-26)_ Every file a payment went
+  out in is checked, not only the newest, so mark the one you really imported. See [Error Codes](Error-Codes).
 - A check voided after it was exported gets a reversing entry (`CK-…-V`) in the
   export covering the void date.
 - **Leave them out**, on either prompt about payments already sent, cancels:
