@@ -431,7 +431,9 @@ class ImportedSignupReview(Base):
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
     # What settling this wrote, so reopening it can take exactly that back. On
-    # a matched role, ``created_seat_id`` is the event answer matching wrote.
+    # a matched role, ``created_seat_id`` is the event answer matching wrote. On
+    # any matched sign-up at an event, ``created_time_id`` is the answer matching
+    # checked in; without it somebody else did, and the check-in is not its to clear.
     # Ids without foreign keys: the records can be deleted on their own.
     created_seat_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)
     created_time_id: Mapped[Optional[str]] = mapped_column(String(36), nullable=True)

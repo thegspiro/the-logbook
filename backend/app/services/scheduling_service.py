@@ -138,6 +138,7 @@ from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name
 from app.utils.membership import is_administrative
 from app.utils.model_updates import apply_updates, reject_null_for_required
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_all_in_org, assert_in_org
 from app.utils.org_timezone import resolve_org_today, resolve_scheduling_timezone
 from app.utils.positions import (
@@ -4215,6 +4216,9 @@ class SchedulingService:
         attendance is also the order ``finalize_shift`` takes the two locks in.
         """
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             shift = await self.get_shift_by_id(
                 shift_id, organization_id, for_update=True
             )
@@ -4341,6 +4345,9 @@ class SchedulingService:
         write into them afterwards.
         """
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             shift_id = (
                 await self.db.execute(
                     select(ShiftAttendance.shift_id)
@@ -4809,6 +4816,9 @@ class SchedulingService:
     ) -> Tuple[bool, Optional[str]]:
         """Remove an attendance record"""
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             result = await self.db.execute(
                 select(ShiftAttendance)
                 .join(Shift, ShiftAttendance.shift_id == Shift.id)
@@ -14951,6 +14961,9 @@ class SchedulingService:
         self.last_finalize_waived_checks = False
         self.last_finalize_waived_reports = False
         try:
+            # Before the shift: settling an imported sign-up takes them this way
+            # round, and changing time here weighs those sign-ups again.
+            await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
             # for_update=True for lock-ordering consistency with
             # member_check_in, not because finalization itself has a
             # capacity race: that method now locks the shift row before
@@ -15523,6 +15536,9 @@ class SchedulingService:
         minute, the precision the wizard's time fields carry, so a check-in
         stamped at 07:02:34 and returned as 07:02 is not a change.
         """
+        # Before the shift: settling an imported sign-up takes them this way
+        # round, and changing time here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         shift = await self.get_shift_by_id(shift_id, organization_id, for_update=True)
         if not shift:
             return None, "Shift not found"

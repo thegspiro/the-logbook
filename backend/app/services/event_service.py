@@ -143,6 +143,7 @@ from app.utils.event_queries import published_event_clause
 from app.utils.hours import split_minutes_by_percentage, sum_minutes_to_quarter
 from app.utils.membership import member_holds_tier
 from app.utils.model_updates import apply_updates, reject_null_for_required
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import is_in_org
 from app.utils.org_timezone import (
     format_in_org_timezone,
@@ -1798,6 +1799,9 @@ class EventService:
         its list then rolls back the events before it too. That caller commits
         and then calls :meth:`complete_deferred_writes`.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         self.last_training_plans = []
         # The room booking lock comes before this event's row lock, on every
         # update: the overlap check below takes it whenever the event has a
@@ -2404,6 +2408,9 @@ class EventService:
 
         Returns the count of updated events.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         self.last_training_plans = []
         # Fetch the anchor event
         result = await self.db.execute(
@@ -2774,6 +2781,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         if defer_commit and send_notifications:
             raise ValueError("A deferred cancellation cannot send notifications")
         self.cancellation_told = []
@@ -2915,6 +2925,9 @@ class EventService:
         (a double tap, a retried request) and returns the event unchanged
         without a second round of notices (CLAUDE.md pitfall #36).
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         now = datetime.now(dt_timezone.utc)
         new_start = self._as_utc(new_start) or new_start
         new_end = self._as_utc(new_end) or new_end
@@ -3557,6 +3570,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Build query for all events in the series (parent + children)
         conditions = [
             Event.organization_id == str(organization_id),
@@ -4088,6 +4104,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         result = await self.db.execute(
             select(Event)
             .where(Event.id == str(event_id))
@@ -4323,6 +4342,9 @@ class EventService:
         ``actor_id`` is the officer acting, named on the waiver requests the
         change closes (``_void_waiver_requests``); omitted on automated paths.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         series = await self._lock_series(parent_event_id, organization_id)
         if not series:
             return 0
@@ -6615,6 +6637,9 @@ class EventService:
 
         Returns an error string on failure, or None on success.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Verify event exists and belongs to organization
         event_result = await self.db.execute(
             select(Event)
@@ -7128,6 +7153,9 @@ class EventService:
         ``require_training`` refuses, under the lock, an event that is no
         longer a Training event — for a caller that asked to credit training.
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and changing credit here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         outcome = FinalizeOutcome()
         self.last_finalize_outcome = outcome
 

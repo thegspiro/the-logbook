@@ -26,6 +26,9 @@ from app.schemas.event import EventNotificationType, EventUpdate
 from app.services.email_policy import EMAIL_POLICIES, EmailKind
 from app.services.email_service import EmailService
 from app.services.event_service import NOTIFICATION_EMAIL_KINDS, EventService
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("event_service")
 
 pytestmark = pytest.mark.unit
 

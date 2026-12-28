@@ -680,15 +680,27 @@ class ImportedSignupService:
         record: HistoricalImport,
         seats: Sequence[FlaggedSeat],
         matched: Dict[str, signup_match.TimeEntry],
+        answers: Collection[str] = (),
     ) -> int:
         """List the seats, open or already backed, and return how many this
         adds as open. A seat an earlier commit listed is not listed twice
         (pitfall #36); if it is still open and ``matched`` now answers it,
         because the reviewer has paired it since, it is settled. One whose
-        time the reviewer has moved to another seat is open again."""
+        time the reviewer has moved to another seat is open again. ``answers``
+        are the event answers this commit wrote itself."""
         listed: Set[str] = set()
         claimed = {entry.ref: key for key, entry in matched.items()}
         opened = 0
+        ours: Dict[Tuple[str, str], str] = {}
+        for ids in _chunks(answers):
+            here = await self.db.execute(
+                select(EventRSVP.event_id, EventRSVP.user_id, EventRSVP.id).where(
+                    EventRSVP.organization_id == record.organization_id,
+                    EventRSVP.id.in_(ids),
+                    EventRSVP.checked_in.is_(True),
+                )
+            )
+            ours.update({(str(e), str(u)): str(rid) for e, u, rid in here.all()})
         rows = await self.db.execute(
             select(ImportedSignupReview)
             .where(
@@ -737,6 +749,9 @@ class ImportedSignupService:
                 has_times=signup.has_times,
                 matched_kind=entry.kind.value if entry else None,
                 matched_record_id=entry.record_id if entry else None,
+                created_time_id=(
+                    ours.get((str(seat.event_id), signup.user_id)) if entry else None
+                ),
             )
             self.db.add(row)
             opened += entry is None
@@ -900,10 +915,11 @@ class ImportedSignupService:
             )
             self.db.add(rsvp)
             await self.db.flush()
-            row.created_seat_id = str(rsvp.id)
+            row.created_seat_id = row.created_time_id = str(rsvp.id)
             return
         if answer.checked_in:
             return
+        row.created_time_id = str(answer.id)
         # Deferred: event_service imports admin_hours_service, which imports
         # this module.
         from app.services.event_service import mark_present
@@ -931,8 +947,9 @@ class ImportedSignupService:
         await self.db.flush()
 
     async def _check_out(self, row: ImportedSignupReview) -> None:
-        """Clear the check-in an import wrote, never one an officer or the
-        event itself recorded, and not while other time still backs it."""
+        """Clear the check-in matching this sign-up wrote, never one an officer
+        or the event itself recorded, and not while other time still backs it."""
+        wrote, row.created_time_id = row.created_time_id, None
         if not row.event_id or await self._attendance_closed(row, clearing=True):
             return
         still = await self.db.scalar(
@@ -946,15 +963,19 @@ class ImportedSignupService:
             .limit(1)
         )
         if still is not None:
+            still.created_time_id = still.created_time_id or wrote
             if row.created_seat_id:
                 still.created_seat_id = still.created_seat_id or row.created_seat_id
                 row.created_seat_id = None
             return
         if row.created_seat_id and await self._remove_answer(row):
             return
+        if wrote is None:
+            return
         answer = await self.db.scalar(
             select(EventRSVP)
             .where(
+                EventRSVP.id == wrote,
                 EventRSVP.organization_id == row.organization_id,
                 EventRSVP.event_id == row.event_id,
                 EventRSVP.user_id == row.user_id,

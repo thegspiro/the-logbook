@@ -24,6 +24,9 @@ from app.services.training_session_service import (
     TrainingSessionService,
 )
 from tests.clock_support import reread_each_test
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("event_service", "training_session_service")
 
 
 @pytest.fixture(autouse=True)

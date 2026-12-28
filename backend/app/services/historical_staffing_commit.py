@@ -117,6 +117,8 @@ class HistoricalStaffingCommitService:
         self.imports = HistoricalImportService(db)
         self.staffing = HistoricalStaffingService(db)
         self.signups = ImportedSignupService(db)
+        #: The event answers the commit under way has written.
+        self._answers: set[str] = set()
 
     # ------------------------------------------------------------------
     # Planning
@@ -1166,7 +1168,7 @@ class HistoricalStaffingCommitService:
                     checked_in=rsvps_there.get(record_id, False),
                 )
             )
-        return await self.signups.flag(record, flagged, answers_now)
+        return await self.signups.flag(record, flagged, answers_now, self._answers)
 
     @staticmethod
     def _as_time_entry(
@@ -1316,6 +1318,7 @@ class HistoricalStaffingCommitService:
             return user_by_key.get(identity.key)
 
         await self.signups.lock_matching(org_id)
+        self._answers = set()
         pairing, _, backing = await self._pair_with_hours(record, plan, member_of)
         confirmed = None if decisions.signups_are_attendance else backing.people
         department_seats = await self._department_seats(org_id)
@@ -1759,6 +1762,7 @@ class HistoricalStaffingCommitService:
                     checked_in_at=start if present else None,
                 )
                 self.db.add(rsvp)
+                self._answers.add(rsvp.id)
                 existing[user_id] = rsvp
                 if upcoming:
                     counts["rsvps"] += 1

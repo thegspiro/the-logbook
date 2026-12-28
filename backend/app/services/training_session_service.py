@@ -85,6 +85,7 @@ from app.services.training_credit_duplicates import (
 )
 from app.utils.json_ids import json_array_contains
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_current_members, is_in_org
 from app.utils.org_timezone import local_and_utc_dates, resolve_scheduling_timezone
 
@@ -3031,6 +3032,9 @@ class TrainingSessionService:
 
         Returns: (success, error_message)
         """
+        # Before the event: settling an imported sign-up takes them this way
+        # round, and the credit written here weighs those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Get approval. The token alone is not an authorization boundary:
         # it travels by email and can leak, so the approving user must
         # belong to the approval's organization. Filtering here (rather

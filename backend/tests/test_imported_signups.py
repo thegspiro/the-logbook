@@ -490,6 +490,25 @@ class TestUndoingTheRoster:
         rsvp = await _party_rsvp(db_session, org, bob)
         assert (rsvp.id, rsvp.checked_in, rsvp.checked_in_at) == (rsvp_id, False, None)
 
+    async def test_a_check_in_an_officer_made_stays(self, db_session):
+        """They can check somebody in as of the scheduled start, the time
+        matching writes; which of the two did it is kept, not guessed."""
+        org, admin, import_id, _, bob, _ = await _committed(db_session)
+        rsvp = await _party_rsvp(db_session, org, bob)
+        rsvp.responded_at = NOW - timedelta(days=30)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        rsvp.checked_in, rsvp.checked_in_at = True, row.starts_at
+        await db_session.commit()
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entry: bob}) == 1
+        await db_session.commit()
+
+        await _undo_roster(db_session, org, import_id, admin)
+
+        assert await _rows(db_session, org) == []
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
     async def test_an_officers_answer_stays(self, db_session):
         org, admin, import_id, alice, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "LA106 Day Staff", bob)

@@ -10,7 +10,10 @@ REAL, independently committing sessions; see the retake race tests.
 """
 
 import asyncio
+import contextlib
+import inspect
 from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
 
 import pytest
 from sqlalchemy import select, text
@@ -28,8 +31,11 @@ from app.models.historical_import import (
     ImportedSignupReview,
     ImportedSourceRecord,
 )
+from app.services.event_service import EventService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.imported_signup_service import PAIRED_HOURS, ImportedSignupService
+from app.services.scheduling_service import SchedulingService
+from app.services.training_session_service import TrainingSessionService
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from tests.audit_cleanup import discard_committed_audit_rows
 from tests.test_apparatus_files import _org, _user
@@ -211,5 +217,65 @@ async def test_a_second_import_waits_and_sees_what_the_first_paired(department):
         assert await signups.recorded_by_officers(ids["org"]) == {"time-1": seat}
     finally:
         await waiter.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+@pytest.mark.parametrize(
+    ("service", "write"),
+    [
+        (SchedulingService, "add_attendance"),
+        (SchedulingService, "update_attendance"),
+        (SchedulingService, "remove_attendance"),
+        (SchedulingService, "finalize_shift"),
+        (SchedulingService, "save_closeout_attendance"),
+        (EventService, "update_event"),
+        (EventService, "update_future_events"),
+        (EventService, "cancel_event"),
+        (EventService, "postpone_event"),
+        (EventService, "cancel_series"),
+        (EventService, "delete_event"),
+        (EventService, "delete_event_series"),
+        (EventService, "remove_attendee"),
+        (EventService, "finalize_event_attendance_detailed"),
+        (TrainingSessionService, "submit_training_approval"),
+    ],
+)
+async def test_a_write_waits_before_it_holds_the_shift_or_event(
+    department, service, write
+):
+    """Settling a sign-up holds the matching lock and then takes the shift or
+    event. A write that held that row first and then weighed sign-ups again
+    would deadlock with it, so each asks for the matching lock before it reads
+    anything it locks."""
+    method = getattr(service, write)
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    asked = []
+    execute = waiter.execute
+
+    async def watched(statement, *args, **kwargs):
+        asked.append(str(statement))
+        return await execute(statement, *args, **kwargs)
+
+    waiter.execute = watched
+    try:
+        await lock_organization_scope(holder, department["org"], SIGNUP_MATCHING)
+        wanted = {
+            name: MagicMock()
+            for name, p in inspect.signature(method).parameters.items()
+            if p.default is p.empty and name != "self"
+        }
+        wanted["organization_id"] = department["org"]
+        writing = asyncio.create_task(method(service(waiter), **wanted))
+        await asyncio.sleep(0.3)
+        assert not writing.done()
+        assert "organization_locks" in asked[-1]
+        assert not any("FOR UPDATE" in s for s in asked[:-1])
+        writing.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await writing
+    finally:
+        await holder.rollback()
         await waiter.close()
         await holder.close()
