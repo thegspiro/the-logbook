@@ -30,6 +30,7 @@ import {
   isTemplateExample,
   rankLookup,
   statusLookup,
+  tiersSharingName,
   templateRows,
 } from '../utils/memberImportTemplate';
 import type { ImportChoices } from '../utils/memberImportTemplate';
@@ -723,8 +724,11 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       if (known) {
         data.memberStatus = status;
       } else {
+        const sharing = tiersSharingName(data.memberStatus, tiers ?? []);
         reasons.push(
-          `memberStatus "${data.memberStatus}" is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
+          sharing.length > 0
+            ? `memberStatus "${data.memberStatus}" is the name of more than one tier — use the id of the one you mean: ${oneOf(sharing)}`
+            : `memberStatus "${data.memberStatus}" is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
         );
       }
     }

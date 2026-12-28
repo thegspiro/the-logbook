@@ -1555,6 +1555,31 @@ describe('ImportMembers — the department’s own values', () => {
     expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
   });
 
+  it('refuses a name two tiers share, and takes either by its id', async () => {
+    mockGetTierNames.mockResolvedValue([
+      { id: 'senior', name: 'Long Service' },
+      { id: 'veteran', name: 'Long Service' },
+    ]);
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberStatus\n' +
+        'John,Doe,john@example.com,Long Service\n' +
+        'Jane,Roe,jane@example.com,senior\n' +
+        'Jim,Poe,jim@example.com,veteran'
+    );
+
+    expect(
+      await screen.findByText(
+        'memberStatus "Long Service" is the name of more than one tier — use the id of the one you mean: senior, veteran'
+      )
+    ).toBeInTheDocument();
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(2));
+    expect(
+      mockCreateMember.mock.calls.map(([payload]) => (payload as { member_status?: string }).member_status)
+    ).toEqual(['senior', 'veteran']);
+  });
+
   it('reads the two columns under the names the screens give them', async () => {
     renderWithRouter(<ImportMembers />);
     await uploadCsv(

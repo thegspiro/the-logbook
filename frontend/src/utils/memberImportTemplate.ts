@@ -117,6 +117,14 @@ export const importableStatuses = (tiers: readonly MembershipTierName[]): string
   ...customTiers(tiers).map((tier) => tierWord(tier, tiers)),
 ];
 
+const nameKey = (name: string): string => name.trim().toLowerCase();
+
+/** The ids of the tiers a name stands for, when it stands for more than one. */
+export const tiersSharingName = (name: string, tiers: readonly MembershipTierName[]): string[] => {
+  const ids = new Set(tiers.filter((tier) => nameKey(tier.name) === nameKey(name)).map((tier) => tier.id));
+  return ids.size > 1 ? [...ids] : [];
+};
+
 /**
  * A `memberStatus` cell -> the value the server stores, by lower-cased cell.
  *
@@ -126,15 +134,19 @@ export const importableStatuses = (tiers: readonly MembershipTierName[]): string
  *
  * A tier whose id the server refuses is still here, so its name cannot fall
  * through to a built-in status: check the result against MEMBER_STATUS_SHAPE.
+ * A name two tiers share is left out, because nothing says which one was meant.
  */
 export const statusLookup = (tiers: readonly MembershipTierName[]): Map<string, string> => {
   const lookup = new Map<string, string>();
   const add = (word: string, status: string | undefined) => {
-    const key = word.trim().toLowerCase();
+    const key = nameKey(word);
     if (key && status) lookup.set(key, status);
   };
   Object.values(MemberStatus).forEach((status) => add(`${status} member`, status));
-  tiers.forEach((tier) => add(tier.name, canonicalMemberStatus(tier.id)));
+  tiers.forEach((tier) => {
+    if (tiersSharingName(tier.name, tiers).length > 0) lookup.delete(nameKey(tier.name));
+    else add(tier.name, canonicalMemberStatus(tier.id));
+  });
   tiers.forEach((tier) => add(tier.id, canonicalMemberStatus(tier.id)));
   Object.values(MemberStatus).forEach((status) => add(status, status));
   add('active', MemberStatus.REGULAR);
