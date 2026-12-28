@@ -3341,6 +3341,13 @@ The dialog asks how their **Earlier service** counts:
 | **Continue prior service** | Earlier stints plus the new one, minus the time away | Keep counting                                 |
 | **Restart at zero**        | The new stint only, from the return date             | Kept on record and shown as **prior service** |
 
+**Life status follows this choice** _(2026-12-26)_. With **Continue prior
+service**, a life member comes back as Life. With **Restart at zero** they come
+back as a Regular member, or on probation if you return them as Probationary. A
+tier of your own that **Counts as** Life is treated the same way. Any other
+status, such as Senior, stays as it was. If your bylaws keep the honor, set the
+**Membership status** back to Life on the member's edit page.
+
 Your department's default is set under **Members Admin → Settings → Membership
 Tiers → When a former member rejoins**. The dialog marks it
 **(department default)**. The officer can choose the other option for any one
