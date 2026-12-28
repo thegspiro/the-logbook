@@ -995,6 +995,28 @@ this check-in does not repeat that notification; the zero-job-started gap
 on this run noted above is a data point for the next tend to compare
 against, not an escalation on its own. Re-checking next firing.
 
+**Watchdog tend (2026-12-28, ~13:53 UTC):** head is still `216a3caf46`
+(the ~11:47 tend's own commit) — unchanged, but **CI on this head has
+now finished.** `gh api repos/thegspiro/the-logbook/pulls/5837` reports
+`mergeable: true`, `mergeable_state: clean` (not `blocked` — the first
+time this PR has reached `clean` rather than CI-still-running);
+`commits/<head>/check-runs` shows all 24 check-runs `completed`, every one
+`success` or correctly `skipped` (`CI Success: success`); `ccr/
+review_threads` returns `[]`; `gh api .../issues/5837/comments` still
+shows the same 3 comments as every tend since ~15:47 on the 27th —
+nothing new. Attempted to arm auto-merge (`gh api .../pulls/5837/ccr/
+auto_merge -X PUT -f merge_method=squash`); denied by this session's own
+auto-mode permission classifier ("Destructive or Unwanted Actions"), not
+by GitHub. Per the skill's own instruction, not retrying. **PR #5837 is
+fully green and needs a maintainer's direct merge.** `ListAgents` again
+reported no reachable agents — the dedicated loop session
+(`session_011T1ZyyLrD5HagusgK9uDw2`) was not running on this machine at
+check-in time; this tend ran from a fresh session fired by the "Security
+Session Running" 30-minute routine. The two dead-end branches
+(`-apparatus-nfc-p29`, `-apparatus-p29`) remain closed, unmerged. No new
+feature started, per Step 0. This is a new, actionable state (CI finished
+green, not merely draining), so flagged to the owner at this tend.
+
 <details>
 <summary>Superseded — prior Open PR note (Feature 19, Skills testing, pass
 21, PR #5814, merged docs-only after many watchdog re-checks, nothing
