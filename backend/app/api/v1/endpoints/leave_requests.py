@@ -82,6 +82,7 @@ from app.services.leave_workflow_notices import (
     send_request_event,
     send_request_submitted,
 )
+from app.utils.csv_export import for_excel
 
 router = APIRouter()
 
@@ -374,7 +375,7 @@ async def export_leave_records(
     await db.commit()
     filename = f"leave-records-{start.isoformat()}-to-{end.isoformat()}.csv"
     return Response(
-        content=text,
+        content=for_excel(text),
         media_type="text/csv",
         headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

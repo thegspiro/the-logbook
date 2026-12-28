@@ -47,6 +47,7 @@ import type {
   ImpactPlannerRequestSizesResponse,
   ImpactPlan,
 } from '../types';
+import { downloadCsv } from '@/utils/csv';
 import { csvEscape } from '../utils/csv';
 
 const URGENCY_OPTIONS = [
@@ -434,13 +435,7 @@ const ImpactPlannerPage: React.FC = () => {
       m.phone || '',
     ]);
     const csv = [headers, ...rows].map((row) => row.map((cell) => csvEscape(String(cell))).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'impact-plan.csv';
-    link.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(csv, 'impact-plan.csv');
   }, [result, resultChecksExisting]);
 
   return (

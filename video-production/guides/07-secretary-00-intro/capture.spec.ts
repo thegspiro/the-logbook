@@ -1113,9 +1113,10 @@ test('capture 07-secretary-00-intro', async ({ page }) => {
     });
 
     await shot('events', async () => {
-      const attention = page.getByRole('group', { name: 'Needs attention' });
+      const attention = main.getByRole('button', { name: '1 needs attention' });
       await go(navButton('Events Administration'), /\/events\/admin$/, attention);
       await expect(page.getByRole('heading', { name: 'Events Administration' })).toBeVisible();
+      await tap(page, attention);
       await expect(page.getByText('1 public event request awaiting a reply')).toBeVisible();
       await page.waitForTimeout(600);
     });

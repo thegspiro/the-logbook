@@ -59,6 +59,7 @@ from app.services.shift_history_import_service import (
     ShiftHistoryImportService,
     read_csv,
 )
+from app.utils.csv_export import UTF8_BOM
 
 pytestmark = pytest.mark.integration
 
@@ -959,6 +960,7 @@ class TestEndpoints:
         admin = await db_session.get(User, world.admin)
         response = await endpoint.download_template(current_user=admin)
         body = "".join([str(chunk) async for chunk in response.body_iterator])
+        body = body.removeprefix(UTF8_BOM)
         assert body.strip() == ",".join(shift_history_import_engine.TEMPLATE_HEADERS)
 
     async def test_only_csv_is_accepted(self, db_session, world):

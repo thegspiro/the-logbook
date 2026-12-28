@@ -23,6 +23,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.v1.endpoints.skills_testing import export_tests_csv
 from app.models.skills_testing import SkillTemplate, SkillTest
 from app.models.user import User
+from app.utils.csv_export import UTF8_BOM
 
 pytestmark = [pytest.mark.integration]
 
@@ -135,7 +136,7 @@ async def _export_rows(db_session: AsyncSession, officer: User, detail: str):
         current_user=officer,
     )
     body = "".join([chunk async for chunk in response.body_iterator])
-    return list(csv.reader(io.StringIO(body)))
+    return list(csv.reader(io.StringIO(body.removeprefix(UTF8_BOM))))
 
 
 class TestCriteriaExportTimingColumn:

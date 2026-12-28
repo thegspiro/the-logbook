@@ -19,17 +19,20 @@ import {
 import { json } from '../../guides/10-pipelines-01-progress/pipeline';
 
 /**
- * Short 8ET — "When the Chief Asks to Be Excused", on a phone.
+ * Short 8ET — "When the President Asks to Be Excused", on a phone. The id keeps
+ * the short's first subject: until 2026-12-26 neither office could decide its
+ * own request, and the Chief may now decide their own for training
+ * (`self_excusing_slugs` in attendance_waiver_service.py).
  *
- * The department's President's office is vacant. Signed in as the Chief
- * (events.view and training.view), Ladder Operations Drill counts toward his
+ * The department's Chief's office is vacant. Signed in as the President
+ * (events.view and training.view), Ladder Operations Drill counts toward the
  * attendance requirement, but `GET /training/waivers/requests/eligibility`
  * refuses with `no_decider` and the sentence `_no_decider_refusal` in
- * backend/app/services/attendance_waiver_service.py builds for a Chief with no
- * President: "No one can decide this request: your department has no
- * President and no alternate is named in the waiver settings. Ask an officer
- * to name one." AttendanceWaiverCard shows that refusal (it is in
- * SHOWN_REFUSALS) and offers no Request to be excused.
+ * backend/app/services/attendance_waiver_service.py builds for a President
+ * with no Chief: "No one can decide this request: your department has no Chief
+ * and no alternate is named in the waiver settings. Ask an officer to name
+ * one." AttendanceWaiverCard shows that refusal (it is in SHOWN_REFUSALS) and
+ * offers no Request to be excused.
  *
  * Signed in as a training officer (training.manage), Training Administration
  * › Settings & Data › Session Waivers (SessionWaiverSettingsPanel) reads the
@@ -40,15 +43,15 @@ import { json } from '../../guides/10-pipelines-01-progress/pipeline';
  * with the whole stored policy and only chief_alternate_user_id changed (the
  * endpoint replaces the policy whole), and nothing else is written.
  *
- * Back as the Chief, the eligibility now allows the request (the named
- * alternate is a current member, so `_officer_route` routes to him), and the
+ * Back as the President, the eligibility now allows the request (the named
+ * alternate is a current member, so `_officer_route` routes to them), and the
  * card offers Request to be excused.
  *
  * Every GET the signIn fixtures' catch-all answers with `{}` is recorded and
  * fails the capture. Every name is invented.
  */
 
-const CHIEF = {
+const PRESIDENT = {
   ...TEST_USER,
   first_name: 'Ray',
   last_name: 'Castellano',
@@ -78,7 +81,7 @@ const TITLE = 'Ladder Operations Drill';
 const BASE = '/api/v1/training/waivers/requests';
 
 const REFUSAL =
-  'No one can decide this request: your department has no President and no alternate is named in the waiver settings. Ask an officer to name one.';
+  'No one can decide this request: your department has no Chief and no alternate is named in the waiver settings. Ask an officer to name one.';
 
 const POSITIONS = [
   { id: 'pos-training-officer', name: 'Training Officer' },
@@ -103,14 +106,14 @@ const POLICY = {
 
 const MEMBERS = [
   { id: 'u-brennan', name: 'Taylor Brennan' },
-  { id: CHIEF.id, name: 'Ray Castellano' },
+  { id: PRESIDENT.id, name: 'Ray Castellano' },
   ALTERNATE,
   { id: 'u-okafor', name: 'Jordan Okafor' },
   { id: OFFICER.id, name: 'Dana Whitfield' },
 ];
 
 const state = {
-  user: CHIEF as typeof CHIEF | typeof OFFICER,
+  user: PRESIDENT as typeof PRESIDENT | typeof OFFICER,
   policy: { ...POLICY },
   saves: [] as unknown[],
   writes: [] as string[],
@@ -184,7 +187,7 @@ function session() {
   };
 }
 
-/** The Chief's eligibility: refused until a current member is named. */
+/** The President's eligibility: refused until a current member is named. */
 function eligibility() {
   const routed = state.policy.chief_alternate_user_id === ALTERNATE.id;
   return {
@@ -325,7 +328,7 @@ test('capture 8et-requests-from-the-chief', async ({ page }) => {
 
   await page.clock.setFixedTime(NOW);
   await prepare(page);
-  await signIn(page, { permissions: CHIEF.permissions });
+  await signIn(page, { permissions: PRESIDENT.permissions });
   await mock(page);
   await page.goto(`/events/${EVENT_ID}`);
   await settle(page);
@@ -396,7 +399,7 @@ test('capture 8et-requests-from-the-chief', async ({ page }) => {
         await page.waitForTimeout(800);
       },
       async () => {
-        state.user = CHIEF;
+        state.user = PRESIDENT;
         await page.goto(`/events/${EVENT_ID}`);
         await askButton.waitFor();
         await settle(page);

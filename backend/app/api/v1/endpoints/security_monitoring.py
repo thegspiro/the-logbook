@@ -29,6 +29,7 @@ from starlette.types import Receive, Scope, Send
 from app.api.dependencies import require_permission, require_stepup
 from app.api.v1.endpoints.audit_logs import (
     audit_rows_visible_to,
+    search_audit_rows,
     sees_medical_audit_rows,
 )
 from app.core.audit import (
@@ -892,6 +893,9 @@ async def download_audit_log_export(
     event_type: str | None = Query(None, description="Filter by event type"),
     event_category: str | None = Query(None, description="Filter by category"),
     severity: SeverityFilter = None,
+    search: str | None = Query(
+        None, max_length=200, description="Username or event-type substring"
+    ),
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("audit.export")),
     _stepup: User = Depends(require_stepup),
@@ -908,6 +912,9 @@ async def download_audit_log_export(
     passed it, leaving a hole in the chain the file is for. The body is streamed straight from the rows, never parsed by the
     browser, so ``timestamp_nanos`` (19 digits, past a JavaScript number's
     exact range) reaches the file as the integer its row hash covers.
+
+    ``search`` keeps the rows the Audit Log screen lists for the same words.
+    A filtered file has gaps in its chain, so verify an unfiltered one.
     """
     org_id = str(current_user.organization_id)
     claim = await _claim_export(org_id)
@@ -929,6 +936,7 @@ async def download_audit_log_export(
             event_type,
             event_category,
             severity,
+            search,
         )
     except BaseException:
         await _release_export(org_id, claim)
@@ -944,6 +952,7 @@ async def _start_export_file(
     event_type: str | None,
     event_category: str | None,
     severity: SeverityLevel | None,
+    search: str | None,
 ) -> StreamingResponse:
     """Record the export and open its stream; the response releases ``claim``."""
     # The file is the sealed chain up to the last position sealed before this
@@ -971,12 +980,15 @@ async def _start_export_file(
         query = query.where(AuditLog.event_category == event_category)
     if severity:
         query = query.where(AuditLog.severity == severity)
+    if search:
+        query = search_audit_rows(query, current_user, search)
     query = query.order_by(AuditLog.chain_seq)
 
     filters = {
         "event_type": event_type,
         "event_category": event_category,
         "severity": severity.value if severity else None,
+        "search": search,
     }
     await log_audit_event(
         db=db,

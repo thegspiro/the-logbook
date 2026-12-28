@@ -620,6 +620,17 @@ class TestTheMigrationsFrozenDefaults:
                 previous["text_body"],
                 current["text_body"],
             )
+        # c7d25e8f1a36 gave the series ending email the real end date.
+        series_end = _load("*_c7d25e8f1a36_*.py")
+        for template_type, previous in series_end.PREVIOUS.items():
+            assert template_type not in carried, template_type
+            current = series_end.CURRENT[template_type]
+            carried[template_type] = (
+                previous["html_body"],
+                current["html_body"],
+                previous["text_body"],
+                current["text_body"],
+            )
         assert set(MIGRATION.DEFAULTS) == set(_DEFAULTS) - set(_ADDED_AFTER_THE_FREEZE)
         for template_type, frozen in MIGRATION.DEFAULTS.items():
             shipped = _DEFAULTS[template_type]

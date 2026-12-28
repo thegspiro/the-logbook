@@ -20,6 +20,7 @@ from app.models.leave_request import (
     LeaveRequestStatus,
 )
 from app.models.user import LeaveType, MemberLeaveOfAbsence
+from app.utils.csv_export import UTF8_BOM
 from tests.test_leave_requests import _as, _department, _user
 
 pytestmark = pytest.mark.integration
@@ -208,7 +209,7 @@ class TestExport:
             in response.headers["content-disposition"]
         )
         assert PRIVATE_REASON not in response.text
-        rows = list(csv.DictReader(io.StringIO(response.text)))
+        rows = list(csv.DictReader(io.StringIO(response.text.removeprefix(UTF8_BOM))))
         by_kind = {r["Kind"]: r for r in rows}
         assert set(by_kind) == {"Recorded leave", "Request"}
         recorded = by_kind["Recorded leave"]
@@ -244,7 +245,7 @@ class TestExport:
             end="2027-03-31",
         )
 
-        [row] = list(csv.DictReader(io.StringIO(response.text)))
+        [row] = list(csv.DictReader(io.StringIO(response.text.removeprefix(UTF8_BOM))))
         assert row["Member"].startswith("'=")
 
     async def test_a_backwards_or_overlong_range_is_refused(

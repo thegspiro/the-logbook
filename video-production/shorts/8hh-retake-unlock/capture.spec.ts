@@ -118,6 +118,8 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
     { id: uuid(31), name: 'Recognition', description: null, active: true, question_count: 18 },
     { id: uuid(32), name: 'Isolation', description: null, active: true, question_count: 12 },
   ];
+  /** A test's default: leaving it a third time submits it. */
+  const LEAVE_LIMIT = 3;
 
   const state = {
     who: 'member' as 'member' | 'officer',
@@ -150,6 +152,10 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
     credited: true,
     credit_note: null,
     reviewed_at: null,
+    leave_count: 0,
+    away_seconds: 0,
+    leave_limit: LEAVE_LIMIT,
+    ended_by_leaving: false,
   });
   const jordanFirst = attemptSummary(OLD_ATTEMPT, { id: JORDAN.id, name: JORDAN_NAME }, -2, 64, 1);
   const samFirst = attemptSummary(uuid(52), SAM, -6, 85, 1);
@@ -178,6 +184,10 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
     credited: false,
     credit_note: null,
     reviewed_at: null,
+    leave_count: 0,
+    away_seconds: 0,
+    leave_limit: LEAVE_LIMIT,
+    ended_by_leaving: false,
   });
 
   const testRow = (): KnowledgeTest => {
@@ -201,12 +211,20 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
       retake_fresh_draw: true,
       retake_cooldown_hours: 24,
       retake_requires_unlock: true,
+      leave_limit: LEAVE_LIMIT,
       status: 'published',
       active_question_count: officer ? 30 : 20,
       attempt_count: officer ? 2 : 0,
       pending_review_count: 0,
       my_latest_attempt: officer ? null : state.started ? newAttemptSummary() : jordanFirst,
-      my_retake: officer ? { can_start: true, reason: null, available_at: null, needs_unlock: false } : retake(),
+      my_retake: officer
+        ? {
+            can_start: true,
+            reason: null,
+            available_at: null,
+            needs_unlock: false,
+          }
+        : retake(),
       created_at: at(-60, 9),
       updated_at: at(-20, 9),
     };
@@ -253,6 +271,7 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
     pending_question_count: 0,
     evidence: [],
     seconds_remaining: 1800,
+    open_leave_id: null,
   });
 
   const requirementRow = {
@@ -515,6 +534,12 @@ test('capture 8hh-retake-unlock', async ({ page }) => {
       await centre(page, again);
       await page.waitForTimeout(1000);
       await tap(page, again);
+      const rules = page.getByRole('dialog', {
+        name: `Before you start: ${TEST_NAME}`,
+      });
+      await page.waitForTimeout(800);
+      await tap(page, rules.getByRole('checkbox', { name: /one sitting/ }));
+      await tap(page, rules.getByRole('button', { name: 'Start the test' }));
       await expect(page).toHaveURL(new RegExp(`/training/knowledge-tests/attempts/${NEW_ATTEMPT}$`));
       await expect(main.getByText('A placard reads 1203 on an orange panel.', { exact: false })).toBeVisible();
       await settle(page);

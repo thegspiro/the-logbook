@@ -277,6 +277,10 @@ export interface Bench {
   writes: Write[];
   /** Answer sets as `PUT /attempts/{id}/answers` received them. */
   saves: Record<string, unknown>[];
+  /** Ids of the times the member left the open attempt, as `POST …/leave` received them. */
+  leaves: string[];
+  /** The leave that `POST …/return` has not ended yet. */
+  away: string | null;
 }
 
 /**
@@ -310,8 +314,19 @@ export function bench(start: 'fresh' | 'pending'): Bench {
           points_earned: null,
           points_possible: null,
         };
-  return { viewer: 'member', attempt, draft: null, writes: [], saves: [] };
+  return {
+    viewer: 'member',
+    attempt,
+    draft: null,
+    writes: [],
+    saves: [],
+    leaves: [],
+    away: null,
+  };
 }
+
+/** A new test's default: the third leave submits it. */
+const LEAVE_LIMIT = 3;
 
 const RADIO_REQUIREMENTS = [RADIO_REQ, DRIVER_REQ];
 
@@ -332,6 +347,10 @@ function summary(b: Bench): KnowledgeAttemptSummary {
     credited: a.status === 'submitted' && a.passed === true,
     credit_note: null,
     reviewed_at: a.reviewed_at,
+    leave_count: b.leaves.length,
+    away_seconds: b.leaves.length * 5,
+    leave_limit: LEAVE_LIMIT,
+    ended_by_leaving: false,
   };
 }
 
@@ -352,6 +371,7 @@ const testBase = (over: Partial<KnowledgeTest> & Pick<KnowledgeTest, 'id' | 'nam
   retake_fresh_draw: true,
   retake_cooldown_hours: null,
   retake_requires_unlock: false,
+  leave_limit: LEAVE_LIMIT,
   status: 'published',
   active_question_count: 0,
   attempt_count: 0,
@@ -392,7 +412,14 @@ function radioTest(b: Bench): KnowledgeTest {
     attempt_count: officer ? 6 : 0,
     pending_review_count: officer && a.status === 'pending_review' ? 1 : 0,
     my_latest_attempt: officer || a.status === 'none' ? null : summary(b),
-    my_retake: officer ? { can_start: true, reason: null, available_at: null, needs_unlock: false } : retake,
+    my_retake: officer
+      ? {
+          can_start: true,
+          reason: null,
+          available_at: null,
+          needs_unlock: false,
+        }
+      : retake,
   });
 }
 
@@ -414,6 +441,10 @@ function otherTests(b: Bench): KnowledgeTest[] {
     credited: false,
     credit_note: null,
     reviewed_at: null,
+    leave_count: 0,
+    away_seconds: 0,
+    leave_limit: LEAVE_LIMIT,
+    ended_by_leaving: false,
   });
   return [
     testBase({
@@ -505,6 +536,7 @@ function created(body: KnowledgeTestCreate): KnowledgeTestDetail {
     retake_fresh_draw: body.retake_fresh_draw ?? true,
     retake_cooldown_hours: body.retake_cooldown_hours ?? null,
     retake_requires_unlock: body.retake_requires_unlock ?? false,
+    leave_limit: body.leave_limit === undefined ? LEAVE_LIMIT : body.leave_limit,
     requirement_ids: body.requirement_ids ?? [],
     bank_ids: body.bank_ids ?? [],
     banks: [],
@@ -663,6 +695,7 @@ function attemptBody(b: Bench): KnowledgeAttempt {
     pending_question_count: Object.values(a.results).filter((r) => r.status === 'pending').length,
     evidence: [],
     seconds_remaining: null,
+    open_leave_id: b.away,
   };
 }
 
@@ -753,6 +786,15 @@ export async function serve(page: Page, b: Bench, officerPermissions: string[]):
       b.saves.push(answers);
       const refused = save(b, answers);
       return refused ? conflict(route, refused) : json(route, attemptBody(b));
+    }
+    if (/\/attempts\/[^/]+\/(leave|return)$/.test(path) && method === 'POST') {
+      const { leave_id: id } = body as { leave_id: string };
+      if (path.endsWith('/return')) b.away = b.away === id ? null : b.away;
+      else if (a.status === 'in_progress' && !b.away && !b.leaves.includes(id)) {
+        b.leaves.push(id);
+        b.away = id;
+      }
+      return json(route, attemptBody(b));
     }
     if (path === `/knowledge-tests/attempts/${ATTEMPT_ID}/submit` && method === 'POST') {
       if (a.status === 'in_progress') {

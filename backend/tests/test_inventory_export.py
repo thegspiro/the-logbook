@@ -31,6 +31,7 @@ from app.models.inventory import (
 )
 from app.models.user import Organization
 from app.services.inventory_service import InventoryService
+from app.utils.csv_export import UTF8_BOM
 
 # A real database: the export's population is decided by a NOT IN subquery over
 # categories and by offset paging over a sorted select, neither of which a
@@ -71,7 +72,7 @@ async def _export(db, organization_id: str, **params) -> list[list[str]]:
             current_user=current_user, **params
         )
         chunks = [chunk async for chunk in response.body_iterator]
-    return list(csv.reader(io.StringIO("".join(chunks))))
+    return list(csv.reader(io.StringIO("".join(chunks).removeprefix(UTF8_BOM))))
 
 
 def _names(rows: list[list[str]]) -> list[str]:

@@ -28,7 +28,7 @@
     {
       "id": "attention",
       "section": "What needs you",
-      "say": "Start with the list called Needs attention. It tells you when an event that asks for RSVPs is coming up in the next two weeks and nobody's going."
+      "say": "Start with the red button under the title. It says how many things need attention, and it opens the list. It tells you when an event that asks for RSVPs is coming up in the next two weeks and nobody's going."
     },
     {
       "id": "attention-rest",

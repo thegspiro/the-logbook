@@ -28,7 +28,7 @@ import { adminHoursEntryService, adminHoursComplianceService } from '../modules/
 import type { AdminHoursComplianceItem } from '../modules/admin-hours/types';
 import type { AdminHoursSummary } from '../modules/admin-hours/types';
 import type { LeaveOfAbsenceResponse } from '../services/api';
-import { CreditCard, Pencil } from 'lucide-react';
+import { CreditCard, Pencil, UserCog } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthStore } from '../stores/authStore';
 import { getErrorMessage } from '../utils/errorHandling';
@@ -83,6 +83,7 @@ import { MemberPhoto } from '../components/member-profile/MemberPhoto';
 import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
 import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
 import { statusDialogFor, type MemberStatusDialog } from '../utils/memberStatusDialog';
+import { HeldPositions } from '../components/member-profile/HeldPositions';
 import { PastPositions } from '../components/member-profile/PastPositions';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ElectionEligibilityCard } from '../components/member-profile/ElectionEligibilityCard';
@@ -785,6 +786,10 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
           .join(' ')
       : '';
 
+  const statusActionLabel = user?.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status';
+  const hasPositions =
+    heldPositions.offices.length > 0 || heldPositions.committees.length > 0 || (user?.past_positions ?? []).length > 0;
+
   if (loading) {
     return (
       <div className="min-h-screen">
@@ -843,59 +848,41 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                   onChange={(photoUrl) => setUser((prev) => (prev ? { ...prev, photo_url: photoUrl } : prev))}
                   onError={setPhotoError}
                 />
-                <div>
-                  <h1 className="text-theme-text-primary text-2xl font-bold sm:text-3xl">
-                    {displayNameOf(user) || user.username}
-                  </h1>
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <h1 className="text-theme-text-primary text-2xl font-bold break-words sm:text-3xl">
+                      {displayNameOf(user) || user.username}
+                    </h1>
+                    {/* The account lifecycle status is leadership's concern; a
+                        colleague only needs to know when it is NOT the ordinary
+                        case: on leave, retired, suspended. */}
+                    {(canManageMembers || user.status !== UserStatus.ACTIVE) && (
+                      <span
+                        className={`badge ${
+                          user.status === UserStatus.ACTIVE
+                            ? 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-100'
+                            : 'bg-theme-surface-secondary text-theme-text-secondary'
+                        }`}
+                      >
+                        {userStatusLabel(user.status)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-theme-text-muted mt-1 text-sm break-words">
+                    {headerSubtitle && (
+                      <>
+                        <span className="text-theme-text-secondary font-semibold">{headerSubtitle}</span>
+                        {' · '}
+                      </>
+                    )}
+                    {user.membership_number && <>#{user.membership_number} · </>}@{user.username}
+                  </p>
                   {legalNameLine && <p className="text-theme-text-muted mt-1 text-sm">Legal name: {legalNameLine}</p>}
                   {photoError && (
                     <p className="mt-1 text-sm text-red-700 dark:text-red-400" role="alert">
                       {photoError}
                     </p>
                   )}
-                  {headerSubtitle && (
-                    <p className="text-theme-text-secondary mt-1 text-[15px] font-medium">{headerSubtitle}</p>
-                  )}
-                  <p className="text-theme-text-muted mt-1 text-sm">
-                    @{user.username}
-                    {user.membership_number && <> · #{user.membership_number}</>}
-                  </p>
-                  {/* Offices and committees apart: a Treasurer who also
-                      serves on the History Committee holds two different
-                      kinds of thing, and one row of chips said otherwise. */}
-                  {heldPositions.committees.length > 0 && heldPositions.offices.length > 0 && (
-                    <p className="text-theme-text-muted mt-2 text-xs font-medium uppercase">Offices</p>
-                  )}
-                  <div className="mt-2 flex flex-wrap gap-2">
-                    {heldPositions.offices.map((role) => (
-                      <span
-                        key={role.id}
-                        className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          role.is_system
-                            ? 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-400'
-                            : 'bg-theme-surface-secondary text-theme-text-secondary'
-                        }`}
-                      >
-                        {role.name}
-                      </span>
-                    ))}
-                  </div>
-                  {heldPositions.committees.length > 0 && (
-                    <>
-                      <p className="text-theme-text-muted mt-2 text-xs font-medium uppercase">Committees</p>
-                      <div className="mt-1 flex flex-wrap gap-2">
-                        {heldPositions.committees.map((role) => (
-                          <span
-                            key={role.id}
-                            className="inline-flex items-center rounded-full bg-teal-100 px-2.5 py-0.5 text-xs font-medium text-teal-900 dark:bg-teal-500/20 dark:text-teal-300"
-                          >
-                            {role.name}
-                          </span>
-                        ))}
-                      </div>
-                    </>
-                  )}
-                  <PastPositions positions={user.past_positions ?? []} tz={tz} />
                 </div>
               </div>
               <div className="page-header-actions flex flex-wrap items-center gap-2">
@@ -917,36 +904,32 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                     Edit Member
                   </Link>
                 )}
-                {canManageMembers ? (
+                {canManageMembers && (
                   <button
                     type="button"
                     onClick={() => setStatusDialog(statusDialogFor(user.status))}
-                    className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold transition hover:ring-2 hover:ring-blue-400 hover:ring-offset-1 ${
-                      user.status === UserStatus.ACTIVE
-                        ? 'bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-400'
-                        : 'bg-theme-surface-secondary text-theme-text-secondary'
-                    }`}
+                    className="btn-secondary inline-flex items-center gap-1.5 text-sm"
                     title={user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change member status'}
-                    aria-label={`${user.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status'}, currently ${userStatusLabel(user.status)}`}
+                    aria-label={`${statusActionLabel}, currently ${userStatusLabel(user.status)}`}
                   >
-                    Status: {userStatusLabel(user.status)}
-                    <span className="inline-flex items-center gap-1 font-normal underline" aria-hidden="true">
-                      <Pencil className="h-3 w-3" />
-                      {user.status === UserStatus.ARCHIVED ? 'Reactivate' : 'Change'}
-                    </span>
+                    <UserCog className="h-4 w-4" aria-hidden="true" />
+                    {statusActionLabel}
                   </button>
-                ) : (
-                  // The account lifecycle status is leadership's concern; a
-                  // colleague only needs to know when it is NOT the ordinary
-                  // case — on leave, retired, suspended.
-                  user.status !== UserStatus.ACTIVE && (
-                    <span className="bg-theme-surface-secondary text-theme-text-secondary rounded-full px-3 py-1 text-sm font-semibold">
-                      {userStatusLabel(user.status)}
-                    </span>
-                  )
                 )}
               </div>
             </div>
+            {hasPositions && (
+              <div className="border-theme-surface-border mt-5 border-t pt-4">
+                {/* Offices and committees apart: a Treasurer who also serves on
+                    the History Committee holds two different kinds of thing,
+                    and one row of chips said otherwise. */}
+                <dl className="flex flex-col gap-x-10 gap-y-3 sm:flex-row sm:flex-wrap">
+                  <HeldPositions label="Offices" roles={heldPositions.offices} />
+                  <HeldPositions label="Committees" roles={heldPositions.committees} />
+                </dl>
+                <PastPositions positions={user.past_positions ?? []} tz={tz} />
+              </div>
+            )}
           </div>
         </div>
 

@@ -58,9 +58,9 @@
 
 ### THE DASHBOARD (0:11 – 0:56)
 
-**[SCREEN: Finance. The Finance Administration header fills the screen. Highlight the four figures, left to right, then the Needs attention list.]**
+**[SCREEN: Finance. The Finance Administration header fills the screen. Highlight the figures in the line under the title, left to right, then the red attention button. Press it to open the Needs attention list.]**
 
-> "Open Finance and you land on the dashboard. Four numbers run across the top: what's budgeted, what's been spent, how many approvals are pending, and how many things need your attention. The two budget numbers are for the fiscal year that's active right now. Pending approvals counts everything on the books, older years included. That last one is the list right below. Each line says what's waiting, and the button takes you straight to it."
+> "Open Finance and you land on the dashboard. Under the title there's one line of numbers: what's budgeted, what's been spent, and how many approvals are pending. The red button at the end says how many things need your attention. The two budget numbers are for the fiscal year that's active right now. Pending approvals counts everything on the books, older years included. Press that red button, and the list opens. Each line says what's waiting, and its button takes you straight there."
 
 **[SCREEN: Scroll to Budget Health. Highlight the three bars in turn.]**
 
@@ -70,9 +70,9 @@
 
 ### FINDING THE REST (0:56 – 1:20)
 
-**[SCREEN: The Finance menu open. Then the area cards in the Finance Administration header, and Settings open with its row of pages.]**
+**[SCREEN: The Finance menu open. Then the area tabs in the Finance Administration header, and Settings open with its row of pages.]**
 
-> "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals. Everything else is on these cards: budgets, dues, reports. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
+> "The Finance menu holds the everyday work: purchase requests, expense reports, check requests, reimbursements and approvals. Everything else is on these tabs: budgets, dues, reports. Each one shows its pages in the row below, with a line that says what the open page is for. Open Settings, and there are the setup screens: fiscal years, approval chains, reimbursement types and the QuickBooks export."
 
 ### NOBODY PAYS THEMSELVES (1:20 – 1:59)
 

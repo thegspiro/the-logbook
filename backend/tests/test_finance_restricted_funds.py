@@ -58,6 +58,7 @@ from app.services.finance_report_service import FinanceReportService
 from app.services.finance_service import FinanceService, FundBalanceExceededError
 from app.services.fundraising_service import FundraisingService
 from app.services.restricted_funds import FundNotChargeableError, fund_balances
+from app.utils.csv_export import UTF8_BOM
 from app.utils.finance_settings import finance_settings_in
 from tests.test_finance_budget_owners import _client, _org, _position, _user, _year
 
@@ -344,7 +345,7 @@ class TestTheBalance:
             )
 
         assert resp.status_code == 200, resp.text
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert rows[0] == [
             "Fund",
             "Purpose",

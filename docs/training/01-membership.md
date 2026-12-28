@@ -1606,7 +1606,7 @@ department keeps its record of what they did.
 | Date of birth, photo and emergency contacts                                    | Equipment custody and dues history        |
 | Sign-in credentials                                                            | Audit log and election records, unchanged |
 | Medical screening details, and the reasons given for leaves and waivers        | Store order items, amounts and payments   |
-| Their original application                                                     |                                           |
+| Their original application                                                     | Their donor record, if they gave money    |
 | Certificates uploaded with their training reports _(2026-11-17)_               |                                           |
 | Documents attached to their training records _(2026-11-20)_                    |                                           |
 | Their personal Member Files folder and its documents _(2026-11-23)_            |                                           |
@@ -1617,6 +1617,10 @@ department keeps its record of what they did.
 What is kept stays linked to a placeholder named "Former Member" followed by a
 short code, for example "Former Member-a3f9c210". The dialog now says so
 _(2026-12-13)_.
+
+**A member who gave money stays in the donor list** _(2026-12-27)_, with the
+name and address on their donor record. Erasing a member does not erase them as
+a donor.
 
 **The personal folder and separation letters** _(2026-11-23)_: the
 member's personal **Member Files** folder in Documents is deleted with
@@ -2445,14 +2449,14 @@ You change a member's account status from their profile page.
 ### Changing a Member's Status
 
 1. Open the member's profile.
-2. Select the **status chip** next to the member's name (it reads, for
-   example, "Status: Active · Change"), or the pencil next to **Status** in the
+2. Select **Change status** at the top of the page (the badge beside the
+   member's name shows the current status), or the pencil next to **Status** in the
    Membership panel. Both open the **Change Member Status** dialog. It is a
    true dialog: **Esc** closes it (not while it is saving), and keyboard focus
    stays inside it.
 3. Choose the new status under **New Status**: Active, Inactive, Suspended,
    Probationary, On Leave, Retired, Dropped (voluntary) or Dropped
-   (involuntary). The profile's status chip, its badge and the Membership panel
+   (involuntary). The badge beside the member's name and the Membership panel
    use the same names as the roster _(2026-12-13; before, the same status could
    read "Dropped Voluntary", "dropped voluntary" or "leave" on one profile)_.
 4. Optionally enter a **Reason**.

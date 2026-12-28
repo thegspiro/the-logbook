@@ -337,6 +337,7 @@ export interface AuditLogFilters {
 interface AuditLogExportFilters {
   event_category?: string | undefined;
   severity?: AuditSeverity | undefined;
+  search?: string | undefined;
 }
 
 export const auditLogService = {

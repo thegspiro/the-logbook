@@ -460,6 +460,7 @@ class TestLegacyKeysPrunedOnWrite:
                         "google_app_password": "pw",
                     }
                 },
+                may_change_mail_account=True,
             )
 
         email = org.settings["email_service"]
@@ -927,7 +928,9 @@ class TestSaveBindsSecretsAndRefusesUnsendable:
                 service, "get_organization_settings", AsyncMock(return_value=None)
             ),
         ):
-            await service.update_organization_settings("org-id", update)
+            await service.update_organization_settings(
+                "org-id", update, may_change_mail_account=True
+            )
 
     async def test_marker_is_restored_for_the_same_account(self):
         org = SimpleNamespace(
@@ -2155,7 +2158,9 @@ class TestSavingAMicrosoftOAuthConfiguration:
                 service, "get_organization_settings", AsyncMock(return_value=None)
             ),
         ):
-            await service.update_organization_settings("org-id", update)
+            await service.update_organization_settings(
+                "org-id", update, may_change_mail_account=True
+            )
 
     async def test_the_client_secret_is_stored_encrypted(self):
         org = SimpleNamespace(settings={})
@@ -2535,6 +2540,7 @@ class TestUnusableIdentifiersAreRefusedAtTheWriteBoundary:
                         enabled=True, microsoft_client_id="x"
                     )
                 },
+                may_change_mail_account=True,
             )
 
 

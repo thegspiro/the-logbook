@@ -177,6 +177,20 @@ inside the leave. Seats they already hold are not changed.
 The downgrade drops the table, and with it the record of who was not cleared
 and why.
 
+### Only the IT Manager can change the mail server (2026-12-27)
+
+A new permission, `system.manage_mail_server`, is needed to change the email
+platform, server or sending account under **Settings → Email**. **No seeded
+position is given it**: the IT Manager holds it through full access. The Chief,
+the President and anyone else with Settings access keep the From name and the
+on/off switch, and see the rest without being able to change it. To let another
+position change it, add the permission to that position. There is no migration
+and nothing saved changes.
+
+Emails that carry a password, a sign-in link, a ballot or an applicant's status
+link can no longer be scheduled for later. One that was already waiting is
+marked cancelled instead of being sent; send it again from its own screen.
+
 ### Sign-in credentials saved in Settings are deleted (2026-12-26)
 
 Migration `a91c5e7d2b48` deletes the client IDs, secrets and server address
