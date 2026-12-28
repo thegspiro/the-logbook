@@ -17,8 +17,11 @@ export const ANSWER_FORMAT_MESSAGE = "Doesn't match the required format";
  */
 const READ_DIFFERENTLY = /(?:^|[^\\])(?:\\\\)*\\(?![bBdDsSwWfnrtvxu])[A-Za-z]|\{,\d|\[\^?\]/;
 
-/** Backtracking steps this page may risk; well under a second of matching. */
-const MAX_STEPS = 1e7;
+/**
+ * Backtracking steps one answer may risk. About a millisecond of matching, since
+ * submitting checks every question in one go and a form has no limit on them.
+ */
+const MAX_STEPS = 1e6;
 
 /**
  * Whether matching could take long enough to freeze the page. A match here has

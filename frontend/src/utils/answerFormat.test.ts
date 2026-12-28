@@ -43,6 +43,7 @@ describe('failsAnswerFormat', () => {
     ['a back-reference', '(a+)(a*?\\1b)', 'a'.repeat(60)],
     ['a lookahead', '(a+)(?=a*b)c', 'a'.repeat(60)],
     ['two repeats over a long answer', '.*.*x', 'a'.repeat(5000)],
+    ['two repeats over a medium answer', 'a*a*b', 'a'.repeat(3000)],
     ['many optional parts', `${'a?'.repeat(27)}${'a'.repeat(27)}`, `${'a'.repeat(26)}!`],
   ])('leaves %s to the server, which has a time limit', (_what, pattern, answer) => {
     // Matching any of these here would hold up the visitor's tab.
@@ -52,6 +53,12 @@ describe('failsAnswerFormat', () => {
   it('reads a doubled backslash as a backslash, not as an escape', () => {
     expect(failsAnswerFormat('C:\\\\Users\\\\[a-z]+', 'C:\\Users\\123')).toBe(true);
     expect(failsAnswerFormat('C:\\\\Users\\\\[a-z]+', 'C:\\Users\\pat')).toBe(false);
+  });
+
+  it('still checks an ordinary email format', () => {
+    const email = '[^@\\s]+@[^@\\s]+\\.[^@\\s]+';
+    expect(failsAnswerFormat(email, `${'a'.repeat(80)}.example.org`)).toBe(true);
+    expect(failsAnswerFormat(email, `${'a'.repeat(80)}@example.org`)).toBe(false);
   });
 
   it('leaves an accented answer to the server, whose \\w includes accented letters', () => {
