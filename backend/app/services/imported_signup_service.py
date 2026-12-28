@@ -88,11 +88,12 @@ def attendance_is_settled(
     closed: Optional[datetime],
     made: Optional[datetime],
     postponed: Optional[datetime],
+    cancelled: Optional[bool],
 ) -> bool:
     """Whether recorded time may no longer change who is checked in: an
-    officer has closed the event since the import, or postponed it, which
-    cleared its attendance because it is now held on another date."""
-    return postponed is not None or closed_since_import(closed, made)
+    officer has closed the event since the import, or said it was not held then
+    by postponing or cancelling it, which took back its attendance."""
+    return postponed is not None or bool(cancelled) or closed_since_import(closed, made)
 
 
 # Recorded time checks members in at events, which only officers may do. So time
@@ -724,7 +725,7 @@ class ImportedSignupService:
 
     async def _attendance_closed(self, row: ImportedSignupReview) -> bool:
         """Whether an officer has closed the event's attendance since the
-        import, or moved the event, so that nothing here may change it."""
+        import, or called it off, so that nothing here may change it."""
         if not row.event_id:
             return False
         event = (
@@ -733,6 +734,7 @@ class ImportedSignupService:
                     Event.attendance_finalized_at,
                     Event.created_at,
                     Event.postponed_at,
+                    Event.is_cancelled,
                 )
                 .where(
                     Event.id == row.event_id,
@@ -776,7 +778,7 @@ class ImportedSignupService:
 
     async def _shut_out(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
         """Which of these no recorded time can settle: an officer has closed
-        or moved the event since the import, without the member checked in. A first
+        or called off the event since the import, without the member checked in. A first
         sort of a whole list; ``back`` decides each one under the lock."""
         org_ids = {r.organization_id for r in rows}
         event_ids = {str(r.event_id) for r in rows if r.event_id}
@@ -789,12 +791,13 @@ class ImportedSignupService:
                     Event.attendance_finalized_at,
                     Event.created_at,
                     Event.postponed_at,
+                    Event.is_cancelled,
                 ).where(Event.organization_id.in_(org_ids), Event.id.in_(ids))
             )
             closed.update(
                 str(event_id)
-                for event_id, *when in events.all()
-                if attendance_is_settled(*when)
+                for event_id, shut, made, moved, off in events.all()
+                if attendance_is_settled(shut, made, moved, off)
             )
         for ids in _chunks(closed):
             here = await self.db.execute(

@@ -2407,9 +2407,8 @@ class TestWhatAnAnswerRestsOn:
         await service.record_time(org, review_id, BOTH, admin, _at(7, 14), _at(7, 17))
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
 
-    async def test_a_postponed_event_is_not_attended_by_its_first_date(
-        self, db_session
-    ):
+    @pytest.mark.parametrize("how", ["postponed", "cancelled"])
+    async def test_an_event_called_off_is_not_attended(self, db_session, how):
         org, admin, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "Birthday Party", bob)
         review_id = row.id
@@ -2417,14 +2416,20 @@ class TestWhatAnAnswerRestsOn:
         event.attendance_finalized_at = None
         await db_session.commit()
         later = NOW.replace(microsecond=0) + timedelta(days=30)
-        await EventService(db_session).postpone_event(
-            row.event_id,
-            org,
-            later,
-            later + timedelta(hours=3),
-            "Storm",
-            send_notifications=False,
-        )
+        events = EventService(db_session)
+        if how == "postponed":
+            await events.postpone_event(
+                row.event_id,
+                org,
+                later,
+                later + timedelta(hours=3),
+                "Storm",
+                send_notifications=False,
+            )
+        else:
+            await events.cancel_event(
+                row.event_id, org, "Storm", send_notifications=False
+            )
         entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
         signups = ImportedSignupService(db_session)
 
@@ -2432,11 +2437,11 @@ class TestWhatAnAnswerRestsOn:
         assert await signups.recheck(org) == 0
         assert (await _party_rsvp(db_session, org, bob)).checked_in is False
         service = SignupReviewService(db_session)
-        with pytest.raises(ValueError, match="has been postponed"):
+        with pytest.raises(ValueError, match=f"has been {how}"):
             await service.record_time(
                 org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
             )
-        with pytest.raises(ValueError, match="has been postponed"):
+        with pytest.raises(ValueError, match=f"has been {how}"):
             await service.mark_covered(org, review_id, BOTH, admin, admin)
         assert await service.dismiss(org, [review_id], BOTH, admin) == 1
 
