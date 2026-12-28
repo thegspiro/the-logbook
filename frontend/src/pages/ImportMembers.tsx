@@ -3,8 +3,16 @@ import { useNavigate } from 'react-router';
 import { Upload, Download, FileText, CheckCircle, AlertTriangle, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CSVMemberRow } from '../types/member';
-import { userService, roleService, organizationService, ranksService } from '../services/api';
+import {
+  userService,
+  roleService,
+  organizationService,
+  ranksService,
+  locationsService,
+  memberStatusService,
+} from '../services/api';
 import type { OperationalRankResponse } from '../services/api';
+import type { MembershipTierName } from '../types/user';
 import { canAssign, CANNOT_ASSIGN_REASON, mirrorsRank } from '../utils/positions';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { countOf } from '../utils/countOf';
@@ -12,6 +20,18 @@ import { formatNumber } from '../utils/dateFormatting';
 import { buildCsv, downloadCsv } from '../utils/csv';
 import { displayNameOf } from '../utils/memberName';
 import { canonicalMemberStatus, isAdministrativeMember, memberClassAndStatusFor } from '../utils/membership';
+import { isValidMemberPhone } from '../utils/memberPhone';
+import {
+  TEMPLATE_HEADERS,
+  importableRankNames,
+  importableRoles,
+  importableStatuses,
+  isTemplateExample,
+  statusLookup,
+  templateRows,
+} from '../utils/memberImportTemplate';
+import type { ImportChoices } from '../utils/memberImportTemplate';
+import ImportColumnGuide from '../components/members/ImportColumnGuide';
 import { MemberClass } from '../constants/enums';
 
 /**
@@ -52,97 +72,6 @@ interface ImportResult {
   /** Pre-flight rejections and server-side failures, as one list. */
   issues: RowIssue[];
 }
-
-/**
- * Columns emitted by the downloadable template, in display order.
- *
- * The validator below derives its required/recommended sets from this list, so
- * the template can never again ship a file that its own validator rejects.
- * `status` is deliberately absent: the import does not send one, so an
- * account starts Active, or Probationary when its membership status is
- * probationary (the backend's account_status_for_membership). A status column
- * would silently discard whatever the department typed.
- */
-const TEMPLATE_HEADERS = [
-  'firstName',
-  'lastName',
-  'middleName',
-  'membershipNumber',
-  'username',
-  'dateOfBirth',
-  'street',
-  'city',
-  'state',
-  'zipCode',
-  'primaryPhone',
-  'secondaryPhone',
-  'email',
-  'joinDate',
-  'membershipType',
-  'memberClass',
-  'memberStatus',
-  'rank',
-  'role',
-  'station',
-  'platoon',
-  'emergencyName1',
-  'emergencyRelationship1',
-  'emergencyPhone1',
-  'emergencyEmail1',
-  'emergencyName2',
-  'emergencyRelationship2',
-  'emergencyPhone2',
-  'emergencyEmail2',
-] as const;
-
-/**
- * The filled-in row the template ships with, so the columns are self-
- * explanatory to whoever opens it.
- *
- * The instructions say to replace it, and when it was left in it imported as a
- * real member — a John Doe emailed a working temporary password. The importer
- * recognizes its own example and rejects that row instead.
- */
-const TEMPLATE_EXAMPLE: Record<(typeof TEMPLATE_HEADERS)[number], string> = {
-  firstName: 'John',
-  lastName: 'Doe',
-  middleName: 'Michael',
-  membershipNumber: 'FF-001',
-  username: 'john.doe',
-  dateOfBirth: '1985-03-15',
-  street: '123 Main Street, Apt 4',
-  city: 'Springfield',
-  state: 'IL',
-  zipCode: '62701',
-  primaryPhone: '(555) 123-4567',
-  secondaryPhone: '(555) 987-6543',
-  email: 'john.doe@example.com',
-  joinDate: '2020-01-15',
-  membershipType: 'regular',
-  memberClass: 'operational',
-  memberStatus: 'regular',
-  rank: 'Firefighter',
-  role: 'Member',
-  station: 'Station 1',
-  platoon: 'A',
-  emergencyName1: 'Jane Doe',
-  emergencyRelationship1: 'Spouse',
-  emergencyPhone1: '(555) 234-5678',
-  emergencyEmail1: 'jane.doe@example.com',
-  emergencyName2: 'Bob Doe',
-  emergencyRelationship2: 'Parent',
-  emergencyPhone2: '(555) 345-6789',
-  emergencyEmail2: 'bob.doe@example.com',
-};
-
-/**
- * All three of name and address must match, so a real member who happens to be
- * called John Doe is not turned away over his name alone.
- */
-const isTemplateExampleRow = (data: CSVMemberRow): boolean =>
-  data.firstName.trim().toLowerCase() === TEMPLATE_EXAMPLE.firstName.toLowerCase() &&
-  data.lastName.trim().toLowerCase() === TEMPLATE_EXAMPLE.lastName.toLowerCase() &&
-  data.email.trim().toLowerCase() === TEMPLATE_EXAMPLE.email.toLowerCase();
 
 /** Rows shown in the preview table; a longer file says how many it holds. */
 const PREVIEW_ROWS = 5;
@@ -211,9 +140,9 @@ const MEMBERSHIP_TYPE_HELP = 'probationary, regular, life or administrative';
 /**
  * The two columns that state the pair directly, for a standing `membershipType`
  * cannot spell (an administrative life member, a department tier). Either
- * overrides what `membershipType` implies. `memberStatus` is checked here for
- * shape only -- a tier id is the organization's to know -- and the create
- * endpoint refuses one the department has not configured, row by row.
+ * overrides what `membershipType` implies. `memberStatus` is checked against the
+ * department's own tiers in `runPreflight`; the shape alone is checked when they
+ * could not be loaded, and the create endpoint then refuses an unknown one.
  */
 const MEMBER_CLASS_VALUES = Object.values(MemberClass) as readonly string[];
 const MEMBER_STATUS_SHAPE = /^[a-z0-9][a-z0-9_-]{0,49}$/;
@@ -247,6 +176,19 @@ const FIELD_LIMITS: Partial<Record<keyof CSVMemberRow, number>> = {
   emergencyRelationship2: 50,
   emergencyPhone2: 20,
 };
+
+/** Values named in a refusal before it points at the full list on the page. */
+const LISTED_VALUES = 12;
+
+/** "Chief, Captain, Lieutenant": what the column would have taken, so the fix is in the reason. */
+const oneOf = (values: readonly string[]): string => {
+  const rest = values.length - LISTED_VALUES;
+  return rest > 0
+    ? `${values.slice(0, LISTED_VALUES).join(', ')} or another listed under "What each column accepts"`
+    : values.join(', ');
+};
+
+const PHONE_COLUMNS = ['primaryPhone', 'secondaryPhone', 'emergencyPhone1', 'emergencyPhone2'] as const;
 
 const EMAIL_COLUMNS = ['email', 'emergencyEmail1', 'emergencyEmail2'] as const;
 
@@ -480,6 +422,15 @@ const validateRow = (data: CSVMemberRow): string[] => {
     );
   }
 
+  for (const column of PHONE_COLUMNS) {
+    const value = data[column];
+    if (value && !isValidMemberPhone(value)) {
+      problems.push(
+        `${column} "${value}" is not a phone number — use 7 to 15 digits, with an optional extension, such as 703-555-0101 ext 4`
+      );
+    }
+  }
+
   for (const [column, max] of Object.entries(FIELD_LIMITS)) {
     const value = data[column as keyof CSVMemberRow];
     if (max !== undefined && value && value.length > max) {
@@ -543,15 +494,13 @@ const validateRow = (data: CSVMemberRow): string[] => {
 
   const membershipType = data.membershipType?.trim().toLowerCase();
   if (membershipType && !(MEMBERSHIP_TYPE_VALUES as readonly string[]).includes(membershipType)) {
-    problems.push(`membershipType "${data.membershipType}" is not one of ${MEMBERSHIP_TYPE_HELP}`);
+    problems.push(
+      `membershipType "${data.membershipType}" is not one of ${MEMBERSHIP_TYPE_HELP} — clear it and use memberStatus for any other standing`
+    );
   }
   const memberClass = data.memberClass?.trim().toLowerCase();
   if (memberClass && !MEMBER_CLASS_VALUES.includes(memberClass)) {
     problems.push(`memberClass "${data.memberClass}" is not one of operational, administrative or social`);
-  }
-  const memberStatus = canonicalMemberStatus(data.memberStatus);
-  if (data.memberStatus?.trim() && (!memberStatus || !MEMBER_STATUS_SHAPE.test(memberStatus))) {
-    problems.push(`memberStatus "${data.memberStatus}" is not a membership status or tier id`);
   }
   // The create endpoint refuses this pair; the same helper greys out Add
   // Member's rank field, so the two screens agree on who is administrative.
@@ -625,32 +574,39 @@ const indexExistingMembers = (
   return index;
 };
 
+/** What a row's cells are judged against, as the department has it set up. */
+interface ImportLists {
+  /** Null when roles could not be loaded or none are configured: the role column is skipped, not failed. */
+  knownRoles: Set<string> | null;
+  /** The roles the uploader may give, named in a refusal. */
+  roleNames: string[];
+  /** Seeded positions that mirror a rank (Chief, Captain, ...), which belong in the rank column. */
+  rankNamedRoles: Set<string>;
+  /**
+   * Positions the uploader may not give out. The server refuses those and
+   * reports each attempt to the security log, so a file naming one would raise
+   * an alert per row.
+   */
+  unassignableRoles: Set<string>;
+  /**
+   * The ranks in use, under both code and name. Empty when they could not be
+   * loaded or none are set up, and the server alone then judges a rank.
+   */
+  ranksByName: Map<string, OperationalRankResponse>;
+  /** Null when the department's tiers could not be loaded. */
+  tiers: MembershipTierName[] | null;
+  /** Null when the roster could not be loaded, which skips the collision check. */
+  existing: ExistingMembers | null;
+}
+
 /**
  * Judges every data row up front, so the uploader sees the whole problem before
  * any member is created rather than discovering it partway through a write.
- *
- * `knownRoles` is null when roles could not be loaded or none are configured,
- * which means the role column is skipped rather than failing every row.
- * `rankNamedRoles` holds the seeded positions that mirror a rank (Chief,
- * Captain, Firefighter, ...), which a CSV must put in the rank column instead.
- * `unassignableRoles` holds the positions the uploader may not give out. The
- * server refuses those and reports each attempt to the security log, so a file
- * naming one would raise an alert per row.
- * `ranksByName` holds the ranks in use, under both code and name; a rank the
- * uploader may not give out is refused here for the same reason.
- * `existing` is null when the roster could not be loaded, which likewise skips
- * the collision check rather than blocking the import on it.
  */
-const runPreflight = (
-  records: CsvRecord[],
-  headerRow: string[],
-  headers: string[],
-  knownRoles: Set<string> | null,
-  rankNamedRoles: Set<string>,
-  unassignableRoles: Set<string>,
-  ranksByName: Map<string, OperationalRankResponse>,
-  existing: ExistingMembers | null
-): Preflight => {
+const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string[], lists: ImportLists): Preflight => {
+  const { knownRoles, roleNames, rankNamedRoles, unassignableRoles, ranksByName, tiers, existing } = lists;
+  const rankNames = importableRankNames([...new Set(ranksByName.values())]);
+  const statuses = statusLookup(tiers ?? []);
   const dataRecords = records.slice(1).filter((record) => !isBlankRow(record.cells));
 
   // Cross-row uniqueness. The API answers a repeat with "Email already exists",
@@ -679,7 +635,7 @@ const runPreflight = (
 
     const data = buildRow(record.cells, headers);
 
-    if (isTemplateExampleRow(data)) {
+    if (isTemplateExample(data)) {
       invalid.push({
         line: record.line,
         reasons: ["This is the template's example row, not a member — delete it from the file before importing."],
@@ -698,7 +654,10 @@ const runPreflight = (
       );
     } else if (knownRoles && data.role && !knownRoles.has(data.role.toLowerCase())) {
       reasons.push(
-        `role "${data.role}" does not match any role configured under Roles — create it there, or clear the role column and use rank instead`
+        ranksByName.has(data.role.toLowerCase())
+          ? `role "${data.role}" is a rank — put it in the rank column instead`
+          : `role "${data.role}" does not match any role configured under Roles — create it there, or clear the role column and use rank instead` +
+              (roleNames.length > 0 ? `. Roles you can use: ${oneOf(roleNames)}` : '')
       );
     }
 
@@ -707,6 +666,28 @@ const runPreflight = (
       reasons.push(
         `rank "${data.rank}" ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the rank column and ask an administrator to set it`
       );
+    } else if (data.rank && !rank && ranksByName.size > 0) {
+      reasons.push(
+        knownRoles?.has(data.rank.trim().toLowerCase())
+          ? `rank "${data.rank}" is a role — put it in the role column instead`
+          : `rank "${data.rank}" is not one of this department's ranks` +
+              (rankNames.length > 0 ? ` — use one of: ${oneOf(rankNames)}` : ' — clear the rank column')
+      );
+    }
+
+    // Settled to the stored spelling here, so a tier written by its name goes to
+    // the server as the id it knows.
+    if (data.memberStatus) {
+      const status = statuses.get(data.memberStatus.trim().toLowerCase()) ?? canonicalMemberStatus(data.memberStatus);
+      const known =
+        tiers === null ? MEMBER_STATUS_SHAPE.test(status ?? '') : [...statuses.values()].includes(status ?? '');
+      if (known) {
+        data.memberStatus = status;
+      } else {
+        reasons.push(
+          `memberStatus "${data.memberStatus}" is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
+        );
+      }
     }
 
     if (existing) {
@@ -761,6 +742,30 @@ const runPreflight = (
 const buildErrorReport = (headerRow: string[], issues: RowIssue[]): string =>
   buildCsv([['errorReason', ...headerRow], ...issues.map((issue) => [issue.reasons.join(' | '), ...issue.cells])]);
 
+/**
+ * The department's own values for the columns that name its records. Each list
+ * is fetched on its own terms: one that fails is null and the rest still show.
+ */
+const loadImportChoices = async (): Promise<ImportChoices> => {
+  const [ranks, roles, locations, tiers] = await Promise.allSettled([
+    ranksService.getRankLadder({ is_active: true }),
+    roleService.getRoles(),
+    // Rooms belong to facilities, and an unaddressed place is not a station:
+    // the same list Add Member offers.
+    locationsService.getLocations({ is_active: true, exclude_rooms: true }),
+    memberStatusService.getTierNames(),
+  ]);
+  return {
+    ranks: ranks.status === 'fulfilled' ? ranks.value : null,
+    roles: roles.status === 'fulfilled' ? roles.value : null,
+    stations:
+      locations.status === 'fulfilled'
+        ? locations.value.filter((location) => location.address).map((location) => location.name)
+        : null,
+    tiers: tiers.status === 'fulfilled' ? tiers.value : null,
+  };
+};
+
 const ImportMembers: React.FC = () => {
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -770,6 +775,17 @@ const ImportMembers: React.FC = () => {
   const [validating, setValidating] = useState(false);
   const [preflight, setPreflight] = useState<Preflight | null>(null);
   const [roleIdsByName, setRoleIdsByName] = useState<Map<string, string>>(new Map());
+  /** The department's own ranks, roles, stations and tiers; null until fetched. */
+  const [choices, setChoices] = useState<ImportChoices | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    void loadImportChoices().then((loaded) => {
+      if (!cancelled) setChoices(loaded);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [ranksByName, setRanksByName] = useState<Map<string, OperationalRankResponse>>(new Map());
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -913,6 +929,7 @@ const ImportMembers: React.FC = () => {
       // Roles are named in the CSV but assigned by id, so the org's roles are
       // resolved once here and reused by the import rather than re-fetched.
       let knownRoles: Set<string> | null = null;
+      let roleNames: string[] = [];
       const resolvedRoleIds = new Map<string, string>();
       // A position that mirrors a rank is never assigned from the role column:
       // the row is reported so the uploader moves the word to the rank column.
@@ -929,6 +946,7 @@ const ImportMembers: React.FC = () => {
               if (!canAssign(role)) unassignableRoles.add(key);
             }
           });
+          roleNames = importableRoles(roles).map((role) => role.name);
           // An empty list means roles are not configured yet, which the import
           // treats as "skip the column" rather than "every row is wrong".
           knownRoles = resolvedRoleIds.size > 0 ? new Set(resolvedRoleIds.keys()) : null;
@@ -955,6 +973,18 @@ const ImportMembers: React.FC = () => {
       }
       setRanksByName(ladder);
 
+      let tiers: MembershipTierName[] | null = null;
+      if (headers.includes('memberstatus')) {
+        try {
+          tiers = await memberStatusService.getTierNames();
+        } catch (_error) {
+          toast(
+            'Could not load the membership tiers, so a memberStatus the department does not have will only be caught during the import.',
+            { icon: '⚠️' }
+          );
+        }
+      }
+
       // One request turns "Email already exists", discovered per row partway
       // through a write, into a reason naming the member it collides with.
       let existing: ExistingMembers | null = null;
@@ -973,16 +1003,15 @@ const ImportMembers: React.FC = () => {
         );
       }
 
-      const report = runPreflight(
-        records,
-        headerRow,
-        headers,
+      const report = runPreflight(records, headerRow, headers, {
         knownRoles,
+        roleNames,
         rankNamedRoles,
         unassignableRoles,
-        ladder,
-        existing
-      );
+        ranksByName: ladder,
+        tiers,
+        existing,
+      });
       setPreflight(report);
 
       if (report.invalid.length === 0) {
@@ -1130,21 +1159,19 @@ const ImportMembers: React.FC = () => {
   };
 
   const downloadTemplate = async () => {
-    try {
-      const roles = await roleService.getRoles();
-      const memberPositionName = roles.find((role) => role.slug === 'member')?.name;
-      if (!memberPositionName) {
-        toast.error('The regular-member system position is not configured, so a valid template cannot be created.');
-        return;
-      }
-      const example = { ...TEMPLATE_EXAMPLE, role: memberPositionName };
-      const exampleRow = TEMPLATE_HEADERS.map((h) => example[h]);
-
-      downloadCsv(buildCsv([TEMPLATE_HEADERS, exampleRow]), 'member-import-template.csv');
-      toast.success('Template downloaded');
-    } catch (_error) {
+    const loaded = await loadImportChoices();
+    if (!loaded.roles) {
       toast.error('Could not load the regular-member role name, so the template was not created.');
+      return;
     }
+    const memberPositionName = loaded.roles.find((role) => role.slug === 'member')?.name;
+    if (!memberPositionName) {
+      toast.error('The regular-member system position is not configured, so a valid template cannot be created.');
+      return;
+    }
+    setChoices(loaded);
+    downloadCsv(buildCsv(templateRows(memberPositionName, loaded)), 'member-import-template.csv');
+    toast.success('Template downloaded');
   };
 
   const renderIssues = (issues: RowIssue[]) => (
@@ -1177,12 +1204,15 @@ const ImportMembers: React.FC = () => {
             <span>How to Import Members</span>
           </h2>
           <ol className="text-theme-alert-info-text ml-6 list-decimal space-y-2 text-sm">
-            <li>Download the CSV template below</li>
+            <li>
+              Download the CSV template below. Its sample rows show different kinds of members, using your
+              department&apos;s own ranks, roles and stations
+            </li>
             <li>
               Fill in member information — <strong>firstName</strong>, <strong>lastName</strong> and{' '}
               <strong>email</strong> are required on every row; the rest are optional
             </li>
-            <li>Delete the sample row — if it is left in, that row is rejected</li>
+            <li>Delete the sample rows — any left in are rejected</li>
             <li>Wrap any value containing a comma in double quotes, or its row will be rejected</li>
             <li>
               {nextMembershipId
@@ -1191,17 +1221,11 @@ const ImportMembers: React.FC = () => {
                   ? 'This department does not assign membership numbers automatically, so fill in membershipNumber — a blank one imports the member without a number. Automatic numbering is set under Members Administration → Settings → Membership IDs.'
                   : 'A blank membershipNumber is filled in only if the department assigns membership numbers automatically (Members Administration → Settings → Membership IDs)'}
             </li>
-            <li>membershipType is probationary, regular, life or administrative; blank imports as regular</li>
-            <li>
-              memberClass (operational, administrative or social) and memberStatus (a membership status or one of your
-              tier ids, such as senior) state the pair directly and override membershipType, for an administrative life
-              member or a member on a department tier
-            </li>
             <li>
               Role must match a role name configured under Roles; Chief, Captain, Firefighter and the other ranks go in
               the rank column
             </li>
-            <li>Dates accept either YYYY-MM-DD or MM/DD/YYYY</li>
+            <li>Check any other column under “What each column accepts” below</li>
             <li>Upload your completed CSV file and review the check results</li>
             <li>Rows that pass are imported; any that fail come back as a downloadable report</li>
           </ol>
@@ -1217,6 +1241,8 @@ const ImportMembers: React.FC = () => {
               <span>Download CSV Template</span>
             </button>
           </div>
+
+          <ImportColumnGuide choices={choices} />
         </div>
 
         {/* File Upload */}

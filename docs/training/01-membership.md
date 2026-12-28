@@ -1095,8 +1095,10 @@ file.
 
 1. Go to **Administration > Members > Members Administration** (the **Member
    Management** tab) and open the **Import Members** tab.
-2. Select **Download CSV Template** to see the columns.
-3. Fill in your member data. **Delete the example row** (see below).
+2. Select **Download CSV Template**. Its ten example rows show different kinds
+   of members, using your department's own ranks, roles, stations and tiers.
+   Open **What each column accepts** on the page for every value you can use.
+3. Fill in your member data. **Delete the example rows** (see below).
 4. Upload the finished file. Every row is checked straight away.
 5. Read the review: how many rows will import, which will not, and why.
 6. Decide whether to **send welcome emails**. This is off unless you turn it
@@ -1126,9 +1128,12 @@ on screen.
 | `username`                                                                       | Sign-in name. If blank, it is the part of the email before `@`                                                                                                     |
 | `dateOfBirth`, `joinDate`                                                        | Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`. A two-digit year is never read as a future birth date: `65` is 1965                                                   |
 | `street`, `city`, `state`, `zipCode`                                             | Put double quotes around any value that has a comma in it                                                                                                          |
-| `primaryPhone`, `secondaryPhone`                                                 |                                                                                                                                                                    |
+| `primaryPhone`, `secondaryPhone`                                                 | 7 to 15 digits. Spaces, dashes, dots and parentheses are fine, and so is an extension: `555-222-0106 ext 4`                                                        |
 | `membershipType`                                                                 | `probationary`, `regular`, `life` or `administrative`. Blank imports as regular                                                                                    |
-| `rank`, `station`, `platoon`                                                     |                                                                                                                                                                    |
+| `memberClass`                                                                    | `operational`, `administrative` or `social`. Wins over `membershipType`                                                                                            |
+| `memberStatus`                                                                   | A membership status, such as `life` or `retired`, or one of your membership tiers by name. Wins over `membershipType`                                              |
+| `rank`                                                                           | Must be one of your department's ranks. Leave it blank for an administrative member                                                                                |
+| `station`, `platoon`                                                             | Imported as typed, without a check. Copy the station's name exactly                                                                                                |
 | `role`                                                                           | Must match a role name set up under **Roles**                                                                                                                      |
 | `emergencyName1`, `emergencyRelationship1`, `emergencyPhone1`                    | Fill in all three, or leave all three blank                                                                                                                        |
 | `emergencyEmail1`                                                                |                                                                                                                                                                    |
@@ -1155,19 +1160,22 @@ once**, and each reason names the column and the value that is wrong.
 
 What is checked before anything is created:
 
-| Check                                              | Example message                                                                                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Required fields present                            | `Missing required field: lastName`                                                                                                 |
-| Email looks like an email                          | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
-| Date format                                        | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
-| Field lengths                                      | `rank is 104 characters long; the limit is 100`                                                                                    |
-| Username at least 3 characters                     | Includes a username made from a short email, even if your file has no username column                                              |
-| Emergency contacts complete                        | Names the missing columns by number, even when the contact's name is the one missing                                               |
-| `role` matches a role that is set up               | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
-| No rank on an administrative member _(2026-11-13)_ | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
-| Duplicates **inside the file**                     | `email "…" is already used on line 14 of this file`                                                                                |
-| Duplicates **against your current roster**         | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
-| Row longer than the header                         | `Row has 21 values but the header has 19 columns, …`                                                                               |
+| Check                                                      | Example message                                                                                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Required fields present                                    | `Missing required field: lastName`                                                                                                 |
+| Email looks like an email                                  | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
+| Date format                                                | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
+| Field lengths                                              | `rank is 104 characters long; the limit is 100`                                                                                    |
+| Username at least 3 characters                             | Includes a username made from a short email, even if your file has no username column                                              |
+| Emergency contacts complete                                | Names the missing columns by number, even when the contact's name is the one missing                                               |
+| `role` matches a role that is set up                       | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
+| No rank on an administrative member _(2026-11-13)_         | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
+| `rank` is one of your ranks _(2026-12-28)_                 | `rank "Captian" is not one of this department's ranks — use one of: Chief, Captain, …`                                             |
+| `memberStatus` is a status or tier you have _(2026-12-28)_ | `memberStatus "veteran" is not a membership status or tier here — use one of: …`                                                   |
+| Phone numbers _(2026-12-28)_                               | `primaryPhone "call me maybe" is not a phone number — …`                                                                           |
+| Duplicates **inside the file**                             | `email "…" is already used on line 14 of this file`                                                                                |
+| Duplicates **against your current roster**                 | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
+| Row longer than the header                                 | `Row has 21 values but the header has 19 columns, …`                                                                               |
 
 The review tells you the count before anything happens, for example
 **"2 of 6 rows are ready; 4 will be skipped"**. It previews the rows that will
@@ -1216,10 +1224,11 @@ afterwards."
 
 ### Edge Cases Worth Knowing
 
-- **Delete the template's example row.** The template comes with a filled-in
-  John Doe so the columns explain themselves. The Logbook recognises this
-  example and rejects that row. First name, last name **and** email must all
-  match, so a real John Doe on your roster is not affected.
+- **Delete the template's example rows.** The template comes with ten filled-in
+  members: an officer, a probationary member, a life member, an administrative
+  member and others _(2026-12-28; before, only John Doe)_. The Logbook
+  recognises them and rejects those rows. First name, last name **and** email
+  must all match, so a real John Doe on your roster is not affected.
 - **A shifted row is rejected, never guessed at.** A comma in an address
   without quotes pushes every later value one column along. A phone number
   can end up in the email column. The Logbook rejects any row with more
@@ -4509,7 +4518,7 @@ The Public Portal's **Configuration** tab points to this section.
 | "Username already exists" but you gave no username             | A username defaults to the part of the email before the `@`. So `j.doe@a.com` and `j.doe@b.org` clash. Add a `username` column with different values.                                                                                                                                                                                            |
 | Importing sent welcome emails you did not want                 | **Send welcome emails now** is on the review step and is **off by default** for imports. Leave it off to load the roster quietly, then give people passwords later with **Reset Password**. Tick it to email everyone a temporary password as they are created; they must change it at first sign-in.                                            |
 | A row matches someone already on the roster                    | The current roster is checked when you choose the file. A row whose email, username or membership number is already taken is reported straight away, naming who has it. Useful when re-uploading a corrected file.                                                                                                                               |
-| The import created a member called John Doe                    | The template's example row was left in the file. The importer recognises it and refuses that row. Delete it from your file.                                                                                                                                                                                                                      |
+| Sample members such as John Doe were refused                   | They are the template's example rows, left in the file. The importer recognises them and refuses them. Delete them from your file.                                                                                                                                                                                                               |
 | A large import seems stuck, or you started it by mistake       | The review step shows progress, such as "Importing 23 of 47", and a **Stop importing** button. Members already created stay created. Rows not reached appear in the error report as "Not imported — the import was stopped before this row". Upload that report to finish.                                                                       |
 | "Missing required columns" when uploading                      | Download a fresh template and copy your data into it.                                                                                                                                                                                                                                                                                            |
 | Every row fails because the role does not match                | The `role` column must match a name under **Roles**, not a rank or an assignment ("Engine Operator" and "EMT" are usually assignments). Unmatched names are reported when you choose the file. Create the roles, or clear the column and use the `rank` column instead.                                                                          |

@@ -5022,10 +5022,10 @@ number belong to an existing member are reported before the import runs, naming
 who has the value. When the department hides contact information, the email check
 is left to the server and can fail partway through instead.
 
-### Problem: The John Doe row was refused
+### Problem: The John Doe row, or another sample member, was refused
 
-The template has a filled-in example row. The importer recognizes it and refuses
-it by name. All three of first name, last name and email must match, so a real
+The template has ten filled-in example rows. The importer recognizes them and
+refuses them by name. All three of first name, last name and email must match, so a real
 John Doe is not affected.
 
 ### Problem: A large import appears to hang, or was started by mistake

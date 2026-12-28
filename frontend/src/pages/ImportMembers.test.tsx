@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithRouter } from '../test/utils';
 import ImportMembers from './ImportMembers';
@@ -8,6 +8,8 @@ const mockCreateMember = vi.fn();
 const mockGetRoles = vi.fn();
 // Default: no ladder, so the server alone judges a rank. Kept by vi.clearAllMocks.
 const mockGetRankLadder = vi.fn(() => Promise.resolve<unknown[]>([]));
+const mockGetLocations = vi.fn(() => Promise.resolve<unknown[]>([]));
+const mockGetTierNames = vi.fn(() => Promise.resolve<unknown[]>([]));
 const mockGetUsers = vi.fn();
 const mockGetWelcomeEmailAvailability = vi.fn();
 // Default: numbering off, as in a fresh install. vi.clearAllMocks keeps this
@@ -28,6 +30,8 @@ vi.mock('../services/api', () => ({
   organizationService: {
     previewNextMembershipId: () => mockPreviewMembershipId(),
   },
+  locationsService: { getLocations: () => mockGetLocations() },
+  memberStatusService: { getTierNames: () => mockGetTierNames() },
 }));
 
 const mockToast = vi.fn();
@@ -133,9 +137,9 @@ describe('ImportMembers', () => {
     expect(screen.getByText('Import Members from CSV')).toBeInTheDocument();
     expect(screen.getByText('How to Import Members')).toBeInTheDocument();
     expect(screen.getByText('Download CSV Template')).toBeInTheDocument();
-    // The importer rejects the template's example row; the instructions used
+    // The importer rejects the template's example rows; the instructions used
     // to say it was imported like any other.
-    expect(screen.getByText(/Delete the sample row — if it is left in, that row is rejected/)).toBeInTheDocument();
+    expect(screen.getByText(/Delete the sample rows — any left in are rejected/)).toBeInTheDocument();
     expect(screen.queryByText(/imported like any other row/)).not.toBeInTheDocument();
   });
 
@@ -161,15 +165,16 @@ describe('ImportMembers', () => {
     expect(template).toContain(',Volunteer,');
   });
 
-  it('rejects the template example row rather than importing John Doe', async () => {
+  it('rejects every one of the template example rows rather than importing them', async () => {
     const template = await captureTemplate();
+    const examples = template.trim().split(/\r?\n/).length - 1;
     await uploadCsv(template);
 
     expect(
-      await screen.findByText(/This is the template's example row, not a member — delete it from the file/)
-    ).toBeInTheDocument();
-    await clickImport();
-    expect(mockCreateMember).not.toHaveBeenCalled();
+      await screen.findAllByText(/This is the template's example row, not a member — delete it from the file/)
+    ).toHaveLength(examples);
+    expect(examples).toBe(10);
+    expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
   });
 
   it('includes every column the create-member API accepts', async () => {
@@ -1009,6 +1014,10 @@ describe('ImportMembers', () => {
 describe('ImportMembers — a role column naming a rank', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    // The page reads the ladder on opening and again for each file, so a test
+    // sets it for good; reset so that does not reach the next one.
+    mockGetRankLadder.mockReset();
+    mockGetRankLadder.mockResolvedValue([]);
     mockGetUsers.mockResolvedValue([]);
     mockGetWelcomeEmailAvailability.mockReset();
     mockGetWelcomeEmailAvailability.mockResolvedValue({ available: true });
@@ -1050,7 +1059,7 @@ describe('ImportMembers — a role column naming a rank', () => {
   });
 
   it('reports a rank the uploader cannot give out before the import, by its name or its code', async () => {
-    mockGetRankLadder.mockResolvedValueOnce([
+    mockGetRankLadder.mockResolvedValue([
       { rank_code: 'fire_chief', display_name: 'Chief of Department', can_assign: false },
     ]);
 
@@ -1068,7 +1077,7 @@ describe('ImportMembers — a role column naming a rank', () => {
   // A name that is also another rank's code is read as the code, as the server
   // would read it.
   it('sends the code for a rank written as the screens show it', async () => {
-    mockGetRankLadder.mockResolvedValueOnce([
+    mockGetRankLadder.mockResolvedValue([
       { rank_code: 'fire_chief', display_name: 'Captain', can_assign: true },
       { rank_code: 'captain', display_name: 'Company Officer', can_assign: true },
     ]);
@@ -1275,5 +1284,207 @@ describe('ImportMembers — a file is not swapped mid-check', () => {
     expect(await screen.findByText(/^Import 1 Member$/)).toBeInTheDocument();
     expect(screen.getByText('first.csv')).toBeInTheDocument();
     expect(screen.queryByText('second.csv')).not.toBeInTheDocument();
+  });
+});
+
+describe('ImportMembers — the department’s own values', () => {
+  const rank = (rank_code: string, display_name: string, sort_order: number, can_assign = true) => ({
+    id: rank_code,
+    rank_code,
+    display_name,
+    sort_order,
+    can_assign,
+  });
+  const LADDER = [
+    rank('fire_chief', 'Fire Chief', 0, false),
+    rank('captain', 'Captain', 1),
+    rank('lieutenant', 'Lieutenant', 2),
+    rank('firefighter', 'Firefighter II', 3),
+    rank('emt', 'EMT', 4),
+  ];
+  const ROLES = [
+    { id: 'r-member', slug: 'member', name: 'Member', kind: 'system' },
+    { id: 'r-training', slug: 'training_officer', name: 'Training Officer', kind: 'office' },
+    { id: 'r-treasurer', slug: 'treasurer', name: 'Treasurer', kind: 'office' },
+    { id: 'r-owner', slug: 'it_manager', name: 'IT Manager', kind: 'system', can_assign: false },
+    { id: 'r-captain', slug: 'captain', name: 'Captain', mirrors_rank: true },
+  ];
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockGetRankLadder.mockReset();
+    mockGetRankLadder.mockResolvedValue(LADDER);
+    mockGetRoles.mockReset();
+    mockGetRoles.mockResolvedValue(ROLES);
+    mockGetLocations.mockReset();
+    mockGetLocations.mockResolvedValue([
+      { name: 'Headquarters', address: '1 Main St' },
+      { name: 'Riverside', address: '9 River Rd' },
+      { name: 'Drill ground' },
+    ]);
+    mockGetTierNames.mockReset();
+    mockGetTierNames.mockResolvedValue([
+      { id: 'active', name: 'Active Member' },
+      { id: 'senior', name: 'Senior Member' },
+    ]);
+    mockGetUsers.mockReset();
+    mockGetUsers.mockResolvedValue([]);
+    mockCreateMember.mockReset();
+    mockCreateMember.mockResolvedValue({ id: 'u1' });
+    mockGetWelcomeEmailAvailability.mockReset();
+    mockGetWelcomeEmailAvailability.mockResolvedValue({ available: true });
+  });
+
+  /** The examples as real members, at an address the importer does not know as its own. */
+  const asRealMembers = (template: string): string => template.replace(/@example\.com/g, '@example.org');
+
+  it('ships examples whose every value the import accepts', async () => {
+    const template = await captureTemplate();
+    await uploadCsv(asRealMembers(template));
+
+    await waitFor(() => {
+      expect(mockToastSuccess).toHaveBeenCalledWith('File checked: 10 members ready to import.');
+    });
+    await clickImport();
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(10));
+
+    const sent = mockCreateMember.mock.calls.map(([payload]) => payload as Record<string, unknown>);
+    // Every rank the uploader can give, and never the one they cannot.
+    expect(new Set(sent.map((m) => m.rank).filter(Boolean))).toEqual(
+      new Set(['captain', 'lieutenant', 'firefighter', 'emt'])
+    );
+    expect(new Set(sent.map((m) => m.member_class).filter(Boolean))).toEqual(
+      new Set(['operational', 'administrative', 'social'])
+    );
+    expect(new Set(sent.map((m) => m.member_status).filter(Boolean))).toEqual(
+      new Set(['regular', 'probationary', 'life', 'honorary', 'junior', 'senior'])
+    );
+    expect(new Set(sent.map((m) => m.station).filter(Boolean))).toEqual(new Set(['Headquarters', 'Riverside']));
+    expect(new Set(sent.flatMap((m) => m.role_ids ?? []))).toEqual(new Set(['r-member', 'r-training', 'r-treasurer']));
+  });
+
+  it('still ships usable examples when no ranks, tiers or stations are set up', async () => {
+    mockGetRankLadder.mockResolvedValue([]);
+    mockGetTierNames.mockRejectedValue(new Error('down'));
+    mockGetLocations.mockRejectedValue(new Error('down'));
+
+    const template = await captureTemplate();
+    await uploadCsv(asRealMembers(template));
+
+    await waitFor(() => {
+      expect(mockToastSuccess).toHaveBeenCalledWith('File checked: 10 members ready to import.');
+    });
+  });
+
+  it('lists the ranks, roles, statuses and stations the columns take', async () => {
+    renderWithRouter(<ImportMembers />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'What each column accepts' }));
+
+    const valuesFor = (column: string) =>
+      within(screen.getByRole('list', { name: new RegExp(`for ${column}$`) }))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent);
+    await waitFor(() => expect(valuesFor('rank')).toEqual(['Captain', 'Lieutenant', 'Firefighter II', 'EMT']));
+    expect(valuesFor('role')).toEqual(['Member', 'Training Officer', 'Treasurer']);
+    expect(valuesFor('station')).toEqual(['Headquarters', 'Riverside']);
+    expect(valuesFor('memberStatus')).toEqual([
+      'prospective',
+      'probationary',
+      'regular',
+      'life',
+      'retired',
+      'honorary',
+      'junior',
+      'Senior Member',
+    ]);
+  });
+
+  it('says a list could not be loaded rather than that there is none', async () => {
+    mockGetRankLadder.mockRejectedValue(new Error('down'));
+    renderWithRouter(<ImportMembers />);
+    await userEvent.setup().click(screen.getByRole('button', { name: 'What each column accepts' }));
+
+    expect(await screen.findByText(/One of the ranks below.*The list could not be loaded/)).toBeInTheDocument();
+    expect(screen.queryByText(/No ranks you can give/)).not.toBeInTheDocument();
+  });
+
+  it('refuses a rank the department does not have before the import, naming the ones it does', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,rank\nJohn,Doe,john@example.com,Captian');
+
+    expect(
+      await screen.findByText(
+        'rank "Captian" is not one of this department\'s ranks — use one of: Captain, Lieutenant, Firefighter II, EMT'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Import 0 Members/ })).toBeDisabled();
+  });
+
+  it('points a role typed in the rank column, and a rank typed in the role column, at the other', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,rank,role\n' +
+        'John,Doe,john@example.com,Treasurer,Member\n' +
+        'Jane,Roe,jane@example.com,EMT,Lieutenant'
+    );
+
+    expect(await screen.findByText(/rank "Treasurer" is a role — put it in the role column/)).toBeInTheDocument();
+    expect(screen.getByText(/role "Lieutenant" is a rank — put it in the rank column/)).toBeInTheDocument();
+  });
+
+  it('names the roles that can be used when one is not recognized', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,role\nJohn,Doe,john@example.com,Engine Operator');
+
+    expect(await screen.findByText(/Roles you can use: Member, Training Officer, Treasurer$/)).toBeInTheDocument();
+  });
+
+  it('takes a tier by the name the screens show and sends its id', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,memberStatus\n' +
+        'John,Doe,john@example.com,Senior Member\n' +
+        'Jane,Roe,jane@example.com,Active Member\n' +
+        'Jim,Poe,jim@example.com,Life member'
+    );
+    await clickImport();
+
+    await waitFor(() => expect(mockCreateMember).toHaveBeenCalledTimes(3));
+    expect(
+      mockCreateMember.mock.calls.map(([payload]) => (payload as { member_status?: string }).member_status)
+    ).toEqual(['senior', 'regular', 'life']);
+  });
+
+  it('refuses a status the department does not have before the import, naming the ones it does', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,veteran');
+
+    expect(
+      await screen.findByText(
+        /memberStatus "veteran" is not a membership status or tier here — use one of: prospective, .*, Senior Member$/
+      )
+    ).toBeInTheDocument();
+  });
+
+  it('leaves an unknown tier id to the server when the tiers cannot be loaded', async () => {
+    mockGetTierNames.mockRejectedValue(new Error('down'));
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv('firstName,lastName,email,memberStatus\nJohn,Doe,john@example.com,veteran');
+
+    await clickImport();
+    await waitFor(() => {
+      expect(mockCreateMember).toHaveBeenCalledWith(expect.objectContaining({ member_status: 'veteran' }));
+    });
+  });
+
+  it('refuses a phone number the server would refuse, before the import', async () => {
+    renderWithRouter(<ImportMembers />);
+    await uploadCsv(
+      'firstName,lastName,email,primaryPhone,emergencyName1,emergencyRelationship1,emergencyPhone1\n' +
+        'John,Doe,john@example.com,call me maybe,Jane Doe,Spouse,555-01'
+    );
+
+    expect(await screen.findByText(/primaryPhone "call me maybe" is not a phone number/)).toBeInTheDocument();
+    expect(screen.getByText(/emergencyPhone1 "555-01" is not a phone number/)).toBeInTheDocument();
   });
 });
