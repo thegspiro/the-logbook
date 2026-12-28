@@ -2707,6 +2707,39 @@ class TestWhatAnAnswerRestsOn:
         ]
         assert mine == [(answer, _at(7, 14)), ("matched", _at(7, 16))]
 
+    async def test_a_check_in_written_with_another_seat_goes_with_the_hours(
+        self, db_session, monkeypatch
+    ):
+        """A role listed earlier is answered by the commit that also adds the
+        member's place, and it is the place that writes the check-in."""
+        org, admin, import_id = await _setup(db_session)
+        alice = await _user(db_session, org, "101")
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        role = await _one(db_session, org, "Birthday Party", alice)
+        key = role.seat_key
+        assert (role.status, role.event_rsvp_id) == ("open", None)
+        await _hours_entry(db_session, org, alice, _at(7, 14), _at(7, 17))
+        hours = await db_session.scalar(
+            select(ShiftAttendance.id).where(ShiftAttendance.user_id == alice)
+        )
+        _roster(monkeypatch, seats=["502,8,Attendee,101,Alice Ng,0"])
+        await HistoricalStaffingService(db_session).upload(
+            org, import_id, "seats", "seats.csv", staffing_sample.SEATS_CSV, admin
+        )
+        await service.update_leftovers(org, import_id, {key: hours}, {})
+        await service.commit(org, import_id, admin)
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is True
+
+        await db_session.execute(
+            delete(ShiftAttendance).where(ShiftAttendance.id == hours)
+        )
+        await ImportedSignupService(db_session).reopen_unbacked(org)
+
+        role = await _one(db_session, org, "Birthday Party", alice)
+        assert role.status == "open"
+        assert (await _party_rsvp(db_session, org, alice)).checked_in is False
+
     @pytest.mark.parametrize("paired", [False, True])
     async def test_a_backed_sign_up_uses_one_record(self, db_session, paired):
         """Shift hours entered after office time answered a sign-up stay free

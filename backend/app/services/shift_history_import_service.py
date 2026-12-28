@@ -69,6 +69,7 @@ from app.services.imported_signup_service import ImportedSignupService
 from app.services.pre_shift_work_service import PreShiftWorkService
 from app.services.scheduling_service import SchedulingService
 from app.utils.csv_reading import readable_csv, surplus_values_problem
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import scheduling_timezone
 from app.utils.positions import (
     CANONICAL_POSITIONS,
@@ -1047,6 +1048,10 @@ class ShiftHistoryImportService:
     async def commit(
         self, organization_id: str, import_id: str, committed_by: str
     ) -> ShiftHistoryImport:
+        # Before the draft and the shifts it adds to: settling an imported
+        # sign-up takes them this way round, and the hours written here weigh
+        # those sign-ups again.
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Locked for the whole commit so two admins pressing Commit on the
         # same draft cannot both write it: the second waits, then finds it no
         # longer a draft.

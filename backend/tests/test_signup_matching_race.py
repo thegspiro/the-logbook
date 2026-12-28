@@ -18,6 +18,7 @@ from unittest.mock import MagicMock
 import pytest
 from sqlalchemy import select, text
 
+from app.api.v1.endpoints.event_requests import schedule_request
 from app.core.database import database_manager
 from app.models.admin_hours import (
     AdminHoursCategory,
@@ -35,6 +36,7 @@ from app.services.event_service import EventService
 from app.services.historical_import_service import HistoricalImportService
 from app.services.imported_signup_service import PAIRED_HOURS, ImportedSignupService
 from app.services.scheduling_service import SchedulingService
+from app.services.shift_history_import_service import ShiftHistoryImportService
 from app.services.training_session_service import TrainingSessionService
 from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from tests.audit_cleanup import discard_committed_audit_rows
@@ -239,6 +241,7 @@ async def test_a_second_import_waits_and_sees_what_the_first_paired(department):
         (EventService, "remove_attendee"),
         (EventService, "finalize_event_attendance_detailed"),
         (TrainingSessionService, "submit_training_approval"),
+        (ShiftHistoryImportService, "commit"),
     ],
 )
 async def test_a_write_waits_before_it_holds_the_shift_or_event(
@@ -279,3 +282,10 @@ async def test_a_write_waits_before_it_holds_the_shift_or_event(
         await holder.rollback()
         await waiter.close()
         await holder.close()
+
+
+def test_rescheduling_a_request_takes_the_matching_lock_before_the_room():
+    """``update_event`` takes the two in that order, and the endpoint checks
+    the room before calling it."""
+    source = inspect.getsource(schedule_request)
+    assert source.index("SIGNUP_MATCHING") < source.index("check_overlapping_events(")

@@ -134,6 +134,7 @@ from app.services.outreach_feedback_service import (
     OutreachFeedbackService,
 )
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_scoping import assert_in_org
 from app.utils.org_timezone import (
     format_in_org_timezone,
@@ -2019,6 +2020,12 @@ async def schedule_request(
             from app.services.location_service import LocationService
 
             loc_service = LocationService(db)
+            if existing_event is not None:
+                # Moving the entry takes this lock and then the room's, which
+                # the check below takes first.
+                await lock_organization_scope(
+                    db, current_user.organization_id, SIGNUP_MATCHING
+                )
             overlapping = await loc_service.check_overlapping_events(
                 location_id=location_id,
                 organization_id=str(current_user.organization_id),

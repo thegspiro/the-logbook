@@ -745,6 +745,11 @@ class ImportedSignupService:
                 opened -= again
             elif backing and row.status == SignupReviewStatus.OPEN.value:
                 await self.back(row, backing)
+            # The check-in may be this commit's own, written with another seat.
+            if row.status == SignupReviewStatus.MATCHED.value and row.event_id:
+                row.created_time_id = row.created_time_id or ours.get(
+                    (str(row.event_id), str(row.user_id))
+                )
         for seat in seats:
             signup = seat.signup
             if signup.key in listed:
