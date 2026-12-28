@@ -163,8 +163,8 @@ def _read(words: List[str], text: str, roster: _Roster) -> NameMatch:
     fits = _full_matches(words, roster, maybe=True)
     if len(exact) == 1 and len(fits) == 1:
         return NameMatch(text, user_id=exact[0].user_id)
-    hits = fits or _possible(words, roster)
-    return NameMatch(text, candidate_ids=[m.user_id for m in hits])
+    hits = fits if exact else [*fits, *_possible(words, roster)]
+    return NameMatch(text, candidate_ids=list({m.user_id: 0 for m in hits}))
 
 
 def _reversed_match(last: str, first: str, roster: _Roster) -> Optional[NameMatch]:

@@ -127,6 +127,15 @@ def test_a_middle_name_does_not_rule_out_a_member_with_none_on_file():
     assert match.user_id == "michael"
 
 
+def test_an_unsure_fit_does_not_hide_a_shortened_first_name():
+    members = [
+        NamedMember("lopez", "John", "Lopez"),
+        NamedMember("garcia", "Johnathan", "Garcia Lopez"),
+    ]
+    (match,) = match_names("John Garcia Lopez", members)
+    assert (match.user_id, sorted(match.candidate_ids)) == (None, ["garcia", "lopez"])
+
+
 def test_last_first_that_also_reads_as_another_member_is_a_question():
     members = [
         NamedMember("full", "Mary Jane", "Smith"),
