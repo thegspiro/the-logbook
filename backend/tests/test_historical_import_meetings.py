@@ -9,8 +9,9 @@ Pins the rules agreed with the department (2026-12-15):
   * each becomes a past Business Meeting event paired with a draft meeting
     record; the members on its rows are present, and every other current
     member whose stint had begun by that date is listed absent;
-  * the meetings count toward voting attendance at once, and running the step
-    again creates nothing twice.
+  * the meetings wait for a secretary to confirm them before they count toward
+    voting attendance (owner decision, 2026-12-28, replacing "at once"), and
+    running the step again creates nothing twice.
 
 Dates are built from the day the test runs (pitfall #40): the attendance rule
 reads the real clock, so fixed dates would age out of its window.
@@ -34,7 +35,13 @@ from app.api.v1.endpoints.historical_import import (
 )
 from app.models.event import Event, EventType
 from app.models.historical_import import ImportedRecordKind, ImportedSourceRecord
-from app.models.meeting import Meeting, MeetingAttendee, MeetingStatus, MeetingType
+from app.models.meeting import (
+    AttendanceReview,
+    Meeting,
+    MeetingAttendee,
+    MeetingStatus,
+    MeetingType,
+)
 from app.models.user import Organization, User
 from app.schemas.historical_import import MeetingPreview, MeetingSettingsUpdate
 from app.services import historical_import_engine as engine
@@ -448,6 +455,15 @@ class TestMeetingCommit:
         await service.commit_meetings(org, record.id, admin, today=TODAY)
 
         # Two of three, as the rule reports it (one decimal place).
+        # Imported, but nobody has compared it with the minutes yet.
+        assert await tiers.get_meeting_attendance_pct(cara, org, 24) == 100.0
+        assert await tiers.get_meeting_attendance_pct(admin, org, 24) == 100.0
+
+        for meeting in await _meetings(db_session, org):
+            assert meeting.attendance_review == AttendanceReview.PENDING
+            meeting.attendance_review = AttendanceReview.CONFIRMED
+        await db_session.flush()
+
         assert await tiers.get_meeting_attendance_pct(cara, org, 24) == 66.7
         assert await tiers.get_meeting_attendance_pct(admin, org, 24) == 0.0
 

@@ -11,12 +11,14 @@
  * 8 to 9 PM, unless changed). Only the last 24 months are taken, and only
  * dates enough members logged. Each becomes a past Business Meeting event
  * and a draft meeting record, the members on its rows present and every other
- * current member listed absent, so the secretary corrects attendance and
- * grants waivers on the meeting itself. It is safe to run again.
+ * current member listed absent. None counts toward voting until a secretary
+ * confirms it against the minutes, under Elections (owner decision,
+ * 2026-12-28). It is safe to run again.
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
+import { Link } from 'react-router';
 import { FIELD_ERROR_CLASS } from '../../../components/ux/FormField';
 import { useConfirm } from '../../../contexts/ConfirmContext';
 import { historicalImportService } from '../../../modules/integrations/services/historicalImportApi';
@@ -26,6 +28,8 @@ import type {
   MeetingSettingsUpdate,
 } from '../../../modules/integrations/types/historicalImport';
 import { HistoricalUndoStep, MeetingMode } from '../../../modules/integrations/types/historicalImport';
+import { PAST_MEETINGS_PATH } from '../../../modules/elections/components/pastMeetings/paths';
+import { useAuthStore } from '../../../stores/authStore';
 import { useTimezone } from '../../../hooks/useTimezone';
 import { countOf } from '../../../utils/countOf';
 import { formatDate, formatNumber } from '../../../utils/dateFormatting';
@@ -53,6 +57,8 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
   const { confirm } = useConfirm();
   const tz = useTimezone();
   const importId = detail.import.id;
+  const { checkPermission } = useAuthStore();
+  const canConfirm = checkPermission('meetings.manage');
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState<MeetingPreview | null>(null);
   const [busy, setBusy] = useState(false);
@@ -138,7 +144,7 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
     if (!current.can_commit) return;
     const ok = await confirm({
       title: 'Create the business meetings?',
-      message: `This makes ${countOf(Math.max(current.qualifying_dates - current.meetings_created, 0), 'past business meeting')}, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. The meetings count toward voting eligibility right away; the secretary can correct attendance and grant waivers on each meeting. Running it again creates nothing twice.`,
+      message: `This makes ${countOf(Math.max(current.qualifying_dates - current.meetings_created, 0), 'past business meeting')}, each with a calendar event. Members on that date's rows are marked present, and every other current member who had joined by then is listed absent. None counts toward voting eligibility until your secretary confirms who was there, under Elections. Running it again creates nothing twice.`,
       confirmLabel: 'Create meetings',
       variant: 'info',
       cancelLabel: 'Not yet',
@@ -168,7 +174,8 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
           </h2>
           <p className="text-theme-text-secondary mt-1 text-sm">
             Past business meetings from the last 24 months, so voting eligibility can judge meeting attendance from real
-            history instead of passing every member.
+            history instead of passing every member. Your secretary confirms each one before it counts, so plan to
+            finish before the next election.
           </p>
         </div>
         {!opened && (
@@ -187,6 +194,23 @@ const MeetingsSection: React.FC<MeetingsSectionProps> = ({ detail }) => {
               {countOf(preview.result.meetings_created ?? 0, 'meeting created', 'meetings created')},{' '}
               {countOf(preview.result.present ?? 0, 'attendance')} recorded.
             </p>
+          )}
+          {preview.meetings_created > 0 && (
+            <div className="alert-warning text-sm">
+              <p className="text-theme-text-primary">
+                <strong>Next: confirm who was there, before the next election.</strong> These meetings do not count
+                toward voting until your secretary compares each one with the minutes
+                {canConfirm ? '.' : ', on the Past Meetings page under Elections.'}
+              </p>
+              {canConfirm && (
+                <Link
+                  to={PAST_MEETINGS_PATH}
+                  className="text-theme-text-primary touch-target-phone inline-flex items-center font-medium underline"
+                >
+                  Confirm past meetings
+                </Link>
+              )}
+            </div>
           )}
 
           <StepUndo

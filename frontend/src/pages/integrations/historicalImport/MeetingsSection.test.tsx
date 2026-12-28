@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import type { HistoricalImportDetail, MeetingPreview } from '../../../modules/integrations/types/historicalImport';
 
@@ -85,9 +86,11 @@ const preview = (overrides: Partial<MeetingPreview> = {}): MeetingPreview => ({
 const openSection = async (found = /23 meetings/) => {
   const user = userEvent.setup();
   render(
-    <ConfirmProvider>
-      <MeetingsSection detail={detail} />
-    </ConfirmProvider>
+    <MemoryRouter>
+      <ConfirmProvider>
+        <MeetingsSection detail={detail} />
+      </ConfirmProvider>
+    </MemoryRouter>
   );
   await user.click(screen.getByRole('button', { name: 'Set up meetings' }));
   await screen.findByText(found);
@@ -229,7 +232,9 @@ describe('MeetingsSection', () => {
 
     await user.click(screen.getByRole('button', { name: 'Create meetings' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/count toward voting eligibility/)).toBeInTheDocument();
+    expect(
+      within(dialog).getByText(/None counts toward voting eligibility until your secretary confirms/)
+    ).toBeInTheDocument();
     await user.click(within(dialog).getByRole('button', { name: 'Create meetings' }));
 
     await waitFor(() => expect(mockCommit).toHaveBeenCalledWith('hist-1'));

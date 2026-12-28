@@ -46,6 +46,7 @@ import ElectionCloseStamp from '../components/election-detail/ElectionCloseStamp
 import { GovernancePageHeader } from '../components/governance/GovernancePageHeader';
 import { Vote } from 'lucide-react';
 import { ElectionsAreaNav } from '../modules/elections/components/ElectionsAreaNav';
+import { PastMeetingsReminder } from '../modules/elections/components/pastMeetings/PastMeetingsReminder';
 import { getLoadFailureMessage } from '../utils/errorHandling';
 
 interface PositionSuggestion {
@@ -581,6 +582,7 @@ export const ElectionsPage: React.FC = () => {
         />
 
         <ElectionsAreaNav />
+        <PastMeetingsReminder />
 
         {error && (
           <div

@@ -54,7 +54,12 @@ from app.models.historical_import import (
     ImportedRecordKind,
     ImportedSourceRecord,
 )
-from app.models.meeting import Meeting, MeetingActionItem, MeetingAttendee
+from app.models.meeting import (
+    AttendanceReview,
+    Meeting,
+    MeetingActionItem,
+    MeetingAttendee,
+)
 from app.models.minute import MeetingMinutes
 from app.models.pending_file_deletion import PendingDeletionReason
 from app.models.shift_history_import import (
@@ -494,6 +499,8 @@ class HistoricalImportUndoService:
                 or written_content != meeting_content(meeting, event)
                 or attendance.get(meeting_id, {}) != written
                 or meeting_id in waived
+                or meeting.attendance_review != AttendanceReview.PENDING
+                or meeting.attendance_confirmed_at is not None
                 or meeting_id in built_on
                 or str(meeting.event_id) in events_built_on
                 or changed_since(meeting.updated_at, at)

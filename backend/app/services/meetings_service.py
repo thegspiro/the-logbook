@@ -17,11 +17,14 @@ from app.models.document import Document
 from app.models.meeting import (
     ActionItemStatus,
     AttendanceRecordedVia,
+    AttendanceReview,
     Meeting,
     MeetingActionItem,
     MeetingAttendee,
     MeetingStatus,
     MeetingType,
+    settle_review_on_approval,
+    unlock_review_on_reopen,
 )
 from app.models.minute import MeetingMinutes, MinutesStatus
 from app.models.user import User
@@ -43,6 +46,17 @@ from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 APPROVED_MEETING_DELETE_REFUSAL = (
     "An approved meeting cannot be deleted. Its attendance is part of the "
     "department's record and counts toward membership tier eligibility."
+)
+
+CONFIRMED_MEETING_DELETE_REFUSAL = (
+    "This meeting's attendance was confirmed and counts toward voting, so it "
+    "cannot be deleted. If it was not a meeting, reopen its attendance under "
+    "Elections and mark it Not a meeting."
+)
+
+CONFIRMED_ATTENDANCE_LOCKED = (
+    "This meeting's attendance is confirmed, so it is locked. Reopen it with a "
+    "reason under Elections to correct it."
 )
 
 APPROVED_ATTENDANCE_LOCKED = (
@@ -454,6 +468,8 @@ class MeetingsService:
             return False, "Meeting not found"
         if meeting.status == MeetingStatus.APPROVED or meeting.approved_at:
             raise MeetingDeleteRefusedError(APPROVED_MEETING_DELETE_REFUSAL)
+        if meeting.attendance_confirmed_at:
+            raise MeetingDeleteRefusedError(CONFIRMED_MEETING_DELETE_REFUSAL)
         try:
             await self.db.delete(meeting)
             await self.db.commit()
@@ -485,6 +501,7 @@ class MeetingsService:
             meeting.status = MeetingStatus.APPROVED
             meeting.approved_by = str(approved_by)
             meeting.approved_at = datetime.now(timezone.utc)
+            settle_review_on_approval(meeting, approved_by, meeting.approved_at)
 
             await self.db.commit()
             await self.db.refresh(meeting)
@@ -537,6 +554,7 @@ class MeetingsService:
             ),
         }
         meeting.status = MeetingStatus.PENDING_APPROVAL
+        unlock_review_on_reopen(meeting)
         await self.db.commit()
         await self.db.refresh(meeting)
         return meeting, prior, None
@@ -578,6 +596,8 @@ class MeetingsService:
                 return None, "Meeting not found"
             if meeting.status == MeetingStatus.APPROVED:
                 return None, APPROVED_ATTENDANCE_LOCKED
+            if meeting.attendance_review == AttendanceReview.CONFIRMED:
+                return None, CONFIRMED_ATTENDANCE_LOCKED
 
             # Verify the attendee belongs to the same organization
             attendee_user_id = attendee_data.get("user_id")
@@ -626,6 +646,8 @@ class MeetingsService:
                 return False, "Attendee not found"
             if meeting.status == MeetingStatus.APPROVED:
                 return False, APPROVED_ATTENDANCE_LOCKED
+            if meeting.attendance_review == AttendanceReview.CONFIRMED:
+                return False, CONFIRMED_ATTENDANCE_LOCKED
             result = await self.db.execute(
                 select(MeetingAttendee)
                 .where(MeetingAttendee.id == str(attendee_id))

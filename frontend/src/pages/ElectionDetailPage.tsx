@@ -35,6 +35,7 @@ import { RunoffChain } from '../modules/elections/components/RunoffChain';
 import { PublishResultsPanel } from '../modules/elections/components/PublishResultsPanel';
 import { NominationsAnnouncementStatus } from '../modules/elections/components/NominationsAnnouncementStatus';
 import { ElectionHeaderCard } from '../modules/elections/components/ElectionHeaderCard';
+import { PastMeetingsReminder } from '../modules/elections/components/pastMeetings/PastMeetingsReminder';
 import { ElectionPhoneDashboard, type DashboardAction } from '../modules/elections/components/ElectionPhoneDashboard';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
@@ -1352,6 +1353,11 @@ export const ElectionDetailPage: React.FC = () => {
             tz={tz}
           />
         )}
+
+        {/* Until voting closes, who may vote can still turn on these meetings. */}
+        {(election.status === ElectionStatus.DRAFT ||
+          election.status === ElectionStatus.NOMINATIONS ||
+          election.status === ElectionStatus.OPEN) && <PastMeetingsReminder />}
 
         {/* Integrity Alert Banner */}
         {integrityResult && integrityResult.integrity_status !== 'PASS' && (

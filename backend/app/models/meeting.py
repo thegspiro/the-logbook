@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, Optional
 from sqlalchemy import (
     JSON,
     Boolean,
+    ColumnElement,
     Date,
     DateTime,
     Enum,
@@ -21,6 +22,7 @@ from sqlalchemy import (
     String,
     Text,
     Time,
+    or_,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
@@ -132,6 +134,19 @@ class Meeting(Base):
     )
     approved_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))
 
+    # A past meeting's attendance waits here until a secretary has compared it
+    # with the department's own minutes: one of AttendanceReview, or NULL for
+    # every meeting recorded as it happened. ``attendance_counts()`` is the one
+    # reading of it. The confirmation stamp outlives a reopen, because it is
+    # what refuses deleting a meeting whose attendance has already counted.
+    attendance_review: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    attendance_confirmed_by: Mapped[Optional[str]] = mapped_column(
+        String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    attendance_confirmed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+
     # Timestamps
     created_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
@@ -171,10 +186,51 @@ class Meeting(Base):
         Index("idx_meetings_org_date", "organization_id", "meeting_date"),
         Index("idx_meetings_org_type", "organization_id", "meeting_type"),
         Index("idx_meetings_org_status", "organization_id", "status"),
+        Index("idx_meetings_org_review", "organization_id", "attendance_review"),
     )
 
     def __repr__(self):
         return f"<Meeting(title={self.title}, date={self.meeting_date})>"
+
+
+class AttendanceReview:
+    """Where a past meeting's attendance stands (``attendance_review``)."""
+
+    PENDING = "pending"  # imported or entered from old records, not yet checked
+    CONFIRMED = "confirmed"  # checked by a secretary: counts, and is locked
+    DISMISSED = "dismissed"  # the secretary said it was not a meeting
+
+
+def attendance_counts() -> ColumnElement[bool]:
+    """The meetings whose attendance counts toward voting and every figure
+    shown beside it.
+
+    An imported meeting counts only once a secretary has confirmed it (owner
+    decision, 2026-12-28): an incomplete export would otherwise mark a member
+    absent from a meeting the minutes say they attended, and cost them a vote.
+    """
+    return or_(
+        Meeting.attendance_review.is_(None),
+        Meeting.attendance_review == AttendanceReview.CONFIRMED,
+    )
+
+
+def settle_review_on_approval(
+    meeting: Meeting, approved_by: object, approved_at: datetime
+) -> None:
+    """Approving a meeting settles its attendance, so an unchecked past
+    meeting is confirmed with it. No effect on any other meeting."""
+    if meeting.attendance_review == AttendanceReview.PENDING:
+        meeting.attendance_review = AttendanceReview.CONFIRMED
+        meeting.attendance_confirmed_by = str(approved_by)
+        meeting.attendance_confirmed_at = approved_at
+
+
+def unlock_review_on_reopen(meeting: Meeting) -> None:
+    """Reopening an approved past meeting reopens its attendance too, or the
+    confirmation would keep locked what the reopen is for."""
+    if meeting.attendance_review == AttendanceReview.CONFIRMED:
+        meeting.attendance_review = AttendanceReview.PENDING
 
 
 class AttendanceRecordedVia:

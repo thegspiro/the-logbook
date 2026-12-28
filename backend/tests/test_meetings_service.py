@@ -183,6 +183,11 @@ class TestCreateFromEventLocking:
         assert "meetings" in str(captured[1]).lower()
 
 
+def _meeting():
+    """A draft recorded as it was held, so no review of its attendance waits."""
+    return SimpleNamespace(id="m1", status=MeetingStatus.DRAFT, attendance_review=None)
+
+
 class TestAddAttendee:
     async def test_meeting_not_found(self):
         db = _db([_one(None)])
@@ -193,14 +198,12 @@ class TestAddAttendee:
         assert err == "Meeting not found"
 
     async def test_user_id_required(self):
-        db = _db([_one(SimpleNamespace(id="m1", status=MeetingStatus.DRAFT))])
+        db = _db([_one(_meeting())])
         ok, err = await MeetingsService(db).add_attendee("m1", "org-1", {})
         assert err == "user_id is required"
 
     async def test_user_not_in_org(self):
-        db = _db(
-            [_one(SimpleNamespace(id="m1", status=MeetingStatus.DRAFT)), _one(None)]
-        )
+        db = _db([_one(_meeting()), _one(None)])
         ok, err = await MeetingsService(db).add_attendee(
             "m1", "org-1", {"user_id": "u1"}
         )
@@ -210,7 +213,7 @@ class TestAddAttendee:
         # The meeting, the member, then the duplicate check (no row yet).
         db = _db(
             [
-                _one(SimpleNamespace(id="m1", status=MeetingStatus.DRAFT)),
+                _one(_meeting()),
                 _one(SimpleNamespace(id="u1")),
                 _one(None),
             ]
@@ -227,7 +230,7 @@ class TestAddAttendee:
         refused with a sentence rather than an IntegrityError."""
         db = _db(
             [
-                _one(SimpleNamespace(id="m1", status=MeetingStatus.DRAFT)),
+                _one(_meeting()),
                 _one(SimpleNamespace(id="u1")),
                 _one("att-1"),
             ]
@@ -242,7 +245,7 @@ class TestAddAttendee:
 
 class TestRemoveAttendee:
     async def test_not_found(self):
-        meeting = SimpleNamespace(id="m1", status=MeetingStatus.DRAFT)
+        meeting = _meeting()
         db = _db([_one(meeting), _one(None)])
         ok, err = await MeetingsService(db).remove_attendee("m1", "a1", "org-1")
         assert ok is False
@@ -251,7 +254,7 @@ class TestRemoveAttendee:
     async def test_success(self):
         db = _db(
             [
-                _one(SimpleNamespace(id="m1", status=MeetingStatus.DRAFT)),
+                _one(_meeting()),
                 _one(SimpleNamespace(id="a1", waiver_request_id=None)),
             ]
         )
@@ -273,6 +276,7 @@ class TestApproveMeeting:
             status=MeetingStatus.PENDING_APPROVAL,
             approved_by=None,
             approved_at=None,
+            attendance_review=None,
         )
         db = _db([_one(m)])
         meeting, err = await MeetingsService(db).approve_meeting("m1", "org-1", "admin")

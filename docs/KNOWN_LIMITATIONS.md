@@ -79,6 +79,23 @@ for something else.
 
 **Owner decision (2026-12-22): accept both.**
 
+## Elections — Past Meetings Count Only Once Confirmed (Owner Decisions, 2026-12-28)
+
+The historical import infers business meetings from hours members entered
+themselves. The owner decided:
+
+- **An imported meeting does not count toward voting until someone who can
+  manage meetings confirms its attendance**, replacing "counts at once".
+- **An election with meetings still unconfirmed is warned about, not
+  blocked.** Voter rules use the confirmed meetings only. The cost: until the
+  secretary is done, an attendance rule reads fewer meetings than were held,
+  and a percentage rule with none on record passes everyone.
+- **The secretary may confirm their own attendance**, since the minutes it is
+  checked against are already validated. The audit log records it. Excusing
+  oneself stays with the President (2026-12-26).
+- **Only the import groups separate entries into a meeting.** Hours entered
+  live never do; members attend meetings held in The Logbook directly.
+
 ## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
 
 The historical import brings in past business meetings for voting eligibility
