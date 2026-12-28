@@ -22,7 +22,7 @@
     },
     {
       "id": "list",
-      "say": "Open Gear Requests. It starts on Pending, the ones nobody has answered. Press Review."
+      "say": "Under Requests and Returns, open Gear Requests. It starts on Pending, the ones nobody has answered. Press Review."
     },
     {
       "id": "read",

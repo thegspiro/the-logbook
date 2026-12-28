@@ -24,8 +24,8 @@ quartermasterGuide(
       'hook',
       () => beat(1),
       async () => {
-        await member('Casey');
-        await page.getByRole('button', { name: 'Assign items to Casey Nguyen' }).click();
+        await member('Casey Nguyen');
+        await page.getByRole('button', { name: 'Hand out gear to Casey Nguyen' }).click();
         await dialog.waitFor();
         await settle(page);
       }
