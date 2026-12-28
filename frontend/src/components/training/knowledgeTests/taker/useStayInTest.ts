@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { knowledgeTestService } from '@/services/knowledgeTestService';
@@ -238,7 +238,9 @@ export function useStayInTest({
 
   // The app uses <BrowserRouter>, which has no way to block a navigation. A
   // second history entry for this page takes the first Back press instead.
-  useEffect(() => {
+  // A layout effect, so it is there before the member sees the questions: a
+  // Back press ahead of it left the test unasked.
+  useLayoutEffect(() => {
     if (!active) return;
     const guard = () => {
       const state = window.history.state as Record<string, unknown> | null;
