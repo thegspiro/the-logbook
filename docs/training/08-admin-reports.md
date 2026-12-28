@@ -2062,25 +2062,38 @@ and History 2026-12-02)_. Each page except Home has its own switch, and the
 menu lists them in that order.
 
 Open **Administration > Organization Settings > Public Website**. Everything
-on the page is off until you turn it on.
+is off until you turn it on.
 
-| Section                          | What it controls                                                                                                                                                  |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Publish the website**          | The master switch. Until it is on, every page answers "Not found" and names nobody                                                                                |
-| **Look**                         | **Classic** (white pages under a deep red header), **Modern** (cool greys under a navy header) or **Heritage** (cream pages, serif headings, a dark green header) |
-| **Every page and the home page** | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911."), **Tagline** (one line under the name) and **Welcome text**          |
-| **Website address**              | Optional. The address the public reaches the website at, such as `https://www.yourdepartment.org`, with nothing after the domain name. See below                  |
-| **About page**                   | **Show the About page**, and its text. The founding year and county from the department's record are shown above it                                               |
-| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                                                                                |
-| **News page**                    | **Show the News page**, and **Write and manage posts**                                                                                                            |
-| **Join page**                    | **Show the Join page**, its **Join text**, and an optional **Membership interest form**                                                                           |
-| **Contact page**                 | **Show the Contact page**, and one switch each for **Phone number**, **Email address** and **Address**                                                            |
-| **Minutes page**                 | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                         |
-| **History pages**                | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                       |
-| **Support page**                 | **Show the Support page**, **Support text**, three donation links and **List fundraising goals**. See [The Support page](#the-support-page-2026-12-02)            |
-| **Member sign-in link**          | A footer link to the address members sign in at. Leave it off to keep that address off the public website                                                         |
+_(2026-12-28)_ Each page of the website is edited on a screen of its own. The
+editor has three tabs: **Overview**, **Look** and **Pages**. **Pages** lists
+the website's pages down the side (across the top on a phone), each saying
+whether it is on. Before, every section was on one long page, with the photos
+at its end.
 
-Press **Save changes** when you are done. Turning **Publish the website** on
+| Where                             | What it controls                                                                                                                                                                                                                                                          |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**                      | **Publish the website**: the master switch. Until it is on, every page answers "Not found" and names nobody                                                                                                                                                               |
+| **Overview**, **Pages**           | A switch for each page, and **Edit** to open it. **On, with nothing to show** means the page is switched on and still left off the website, because the Minutes settings or History have made nothing public                                                              |
+| **Overview**, **Website address** | Optional. The address the public reaches the website at, such as `https://www.yourdepartment.org`, with nothing after the domain name. See below                                                                                                                          |
+| **Look**                          | **Classic** (white pages under a deep red header), **Modern** (cool greys under a navy header), **Heritage** (cream pages, serif headings, a dark green header) or **Fire station** (the front of your station, with **Your apparatus colors** and a **Name on the cab**) |
+| **Pages**, **Home**               | **Tagline** (one line under the name), **Welcome text** and the large photo at the top                                                                                                                                                                                    |
+| **Pages**, **About**              | **Show the About page**, its text and its photo. The founding year and county from the department's record are shown above the text                                                                                                                                       |
+| **Pages**, **History**            | **Show the History pages**. Shows only what History has made public. See [The History pages](#the-history-pages-2026-12-02)                                                                                                                                               |
+| **Pages**, **Events**             | **Show the Events page**, an optional **Program request form** and the photo beside the visit request                                                                                                                                                                     |
+| **Pages**, **News**               | **Show the News page**, and **Write and manage posts**                                                                                                                                                                                                                    |
+| **Pages**, **Minutes**            | **Show the Minutes page**. Shows only minutes the department already posts publicly. See [The Minutes page](#the-minutes-page-2026-12-02)                                                                                                                                 |
+| **Pages**, **Join**               | **Show the Join page**, its **Join text**, an optional **Membership interest form** and its photo                                                                                                                                                                         |
+| **Pages**, **Support**            | **Show the Support page**, **Support text**, three donation links, **List fundraising goals** and its photo. See [The Support page](#the-support-page-2026-12-02)                                                                                                         |
+| **Pages**, **Contact**            | **Show the Contact page**, and one box each for **Phone number**, **Email address** and **Address**                                                                                                                                                                       |
+| **Pages**, **Every page**         | **Emergency notice** (a band at the top of every page, such as "In an emergency, call 911.") and **Member sign-in link** (a footer link to the address members sign in at; leave it off to keep that address off the public website)                                      |
+
+**One save covers every screen.** Move between them as you like: what you
+changed is kept, and a bar at the bottom of the window names the screens with
+changes that are not saved. **Save changes** saves them all together, and
+**Discard** puts back what was last saved. A photo is the exception: it is
+saved as soon as you add it.
+
+Turning **Publish the website** on
 asks **Publish the website?** first; turning it off asks **Take the website
 down?**, and **Take it down** stops every page at once. Your text and choices
 are kept either way. Each save is written to the audit log.
@@ -2106,17 +2119,15 @@ Logbook.)_
 <!-- video: 8cn-preview-website-vertical.mp4 -->
 <!-- /video -->
 
-**Preview website** sits under the **Publish the website** switch, at the top
-of the settings screen in the card headed "The website is set to not
-published" (or "…set to published"). The switch carries no printed label of
-its own; a screen reader announces it as **Publish the website**. It opens
-the website in a new browser tab, whether or not it is published, so you can
-check how it looks before the public sees it.
+**Preview website** is at the top right of the editor, on every screen. It
+opens the website in a new browser tab, whether or not it is published, so
+you can check how it looks before the public sees it. _(2026-12-28)_ On the
+screen of a page that is on the website it reads **Preview this page** and
+opens that page.
 
 - **It shows the settings as they were last saved.** Press **Save changes**
-  first: while the screen has unsaved changes, the hint beside the button
-  reads "The preview shows the settings as they were last saved, not the
-  changes on this screen."
+  first: while there are unsaved changes, the bar at the bottom says "The
+  preview shows what was last saved."
 - A band across the top of every previewed page says it is a preview, and
   whether the public can see the website at all: "The website is switched
   off, so the public cannot see any of it." while **Publish the website** is
@@ -2134,7 +2145,7 @@ check how it looks before the public sees it.
   validate credentials" when you follow a link. Close it and select
   **Preview website** again.
 
-![Public Website settings with the Publish the website switch, Preview website button and explanation](./images/08-179-public-website-preview-button.png)
+![The About page being edited, with Preview this page at the top and the bar at the bottom naming About as not saved yet](./images/08-179-public-website-preview-button.png)
 
 ![The public website home preview with a banner explaining that the switched-off website is not visible to the public](./images/08-180-public-website-preview-band.png)
 
@@ -2194,13 +2205,13 @@ the page printed the stored codes, such as "passed" and "in_progress".
 Two switches must both be on. The website's **Show the Minutes page** can
 hide minutes from the website; it cannot show any the department holds back.
 Whether minutes are posted publicly is decided in the Minutes settings, under
-public posting. While that is off, this section says: "Your department does
+public posting. While that is off, the page's screen says: "Your department does
 not post its minutes publicly, so this page is not on the website whatever
 this switch says." Withdrawing a public copy, or turning public posting off,
 takes it off the website at once. Executive-session minutes follow their own
 rules there as well.
 
-![Minutes, History and Support settings show the public-posting warning and a filled PayPal link](./images/08-142-public-website-minutes-history-support.png)
+![The Minutes page's screen shows the public-posting warning, and the list beside it says On, with nothing to show](./images/08-142-public-website-minutes-history-support.png)
 
 ![The public Meeting minutes page lists three posted meetings and marks one as being corrected](./images/08-143-public-website-minutes-list.png)
 
@@ -2254,7 +2265,7 @@ under **What we are raising for**, above the buttons. It lists a campaign only
 while all four of these are true:
 
 1. The **Grants & Fundraising** module is on.
-2. Under **Support page**, **Fundraising goals**, the **List fundraising
+2. Under **Pages**, **Support**, **Fundraising goals**, the **List fundraising
    goals** switch is on.
 3. The campaign is marked for the website: on its card in **Grants &
    Fundraising → Campaigns**, select **Public website** and tick **Show this
@@ -2424,11 +2435,11 @@ page is off, there is no feed and no link to one.
 
 ![The public News page shows its RSS feed link below the list of posts](./images/08-182-public-website-news-feed-link.png)
 
-![Public Website settings show publishing off, the Classic look selected and the phone, email and address on record](./images/08-131-public-website-settings.png)
+![The Public Website Overview shows publishing off and the list of pages, each with an Edit button and a switch](./images/08-131-public-website-settings.png)
 
 ![The Classic public home page shows the emergency notice, tagline and welcome text](./images/08-132-public-website-home.png)
 
-![Events, News and Join settings show the enabled pages and the selected Membership interest form](./images/08-133-public-website-events-join-settings.png)
+![The Join page's screen shows its text, the selected Membership interest form and its photo](./images/08-133-public-website-events-join-settings.png)
 
 ![The public Events page lists a fire safety class and a fundraiser and offers a link to request a program](./images/08-134-public-website-events.png)
 

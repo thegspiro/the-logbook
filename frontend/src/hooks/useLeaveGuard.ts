@@ -23,6 +23,8 @@ export function useLeaveGuard(hasChanges: boolean): (event: MouseEvent<HTMLEleme
       const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
       if (!(link instanceof HTMLAnchorElement) || link.target === '_blank' || link.hasAttribute('download')) return;
       if (link.origin !== window.location.origin) return;
+      // A jump to a field on this page, such as an error summary's, leaves nothing.
+      if (link.hash && link.pathname === window.location.pathname && link.search === window.location.search) return;
       // Ahead of the router's own handler, which leaves a prevented click alone.
       event.preventDefault();
       const destination = `${link.pathname}${link.search}${link.hash}`;

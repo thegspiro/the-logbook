@@ -111,22 +111,27 @@ the owner chose fixed sections with switches.
 Open **Administration → Organization Settings → Public Website**
 (`/admin/public-website`). It needs **settings.manage**.
 
-| Section                          | Setting                                                                                                                                   |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Status                           | **Publish the website**: the master switch. Off, every page answers "Not found"                                                           |
-| **Look**                         | **Classic**, **Modern**, **Heritage** or **Fire station**. Fire station also asks for **Your apparatus colors** and a **Name on the cab** |
-| **Photos**                       | **Add photo** for each of five places. Each is saved as it is added                                                                       |
-| **Every page and the home page** | **Emergency notice**, **Tagline**, **Welcome text**                                                                                       |
-| Status                           | **Website address** (optional): the public address, used for canonical links and the sitemap                                              |
-| **About page**                   | **Show the About page** and its text                                                                                                      |
-| **Events page**                  | **Show the Events page**, and an optional **Program request form**                                                                        |
-| **News page**                    | **Show the News page**, and **Write and manage posts**                                                                                    |
-| **Join page**                    | **Show the Join page**, **Join text**, and an optional **Membership interest form**                                                       |
-| **Minutes page**                 | **Show the Minutes page**. A warning shows while the department does not post minutes publicly                                            |
-| **History pages**                | **Show the History pages**. A warning shows while History has no part switched on for the public                                          |
-| **Support page**                 | **Show the Support page**, **Support text**, three donation links, **List fundraising goals**                                             |
-| **Contact page**                 | **Show the Contact page**, and a switch each for **Phone number**, **Email address**, **Address**                                         |
-| **Member sign-in link**          | A footer link to the members' address. Off by default                                                                                     |
+_(2026-12-28)_ Each page of the website is edited on a screen of its own, with
+its photo. The screens share one **Save changes**: edits are kept while moving
+between them, and a bar at the bottom names the screens with unsaved changes.
+A photo is saved as it is added.
+
+| Where                     | Setting                                                                                                                                   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **Overview**              | **Publish the website**: the master switch. Off, every page answers "Not found"                                                           |
+| **Overview**              | A switch and an **Edit** button for each page                                                                                             |
+| **Overview**              | **Website address** (optional): the public address, used for canonical links and the sitemap                                              |
+| **Look**                  | **Classic**, **Modern**, **Heritage** or **Fire station**. Fire station also asks for **Your apparatus colors** and a **Name on the cab** |
+| **Pages**, **Home**       | **Tagline**, **Welcome text** and a photo                                                                                                 |
+| **Pages**, **About**      | **Show the About page**, its text and a photo                                                                                             |
+| **Pages**, **History**    | **Show the History pages**. A warning shows while History has no part switched on for the public                                          |
+| **Pages**, **Events**     | **Show the Events page**, an optional **Program request form** and a photo                                                                |
+| **Pages**, **News**       | **Show the News page**, and **Write and manage posts**                                                                                    |
+| **Pages**, **Minutes**    | **Show the Minutes page**. A warning shows while the department does not post minutes publicly                                            |
+| **Pages**, **Join**       | **Show the Join page**, **Join text**, an optional **Membership interest form** and a photo                                               |
+| **Pages**, **Support**    | **Show the Support page**, **Support text**, three donation links, **List fundraising goals** and a photo                                 |
+| **Pages**, **Contact**    | **Show the Contact page**, and a box each for **Phone number**, **Email address**, **Address**                                            |
+| **Pages**, **Every page** | **Emergency notice**, and **Member sign-in link**: a footer link to the members' address, off by default                                  |
 
 Everything starts off. Publishing asks **Publish the website?**; switching it
 off asks **Take the website down?**. Text is kept either way, and each save is
@@ -137,8 +142,9 @@ audited (which fields changed, not the text).
 - **Text is plain.** A blank line starts a new paragraph.
 - **One department only.** On an installation holding more than one
   department, the website is not served and the page says so.
-- **Preview website** on the settings screen opens the website in its own tab,
-  published or not, as it was last saved. A band across the top says it is a
+- **Preview website** at the top of the editor opens the website in its own tab,
+  published or not, as it was last saved. On the screen of a page that is on
+  the website it is **Preview this page**, and opens that page. A band across the top says it is a
   preview. A draft or scheduled news post has its own **Preview** button on
   the News posts screen. If a preview tab says "Could not validate credentials", open the
   preview again from the settings screen.
