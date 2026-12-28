@@ -36,6 +36,7 @@ from app.models.historical_import import (
 )
 from app.models.training import (
     AssignmentStatus,
+    ExternalCourseMapping,
     ExternalProviderType,
     ExternalTrainingImport,
     ExternalTrainingProvider,
@@ -43,6 +44,7 @@ from app.models.training import (
     ShiftAssignment,
     ShiftAttendance,
     SubmissionStatus,
+    TrainingCourse,
     TrainingRecord,
     TrainingSession,
     TrainingStatus,
@@ -62,6 +64,7 @@ from app.services.admin_hours_service import AdminHoursService
 from app.services.crr_activity_service import CrrActivityService
 from app.services.data_export_service import DataExportService
 from app.services.event_service import EventService
+from app.services.external_course_mapping import apply_course_mapping
 from app.services.external_shift_hours_service import ExternalShiftHoursService
 from app.services.external_training_service import ExternalTrainingSyncService
 from app.services.historical_import_service import HistoricalImportService
@@ -1980,6 +1983,54 @@ class TestWhatAnAnswerRestsOn:
         row = await _one(db_session, org, "Birthday Party", bob)
         assert (row.status, row.matched_kind) == ("matched", "training_record")
         assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+    async def test_hours_from_a_course_mapping_come_and_go(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        course = TrainingCourse(
+            organization_id=org,
+            name="Pump Operations",
+            training_type=TrainingType.CONTINUING_EDUCATION,
+            duration_hours=3,
+            credit_hours=3,
+        )
+        provider = ExternalTrainingProvider(
+            organization_id=org,
+            name="Provider",
+            provider_type=ExternalProviderType.TARGET_SOLUTIONS,
+        )
+        db_session.add_all([course, provider])
+        await db_session.flush()
+        mapping = ExternalCourseMapping(
+            organization_id=org,
+            provider_id=provider.id,
+            external_course_id="C-1",
+            external_course_name="Pump Operations",
+        )
+        staged = ExternalTrainingImport(
+            organization_id=org,
+            provider_id=provider.id,
+            user_id=bob,
+            external_record_id="T-1",
+            external_course_id="C-1",
+            course_title="Pump Operations",
+            completion_date=datetime(2016, 5, 7, tzinfo=timezone.utc),
+        )
+        db_session.add_all([mapping, staged])
+        await db_session.flush()
+        assert await ExternalTrainingSyncService(db_session).import_single_record(
+            staged
+        )
+
+        async def answered():
+            row = await _one(db_session, org, "Birthday Party", bob)
+            rsvp = await _party_rsvp(db_session, org, bob)
+            return row.status, rsvp.checked_in
+
+        assert await answered() == ("open", False)
+        await apply_course_mapping(db_session, mapping, course.id, admin)
+        assert await answered() == ("matched", True)
+        await apply_course_mapping(db_session, mapping, None, admin)
+        assert await answered() == ("open", False)
 
     async def test_a_voided_class_no_longer_answers(self, db_session):
         org, admin, import_id = await _setup(db_session)

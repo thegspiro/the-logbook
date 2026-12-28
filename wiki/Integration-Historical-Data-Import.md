@@ -177,7 +177,8 @@ open sign-ups they match, which then move to **Matched to other time**. Time a
 member entered for themselves counts here only once somebody else has approved
 it, even where the department lets such hours count without approval, because a
 match checks the member in. The same goes for community outreach, which one
-member may log for another. Undoing that import, or correcting, voiding or
+member may log for another. Credit for a cohort class held before the member
+joined never answers a sign-up, since they covered it some other way. Undoing that import, or correcting, voiding or
 removing the entry, opens them again unless other recorded time still covers
 them. Undoing the roster removes its open
 questions and keeps every seat an officer has answered.

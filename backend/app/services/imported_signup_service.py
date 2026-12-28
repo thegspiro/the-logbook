@@ -23,6 +23,7 @@ from typing import (
     Sequence,
     Set,
     Tuple,
+    Union,
 )
 from zoneinfo import ZoneInfo
 
@@ -49,6 +50,7 @@ from app.models.historical_import import (
     SignupReviewStatus,
 )
 from app.models.training import (
+    CohortMissedClass,
     Shift,
     ShiftAssignment,
     ShiftAttendance,
@@ -128,10 +130,23 @@ def _vouched_training() -> List[Any]:
         .correlate(record)
         .exists()
     )
+    # Credit for a class held before the member joined its cohort: they
+    # covered the material some other way, so the class's date says nothing
+    # about where they were.
+    missed = (
+        select(CohortMissedClass.id)
+        .where(
+            CohortMissedClass.organization_id == record.organization_id,
+            CohortMissedClass.training_record_id == record.id,
+        )
+        .correlate(record)
+        .exists()
+    )
     return [
         record.status == TrainingStatus.COMPLETED,
         record.voided_at.is_(None),
         ~self_reported,
+        ~missed,
     ]
 
 
@@ -1037,8 +1052,16 @@ class ImportedSignupService:
         """Weigh a record again after its date, times or standing were edited:
         what it answered before, then what it may answer now. The caller
         commits."""
-        await self.reopen_unbacked(organization_id, record_id, changed=True)
-        await self.recheck_records(organization_id, {record_id: user_id})
+        await self.records_changed(organization_id, {record_id: user_id})
+
+    async def records_changed(
+        self, organization_id: str, records: Mapping[str, str]
+    ) -> None:
+        """``record_changed`` for several, each record's id to its member."""
+        if not records:
+            return
+        await self.reopen_unbacked(organization_id, records.keys(), changed=True)
+        await self.recheck_records(organization_id, records)
 
     async def _standing(self, kind: str, record_ids: Iterable[str]) -> Set[str]:
         """Which of these records still count as recorded time, by the same
@@ -1123,7 +1146,7 @@ class ImportedSignupService:
     async def reopen_unbacked(
         self,
         organization_id: str,
-        record_id: Optional[str] = None,
+        record_id: Union[str, Collection[str], None] = None,
         *,
         changed: bool = False,
     ) -> int:
@@ -1131,7 +1154,7 @@ class ImportedSignupService:
         counts, unless other recorded time answers it, and return how many.
 
         Called when an import of hours is undone, and with ``record_id`` when
-        one record is voided, rejected or deleted. ``changed`` says the record
+        one record, or several, is voided, rejected or deleted. ``changed`` says the record
         still counts but is not what was matched. The caller commits.
         """
         org_id = str(organization_id)
@@ -1141,9 +1164,8 @@ class ImportedSignupService:
             ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
         )
         if record_id is not None:
-            query = query.where(
-                ImportedSignupReview.matched_record_id == str(record_id)
-            )
+            ids = [record_id] if isinstance(record_id, str) else sorted(record_id)
+            query = query.where(ImportedSignupReview.matched_record_id.in_(ids))
         rows = (
             (
                 await self.db.execute(
