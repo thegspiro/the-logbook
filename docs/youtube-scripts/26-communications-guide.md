@@ -325,7 +325,7 @@ be on.]**
 
 **[SCREEN: Signed in as the Chief. Administration → Organization Settings → Email. Enable Email Notifications, the platform buttons, then the From address.]**
 
-> "You'll need the chief, the president, or your IT manager for this one. In Organization Settings, open Email. This is where your department picks who carries its mail: Gmail, Microsoft 365, or another service. It should come from an address people recognize, like notices at your department. Not somebody's personal account."
+> "The chief, the president and your IT manager can open this one. In Organization Settings, open Email. This is who carries your department's mail: Gmail, Microsoft 365, or another service. Only the IT manager can change that, because every password reset goes through it. It should come from an address people recognize, like notices at your department. Not somebody's personal account."
 
 **[CALLOUT: "Use a department address, not a person's"]**
 
