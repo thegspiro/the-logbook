@@ -1108,7 +1108,8 @@ export interface PurchaseRequest extends FunctionalClassFields, FundFields, Gran
   title: string;
   description?: string | null;
   vendor?: string | null;
-  estimatedAmount: MonetaryAmount;
+  /** Null, with `amountsWithheld`, for a reader who sees the request only as its cover line's owner. */
+  estimatedAmount: MonetaryAmount | null;
   actualAmount?: MonetaryAmount;
   /**
    * Once paid, what was paid less what was approved (negative when under);
@@ -1325,7 +1326,8 @@ export interface CheckRequest extends FunctionalClassFields, FundFields, GrantFi
   canIssue?: boolean;
   payeeName: string;
   payeeAddress?: string;
-  amount: MonetaryAmount;
+  /** Null, with `amountsWithheld`, for a reader who sees the request only as its cover line's owner. */
+  amount: MonetaryAmount | null;
   memo?: string;
   purpose?: string;
   status: CheckRequestStatus;
@@ -2105,6 +2107,11 @@ export interface GrantCoverFields {
   coverPortion?: MonetaryAmount | null;
   /** The cover line owner's decision; detail responses only. */
   coverApproval?: CoverApproval | null;
+  /**
+   * Detail responses: true when the viewer reads the request only as its
+   * cover line's owner, so every amount and the receipt are withheld.
+   */
+  amountsWithheld?: boolean;
 }
 
 /** The cover line owner's decision (`GET /finance/cover-approvals/pending`, and on a request's detail). */
@@ -2120,7 +2127,9 @@ export interface CoverApproval {
   overridden: boolean;
   /**
    * What the owner is asked to fund; the pending list only. The document's
-   * own amount, never the grant/cover split.
+   * own amount only for a viewer who may read grant figures (otherwise null:
+   * it less the cover share their line later shows is what the grant had
+   * left), never the grant/cover split.
    */
   entityTitle?: string | null;
   entityNumber?: string | null;

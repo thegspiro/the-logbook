@@ -32,6 +32,7 @@ import { useSubmitGuard } from '@/hooks/useSubmitGuard';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import { getErrorMessage } from '@/utils/errorHandling';
 import { formatCurrency } from '@/utils/currencyFormatting';
+import { AmountOrWithheld, AmountsWithheldNotice } from '../components/AmountsWithheldNotice';
 import {
   ApprovalEntityType,
   CheckRequestStatus,
@@ -374,10 +375,14 @@ const CheckRequestDetailPage: React.FC = () => {
           </div>
         </div>
 
+        <AmountsWithheldNotice withheld={cr.amountsWithheld} />
+
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           <div>
             <p className="text-theme-text-secondary text-xs">Amount</p>
-            <p className="text-theme-text-primary text-sm font-semibold">{formatCurrency(cr.amount)}</p>
+            <p className="text-theme-text-primary text-sm font-semibold">
+              <AmountOrWithheld amount={cr.amount} withheld={cr.amountsWithheld} />
+            </p>
           </div>
           <div>
             <p className="text-theme-text-secondary text-xs">Payee</p>

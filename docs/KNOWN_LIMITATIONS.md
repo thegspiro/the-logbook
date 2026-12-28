@@ -249,6 +249,14 @@ Described in [FINANCE_MODULE.md](./FINANCE_MODULE.md#covering-a-grant-overrun-20
   approvals administrator, as before.
 - **Before the cover decision, the grant warning previews the full amount** against
   the grant line, because the split is fixed only at final approval.
+- **A cover owner who also approves the request can work out the grant's
+  balance** (owner decision of 2026-12-28). The cover owner is sent no amount
+  for the request (email, Approvals list, detail page, receipt), because their
+  line shows the cover share and the difference is what the grant line had
+  left. An owner whom a chain step also names is asked to approve the request
+  itself and keeps its amount, so they can still subtract. The same holds for
+  a requester who later comes to hold the cover line's owner position, and for
+  free text (a description, notes or memo) that states an amount.
 
 ## Owner Decisions of 2026-12-16 — Grant Spending Goes Through Finance
 
