@@ -36,6 +36,8 @@ interface InventoryAdminNavProps {
   activeDestinationId: string | null;
   /** Open attention items per destination id. */
   attentionCounts: Record<string, number>;
+  /** Names the tab row. */
+  label?: string;
 }
 
 export const InventoryAdminNav: React.FC<InventoryAdminNavProps> = ({
@@ -45,6 +47,7 @@ export const InventoryAdminNav: React.FC<InventoryAdminNavProps> = ({
   selectedAreaId,
   onSelectArea,
   attentionCounts,
+  label = 'Inventory admin areas',
 }) => {
   const navigate = useNavigate();
 
@@ -87,7 +90,7 @@ export const InventoryAdminNav: React.FC<InventoryAdminNavProps> = ({
         }))}
         activeTab={selectedArea.id}
         onTabChange={handleAreaChange}
-        label="Inventory admin areas"
+        label={label}
         idPrefix={INVENTORY_ADMIN_AREA_ID_PREFIX}
       />
 

@@ -87,6 +87,45 @@ describe('useIdleTimer', () => {
       expect(whenReported).toBeNull();
     });
 
+    it('is attended again before a button pressed by a click alone does anything', async () => {
+      mockUnattendedSince = Date.now();
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      const button = document.body.appendChild(document.createElement('button'));
+      let whenPressed: number | null | undefined;
+      button.addEventListener('click', () => {
+        whenPressed = mockUnattendedSince;
+      });
+      button.click();
+      button.remove();
+      expect(whenPressed).toBeNull();
+    });
+
+    it('stays unattended when the page scrolls itself, but not when a wheel is turned', async () => {
+      const openedAt = Date.now();
+      mockUnattendedSince = openedAt;
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      mockGetSessionSettings.mockClear();
+
+      document.dispatchEvent(new Event('scroll'));
+      expect(mockUnattendedSince).toBe(openedAt);
+      expect(mockGetSessionSettings).not.toHaveBeenCalled();
+
+      document.dispatchEvent(new Event('wheel'));
+      expect(mockUnattendedSince).toBeNull();
+    });
+
+    it('does not count a panel inside the page scrolling itself', async () => {
+      renderHook(() => useIdleTimer());
+      await armTimers();
+      mockGetSessionSettings.mockClear();
+      const panel = document.body.appendChild(document.createElement('div'));
+      panel.dispatchEvent(new Event('scroll'));
+      panel.remove();
+      expect(mockGetSessionSettings).not.toHaveBeenCalled();
+    });
+
     it('gives the full time again once somebody uses it', async () => {
       mockUnattendedSince = Date.now() - 10 * 60 * 1000;
       renderHook(() => useIdleTimer());

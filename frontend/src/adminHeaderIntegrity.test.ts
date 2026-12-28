@@ -144,7 +144,12 @@ const WRAPPERS = new Set([
 ]);
 
 /** Components that draw the administration header for whatever they wrap. */
-const HEADER_LAYOUTS = new Set(['InventoryAdminLayout', 'SchedulingAdminLayout', 'FinanceAdminLayout']);
+const HEADER_LAYOUTS = new Set([
+  'InventoryAdminLayout',
+  'QuartermasterLayout',
+  'SchedulingAdminLayout',
+  'FinanceAdminLayout',
+]);
 
 /**
  * Each of these in a page's source means it draws the shared header. The last
@@ -185,7 +190,7 @@ const TABS_IN_THE_BODY: Record<string, string> = {
   'modules/finance/pages/FinanceReportsPage.tsx': "Which report to draw, beneath the hub's own page row.",
   'modules/inventory/pages/InventoryMaintenancePage.tsx': "Views of one list, beneath the hub's own page row.",
   'pages/FormsPage.tsx': 'The tabs of the share dialog.',
-  'pages/InventoryCheckoutsPage.tsx': 'Active or overdue loans: views of one list, under the Inventory section strip.',
+  'pages/InventoryCheckoutsPage.tsx': 'Active or overdue loans: views of one list, inside the Loans tab.',
   'pages/scheduling/PositionRosterPage.tsx': "Views of one roster, beneath the hub's own page row.",
   'pages/scheduling/admin/historyImport/ShiftHistoryImportReviewPage.tsx':
     'Groups of rows in the import being reviewed.',

@@ -27,7 +27,11 @@ import { finishSignOut } from '../utils/signedOutReload';
 import { authService } from '../services/api';
 import type { SessionSettings } from '../types/auth';
 
-const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart'] as const;
+/**
+ * `click` as well as `mousedown`: voice control and some screen readers press a
+ * button with a click alone. `wheel` as well as `scroll`: see the handler.
+ */
+const ACTIVITY_EVENTS = ['mousedown', 'keydown', 'scroll', 'touchstart', 'wheel', 'click'] as const;
 
 /**
  * Event name for input this hook cannot observe directly.
@@ -276,9 +280,14 @@ export function useIdleTimer() {
     }
 
     // Add activity listeners. Real input also reaches the server, throttled.
-    const handler = () => {
-      // Before the heartbeat below, which has to count.
-      if (useAuthStore.getState().unattendedSince !== null) useAuthStore.setState({ unattendedSince: null });
+    const handler = (event: Event) => {
+      if (useAuthStore.getState().unattendedSince !== null) {
+        // A page can scroll itself as it opens (a link to one lesson step), so
+        // a scroll alone does not show that somebody is there.
+        if (event.type === 'scroll') return;
+        // Before the heartbeat below, which has to count.
+        useAuthStore.setState({ unattendedSince: null });
+      }
       resetTimers();
       const now = Date.now();
       if (now - lastSharedRef.current >= SHARE_ACTIVITY_INTERVAL_MS) {
@@ -308,7 +317,9 @@ export function useIdleTimer() {
         .catch(() => undefined);
     };
     ACTIVITY_EVENTS.forEach((event) => {
-      document.addEventListener(event, handler, { passive: true });
+      // Capture: ahead of the control's own handler, whose request has to count.
+      // Not for scroll, where it would add every panel that scrolls itself.
+      document.addEventListener(event, handler, { passive: true, capture: event !== 'scroll' });
     });
     document.addEventListener(USER_ACTIVITY_EVENT, handler, { passive: true });
     document.addEventListener(SESSION_SETTINGS_CHANGED_EVENT, settingsChanged);
@@ -316,7 +327,7 @@ export function useIdleTimer() {
 
     return () => {
       ACTIVITY_EVENTS.forEach((event) => {
-        document.removeEventListener(event, handler);
+        document.removeEventListener(event, handler, { capture: event !== 'scroll' });
       });
       document.removeEventListener(USER_ACTIVITY_EVENT, handler);
       document.removeEventListener(SESSION_SETTINGS_CHANGED_EVENT, settingsChanged);

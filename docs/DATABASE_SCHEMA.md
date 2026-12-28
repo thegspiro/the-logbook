@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**481 tables · 7311 columns · 1596 foreign keys**
+**481 tables · 7314 columns · 1596 foreign keys**
 
 ---
 
@@ -287,7 +287,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`event_external_attendees`](#event_external_attendees) | `EventExternalAttendee` | 18 | External (non-member) attendee at an event. |
 | [`event_rsvps`](#event_rsvps) | `EventRSVP` | 25 | Event RSVP model for tracking attendance |
 | [`event_templates`](#event_templates) | `EventTemplate` | 43 | Event Template model for reusable event configurations |
-| [`events`](#events) | `Event` | 73 | Event model for managing department events |
+| [`events`](#events) | `Event` | 74 | Event model for managing department events |
 | [`rsvp_history`](#rsvp_history) | `RSVPHistory` | 9 | RSVP History model for tracking RSVP status changes. |
 
 ### External_Shift_Hours
@@ -337,7 +337,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`advance_statements`](#advance_statements) | `AdvanceStatement` | 8 | A quarterly statement emailed to a cash advance's holder. |
 | [`approval_chain_steps`](#approval_chain_steps) | `ApprovalChainStep` | 13 | A single step in an approval chain |
 | [`approval_chains`](#approval_chains) | `ApprovalChain` | 13 | Configurable approval chain template |
-| [`approval_step_records`](#approval_step_records) | `ApprovalStepRecord` | 18 | Tracks actual approval step progression for a specific entity |
+| [`approval_step_records`](#approval_step_records) | `ApprovalStepRecord` | 19 | Tracks actual approval step progression for a specific entity |
 | [`budget_amendments`](#budget_amendments) | `BudgetAmendment` | 15 | Extra money leadership approved for a budget line, as recorded. |
 | [`budget_categories`](#budget_categories) | `BudgetCategory` | 13 | Budget category (hierarchical) |
 | [`budget_category_charge_positions`](#budget_category_charge_positions) | `BudgetCategoryChargePosition` | 5 | A position named as able to charge a restricted category's lines. |
@@ -1022,7 +1022,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | [`prospects`](#prospects) | `Prospect` | 17 | Prospective member – someone who has expressed interest in joining |
 | [`sessions`](#sessions) | `Session` | 12 | User session model for tracking active sessions |
 | [`user_positions`](#user_positions) | _(association table)_ | 4 |  |
-| [`users`](#users) | `User` | 74 | User model with comprehensive authentication and profile support. |
+| [`users`](#users) | `User` | 75 | User model with comprehensive authentication and profile support. |
 
 ### Youth_Firesetter
 
@@ -3681,7 +3681,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `evaluation_id` | VARCHAR(36) | no | FK |  | → `evaluations.id` ON DELETE CASCADE |
 | `from_revision` | INTEGER | no |  |  |  |
 | `to_revision` | INTEGER | no |  |  |  |
-| `reason` | TEXT | no |  |  |  |
+| `reason` | TEXT(16777215) | no |  |  |  |
 | `amended_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `amended_at` | DATETIME | no |  | `now()` |  |
 
@@ -3711,7 +3711,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `template_name` | VARCHAR(150) | no |  |  |  |
 | `evaluator_name` | VARCHAR(200) | yes |  |  |  |
 | `was_finalized` | BOOL | no |  | `0` |  |
-| `reason` | TEXT | no |  |  |  |
+| `reason` | TEXT(16777215) | no |  |  |  |
 | `deleted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `deleted_by_name` | VARCHAR(200) | no |  |  |  |
 | `deleted_at` | DATETIME | no |  | `now()` |  |
@@ -3765,7 +3765,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `revision` | INTEGER | no |  |  |  |
 | `kind` | VARCHAR(24) | no |  |  |  |
 | `author_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
-| `content` | JSON | no |  |  |  |
+| `content` | TEXT(16777215) | no |  |  |  |
 | `status` | VARCHAR(16) | no |  | `draft` |  |
 | `submitted_at` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
@@ -3822,7 +3822,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `signer_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `signed_name` | VARCHAR(200) | no |  |  |  |
 | `disposition` | VARCHAR(20) | no |  |  |  |
-| `comment` | TEXT | yes |  |  |  |
+| `comment` | TEXT(16777215) | yes |  |  |  |
 | `intent_confirmed` | BOOL | no |  | `0` |  |
 | `content_hash` | VARCHAR(64) | no |  |  |  |
 | `ip_address` | VARCHAR(45) | yes |  |  |  |
@@ -3950,7 +3950,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `coverage_end` | DATE | yes |  |  |  |
 | `excluded_ranges` | JSON | yes |  |  |  |
 | `includes_officer_sections` | BOOL | no |  | `0` |  |
-| `data_snapshot` | JSON | yes |  |  |  |
+| `data_snapshot` | TEXT(16777215) | yes |  |  |  |
 | `snapshot_taken_at` | DATETIME | yes |  |  |  |
 | `finalized_at` | DATETIME | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
@@ -4349,7 +4349,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `require_checkout` | BOOL | no |  | `0` |  |
 | `allow_guest_check_in` | BOOL | no |  | `0` |  |
 | `guest_check_in_creates_prospect` | BOOL | no |  | `0` |  |
-| `guest_check_in_token` | VARCHAR(64) | yes | UQ, UQ-IDX |  |  |
+| `guest_check_in_token` | TEXT | yes |  |  |  |
+| `guest_check_in_token_hash` | VARCHAR(64) | yes | UQ, UQ-IDX |  |  |
 | `is_recurring` | BOOL | no |  | `0` |  |
 | `recurrence_pattern` | ENUM(`daily`, `weekly`, `biweekly`, `monthly`, `monthly_weekday`, `annually`, `annually_weekday`, `custom`) | yes |  |  |  |
 | `recurrence_end_date` | DATETIME | yes |  |  |  |
@@ -4384,7 +4385,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - `ix_events_alternate_organizer_id` (`alternate_organizer_id`)
 - `ix_events_custom_category` (`custom_category`)
 - `ix_events_event_type` (`event_type`)
-- UNIQUE `ix_events_guest_check_in_token` (`guest_check_in_token`)
+- UNIQUE `ix_events_guest_check_in_token_hash` (`guest_check_in_token_hash`)
 - `ix_events_location_id` (`location_id`)
 - `ix_events_organization_id` (`organization_id`)
 - `ix_events_organizer_id` (`organizer_id`)
@@ -5282,7 +5283,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `acted_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `acted_at` | DATETIME | yes |  |  |  |
 | `notes` | TEXT | yes |  |  |  |
-| `approval_token` | VARCHAR(255) | yes | UQ |  |  |
+| `approval_token` | TEXT | yes |  |  |  |
+| `approval_token_hash` | VARCHAR(64) | yes | UQ, UQ-IDX |  |  |
 | `token_expires_at` | DATETIME | yes |  |  |  |
 | `email_status` | VARCHAR(16) | yes |  |  |  |
 | `email_status_at` | DATETIME | yes |  |  |  |
@@ -5293,12 +5295,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 
 **Indexes**
 
+- UNIQUE `ix_approval_step_records_approval_token_hash` (`approval_token_hash`)
 - `ix_approval_step_records_assigned` (`assigned_to`, `status`)
 - `ix_approval_step_records_entity` (`entity_type`, `entity_id`)
-
-**Constraints**
-
-- UNIQUE `uq_approval_step_records_approval_token` (`approval_token`)
 
 ### `budget_amendments`
 
@@ -10993,7 +10992,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `election_id` | VARCHAR(36) | yes | FK |  | → `elections.id` ON DELETE SET NULL |
 | `status` | VARCHAR(20) | no | IDX | `draft` |  |
 | `applicant_snapshot` | JSON | yes |  | `dict()` |  |
-| `coordinator_notes` | TEXT | yes |  |  |  |
+| `coordinator_notes` | TEXT(16777215) | yes |  |  |  |
 | `package_config` | JSON | yes |  | `dict()` |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -11075,9 +11074,9 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `interviewer_id` | VARCHAR(36) | yes | FK, IDX |  | → `users.id` ON DELETE SET NULL |
 | `interviewer_role` | VARCHAR(100) | yes |  |  |  |
 | `interviewer_positions` | JSON | yes |  |  |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `recommendation` | ENUM(`recommend`, `recommend_with_reservations`, `do_not_recommend`, `undecided`) | yes |  |  |  |
-| `recommendation_notes` | TEXT | yes |  |  |  |
+| `recommendation_notes` | TEXT(16777215) | yes |  |  |  |
 | `interview_date` | DATETIME | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -11161,7 +11160,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `address_city` | TEXT | yes |  |  |  |
 | `address_state` | TEXT | yes |  |  |  |
 | `address_zip` | TEXT | yes |  |  |  |
-| `interest_reason` | TEXT | yes |  |  |  |
+| `interest_reason` | TEXT(16777215) | yes |  |  |  |
 | `referral_source` | VARCHAR(255) | yes |  |  |  |
 | `referred_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `desired_membership_type` | VARCHAR(50) | yes |  |  |  |
@@ -11177,13 +11176,13 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `transferred_at` | DATETIME | yes |  |  |  |
 | `identity_edited_by_applicant_at` | DATETIME | yes |  |  |  |
 | `deactivated_at` | DATETIME | yes |  |  |  |
-| `deactivated_reason` | TEXT | yes |  |  |  |
+| `deactivated_reason` | TEXT(16777215) | yes |  |  |  |
 | `reactivated_at` | DATETIME | yes |  |  |  |
 | `withdrawn_at` | DATETIME | yes |  |  |  |
-| `withdrawal_reason` | TEXT | yes |  |  |  |
+| `withdrawal_reason` | TEXT(16777215) | yes |  |  |  |
 | `inactive_since` | DATETIME | yes |  |  |  |
 | `recruitment_hold` | VARCHAR(20) | yes |  |  |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `active_email_hash` | VARCHAR(64) | yes |  | server default |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -14425,7 +14424,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `review_history` | JSON | yes |  |  |  |
 | `trainee_acknowledged` | BOOL | no |  | `0` |  |
 | `trainee_acknowledged_at` | DATETIME | yes |  |  |  |
-| `trainee_comments` | TEXT | yes |  |  |  |
+| `trainee_comments` | TEXT(16777215) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
 
@@ -15651,7 +15650,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `end_date` | DATE | yes |  |  |  |
 | `separation_status` | VARCHAR(32) | yes |  |  |  |
 | `counts_toward_service` | BOOL | no |  | `1` |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `created_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -15781,7 +15780,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `address_state` | TEXT | yes |  |  |  |
 | `address_zip` | TEXT | yes |  |  |  |
 | `status` | VARCHAR(50) | yes |  | `'applied'` |  |
-| `notes` | TEXT | yes |  |  |  |
+| `notes` | TEXT(16777215) | yes |  |  |  |
 | `referred_by` | VARCHAR(255) | yes |  |  |  |
 | `created_at` | DATETIME | yes |  | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -15872,7 +15871,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `address_zip` | TEXT | yes |  |  |  |
 | `address_country` | VARCHAR(100) | yes |  | `'USA'` |  |
 | `referral_source` | VARCHAR(255) | yes |  |  |  |
-| `interest_reason` | TEXT | yes |  |  |  |
+| `interest_reason` | TEXT(16777215) | yes |  |  |  |
 | `referred_by_user_id` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `emergency_contacts` | TEXT | yes |  | `list()` |  |
 | `event_dietary_restrictions` | TEXT | yes |  |  |  |
@@ -15893,7 +15892,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `membership_type_changed_at` | DATETIME | yes |  |  |  |
 | `status` | ENUM(`active`, `inactive`, `suspended`, `probationary`, `leave`, `retired`, `dropped_voluntary`, `dropped_involuntary`, `archived`) | no | IDX | `active` |  |
 | `status_changed_at` | DATETIME | yes |  |  |  |
-| `status_change_reason` | TEXT | yes |  |  |  |
+| `status_change_reason` | TEXT(16777215) | yes |  |  |  |
 | `archived_at` | DATETIME | yes |  |  |  |
 | `no_longer_rides` | BOOL | no |  | `0` |  |
 | `compliance_exempt` | BOOL | no |  | `0` |  |
@@ -15910,7 +15909,8 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `locked_until` | DATETIME | yes |  |  |  |
 | `password_reset_token` | VARCHAR(128) | yes | IDX |  |  |
 | `password_reset_expires_at` | DATETIME | yes |  |  |  |
-| `calendar_feed_token` | VARCHAR(64) | yes | IDX |  |  |
+| `calendar_feed_token` | TEXT | yes |  |  |  |
+| `calendar_feed_token_hash` | VARCHAR(64) | yes | UQ, UQ-IDX |  |  |
 | `last_login_at` | DATETIME | yes | IDX |  |  |
 | `created_at` | DATETIME | yes | IDX | `now()` |  |
 | `updated_at` | DATETIME | yes |  | `now()` |  |
@@ -15926,7 +15926,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 - UNIQUE `idx_user_org_membership_number` (`organization_id`, `membership_number`)
 - `idx_user_org_status_deleted` (`organization_id`, `status`, `deleted_at`)
 - UNIQUE `idx_user_org_username` (`organization_id`, `username`)
-- `ix_users_calendar_feed_token` (`calendar_feed_token`)
+- UNIQUE `ix_users_calendar_feed_token_hash` (`calendar_feed_token_hash`)
 - `ix_users_member_class` (`member_class`)
 - `ix_users_member_status` (`member_status`)
 - `ix_users_oauth_subject` (`oauth_subject`)

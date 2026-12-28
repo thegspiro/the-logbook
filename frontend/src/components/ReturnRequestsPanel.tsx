@@ -15,6 +15,7 @@ import {
   RETURN_REQUEST_TYPE_LABELS,
   RETURN_REQUEST_STATUS_BADGES,
 } from '../modules/inventory/utils/returnRequestDisplay';
+import { useRefreshHeader } from '../modules/inventory/components/quartermasterShell';
 
 const CONDITION_OPTIONS = ['excellent', 'good', 'fair', 'poor', 'damaged', 'out_of_service'] as const;
 const UNSAFE_CONDITIONS = ['poor', 'damaged', 'out_of_service'] as const;
@@ -41,6 +42,7 @@ const REVIEWED_MESSAGES: Record<ReviewAction, string> = {
 };
 
 const ReturnRequestsPanel: React.FC = () => {
+  const refreshHeader = useRefreshHeader();
   const tz = useTimezone();
   const [requests, setRequests] = useState<ReturnRequestItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -135,6 +137,7 @@ const ReturnRequestsPanel: React.FC = () => {
       setVerifiedIdentifier('');
       setReceivedQuantity('');
       setFollowUp('auto');
+      refreshHeader();
       await loadRequests();
     } catch (err: unknown) {
       toast.error(getErrorMessage(err, 'Failed to review request'));

@@ -133,6 +133,7 @@ from app.utils.counted import counted
 from app.utils.db_retry import is_deadlock_error
 from app.utils.duty_shifts import duty_shifts_only, shift_noun
 from app.utils.hours import hours_from_minutes, sum_hours_to_quarter
+from app.utils.link_tokens import link_token_hash
 from app.utils.member_names import format_display_name
 from app.utils.membership import is_administrative
 from app.utils.model_updates import apply_updates, reject_null_for_required
@@ -2703,7 +2704,7 @@ class SchedulingService:
             return None
         result = await self.db.execute(
             select(User)
-            .where(User.calendar_feed_token == token)
+            .where(User.calendar_feed_token_hash == link_token_hash(token))
             .where(User.deleted_at.is_(None))
             # A member who has left keeps the token but not the feed (PP2-8).
             .where(User.status.in_(ACTIVE_ACCOUNT_STATUSES))

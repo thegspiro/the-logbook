@@ -656,15 +656,14 @@ Administration** (labelled **Inventory Admin** until 2026-12-17, #5430). The lau
 PPE, uniforms and EMS supplies, which share one catalog partitioned by
 `InventoryCategory.item_type`.
 
-Navigation matches Training Administration _(2026-10-24)_: seven **area tabs**
-— Overview, Catalog, Issuance & Members, Requests & Approvals, Readiness &
-Compliance, Department Store, Setup & Tools — above a strip of the chosen
+Navigation matches Training Administration _(2026-10-24)_: five **area tabs**
+— Overview, Catalog, Readiness & Compliance, Department Store, Setup & Tools — above a strip of the chosen
 area's pages and a line naming the open page. Unlike Training, each page keeps
 its own route: the admin pages listed in `INVENTORY_ADMIN_SHELL_PATHS`
 (`modules/inventory/pages/inventoryAdminAreas.ts`) wrap their element in
 `InventoryAdminLayout`, inside their `ProtectedRoute`, so every route keeps its
 own gate and URL. A page outside that list (the kiosk, the NFC scanning tools,
-Storage Areas, Print Labels, Import, Temporary Loans, EMS Supplies, the store console) still
+Storage Areas, Print Labels, Import, EMS Supplies, the store console) still
 sits in the strip, marked as opening its own page. A viewer who passes a page's
 gate but not the hub's gets that page with a breadcrumb trail and no header.
 Area tabs and pages are badged with the work waiting in them.
@@ -687,11 +686,24 @@ work (each row links to the record itself, not to a list); then a
 > `inventoryHubCards.test.ts` resolves each card's route gate out of the route
 > source and fails if a card ever advertises more than its route accepts.
 
+### Quartermaster (`/inventory/admin/quartermaster`)
+
+Requires `inventory.manage`. Its own **Quartermaster** entry in the
+Administration menu, above Inventory Administration _(2026-12-27)_: handing gear
+out, taking it back, and deciding what members ask for. Six tabs — Desk (this
+page), Member Gear, Requests & Returns, Loans, Kits & Limits, Losses & Charges —
+over pages that kept the URLs they had as two areas of the hub. The routes in
+`QUARTERMASTER_SHELL_PATHS` (`modules/inventory/pages/inventoryAdminAreas.ts`)
+wrap their page in `QuartermasterLayout`, and `QUARTERMASTER_PATHS`
+(`components/layout/adminNavigation.ts`) keeps the menu entry current on them;
+`inventoryAdminAreas.test.ts` holds both to the tabs.
+
 ### Inventory Admin Pages
 
 | URL                                        | Page                      | Permission                                                                    |
 | ------------------------------------------ | ------------------------- | ----------------------------------------------------------------------------- |
 | `/inventory/admin`                         | Admin Dashboard           | `inventory.manage` **OR** `inventory.check_manage` **OR** `storefront.manage` |
+| `/inventory/admin/quartermaster`           | Quartermaster             | `inventory.manage`                                                            |
 | `/inventory/admin/setup`                   | Inventory Setup           | `inventory.manage`                                                            |
 | `/inventory/admin/items`                   | Manage Items              | `inventory.manage`                                                            |
 | `/inventory/admin/pool`                    | Pool Items                | `inventory.manage`                                                            |

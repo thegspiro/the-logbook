@@ -37,7 +37,7 @@ from sqlalchemy.sql import func
 from sqlalchemy.sql import true as sa_true
 
 from app.core.database import Base
-from app.core.encrypted_types import EncryptedText
+from app.core.encrypted_types import MEDIUMTEXT_LENGTH, EncryptedText
 from app.core.utils import generate_uuid
 from app.utils.training_match_key import MATCH_KEY_LENGTH, training_match_key
 
@@ -2896,7 +2896,9 @@ class ShiftCompletionReport(Base):
     trainee_acknowledged_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True)
     )
-    trainee_comments: Mapped[Optional[str]] = mapped_column(Text)
+    trainee_comments: Mapped[Optional[str]] = mapped_column(
+        EncryptedText(MEDIUMTEXT_LENGTH)
+    )
 
     # Timestamps
     created_at: Mapped[Optional[datetime]] = mapped_column(

@@ -11,12 +11,13 @@ from typing import TYPE_CHECKING, Any, Optional
 from sqlalchemy import JSON, Boolean, CheckConstraint, DateTime
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy import ForeignKey, Index, Integer, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 from sqlalchemy.sql import func
 
 from app.core.database import Base
 from app.core.encrypted_types import EncryptedText, keep_email_fingerprint
 from app.core.utils import generate_uuid
+from app.utils.link_tokens import link_token_hash
 
 if TYPE_CHECKING:
     from app.models.location import Location
@@ -400,7 +401,12 @@ class Event(Base):
     # opens nothing unless allow_guest_check_in is also on. Never serialized in
     # the event detail any member can read — only the events.manage endpoint
     # returns it (see GuestCheckInService.issue_link_token).
+    # Encrypted, and looked up only by its hash; the validator keeps the two in
+    # step.
     guest_check_in_token: Mapped[Optional[str]] = mapped_column(
+        EncryptedText, nullable=True
+    )
+    guest_check_in_token_hash: Mapped[Optional[str]] = mapped_column(
         String(64), nullable=True, unique=True, index=True
     )
 
@@ -549,6 +555,13 @@ class Event(Base):
         cascade="all, delete-orphan",
         passive_deletes=True,
     )
+
+    @validates("guest_check_in_token")
+    def _sync_guest_check_in_token_hash(
+        self, _key: str, token: str | None
+    ) -> str | None:
+        self.guest_check_in_token_hash = link_token_hash(token) if token else None
+        return token
 
     __table_args__ = (
         Index("ix_events_organization_id", "organization_id"),

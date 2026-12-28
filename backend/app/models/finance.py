@@ -28,11 +28,12 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship, validates
 
 from app.core.database import Base
 from app.core.encrypted_types import EncryptedJSON, EncryptedText
 from app.core.utils import generate_uuid
+from app.utils.link_tokens import link_token_hash
 
 if TYPE_CHECKING:
     from app.models.apparatus import Apparatus
@@ -1047,8 +1048,13 @@ class ApprovalStepRecord(Base):
         DateTime(timezone=True), nullable=True
     )
     notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
-    approval_token: Mapped[Optional[str]] = mapped_column(
-        String(255), nullable=True, unique=True
+    # The emailed approve/deny link's bearer credential. approval_token_hash is
+    # the only column a lookup may match on; the token is encrypted, because
+    # with it anyone can approve the request. Assign approval_token only: the
+    # validator keeps the hash in step.
+    approval_token: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
+    approval_token_hash: Mapped[Optional[str]] = mapped_column(
+        String(64), unique=True, index=True, nullable=True
     )
     token_expires_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
@@ -1096,6 +1102,11 @@ class ApprovalStepRecord(Base):
         "User", foreign_keys=[assigned_to]
     )
     actor: Mapped[Optional["User"]] = relationship("User", foreign_keys=[acted_by])
+
+    @validates("approval_token")
+    def _sync_approval_token_hash(self, _key: str, token: str | None) -> str | None:
+        self.approval_token_hash = link_token_hash(token) if token else None
+        return token
 
     __table_args__ = (
         Index(

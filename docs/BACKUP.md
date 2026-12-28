@@ -191,9 +191,22 @@ conversion off with `BACKUP_ENCRYPT_EXISTING=false`, or run it by hand with
 ./scripts/backup.sh --restore X.tar.gz.enc --private-key /path/to/private.pem
 ./scripts/backup.sh --restore X.tar.gz.enc --drill-key /path/to/backup-drill.key
 
-# Prove an archive restores without touching production:
-./scripts/verify_backup.sh X.tar.gz.enc --private-key /path/to/private.pem
+# Prove an archive in ./backups restores without touching production. This
+# runs in the backup service's image, with a private MySQL server of its own:
+docker compose run --rm --no-deps --entrypoint bash \
+  -v "$PWD/backups:/check:ro" -v /path/to/private.pem:/private.pem:ro \
+  backup /scripts/verify_backup.sh /check/X.tar.gz.enc --private-key /private.pem
 ```
+
+`scripts/verify_backup.sh` can also be run on the host, but there it needs the
+`mysql` client, a MySQL server it can reach (`DB_HOST`, `DB_PORT`) and
+`MYSQL_ROOT_PASSWORD`. A Docker install does not publish its MySQL port, so use
+the command above.
+
+**Uploaded files go to the backend container's volume**, so that container has
+to exist, running or not. If it does not, as after `docker compose down`, the
+restore stops before changing anything. Create it without starting it with
+`docker compose create backend`, then restore again.
 
 Plaintext archives restore as before. A restore first drops every table now in
 the database, including any that a newer release added after the backup.

@@ -2608,6 +2608,24 @@ Still plaintext, and staying that way unless decided otherwise:
   as before; only the type was in scope.
 - **Backups taken before the upgrade** hold every one of these in plaintext.
 
+## Encryption at Rest — What Stays Plain Text (ADV-03, 2026-12-27)
+
+The 2026-12-27 review encrypted evaluations, the notes and reasons kept about
+members and applicants, and the links that work without a sign-in (migrations
+`e839afc3b079`, `87d438b7c5da`). Still plain text, on purpose:
+
+- **Names, ranks, dates, hours, scores and statuses.** Screens search, sort and
+  count them in the database, which cannot read ciphertext.
+- **The reasons can no longer be searched in the database.** Nothing searched
+  them; a future screen that wants to has to filter after loading.
+- **`training_approvals.approval_token`.** The link opens only for a signed-in
+  member who may approve that session.
+- **`scheduled_emails.context`.** The form sends it empty, and emails that carry
+  a password or a private link cannot be scheduled.
+- **Backups taken before the upgrade.**
+
+The full review is `docs/security-review/ADV-03-leaks-storage-and-insiders.md`.
+
 ## Owner Decisions of 2026-11-01
 
 The owner answered every open question in this file on 2026-11-01, from a page
