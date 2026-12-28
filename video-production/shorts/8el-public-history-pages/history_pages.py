@@ -275,6 +275,16 @@ def page(
         )
         return site._Site(org=org, row=row, modules=modules, history=history)
 
+    class NoPhotos:
+        def __init__(self, _db: Any) -> None:
+            pass
+
+        async def slot_photos(self, _org: str) -> dict[str, Any]:
+            return {}
+
+        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
+            return {}
+
     async def no_logo(_db: Any) -> None:
         return None
 
@@ -283,6 +293,7 @@ def page(
 
     site._site = found_site
     site._logo_version = no_logo
+    site.PublicSitePhotoService = NoPhotos
     site.resolve_org_today = org_today
 
     if path == "/history":

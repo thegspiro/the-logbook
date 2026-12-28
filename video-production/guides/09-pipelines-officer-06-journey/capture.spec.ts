@@ -201,7 +201,12 @@ test('training pipelines: a trainee’s journey', async ({ page }) => {
     const submit = page.getByRole('button', { name: 'Submit answers' });
     await shot('start', async () => {
       await beat(2.2);
-      await tap(page, page.getByRole('button', { name: 'Start' }));
+      await tap(page, page.getByRole('button', { name: 'Start', exact: true }));
+      const rules = page.getByRole('dialog', { name: /^Before you start/ });
+      await rules.waitFor();
+      await beat(1.5);
+      await tap(page, rules.getByRole('checkbox', { name: /one sitting/ }));
+      await tap(page, rules.getByRole('button', { name: 'Start the test' }));
       await submit.waitFor();
       await settle(page);
     });

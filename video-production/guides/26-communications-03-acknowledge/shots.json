@@ -4,7 +4,7 @@
   "series": "The Communications Guide",
   "chapter": "Episode 3",
   "title": "Did They Actually Read It?",
-  "callout": "Follow up with three people, not thirty-eight",
+  "callout": "Follow up with three people, not thirty-seven",
   "endCard": {
     "headline": "Try The Logbook",
     "sub": "Free & Open Source",
@@ -35,7 +35,7 @@
     },
     {
       "id": "three",
-      "say": "Now you're not nagging thirty-eight people. You're talking to three."
+      "say": "Now you're not nagging thirty-seven people. You're talking to three."
     },
     {
       "id": "failed",

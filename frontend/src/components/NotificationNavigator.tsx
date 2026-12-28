@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { useConfirm } from '../contexts/ConfirmContext';
 import { clearCache } from '../utils/apiCache';
-import { loadPage, reloadPage } from '../utils/browserNavigation';
+import { openPage, reloadPage } from '../utils/browserNavigation';
 import { mayHaveUnsavedEntries } from '../utils/unsavedEntries';
 
 /** Sent by the `notificationclick` handler in public/push-sw.js. */
@@ -63,7 +63,7 @@ export function NotificationNavigator(): null {
         clearCache();
         // The same screen at another address (the inbox, from another tab of
         // it) stays mounted, and need not fetch again. A load does.
-        if (new URL(path, window.location.origin).pathname === pathname) loadPage(path);
+        if (new URL(path, window.location.origin).pathname === pathname) openPage(path);
         else void navigate(path);
       })();
     };

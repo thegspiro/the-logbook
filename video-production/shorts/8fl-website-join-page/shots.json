@@ -10,7 +10,7 @@
   "shots": [
     {
       "id": "hook",
-      "say": "To recruit from your department's website, open Public Website settings and turn on Show the Join page.",
+      "say": "To recruit from your department's website, open Public Website settings. Choose the Join page, and turn on Show the Join page.",
       "caption": "Public Website → Show the Join page"
     },
     {

@@ -27,7 +27,7 @@
     {
       "id": "order",
       "section": "Get it ordered",
-      "say": "Then get it ordered. That happens in Reorder Requests. If somebody else runs your stock, tell them what's short. The inventory manager's series shows how that works.",
+      "say": "Then get it ordered. That happens in Reorder Requests, over in Inventory Administration. If somebody else runs your stock, tell them what's short. The inventory manager's series shows how that works.",
       "speak": "Then get it ordered. That happens in Re-order Requests. If somebody else runs your stock, tell them what's short. The inventory manager's series shows how that works."
     },
     {

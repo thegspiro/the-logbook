@@ -271,6 +271,16 @@ a calendar feed or sign a guest in without an account.
   everything first and stops, changing nothing, if the key is wrong or a note
   has grown past the 64 KB the previous release could store.
 
+### Administrative aides to the Chief and the President (2026-12-28)
+
+Nothing blocks a restart, and nobody's access changes. Migration
+`3f9b6d20c8e7` inserts an **Administrative Aide to the Chief** and an
+**Administrative Aide to the President** position for every department that has
+none with that name or under the slugs `chief_administrative_aide` and
+`president_administrative_aide`. Both are assigned to nobody. A position the
+department already has under either slug or name is left alone. The downgrade keeps the
+positions, so nothing linked to them is lost.
+
 ### Critical security alerts are emailed as they are raised (2026-12-23)
 
 Nothing blocks a restart. No migration.

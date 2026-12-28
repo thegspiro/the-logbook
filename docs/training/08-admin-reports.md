@@ -724,7 +724,7 @@ that position changes what the rank grants _(2026-12-22)_.
 
 ### Default Positions
 
-Setup creates 37 built-in positions (fewer for an EMS-only department; see
+Setup creates 39 built-in positions (fewer for an EMS-only department; see
 [What the department type decides](#what-the-department-type-decides)). You can
 edit them, and add your own. The full list, with each position's description
 and permissions, is on the **Role Management** screen.
@@ -733,7 +733,7 @@ and permissions, is on the **Role Management** screen.
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Operational ladder**   | Chief, Deputy Chief, Assistant Chief, Captain, Lieutenant, Engineer / Driver Operator, Firefighter, EMT                                                                                                                                                                                                                                                                                 |
 | **System**               | IT Manager (the System Owner, with full access), Member (held by everyone)                                                                                                                                                                                                                                                                                                              |
-| **Leadership and board** | President, Vice President, Treasurer, Secretary, Assistant Secretary, Board of Directors                                                                                                                                                                                                                                                                                                |
+| **Leadership and board** | President, Vice President, Treasurer, Secretary, Assistant Secretary, Administrative Aide to the Chief, Administrative Aide to the President, Board of Directors                                                                                                                                                                                                                        |
 | **Officer roles**        | Quartermaster, EMS Supply Officer, Apparatus Officer, Facilities Manager, Safety Officer, Compliance Officer, Training Officer, Scheduling Officer, Membership Coordinator, Assistant Membership Coordinator, Communications Officer / PIO, Community Outreach Manager, Youth Firesetter Interventionist, Physicals Coordinator, Fundraising Chair, Historian, Meeting Hall Coordinator |
 | **Committees**           | Community Outreach Team, History Committee, Fundraising Committee, Membership Committee                                                                                                                                                                                                                                                                                                 |
 
@@ -746,6 +746,38 @@ Interventionist**. Ask the IT Manager to assign those. To make this possible
 both offices now also hold the History permissions, and the President sees
 sensitive facility details such as access codes. A rank is given in the
 member's **Rank** field, not as a position.
+
+**Aides to the Chief and the President** _(2026-12-28)_. Two built-in positions
+are for someone who does office work for the Chief or the President and is not
+operational. Each starts with what every member has, plus:
+
+| They can                                                                                                                   | They can't                                                                      |
+| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Run events, meetings, minutes, documents and forms, including minutes of closed sessions and folders limited to leadership | Change member records or give out positions                                     |
+| See members' contact details                                                                                               | See or approve the department's money                                           |
+| Read reports and members' compliance. The Chief's aide can also read apparatus and facility records                        | Assign crews or shifts, see medical screenings, or change organization settings |
+
+Setup creates both positions, and an update adds them to a department that is
+already running. Nobody holds either until you give it to someone.
+
+1. Open the member, and set their **Member class** to **Administrative** if they
+   are not operational. The position does not do this for you, and it does not
+   check it.
+2. Give them **Administrative Aide to the Chief** or **Administrative Aide to
+   the President**.
+
+Running events and meetings includes their own settings: like anyone else who
+runs them, an aide can change the event settings and the rules for excusing
+members from business meetings.
+
+An aide is asked to decide a member's request to be excused from a business
+meeting only when the department has nobody else set to decide it, such as a
+Secretary.
+
+**To give an aide more or less access,** edit the position under **Role
+Management**, as in [Managing Permissions](#managing-permissions). The change
+applies to everyone who holds it. You can only add a permission you hold
+yourself, so ask the IT Manager to add one you do not have.
 
 **A rank counts as the position of the same name** _(2026-12-23)_. Where The
 Logbook looks for the holder of a position, a member with the matching rank

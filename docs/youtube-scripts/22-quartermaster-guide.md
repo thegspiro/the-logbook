@@ -59,25 +59,25 @@
 
 ### HOOK (0:00 – 0:15)
 
-**[SCREEN: A supply room. A clipboard on a nail, the last entry smudged. Cut to Inventory Administration on a tablet.]**
+**[SCREEN: A supply room. A clipboard on a nail, the last entry smudged. Cut to the Quartermaster page on a tablet.]**
 
 > "Somebody asks who has radio fourteen. You check the clipboard. The last name on it moved away two years ago. You're the quartermaster. Your job is to know who has what, and to get it back."
 
 ### YOUR FRONT PAGE (0:15 – 0:40)
 
-**[SCREEN: Administration in the menu → Inventory Administration. Point at the area cards: Overview, Catalog, Issuance & Members, Requests & Approvals, Readiness & Compliance, Department Store, Setup & Tools.]**
+**[SCREEN: Administration in the menu → Quartermaster. Point at the tabs: Desk, Member Gear, Requests & Returns, Loans, Kits & Limits, Losses & Charges. Then the Who is at the counter? box.]**
 
-> "In the menu, open Administration, then Inventory Administration. This is home base."
+> "In the menu, open Administration, then Quartermaster. This page is called the Desk, and it's home base."
 
-> "Two of these areas are most of your week. Issuance and Members is gear going out and coming back. Requests and Approvals is people asking for things."
+> "The tabs across the top are the rest of your job. Member Gear is who has what. Requests and Returns is people asking for things, or bringing them back. Loans is gear that's due back on a date."
 
-> "Up top there's a button that says Assign to Member. When somebody's standing at the counter, start there."
+> "The first thing on the Desk is a question. Who is at the counter? When somebody's standing there, start with that box. Type their name, or scan their ID card."
 
 ### WHAT'S WAITING (0:40 – 1:10)
 
-**[SCREEN: Overview. The Waiting for action list with three rows, each with its own button. Highlight the red counts on the area cards.]**
+**[SCREEN: The Desk. Asking for gear and Coming back, each row with its own button.]**
 
-> "Now look at Waiting for action. That's your to-do list: gear requests to review, returns to receive, loans to check in. Each row has a button that takes you to the job."
+> "Everything under it is your to-do list. Asking for gear is requests to review. Coming back is late loans, and returns members have told you about. Each row has a button that takes you to the job."
 
 > "Here's something to know on day one. When a member asks for gear, The Logbook emails you. But that email is just the knock on the door. The request waits on this list until somebody answers it. So come and look, at least twice a week."
 
@@ -85,9 +85,9 @@
 
 ### WHERE THE JOB STOPS (1:10 – 1:25)
 
-**[SCREEN: Tap the Catalog card, then back.]**
+**[SCREEN: Open Inventory Administration → Catalog, then back.]**
 
-> "The catalog, reorders, repairs and write-offs have their own series, for the inventory manager. If that's you too, watch both. This one is about people, and the gear in their hands."
+> "The catalog, reorders and repairs are on another page, Inventory Administration. They have their own series, for the inventory manager. If that's you too, watch both. This one is about people, and the gear in their hands."
 
 **[PRODUCTION NOTE — 2026-12-21. The Quartermaster position can view and manage
 inventory, including medical stock, manage the department store and manage equipment
@@ -119,7 +119,7 @@ and a quartermaster can turn off just the email under My Account → Notificatio
 
 ### TEMPORARY LOAN (0:30 – 0:45)
 
-**[SCREEN: Temporary Loans, one radio with its due date.]**
+**[SCREEN: Loans, one radio with its due date.]**
 
 > "Second, a temporary loan. The radio has a serial number too, but you want it back on this week. So a loan has a due date. If that day comes and goes, The Logbook reminds them for you."
 
@@ -133,14 +133,13 @@ and a quartermaster can turn off just the email under My Account → Notificatio
 
 ### WHY IT MATTERS (1:00 – 1:20)
 
-**[SCREEN: Member Equipment. One member's row with counts for permanent, checked out and issued.]**
+**[SCREEN: Member Gear, one member open: On loan, Assigned to keep, Issued from stock.]**
 
-> "You'll see all three on a member's record, side by side. Most of the time you don't have to choose. If the item is counted, it's issued. If it has its own number, the only question is, do you want it back by a certain day?"
+> "Open a member in Member Gear, and you'll see all three in their own lists. On loan, assigned to keep, and issued from stock. Most of the time you don't have to choose. If the item is counted, it's issued. If it has its own number, the only question is, do you want it back by a certain day?"
 
 **[PRODUCTION NOTE — 2026-12-21. Whether an item is tracked individually or counted as a
 pool is set in the catalog and belongs to Script 23. A pool item is always issued,
-whichever duration is picked when handing it out. The Members screen's heading reads
-**Member Equipment**.]**
+whichever duration is picked when handing it out.]**
 
 ---
 
@@ -154,9 +153,9 @@ whichever duration is picked when handing it out. The Members screen's heading r
 
 ### PICK THE MEMBER (0:10 – 0:30)
 
-**[SCREEN: Inventory Administration → Issuance & Members → Members. Scan Member ID, scan the ID card. Distribute Items opens for that member.]**
+**[SCREEN: Quartermaster → Desk. Type a name and point at Hand out. Then Scan ID card, scan the card, and press Hand out. Distribute Items opens for that member.]**
 
-> "Open Members. No card handy? Search the name, and press Assign on their row. If they've got their ID card, press Scan Member ID, and scan it."
+> "Start on the Desk. No card handy? Type the name, and press Hand out beside it. If they've got their ID card, press Scan ID card, hold it up to the camera, and then press Hand out."
 
 > "Either way you land on Distribute Items, with Dana's name on top. Check the name. It's the easiest mistake to make, and the most annoying to undo."
 
@@ -202,9 +201,9 @@ Episode 8 shows where to override it.]**
 
 ### WHERE SIZES LIVE (0:10 – 0:30)
 
-**[SCREEN: Members → Sizes on a member's row. Fill in Shirt, Jacket, Pant Waist, Pant Inseam and Boot, then the glove and hat sizes. Save Sizes.]**
+**[SCREEN: Member Gear → open a member → Edit sizes. Fill in Shirt, Jacket, Pant Waist, Pant Inseam and Boot, then the glove and hat sizes. Save Sizes.]**
 
-> "On the Members page, every row has a Sizes button. Shirt, jacket, waist, inseam, boots, then gloves and hats. Fill in what you know and save."
+> "In Member Gear, open a member and press Edit sizes. Shirt, jacket, waist, inseam, boots, then gloves and hats. Fill in what you know and save."
 
 > "These aren't on display to the whole department. Only that member and the people who manage gear can see them."
 
@@ -240,9 +239,9 @@ Episode 13 shows it.]**
 
 ### BUILD IT ONCE (0:10 – 0:45)
 
-**[SCREEN: Issuance & Members → Gear Kits → Add Kit. Name: "New recruit". Add a line: Duty shirt, size Member's size, quantity 3.]**
+**[SCREEN: Kits & Limits → Gear Kits → Add Kit. Name: "New recruit". Add a line: Duty shirt, size Member's size, quantity 3.]**
 
-> "Open Gear Kits and press Add Kit. Call it New recruit. Then add a line for each thing they get."
+> "Under Kits and Limits, open Gear Kits and press Add Kit. Call it New recruit. Then add a line for each thing they get."
 
 > "For a shirt, set the size to Member's size. The kit will look it up for each person. For something that only comes one way, pick Always, and the size."
 
@@ -262,7 +261,7 @@ Episode 13 shows it.]**
 
 **[SCREEN: The review line "Item for Flashlight", with one chosen from the list. Then the member's record with the new gear on it.]**
 
-> "Then open their record and check it against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
+> "Then open them in Member Gear and check the list against the bag. Two minutes, and you're sure. If somebody leaves later, it all comes back one piece at a time."
 
 **[CALLOUT: "A kit goes out together. It comes back one piece at a time."]**
 
@@ -284,9 +283,9 @@ longer used.]**
 
 ### READ IT (0:15 – 0:30)
 
-**[SCREEN: Requests & Approvals → Gear Requests, opened on Pending. Press Review. Point at the quantity, size, and what's available.]**
+**[SCREEN: Requests & Returns → Gear Requests, opened on Pending. Press Review. Point at the quantity, size, and what's available.]**
 
-> "Open Gear Requests. It starts on Pending, the ones nobody has answered. Press Review."
+> "Under Requests and Returns, open Gear Requests. It starts on Pending, the ones nobody has answered. Press Review."
 
 > "You'll see what they asked for, how many, what size, and whether you have it."
 
@@ -333,7 +332,7 @@ member's side.]**
 
 **[SCREEN: The Reorder Requests page, one row for large work gloves.]**
 
-> "Then get it ordered. That happens in Reorder Requests. If somebody else runs your stock, tell them what's short. The inventory manager's series shows how that works."
+> "Then get it ordered. That happens in Reorder Requests, over in Inventory Administration. If somebody else runs your stock, tell them what's short. The inventory manager's series shows how that works."
 
 ### WHEN IT COMES IN (0:40 – 0:55)
 
@@ -369,9 +368,9 @@ fulfilled automatically when stock is received.]**
 
 ### MAKE A RULE (0:10 – 0:30)
 
-**[SCREEN: Issuance & Members → Issuance Allowances → New Allowance. Category: Uniform shirts. Applies To: All members. Max Quantity: 3. Period: Per Year. Save.]**
+**[SCREEN: Kits & Limits → Issuance Allowances → New Allowance. Category: Uniform shirts. Applies To: All members. Max Quantity: 3. Period: Per Year. Save.]**
 
-> "Open Issuance Allowances and press New Allowance. Pick a category, like uniform shirts. Pick who it's for. Set the most they can get, and how often: per year, per career, or one time."
+> "Under Kits and Limits, open Issuance Allowances and press New Allowance. Pick a category, like uniform shirts. Pick who it's for. Set the most they can get, and how often: per year, per career, or one time."
 
 > "So this one says three shirts, for every member, per year. The count starts over on January first."
 
@@ -387,9 +386,9 @@ fulfilled automatically when stock is received.]**
 
 ### WHEN THE ANSWER IS YES ANYWAY (0:55 – 1:20)
 
-**[SCREEN: Pool Items → Issue. Choose a member already at the limit. The warning appears. Tick Override allowance, type a reason, and issue.]**
+**[SCREEN: Inventory Administration → Catalog → Pool Items → Issue. Choose a member already at the limit. The warning appears. Tick Override allowance, type a reason, and issue.]**
 
-> "Then a shirt gets ruined on a call, and they're already at three. Rules need a door in them. Go to Pool Items, press Issue on that shirt, and tick Override allowance. Write the reason."
+> "Then a shirt gets ruined on a call, and they're already at three. Rules need a door in them. In Inventory Administration, go to Pool Items, press Issue on that shirt, and tick Override allowance. Write the reason."
 
 > "That's fair, and it's written down. When somebody asks why Sam got four, you have an answer."
 
@@ -423,11 +422,11 @@ kits have none.]**
 
 ### LET IT NAG (0:25 – 0:45)
 
-**[SCREEN: Temporary Loans → Overdue tab, one radio. Then the overdue email on the member's phone.]**
+**[SCREEN: Loans → Overdue, one radio. Then the overdue email on the member's phone.]**
 
 > "Once it's late, The Logbook emails them that morning, again three days later, and then every week until it's back. You didn't have to be the bad guy. It was the computer."
 
-> "You can see all of it on Temporary Loans. One tab is everything that's out. The other is what's overdue."
+> "You can see all of it on the Loans tab. One list is everything that's out. The other is what's overdue."
 
 ### CHECK IT IN, OR GIVE THEM LONGER (0:45 – 1:15)
 
@@ -455,7 +454,7 @@ loaner from the kiosk.]**
 
 ### THEY TOLD YOU FIRST (0:15 – 0:40)
 
-**[SCREEN: Requests & Approvals → Return Requests. Open a notice. Choose the Observed condition. Scan the coat's barcode. Receive it.]**
+**[SCREEN: Requests & Returns → Return Requests. Open a notice. Choose the Observed condition. Scan the coat's barcode. Receive it.]**
 
 > "Look in Return Requests first. Members can tell you ahead of time that something's coming back. If there's a notice, use it."
 
@@ -465,9 +464,9 @@ loaner from the kiosk.]**
 
 ### THEY DIDN'T TELL YOU (0:40 – 1:05)
 
-**[SCREEN: Members → the member's row → Return. Return Items lists everything they hold, with nothing ticked. Tick what's in the bag. Each one starts on Good. Change one to Fair.]**
+**[SCREEN: Member Gear → the member → Take back. Return Items lists everything they hold, with nothing ticked. Tick what's in the bag. Each one starts on Good. Change one to Fair.]**
 
-> "If they didn't tell you, go to Members, find their row, and press Return. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
+> "If they didn't tell you, open them in Member Gear, and press Take back. You'll see everything they have. Tick only what's in the bag. If they only brought back a helmet, just tick the helmet."
 
 > "Now slow down, because everything you tick starts out as Good. Pick up each piece and look at it before you leave it that way."
 
@@ -504,9 +503,9 @@ way are kept out of issuable stock.]**
 
 ### WHEN THE MEMBER PAYS (0:30 – 1:05)
 
-**[SCREEN: A pool item's return notice, Safety follow-up: Charge review. Then Requests & Approvals → Charges. One Pending row. Point at Charge and Waive. Apply the charge and point at Reverse charge.]**
+**[SCREEN: A pool item's return notice, Safety follow-up: Charge review. Then Losses & Charges → Charges. One Pending row. Point at Charge and Waive. Apply the charge and point at Reverse charge.]**
 
-> "Does your department charge for gear that was misused? For counted items, like shirts, choose Charge review. It then shows up on the Charges page."
+> "Does your department charge for gear that was misused? For counted items, like shirts, choose Charge review. It then shows up on the Charges page, under Losses and Charges."
 
 > "There, you decide. Charge fills in what the item cost, and you can change the amount. Waive means they owe nothing."
 
@@ -522,9 +521,9 @@ way are kept out of issuable stock.]**
 
 > "Lost gear never comes back, so there's no return to receive. If it has its own serial number, open the item and unassign it. Then find it on the Items list, tick it, press Change Status, and pick Lost."
 
-**[SCREEN: Temporary Loans → Check In on a lost loaner radio, with "Lost, not returned" in the notes.]**
+**[SCREEN: Loans → Check In on a lost loaner radio, with "Lost, not returned" in the notes.]**
 
-> "Was it a loan? Then there's no Unassign. Check it in from Temporary Loans first, and write in the notes that it's lost. That closes the loan and stops the reminders. Then change the status to Lost, right away, because checking it in can put it back on the shelf."
+> "Was it a loan? Then there's no Unassign. Check it in from the Loans tab first, and write in the notes that it's lost. That closes the loan and stops the reminders. Then change the status to Lost, right away, because checking it in can put it back on the shelf."
 
 > "Now it's off their record, and nobody goes looking for it on the shelf. If it has to be written off, that's a separate step, and it's in the inventory manager's series."
 
@@ -551,9 +550,9 @@ reversed with a reason; a waived one has no button to undo it.]**
 
 ### IT STARTS WITHOUT YOU (0:15 – 0:45)
 
-**[SCREEN: Overview → Waiting for action: "Unresolved departure clearance". Press Review.]**
+**[SCREEN: The Desk → Leaving the department. Press Open clearance.]**
 
-> "When an officer marks a member as dropped, The Logbook writes up everything they still have. That's called a departure clearance. You're copied on the email that asks for it back, and the clearance shows up in Waiting for action."
+> "When an officer marks a member as dropped, The Logbook writes up everything they still have. That's called a departure clearance. You're copied on the email that asks for it back, and the clearance shows up on your Desk, under Leaving the department."
 
 > "That happens for a member who's dropped. If somebody retires, it doesn't. So when you hear about a retirement, go look up their gear yourself."
 
@@ -563,11 +562,11 @@ reversed with a reason; a waived one has no button to undo it.]**
 
 **[SCREEN: The clearance. Press Resolve on the helmet: Returned, condition Good. Then the coat: Returned damaged, with a note.]**
 
-> "Press Review and you'll see a line for each thing. As each one comes in, press Resolve and say what happened. Returned. Returned damaged. Written off. Or waived, if the chief says let it go."
+> "Press Open clearance and you'll see a line for each thing. As each one comes in, press Resolve and say what happened. Returned. Returned damaged. Written off. Or waived, if the chief says let it go."
 
-> "When you choose Returned, that takes it off their record. You don't need to do it again on the Members page."
+> "When you choose Returned, that takes it off their record. You don't need to do it again in Member Gear."
 
-> "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from Temporary Loans instead. Skip that, and it still shows up as theirs. And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
+> "Written off and waived are different. They settle the line, but the gear stays on that person's record. For something with its own serial number, unassign it from the item's page too. If it was a loan, check it in from the Loans tab instead. Skip that, and it still shows up as theirs. And if it's never coming back, tick it on the Items list, press Change Status, and pick Lost, so nobody goes looking for it on the shelf."
 
 > "Don't do that for counted things, like shirts. Marking those lost would lock up every shirt you still have. Just write a note on the line."
 
@@ -581,7 +580,7 @@ reversed with a reason; a waived one has no button to undo it.]**
 
 **[PRODUCTION NOTE — 2026-12-21. Marking a member Dropped is done by somebody who manages
 members; the Quartermaster position can't do it on day one, and doesn't see the
-former-members panel on the Members page. A clearance is due in 14 days by default. The
+former-members panel in Member Gear. A clearance is due in 14 days by default. The
 former member is reminded about property they still hold at 30 and 90 days. They are
 archived automatically once the clearance is closed and nothing is outstanding. When
 only some units of a pool line come back, return those units from Pool Items first
@@ -604,9 +603,9 @@ still named in them until the member is archived.]**
 
 ### ASK THE QUESTION (0:10 – 0:40)
 
-**[SCREEN: Issuance & Members → Impact Planner. Set Status to Active. Set "Already has item in category" to Jackets, "Size needed" to Jacket, and "Net against on-hand stock" to Jackets. Press Analyze Impact.]**
+**[SCREEN: Kits & Limits → Impact Planner. Set Status to Active. Set "Already has item in category" to Jackets, "Size needed" to Jacket, and "Net against on-hand stock" to Jackets. Press Analyze Impact.]**
 
-> "Open the Impact Planner. Choose who it's for. That could be a status, a rank, a station or a position."
+> "Under Kits and Limits, open the Impact Planner. Choose who it's for. That could be a status, a rank, a station or a position."
 
 > "Then three settings do most of the work. Already has item in category finds the people who have a jacket. Size needed sorts everybody by jacket size. And Net against on-hand stock takes off what's already on your shelf. Set those, and press Analyze Impact."
 
@@ -652,7 +651,7 @@ stock on the way.]**
 
 ### TWO DIFFERENT THINGS (0:15 – 0:35)
 
-**[SCREEN: Split screen: a member's issued coat on Member Equipment, and a hoodie order in the Department Store.]**
+**[SCREEN: Split screen: a member's issued coat in Member Gear, and a hoodie order in the Department Store.]**
 
 > "Keep two ideas apart. Issued gear belongs to the department. You hand it out, and you want it back. Something from the store, a member buys. It's theirs."
 
@@ -691,19 +690,19 @@ orders.]**
 
 ### EVERY WEEK (0:10 – 0:35)
 
-**[SCREEN: Overview → Waiting for action. Work a row. Then Gear Requests filtered to Approved. Then Temporary Loans → Overdue.]**
+**[SCREEN: The Desk. Work a row. Then Gear Requests filtered to Approved. Then Loans → Overdue.]**
 
-> "Once or twice a week, open the Overview and clear Waiting for action. You get an email when a request comes in, but emails get buried. This list doesn't."
+> "Once or twice a week, open the Desk, and clear what's waiting. You get an email when a request comes in, but emails get buried. This list doesn't."
 
-> "Then two quick looks. Gear Requests, set to Approved: that's gear you promised. And Temporary Loans, set to Overdue: that's gear promised to you."
+> "Then two quick looks. Gear Requests, set to Approved: that's gear you promised. And Loans, set to Overdue: that's gear promised to you."
 
 **[CALLOUT: "Weekly: what's waiting, what you owe, what's overdue"]**
 
 ### EVERY MONTH (0:35 – 1:00)
 
-**[SCREEN: Members, sorted by overdue. Open one member's record. Then Charges, with one Pending row.]**
+**[SCREEN: Member Gear, sorted by Overdue first. Open one member. Then Charges, with one Pending row.]**
 
-> "Once a month, sort the Members page by overdue and call whoever's on top. A real call. Then finish any charges you haven't decided on. Somebody's waiting to hear about those."
+> "Once a month, sort Member Gear by overdue and call whoever's on top. A real call. Then finish any charges you haven't decided on. Somebody's waiting to hear about those."
 
 > "And pick three members. Ask them if what's on their record is really what they have. You'll find something. You always do."
 
@@ -719,7 +718,7 @@ orders.]**
 
 ### HANDING IT OVER (1:15 – 1:35)
 
-**[SCREEN: The old clipboard going into a drawer. The Members page, every row up to date.]**
+**[SCREEN: The old clipboard going into a drawer. Member Gear, every row up to date.]**
 
 > "And one day, somebody else will have this job. They won't get a clipboard and a shrug. They'll look up radio fourteen, and there'll be a name next to it, and it'll be the right one."
 

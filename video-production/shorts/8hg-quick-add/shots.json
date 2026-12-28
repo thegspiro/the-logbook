@@ -15,7 +15,7 @@
     },
     {
       "id": "member",
-      "say": "Quick Add lists what members log most. Log training hours, start a rig check, add an action item, clock in, or check into a shift.",
+      "say": "Quick Add lists what members log most. Log training hours, start a rig check, add an action item, clock in, check into a shift, or request equipment.",
       "caption": "What members log most"
     },
     {

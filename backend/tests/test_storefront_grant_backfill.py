@@ -194,11 +194,14 @@ def _granted_later() -> set[str]:
 #: ``d8f1a4c27b93``, which inserts each with a copy of the baseline list.
 #: ``youth_firesetter_interventionist`` (2026-11-29) likewise, by revision
 #: ``7e4b1c9d2a63``, and ``physicals_coordinator`` (2026-12-21) by revision
-#: ``5d1a7c93e0b4``.
+#: ``5d1a7c93e0b4``. The two administrative aides (2026-12-28) likewise, by
+#: revision ``3f9b6d20c8e7``.
 _REGISTERED_AFTER_THIS_MIGRATION = frozenset(
     {
         "youth_firesetter_interventionist",
         "physicals_coordinator",
+        "chief_administrative_aide",
+        "president_administrative_aide",
         "emt",
         "assistant_membership_coordinator",
         "compliance_officer",

@@ -50,7 +50,8 @@ it (see [Publishing](#publishing)).
 Seeded holders:
 
 - `minutes.manage` and `meetings.manage` — Chief, Deputy Chief, Assistant
-  Chief, President, Vice President, Secretary and Assistant Secretary.
+  Chief, President, Vice President, Secretary, Assistant Secretary and the
+  administrative aides to the Chief and the President.
 - `minutes.view` — every member, through the Member position.
 - `settings.manage` — Chief and President.
 - The IT Manager holds `*`.
