@@ -34,6 +34,8 @@ import {
 } from '../utils/memberImportTemplate';
 import type { ImportChoices } from '../utils/memberImportTemplate';
 import ImportColumnGuide from '../components/members/ImportColumnGuide';
+import ImportRowFixer from '../components/members/ImportRowFixer';
+import type { ImportColumn, RefusedRow, RowCorrection } from '../components/members/ImportRowFixer';
 import { MemberClass } from '../constants/enums';
 
 /**
@@ -43,10 +45,14 @@ import { MemberClass } from '../constants/enums';
  * original row back for correction. A rejection the uploader cannot act on is
  * worth nothing, and "row 3 failed" without the row is exactly that.
  */
-interface RowIssue {
-  line: number;
-  reasons: string[];
+interface RowIssue extends RefusedRow {
   cells: string[];
+}
+
+/** A reason a row cannot be created, and the columns that would settle it. */
+interface Problem {
+  reason: string;
+  columns: ImportColumn[];
 }
 
 interface ValidRow {
@@ -398,8 +404,9 @@ const classificationFor = (
   };
 };
 
-const validateRow = (data: CSVMemberRow): string[] => {
-  const problems: string[] = [];
+const validateRow = (data: CSVMemberRow): Problem[] => {
+  const problems: Problem[] = [];
+  const add = (columns: ImportColumn[], reason: string) => problems.push({ reason, columns });
 
   const missing = (
     [
@@ -411,13 +418,14 @@ const validateRow = (data: CSVMemberRow): string[] => {
     .filter(([, value]) => !value)
     .map(([column]) => column);
   if (missing.length > 0) {
-    problems.push(`Missing required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}`);
+    add(missing, `Missing required ${missing.length === 1 ? 'field' : 'fields'}: ${missing.join(', ')}`);
   }
 
   for (const column of EMAIL_COLUMNS) {
     const value = data[column];
     if (!value || EMAIL_PATTERN.test(value)) continue;
-    problems.push(
+    add(
+      [column],
       `${column} "${value}" is not an email address` +
         (looksLikePhone(value) ? " — that looks like a phone number, so this row's columns are probably shifted" : '')
     );
@@ -426,7 +434,8 @@ const validateRow = (data: CSVMemberRow): string[] => {
   for (const column of PHONE_COLUMNS) {
     const value = data[column];
     if (value && !isValidMemberPhone(value)) {
-      problems.push(
+      add(
+        [column],
         `${column} "${value}" is not a phone number — use 7 to 15 digits, with an optional extension, such as 703-555-0101 ext 4`
       );
     }
@@ -435,7 +444,7 @@ const validateRow = (data: CSVMemberRow): string[] => {
   for (const [column, max] of Object.entries(FIELD_LIMITS)) {
     const value = data[column as keyof CSVMemberRow];
     if (max !== undefined && value && value.length > max) {
-      problems.push(`${column} is ${value.length} characters long; the limit is ${max}`);
+      add([column as ImportColumn], `${column} is ${value.length} characters long; the limit is ${max}`);
     }
   }
 
@@ -444,7 +453,8 @@ const validateRow = (data: CSVMemberRow): string[] => {
   // never had.
   const username = data.username || (data.email ? usernameFromEmail(data.email) : '');
   if (username && username.length < 3) {
-    problems.push(
+    add(
+      ['username'],
       data.username
         ? `username "${username}" is under the 3-character minimum`
         : `username "${username}", derived from email "${data.email}", is under the 3-character minimum — add a username column for this member`
@@ -453,10 +463,10 @@ const validateRow = (data: CSVMemberRow): string[] => {
 
   // EmergencyContact requires name, relationship and phone together; a partial
   // contact is rejected by the API rather than saved with blanks.
-  for (const [label, suffix, name, relationship, phone, email] of [
+  for (const [label, columns, name, relationship, phone, email] of [
     [
       'Emergency contact 1',
-      '1',
+      ['emergencyName1', 'emergencyRelationship1', 'emergencyPhone1', 'emergencyEmail1'],
       data.emergencyName1,
       data.emergencyRelationship1,
       data.emergencyPhone1,
@@ -464,7 +474,7 @@ const validateRow = (data: CSVMemberRow): string[] => {
     ],
     [
       'Emergency contact 2',
-      '2',
+      ['emergencyName2', 'emergencyRelationship2', 'emergencyPhone2', 'emergencyEmail2'],
       data.emergencyName2,
       data.emergencyRelationship2,
       data.emergencyPhone2,
@@ -472,13 +482,11 @@ const validateRow = (data: CSVMemberRow): string[] => {
     ],
   ] as const) {
     if (!name && !relationship && !phone && !email) continue;
-    const absent = [
-      name ? '' : `emergencyName${suffix}`,
-      relationship ? '' : `emergencyRelationship${suffix}`,
-      phone ? '' : `emergencyPhone${suffix}`,
-    ].filter(Boolean);
+    const absent = [name ? '' : columns[0], relationship ? '' : columns[1], phone ? '' : columns[2]].filter(Boolean);
     if (absent.length > 0) {
-      problems.push(
+      add(
+        // All four, so a contact that should not be there can be cleared too.
+        [...columns],
         `${label}${name ? ` "${name}"` : ''} is missing ${absent.join(' and ')} — name, relationship and phone are stored together or not at all`
       );
     }
@@ -489,24 +497,27 @@ const validateRow = (data: CSVMemberRow): string[] => {
     ['joinDate', data.joinDate, joinDateToIso],
   ] as const) {
     if (value && toIso(value) === null) {
-      problems.push(`${column} "${value}" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`);
+      add([column], `${column} "${value}" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`);
     }
   }
 
   const membershipType = data.membershipType?.trim().toLowerCase();
   if (membershipType && !(MEMBERSHIP_TYPE_VALUES as readonly string[]).includes(membershipType)) {
-    problems.push(
+    add(
+      ['membershipType', 'memberStatus'],
       `membershipType "${data.membershipType}" is not one of ${MEMBERSHIP_TYPE_HELP} — clear it and use memberStatus for any other standing`
     );
   }
   const memberClass = data.memberClass?.trim().toLowerCase();
   if (memberClass && !MEMBER_CLASS_VALUES.includes(memberClass)) {
-    problems.push(`memberClass "${data.memberClass}" is not one of operational, administrative or social`);
+    add(['memberClass'], `memberClass "${data.memberClass}" is not one of operational, administrative or social`);
   }
   // The create endpoint refuses this pair; the same helper greys out Add
   // Member's rank field, so the two screens agree on who is administrative.
   if (data.rank?.trim() && isAdministrativeMember(data.memberClass, data.membershipType)) {
-    problems.push(
+    add(
+      // Whichever column made the member administrative, beside the rank.
+      ['rank', data.memberClass?.trim() ? 'memberClass' : 'membershipType'],
       `rank "${data.rank}" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational`
     );
   }
@@ -601,6 +612,71 @@ interface ImportLists {
 }
 
 /**
+ * A shifted row with its street put back together, on the guess that the extra
+ * comma came from the address -- the one column that routinely holds one. Null
+ * unless that leaves the row with fewer cells that do not fit their column (an
+ * email, date or phone back where it belongs), the only evidence the row has
+ * that the guess is right.
+ */
+const joinStreet = (
+  cells: string[],
+  headerRow: string[],
+  headers: string[]
+): { cells: string[]; street: string } | null => {
+  const at = headers.indexOf('street');
+  const extra = cells.length - headerRow.length;
+  if (at === -1 || extra <= 0) return null;
+  const street = cells
+    .slice(at, at + extra + 1)
+    .join(',')
+    .trim();
+  const joined = [...cells.slice(0, at), street, ...cells.slice(at + extra + 1)];
+  const problemsIn = (row: string[]) => validateRow(buildRow(row, headers)).length;
+  return problemsIn(joined) < problemsIn(cells) ? { cells: joined, street } : null;
+};
+
+/** The uploaded file as it now stands, corrections included, and what it is judged against. */
+interface CheckedFile {
+  records: CsvRecord[];
+  headerRow: string[];
+  lists: ImportLists;
+}
+
+const checkFile = ({ records, headerRow, lists }: CheckedFile): Preflight =>
+  runPreflight(records, headerRow, headerRow.map(normalizeHeader), lists);
+
+/** The file with cells replaced, adding a column the file did not have where one is needed. */
+const withCorrections = (file: CheckedFile, corrections: RowCorrection[]): CheckedFile => {
+  let headerRow = [...file.headerRow];
+  let records = file.records.map((record) => ({ ...record, cells: [...record.cells] }));
+
+  for (const { line, column, value } of corrections) {
+    const headers = headerRow.map(normalizeHeader);
+    const names: readonly string[] =
+      column === 'membershipNumber' ? MEMBERSHIP_NUMBER_HEADERS : [normalizeHeader(column)];
+    let indexes = names.map((name) => headers.indexOf(name)).filter((index) => index !== -1);
+    if (indexes.length === 0) {
+      if (!value.trim()) continue;
+      // At the front: added at the end, it would absorb the extra cell of a
+      // shifted row and make that row look well-formed.
+      headerRow = [column, ...headerRow];
+      records = records.map((record) => ({ ...record, cells: ['', ...record.cells] }));
+      indexes = [0];
+    }
+    const record = records.find((candidate, index) => index > 0 && candidate.line === line);
+    if (!record) continue;
+    // Both spellings of the membership number hold the same fact, and the first
+    // one filled in is the one read, so the other is cleared.
+    indexes.forEach((index, position) => {
+      while (record.cells.length <= index) record.cells.push('');
+      record.cells[index] = position === 0 ? value : '';
+    });
+  }
+
+  return { ...file, headerRow, records };
+};
+
+/**
  * Judges every data row up front, so the uploader sees the whole problem before
  * any member is created rather than discovering it partway through a write.
  */
@@ -613,7 +689,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
   // Cross-row uniqueness. The API answers a repeat with "Email already exists",
   // which is true but says nothing about the collision being with another row
   // of the very file being uploaded. The first occurrence stays importable.
-  const claimed: Array<[Map<string, number>, string, (row: CSVMemberRow) => string | undefined]> = [
+  const claimed: Array<[Map<string, number>, ImportColumn, (row: CSVMemberRow) => string | undefined]> = [
     [new Map<string, number>(), 'email', (row) => row.email],
     [new Map<string, number>(), 'username', (row) => row.username || (row.email ? usernameFromEmail(row.email) : '')],
     [new Map<string, number>(), 'membershipNumber', (row) => row.membershipNumber],
@@ -623,38 +699,47 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
   const invalid: RowIssue[] = [];
 
   for (const record of dataRecords) {
-    const reasons: string[] = [];
+    const problems: Problem[] = [];
+    const add = (columns: ImportColumn[], reason: string) => problems.push({ reason, columns });
+    const shifted = record.cells.length > headerRow.length;
 
     // Extra cells mean a comma inside an unquoted value split one column into
     // two, sliding every later column right — which is how a phone number ends
     // up in the email field. There is no safe way to guess the intended split.
-    if (record.cells.length > headerRow.length) {
-      reasons.push(
+    if (shifted) {
+      add(
+        [],
         `Row has ${record.cells.length} values but the header has ${headerRow.length} columns, so every column after the extra comma is shifted. Wrap any value containing a comma in double quotes.`
       );
     }
 
     const data = buildRow(record.cells, headers);
+    const asTyped = { ...data };
+    const name = [data.firstName, data.lastName].filter(Boolean).join(' ');
 
     if (isTemplateExample(data)) {
       invalid.push({
         line: record.line,
+        name,
+        fields: [],
         reasons: ["This is the template's example row, not a member — delete it from the file before importing."],
         cells: record.cells,
       });
       continue;
     }
 
-    reasons.push(...validateRow(data));
+    problems.push(...validateRow(data));
 
     if (data.role && rankNamedRoles.has(data.role.toLowerCase())) {
-      reasons.push(`role "${data.role}" is a rank — put it in the rank column instead`);
+      add(['role', 'rank'], `role "${data.role}" is a rank — put it in the rank column instead`);
     } else if (data.role && unassignableRoles.has(data.role.toLowerCase())) {
-      reasons.push(
+      add(
+        ['role'],
         `role "${data.role}" ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the role column and ask an administrator to assign it`
       );
     } else if (knownRoles && data.role && !knownRoles.has(data.role.toLowerCase())) {
-      reasons.push(
+      add(
+        ranksByName.has(data.role.toLowerCase()) ? ['role', 'rank'] : ['role'],
         ranksByName.has(data.role.toLowerCase())
           ? `role "${data.role}" is a rank — put it in the rank column instead`
           : `role "${data.role}" does not match any role configured under Roles — create it there, or clear the role column and use rank instead` +
@@ -664,11 +749,13 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
 
     const rank = data.rank ? ranksByName.get(data.rank.trim().toLowerCase()) : undefined;
     if (rank && !canAssign(rank)) {
-      reasons.push(
+      add(
+        ['rank'],
         `rank "${data.rank}" ${CANNOT_ASSIGN_REASON}, so you cannot give it to a member — clear the rank column and ask an administrator to set it`
       );
     } else if (data.rank && !rank && ranksByName.size > 0) {
-      reasons.push(
+      add(
+        knownRoles?.has(data.rank.trim().toLowerCase()) ? ['rank', 'role'] : ['rank'],
         knownRoles?.has(data.rank.trim().toLowerCase())
           ? `rank "${data.rank}" is a role — put it in the role column instead`
           : `rank "${data.rank}" is not one of this department's ranks` +
@@ -685,7 +772,8 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       if (known) {
         data.memberStatus = status;
       } else {
-        reasons.push(
+        add(
+          ['memberStatus'],
           `memberStatus "${data.memberStatus}" is not a membership status or tier here — use one of: ${oneOf(importableStatuses(tiers ?? []))}`
         );
       }
@@ -702,7 +790,8 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
         if (!key) continue;
         const owner = map.get(key);
         if (owner) {
-          reasons.push(
+          add(
+            [label],
             `${label} "${value}" already belongs to ${owner} in this organization — this member is already on the roster`
           );
         }
@@ -716,12 +805,26 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
       if (firstSeen === undefined) {
         seen.set(key, record.line);
       } else {
-        reasons.push(`${label} "${read(data) ?? ''}" is already used on line ${firstSeen} of this file`);
+        add([label], `${label} "${read(data) ?? ''}" is already used on line ${firstSeen} of this file`);
       }
     }
 
-    if (reasons.length > 0) {
-      invalid.push({ line: record.line, reasons, cells: record.cells });
+    if (problems.length > 0) {
+      invalid.push({
+        line: record.line,
+        name,
+        reasons: problems.map(({ reason }) => reason),
+        // Every value after the extra comma is in the wrong column, so a cell
+        // corrected before that is settled would land in the wrong one too.
+        fields: shifted
+          ? []
+          : [...new Set(problems.flatMap(({ columns }) => columns))].map((column) => ({
+              column,
+              value: asTyped[column] ?? '',
+            })),
+        ...(shifted ? { joinedStreet: joinStreet(record.cells, headerRow, headers)?.street } : {}),
+        cells: record.cells,
+      });
     } else {
       valid.push({ line: record.line, data, cells: record.cells });
     }
@@ -775,6 +878,9 @@ const ImportMembers: React.FC = () => {
   const [importing, setImporting] = useState(false);
   const [validating, setValidating] = useState(false);
   const [preflight, setPreflight] = useState<Preflight | null>(null);
+  const [checkedFile, setCheckedFile] = useState<CheckedFile | null>(null);
+  const previewHeadingRef = useRef<HTMLHeadingElement>(null);
+  const refusedHeadingRef = useRef<HTMLHeadingElement>(null);
   const [roleIdsByName, setRoleIdsByName] = useState<Map<string, string>>(new Map());
   /** The department's own ranks, roles, stations and tiers; null until fetched. */
   const [choices, setChoices] = useState<ImportChoices | null>(null);
@@ -829,6 +935,7 @@ const ImportMembers: React.FC = () => {
 
   const resetFileState = () => {
     setPreflight(null);
+    setCheckedFile(null);
     setRoleIdsByName(new Map());
     setImportResult(null);
     setProgress(null);
@@ -936,32 +1043,33 @@ const ImportMembers: React.FC = () => {
       // the row is reported so the uploader moves the word to the rank column.
       const rankNamedRoles = new Set<string>();
       const unassignableRoles = new Set<string>();
-      if (headers.includes('role')) {
-        try {
-          const roles = await roleService.getRoles();
-          roles.forEach((role) => {
-            const key = role.name.trim().toLowerCase();
-            if (mirrorsRank(role)) rankNamedRoles.add(key);
-            else {
-              resolvedRoleIds.set(key, role.id);
-              if (!canAssign(role)) unassignableRoles.add(key);
-            }
-          });
-          roleNames = importableRoles(roles).map((role) => role.name);
-          // An empty list means roles are not configured yet, which the import
-          // treats as "skip the column" rather than "every row is wrong".
-          knownRoles = resolvedRoleIds.size > 0 ? new Set(resolvedRoleIds.keys()) : null;
-        } catch (_error) {
-          toast.error('Could not load roles; the role column will be skipped.');
-        }
+      // All three lists are read whether or not the file has the column, because a
+      // correction made on the page can add one. A failure is only worth saying
+      // when the file uses the column.
+      try {
+        const roles = await roleService.getRoles();
+        roles.forEach((role) => {
+          const key = role.name.trim().toLowerCase();
+          if (mirrorsRank(role)) rankNamedRoles.add(key);
+          else {
+            resolvedRoleIds.set(key, role.id);
+            if (!canAssign(role)) unassignableRoles.add(key);
+          }
+        });
+        roleNames = importableRoles(roles).map((role) => role.name);
+        // An empty list means roles are not configured yet, which the import
+        // treats as "skip the column" rather than "every row is wrong".
+        knownRoles = resolvedRoleIds.size > 0 ? new Set(resolvedRoleIds.keys()) : null;
+      } catch (_error) {
+        if (headers.includes('role')) toast.error('Could not load roles; the role column will be skipped.');
       }
       setRoleIdsByName(resolvedRoleIds);
 
       let ladder = new Map<string, OperationalRankResponse>();
-      if (headers.includes('rank')) {
-        try {
-          ladder = rankLookup(await ranksService.getRankLadder({ is_active: true }));
-        } catch (_error) {
+      try {
+        ladder = rankLookup(await ranksService.getRankLadder({ is_active: true }));
+      } catch (_error) {
+        if (headers.includes('rank')) {
           toast('Could not load the ranks, so a rank you cannot give will only be caught during the import.', {
             icon: '⚠️',
           });
@@ -970,10 +1078,10 @@ const ImportMembers: React.FC = () => {
       setRanksByName(ladder);
 
       let tiers: MembershipTierName[] | null = null;
-      if (headers.includes('memberstatus')) {
-        try {
-          tiers = await memberStatusService.getTierNames();
-        } catch (_error) {
+      try {
+        tiers = await memberStatusService.getTierNames();
+      } catch (_error) {
+        if (headers.includes('memberstatus')) {
           toast(
             'Could not load the membership tiers, so a memberStatus the department does not have will only be caught during the import.',
             { icon: '⚠️' }
@@ -999,15 +1107,21 @@ const ImportMembers: React.FC = () => {
         );
       }
 
-      const report = runPreflight(records, headerRow, headers, {
-        knownRoles,
-        roleNames,
-        rankNamedRoles,
-        unassignableRoles,
-        ranksByName: ladder,
-        tiers,
-        existing,
-      });
+      const checked: CheckedFile = {
+        records,
+        headerRow,
+        lists: {
+          knownRoles,
+          roleNames,
+          rankNamedRoles,
+          unassignableRoles,
+          ranksByName: ladder,
+          tiers,
+          existing,
+        },
+      };
+      const report = checkFile(checked);
+      setCheckedFile(checked);
       setPreflight(report);
 
       if (report.invalid.length === 0) {
@@ -1030,6 +1144,58 @@ const ImportMembers: React.FC = () => {
     setValidating(false);
   };
 
+  /** Re-runs the file's own check over the corrected rows, so nothing passes here that would not pass uploaded. */
+  const recheck = (next: CheckedFile) => {
+    const before = preflight?.invalid.length ?? 0;
+    const report = checkFile(next);
+    setCheckedFile(next);
+    setPreflight(report);
+
+    const left = report.invalid.length;
+    const fixed = Math.max(before - left, 0);
+    if (left === 0) {
+      toast.success(`Every row is fixed. ${countOf(report.valid.length, 'member')} ready to import.`);
+      previewHeadingRef.current?.focus();
+    } else {
+      toast(
+        (fixed > 0 ? `${countOf(fixed, 'row')} fixed. ` : '') +
+          `${countOf(left, 'row')} still ${left === 1 ? 'needs' : 'need'} a change.`,
+        {
+          icon: '⚠️',
+        }
+      );
+      refusedHeadingRef.current?.focus();
+    }
+  };
+
+  const correctRows = (corrections: RowCorrection[]) => {
+    if (checkedFile) recheck(withCorrections(checkedFile, corrections));
+  };
+
+  const acceptJoinedStreet = (line: number) => {
+    if (!checkedFile) return;
+    const headers = checkedFile.headerRow.map(normalizeHeader);
+    recheck({
+      ...checkedFile,
+      records: checkedFile.records.map((record, index) =>
+        index > 0 && record.line === line
+          ? { ...record, cells: joinStreet(record.cells, checkedFile.headerRow, headers)?.cells ?? record.cells }
+          : record
+      ),
+    });
+  };
+
+  const correctionChoices = (column: ImportColumn): string[] | undefined => {
+    const lists = checkedFile?.lists;
+    let values: readonly string[] = [];
+    if (column === 'rank') values = importableRankNames([...new Set(lists?.ranksByName.values() ?? [])]);
+    else if (column === 'role') values = lists?.roleNames ?? [];
+    else if (column === 'memberStatus') values = lists?.tiers ? importableStatuses(lists.tiers) : [];
+    else if (column === 'memberClass') values = MEMBER_CLASS_VALUES;
+    else if (column === 'membershipType') values = MEMBERSHIP_TYPE_VALUES.filter((value) => value !== 'active');
+    return values.length > 0 ? [...values] : undefined;
+  };
+
   const handleImport = async () => {
     if (!preflight || preflight.valid.length === 0) return;
 
@@ -1048,6 +1214,7 @@ const ImportMembers: React.FC = () => {
         for (const remaining of preflight.valid.slice(index)) {
           issues.push({
             line: remaining.line,
+            fields: [],
             reasons: ['Not imported — the import was stopped before this row.'],
             cells: remaining.cells,
           });
@@ -1125,6 +1292,7 @@ const ImportMembers: React.FC = () => {
       } catch (error: unknown) {
         issues.push({
           line: row.line,
+          fields: [],
           reasons: [getErrorMessage(error, 'The server rejected this row without a reason.')],
           cells: row.cells,
         });
@@ -1223,7 +1391,9 @@ const ImportMembers: React.FC = () => {
             </li>
             <li>Check any other column under “What each column accepts” below</li>
             <li>Upload your completed CSV file and review the check results</li>
-            <li>Rows that pass are imported; any that fail come back as a downloadable report</li>
+            <li>
+              Rows that pass are imported; any that fail can be corrected on this page or in a downloadable report
+            </li>
           </ol>
 
           <div className="border-theme-alert-info-border mt-4 border-t pt-4">
@@ -1327,7 +1497,9 @@ const ImportMembers: React.FC = () => {
         {/* Pre-flight review */}
         {preflight && !importResult && (
           <div className="card mb-8 p-8">
-            <h2 className="text-theme-text-primary mb-4 font-bold">Step 2: Preview Data</h2>
+            <h2 ref={previewHeadingRef} tabIndex={-1} className="text-theme-text-primary mb-4 font-bold">
+              Step 2: Preview Data
+            </h2>
             {preflight.valid.length > 0 && (
               <>
                 <p className="text-theme-text-secondary mb-4 text-sm">
@@ -1387,22 +1559,34 @@ const ImportMembers: React.FC = () => {
 
             {preflight.invalid.length > 0 && (
               <div className="bg-theme-alert-danger-bg border-theme-alert-danger-border mt-6 rounded-lg border p-4">
-                <h3 className="text-theme-alert-danger-title mb-1 flex items-center space-x-2 font-bold">
+                <h3
+                  ref={refusedHeadingRef}
+                  tabIndex={-1}
+                  className="text-theme-alert-danger-title mb-1 flex items-center space-x-2 font-bold"
+                >
                   <AlertTriangle className="h-5 w-5" />
                   <span>{countOf(preflight.invalid.length, 'row')} will not be imported</span>
                 </h3>
                 <p className="text-theme-alert-danger-text mb-3 text-sm">
-                  Download the report to get these rows back with the reason in the first column. Fix them, delete that
-                  column, and upload the file again.
+                  Correct them here and check them again, or download the report to fix them in the file. In the report,
+                  the reason is in the first column; delete that column and upload the file again.
                 </p>
-                {renderIssues(preflight.invalid)}
-                <button
-                  onClick={() => downloadErrorReport(preflight.invalid)}
-                  className="btn-info mt-4 flex items-center space-x-2"
+                <ImportRowFixer
+                  rows={preflight.invalid}
+                  choicesFor={correctionChoices}
+                  onCorrect={correctRows}
+                  onJoinStreet={acceptJoinedStreet}
+                  disabled={importing}
                 >
-                  <Download className="h-4 w-4" />
-                  <span>Download Error Report</span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadErrorReport(preflight.invalid)}
+                    className="btn-info flex items-center space-x-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    <span>Download Error Report</span>
+                  </button>
+                </ImportRowFixer>
               </div>
             )}
 

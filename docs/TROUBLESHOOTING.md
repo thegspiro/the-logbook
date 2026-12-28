@@ -5040,7 +5040,8 @@ exactly what is left to upload.
 Every row is checked before any member is created, and every problem in a row is
 reported at once with its column and value.
 
-Rejected rows can be downloaded as a CSV with the reasons in a first column named
+Correct them on the page and select **Check Corrections**. Rejected rows can
+also be downloaded as a CSV with the reasons in a first column named
 `errorReason`. Fix them, delete that column, and upload the file. It holds only
 the rows that failed, so it cannot collide with the members already imported.
 

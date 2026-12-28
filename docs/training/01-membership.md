@@ -1105,8 +1105,8 @@ file.
    on.
 7. Start the import and watch the counter. You can select **Stop importing**
    part-way.
-8. If any rows were rejected, select **Download Error Report**, fix the rows
-   and upload the file again.
+8. If any rows were rejected, correct them on the page (see below), or select
+   **Download Error Report**, fix the rows and upload the file again.
 
 **One file at a time** _(2026-12-01)_. While a file is being checked or
 imported, the upload area does not take another file and **Remove file** is
@@ -1188,10 +1188,32 @@ A second notice names any optional columns your file left out, for example
 "Importing without 15 optional columns". This is information, not a
 problem. Those members import with those fields empty.
 
+### Fix Rejected Rows on the Page
+
+_(2026-12-28)_ Each rejected row shows the columns that need a change, ready to
+edit. You do not have to go back to the spreadsheet.
+
+1. Correct the values. Rank, role, class and status are lists of what your
+   department accepts; the other columns are typed.
+2. If the same wrong value is on other rows, select **Do the same for … other
+   rows**. A roster that says `FF` can become `Firefighter` everywhere at once.
+3. Select **Check Corrections**. Rows that now pass join the ones ready to
+   import. Any that still have a problem stay, with the reason.
+4. Import when you are ready.
+
+If a comma in an address pushed a row's values along, and the row makes sense
+with the address put back together, you are offered it: **Read “123 Main St,
+Apt 4” as the street**. Nothing changes until you select it.
+
+Your file on disk is not changed. Correct rows **before** you import: a row
+still wrong at that point is left out, and so is any correction you have typed
+but not checked. Rows refused during the import itself are in the error report
+only.
+
 ### The Rejected-Rows Report
 
-The error report is a CSV of the failed rows. Each one is **your original row,
-unchanged**, with the reasons in a new first column called `errorReason`.
+The error report is a CSV of the failed rows. Each one is **your row**, with
+any corrections you checked on the page, and the reasons in a new first column called `errorReason`.
 
 - The reasons go first, so they cannot clash with a row that has too many
   values.
