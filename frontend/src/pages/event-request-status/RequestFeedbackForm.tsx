@@ -13,6 +13,7 @@ import FieldRenderer from '../../components/forms/FieldRenderer';
 import { toFieldDefinition } from '../../components/forms/publicFormFields';
 import { outreachFeedbackService } from '../../services/outreachFeedbackServices';
 import type { PublicFeedbackForm } from '../../types/event';
+import { isFileFieldType } from '../../components/forms/fileAnswers';
 import { ANSWER_FORMAT_MESSAGE, failsAnswerFormat } from '../../utils/answerFormat';
 import { getVisibleFieldIds } from '../../utils/formVisibility';
 import { getErrorMessage, toAppError } from '../../utils/errorHandling';
@@ -74,7 +75,7 @@ const RequestFeedbackForm: React.FC<Props> = ({ token, onSent }) => {
       if (field.field_type === FieldType.SECTION_HEADER || !visibleIds.has(field.id)) continue;
       if (field.required && !(values[field.id] ?? '').trim()) errors[field.id] = `${field.label} is required`;
       else if (
-        field.field_type !== FieldType.FILE &&
+        !isFileFieldType(field.field_type) &&
         failsAnswerFormat(field.validation_pattern, values[field.id] ?? '')
       ) {
         errors[field.id] = ANSWER_FORMAT_MESSAGE;

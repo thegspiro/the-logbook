@@ -12,6 +12,15 @@ vi.mock('../../services/outreachFeedbackServices', () => ({
   },
 }));
 
+// jsdom has no canvas to draw on.
+vi.mock('../../components/forms/SignaturePad', () => ({
+  default: ({ onChange }: { onChange: (dataUrl: string) => void }) => (
+    <button type="button" onClick={() => onChange('data:image/png;base64,AAAA')}>
+      Sign
+    </button>
+  ),
+}));
+
 import RequestFeedbackForm from './RequestFeedbackForm';
 
 const field = (overrides: Partial<PublicFeedbackForm['fields'][number]>) => ({
@@ -92,6 +101,19 @@ describe('RequestFeedbackForm', () => {
 
     expect(await screen.findByText("Doesn't match the required format")).toBeInTheDocument();
     expect(sendPublicFeedback).not.toHaveBeenCalled();
+  });
+
+  it('does not match a signature, which is an upload, against a pattern', async () => {
+    getPublicFeedbackForm.mockResolvedValue({
+      ...FORM,
+      fields: [field({ id: 'sig', label: 'Signature', field_type: 'signature', validation_pattern: '\\d{5}' })],
+    });
+    render(<RequestFeedbackForm token="tok" onSent={vi.fn()} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Sign' }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send feedback' }));
+
+    await waitFor(() => expect(sendPublicFeedback).toHaveBeenCalledWith('tok', { sig: 'data:image/png;base64,AAAA' }));
   });
 
   it('sends only the answers still showing, then reports the response sent', async () => {

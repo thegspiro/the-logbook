@@ -140,7 +140,7 @@ const FollowUpFormPage: React.FC = () => {
       else if (value && field.field_type === FieldType.EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
         errors[field.id] = 'Enter a valid email address';
       } else if (
-        field.field_type !== FieldType.FILE &&
+        !isFileFieldType(field.field_type) &&
         failsAnswerFormat(field.validation_pattern, values[field.id] ?? '')
       ) {
         errors[field.id] = ANSWER_FORMAT_MESSAGE;

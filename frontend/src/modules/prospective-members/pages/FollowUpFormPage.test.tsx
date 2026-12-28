@@ -191,6 +191,20 @@ describe('FollowUpFormPage', () => {
     expect(mockSubmit).not.toHaveBeenCalled();
   });
 
+  it('does not match a signature, which is an upload, against a pattern', async () => {
+    mockGetForm.mockResolvedValue({
+      ...structuredClone(form),
+      fields: [field('sig', 'Signature', { field_type: 'signature', validation_pattern: '\\d{5}' })],
+      values: { sig: 'data:image/png;base64,AAAA' },
+    });
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(await screen.findByRole('button', { name: /^submit$/i }));
+
+    await waitFor(() => expect(mockSubmit).toHaveBeenCalled());
+  });
+
   it('shows the reason the department gave for refusing an answer', async () => {
     mockSubmit.mockRejectedValue(
       Object.assign(new Error('Bad request'), {

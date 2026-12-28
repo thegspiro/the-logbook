@@ -9,6 +9,7 @@ import { FieldType } from '../constants/enums';
 import TimeQuarterHour from '../components/ux/TimeQuarterHour';
 import DateTimeQuarterHour from '../components/ux/DateTimeQuarterHour';
 import FileAnswerInput from '../components/forms/FileAnswerInput';
+import { isFileFieldType } from '../components/forms/fileAnswers';
 import SignaturePad from '../components/forms/SignaturePad';
 import { useCaptcha } from '../hooks/useCaptcha';
 import { ANSWER_FORMAT_MESSAGE, failsAnswerFormat } from '../utils/answerFormat';
@@ -134,9 +135,7 @@ const PublicFormPage = ({ embedded = false }: PublicFormPageProps) => {
 
   // A file or signature answer is an upload, not text to match.
   const hasBadFormat = (field: PublicFormField): boolean =>
-    field.field_type !== FieldType.FILE &&
-    field.field_type !== FieldType.SIGNATURE &&
-    failsAnswerFormat(field.validation_pattern, formData[field.id] ?? '');
+    !isFileFieldType(field.field_type) && failsAnswerFormat(field.validation_pattern, formData[field.id] ?? '');
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

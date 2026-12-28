@@ -10,11 +10,12 @@
 export const ANSWER_FORMAT_MESSAGE = "Doesn't match the required format";
 
 /**
- * Syntax JavaScript accepts but reads differently from Python: `\A` and `\Z`
- * (plain letters here), `{,3}` (literal text here) and a class that opens with
- * its own closing bracket, `[]x]`.
+ * Syntax JavaScript accepts but reads differently from Python: any letter
+ * escape outside the shared list (`\A`, `\Z`, `\N{...}` and `\U...` are plain
+ * letters here), `{,3}` (literal text here) and a class that opens with its own
+ * closing bracket, `[]x]`.
  */
-const READ_DIFFERENTLY = /\\[AZ]|\{,\d|\[\^?\]/;
+const READ_DIFFERENTLY = /\\(?![bBdDsSwWfnrtvxu])[A-Za-z]|\{,\d|\[\^?\]/;
 
 /** Printable ASCII, tabs and line breaks. */
 const PLAIN_TEXT = /^[\t\n\r\x20-\x7e]*$/;

@@ -24,6 +24,8 @@ describe('failsAnswerFormat', () => {
   it('leaves a pattern this browser reads differently from the server to the server', () => {
     // Each of these is accepted by the server's re.fullmatch.
     expect(failsAnswerFormat('\\A\\d{5}\\Z', '22046')).toBe(false);
+    expect(failsAnswerFormat('\\N{LATIN CAPITAL LETTER A}+', 'A')).toBe(false);
+    expect(failsAnswerFormat('\\U00000041+', 'A')).toBe(false);
     expect(failsAnswerFormat('a{,3}', 'aa')).toBe(false);
     expect(failsAnswerFormat('[]x]+', ']x')).toBe(false);
     expect(failsAnswerFormat('(?P<zip>\\d{5})', '22046')).toBe(false);

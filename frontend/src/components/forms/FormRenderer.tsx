@@ -23,6 +23,7 @@ import type { FieldDefinition } from './FieldRenderer';
 import type { FormDetailDef, FormSubmission } from '../../services/api';
 import { FieldType } from '../../constants/enums';
 import { getErrorMessage } from '../../utils/errorHandling';
+import { isFileFieldType } from './fileAnswers';
 import { ANSWER_FORMAT_MESSAGE, failsAnswerFormat } from '../../utils/answerFormat';
 import { getVisibleFieldIds } from '../../utils/formVisibility';
 
@@ -200,7 +201,7 @@ const FormRenderer = ({
       if (val && field.field_type === FieldType.EMAIL && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
         return 'Enter a valid email address';
       }
-      if (failsAnswerFormat(field.validation_pattern, formData[field.id] ?? '')) {
+      if (!isFileFieldType(field.field_type) && failsAnswerFormat(field.validation_pattern, formData[field.id] ?? '')) {
         return ANSWER_FORMAT_MESSAGE;
       }
       return null;
