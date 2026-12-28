@@ -642,6 +642,11 @@ address reads "(address removed)" and their full name in a subject reads
 address the member used before changing it on their profile is not found, and
 goes when the log is cleared on its usual schedule.
 
+**Donor records are kept** _(2026-12-27)_. A member who gave the department
+money keeps their entry in the donor list, with the name and address on it,
+after either action. The fundraising records are a record of the gift, not of
+the membership.
+
 **A permanent delete is never left without its audit record**
 _(2026-11-21)_. The record of who deleted the member, and when, is now
 written in the same step as the delete. If it cannot be written, the delete

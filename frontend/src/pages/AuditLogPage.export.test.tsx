@@ -1,9 +1,8 @@
 /**
  * The audit-log export route existed with no screen calling it, so the only
  * way to take an offline copy of the log was the raw API. The page now offers
- * Export to members who hold `audit.export`, carrying the severity and
- * category filters the route understands, and saves the server's file as
- * sent.
+ * Export to members who hold `audit.export`, carrying the severity, category
+ * and search filters on screen, and saves the server's file as sent.
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -83,7 +82,11 @@ describe('AuditLogPage export', () => {
     await user.click(screen.getByRole('button', { name: 'Export' }));
 
     await waitFor(() => expect(mockSaveBlob).toHaveBeenCalledTimes(1));
-    expect(mockDownloadExport).toHaveBeenCalledWith({ severity: 'warning', event_category: 'security' });
+    expect(mockDownloadExport).toHaveBeenCalledWith({
+      severity: 'warning',
+      event_category: 'security',
+      search: undefined,
+    });
     const [blob, fileName] = mockSaveBlob.mock.calls[0] as [Blob, string];
     expect(fileName).toMatch(/^audit-log-\d{4}-\d{2}-\d{2}\.json$/);
     // The server's bytes are saved as they came, so the 19-digit timestamp
@@ -92,17 +95,35 @@ describe('AuditLogPage export', () => {
     expect(toast.success).toHaveBeenCalledWith('Audit log exported.');
   });
 
-  it('says the search box is not part of the export when a search is applied', async () => {
+  it('exports the rows an applied search lists', async () => {
     const user = userEvent.setup();
     renderWithRouter(<AuditLogPage />);
-    await user.type(await screen.findByLabelText('Search audit log'), 'jordan');
+    await user.type(await screen.findByLabelText('Search audit log'), ' jordan ');
     await user.click(screen.getByRole('button', { name: 'Apply' }));
 
     await user.click(screen.getByRole('button', { name: 'Export' }));
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(1));
-    expect(mockDownloadExport).toHaveBeenCalledWith({ severity: undefined, event_category: undefined });
-    expect(vi.mocked(toast.success).mock.calls[0]?.[0]).toContain('does not apply to exports');
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Audit log exported.'));
+    expect(mockDownloadExport).toHaveBeenCalledWith({
+      severity: undefined,
+      event_category: undefined,
+      search: 'jordan',
+    });
+  });
+
+  it('leaves out words typed but not yet applied, as the list does', async () => {
+    const user = userEvent.setup();
+    renderWithRouter(<AuditLogPage />);
+    await user.type(await screen.findByLabelText('Search audit log'), 'jordan');
+
+    await user.click(screen.getByRole('button', { name: 'Export' }));
+
+    await waitFor(() => expect(mockDownloadExport).toHaveBeenCalledTimes(1));
+    expect(mockDownloadExport).toHaveBeenCalledWith({
+      severity: undefined,
+      event_category: undefined,
+      search: undefined,
+    });
   });
 
   it('reports a failed export and saves nothing', async () => {

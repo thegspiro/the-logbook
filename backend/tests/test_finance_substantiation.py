@@ -46,6 +46,7 @@ from app.services.finance_service import (
     FinanceService,
     LateSubstantiationNotAcknowledgedError,
 )
+from app.utils.csv_export import UTF8_BOM
 from app.utils.finance_settings import finance_settings_in
 from tests.test_finance_budget_owners import _client, _org, _position, _user, _year
 
@@ -490,7 +491,7 @@ class TestReadingItBack:
         assert row["acknowledged_by_name"] == "chief Test"
         assert report["total"] == Decimal("25.00")
         assert csv_resp.status_code == 200, csv_resp.text
-        assert csv_resp.text.splitlines()[0].startswith("Paid,Report,Member")
+        assert csv_resp.text.startswith(f"{UTF8_BOM}Paid,Report,Member")
         assert csv_resp.text.splitlines()[-1].endswith("Total,25.00")
 
     async def test_a_member_cannot_run_the_report(self, db_session, dept):

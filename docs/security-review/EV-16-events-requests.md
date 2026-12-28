@@ -371,7 +371,11 @@ dependency at all. The two new routes this pass are each gated
 
 ### Findings (pass 21)
 
-#### EV-34 — MED — The event detail response includes the restricted-meeting audience's full membership — by position, and every individually named addition and removal — to any member who can see the event, not only its organizer or an events.manage holder — OPEN, FLAGGED
+#### EV-34 — MED — The event detail response includes the restricted-meeting audience's full membership — by position, and every individually named addition and removal — to any member who can see the event, not only its organizer or an events.manage holder — ✅ FIXED 2026-12-27
+
+**Fixed 2026-12-27:** `_build_event_response` takes the viewer and fills the
+three lists only when `can_manage_organizers` holds (organizer, alternate or
+`events.manage`). Covered by `tests/test_restricted_event_audience.py`.
 
 **What:** `GET /{event_id}` is gated only on `get_current_user` (no
 permission check beyond the session-wide audience filter already deciding
@@ -422,7 +426,12 @@ owner decides) is a product call. Options for whoever builds it: mirror
 current_user) else []` — in `_build_event_response`, or split
 `audience_fields` into a manager-only superset and a position-only subset.
 
-#### EV-35 — MED — A restricted event's title is stored in plain text in the audit log, readable by any `audit.view` holder regardless of whether they hold `events.manage` or sit in the event's audience — OPEN, FLAGGED
+#### EV-35 — MED — A restricted event's title is stored in plain text in the audit log, readable by any `audit.view` holder regardless of whether they hold `events.manage` or sit in the event's audience — ✅ FIXED 2026-12-27
+
+**Fixed 2026-12-27:** event, meeting and minutes entries store
+`audit_title(...)`, which is "Private meeting" for a restricted event and
+anything linked to one. `tests/test_audit_titles_masked.py` fails on a new
+entry that stores a raw title. Entries already written keep theirs.
 
 **What:** every `log_audit_event()` call this feature makes for
 `event_created`, `event_published`, `event_updated`, `event_duplicated` and

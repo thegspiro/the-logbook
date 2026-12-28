@@ -9,5 +9,4 @@ When a decision is made, record it in its KNOWN_LIMITATIONS.md entry and remove 
 - [Short Links — No Rotation Row Owns It Either](KNOWN_LIMITATIONS.md#short-links--no-rotation-row-owns-it-either-security-review-sec-00-pass-22-2026-12-08)
 - [The Hours Board — No Rotation Row Owns It Either](KNOWN_LIMITATIONS.md#the-hours-board--no-rotation-row-owns-it-either-security-review-sec-00-pass-23-2026-12-18)
 - [Evaluations — What the 2026-12-18 Review Left for the Owner](KNOWN_LIMITATIONS.md#evaluations--what-the-2026-12-18-review-left-for-the-owner)
-- [FE19-34-2 — A Thrown Session Reset During Sign-In Skips Three Minor Cleanup Steps, Unlike Sign-Out](KNOWN_LIMITATIONS.md#fe19-34-2--a-thrown-session-reset-during-sign-in-skips-three-minor-cleanup-steps-unlike-sign-out-2026-12-04)
 - [DASH-2 — `GET /dashboard/stats` Returns Three Made-Up Figures, and Nothing Calls It](KNOWN_LIMITATIONS.md#dash-2--get-dashboardstats-returns-three-made-up-figures-and-nothing-calls-it-2026-08-05-recorded-here-2026-11-10-app-review-a7)

@@ -9535,6 +9535,12 @@ staleness as the rest of a catalog the caller is already authorized to read;
 
 ## FE19-34-2 — A Thrown Session Reset During Sign-In Skips Three Minor Cleanup Steps, Unlike Sign-Out (2026-12-04)
 
+✅ **Resolved 2026-12-27.** `claimDeviceForMember` holds a thrown reset until
+the badge, the held work and the device record are done, then rethrows it, so
+no step is skipped and the member still sees the error they saw before. That
+settles the question below without a new choice: what a failed reset shows is
+unchanged. Tested in `authStore.test.ts`.
+
 `frontend/src/utils/sessionReset.ts`'s `runSessionResets()` is called from
 both boundaries `authStore.ts` manages: `endSessionLocally` (sign-out) wraps
 the call in its own try/catch so a thrown reset cannot skip the badge clear,
@@ -12308,6 +12314,15 @@ each case; confirmed by the owner 2026-11-23):
 
 Related, closed 2026-11-23: **LIFE-11**. Both paths now redact the separation
 letters and delete the member's personal Member Files folder.
+
+## Erasing a Member Keeps Their Donor Record (2026-12-27)
+
+✅ **Owner decision 2026-12-27: keep the donor record.** Erasing a member, or
+deleting one permanently, does not erase them as a donor. `donors.user_id`
+links the two, but the donor row holds its own copy of the name, email, phone
+and address, and `contact_copy_erasure.py` clears the copies on store orders
+and sent emails only. The gift records, and the acknowledgments sent for them,
+need the name of the person who gave. The Anonymize dialog says so.
 
 ## Apparatus — Three Decisions From App Review B2 Pass 6 (2026-11-20)
 
@@ -17761,47 +17776,20 @@ it.
 
 ## Events — Two Gaps in the Restricted-Meeting Audience, Found by Security Review EV-16 Pass 21 (2026-12-24)
 
-The restricted/private-meeting feature (owner decisions of 2026-12-19:
-`is_restricted`, `event_audience_entries`, the session-wide visibility
-filter in `app/core/event_audience.py`) hides a private meeting from
-everyone outside its audience on every read this pass checked — the public
-calendar, the lobby display, iCal feeds, chat/webhook announcements, masked
-training records — except the two surfaces below, which were not part of
-the original decision and were not built against it.
+✅ **Both fixed 2026-12-27.** Findings EV-34 and EV-35 in
+`docs/security-review/EV-16-events-requests.md`.
 
-- **The event detail response names who was individually added to or
-  removed from a private meeting's audience, to every member who can see
-  the event — not only its organizer or an `events.manage` holder.** `GET
-/events/{id}` includes `audience_position_ids`/
-  `audience_added_member_ids`/`audience_removed_member_ids` unconditionally
-  (`events.py:684-686`); the frontend never renders them, but the raw JSON
-  reaches any audience member's browser. See
-  `docs/security-review/EV-16-events-requests.md` (EV-34) for the finding.
-  **Decision needed:** whether these three fields should be withheld the
-  way `_attachments_for` already withholds a non-manager's `file_path`
-  (organizer/events.manage only), whether a position-holder may see the
-  position list but never the named add/remove lists, or some other split.
-- **A restricted meeting's real title is written to the audit log in plain
-  text**, readable by anyone holding `audit.view` — a permission distinct
-  from `events.manage` and seeded onto several officer-rank positions
-  independently of it — whether or not they are in the meeting's audience.
-  `event_created`/`event_published`/`event_updated`/`event_duplicated`/
-  `event_attendance_reopened` store `event.title` unmasked; `booking_title()`
-  (`event_audience.py:506-519`), the helper this same feature built to show
-  "Private meeting" to a non-manager everywhere else, is not used here. See
-  `docs/security-review/EV-16-events-requests.md` (EV-35) for the finding.
-  **Decision needed:** mask the title in the audit payload for a restricted
-  event, restrict `audit.view` of `event_category=events` entries to
-  events.manage holders, or accept it as the cost of an unmasked,
-  always-verbatim audit trail.
-  **Wider than first recorded (documentation pass, 2026-12-25, read from the
-  code):** the same titles are stored by entries in other categories, so
-  restricting only `events` entries would not close this. In `meetings.py`:
-  `meeting_created`, `meeting_created_from_event`, `meeting_approved`,
-  `meeting_reopened` and `meeting_attendance_waiver_granted`. In `minutes.py`
-  and `minutes_records.py`: `minutes_created`, `minutes_created_from_meeting`,
-  `minutes_submitted`, `minutes_approved`, `minutes_rejected`,
-  `minutes_reopened`, `minutes_recalled` and `minutes_published`. The other
-  `event_*` entries carry ids only. Masking works only for new entries: those
-  already written are sealed in the hash chain. Until this is decided, guide
-  04 tells officers to use a plain title.
+- **Who was added to or left out of a private meeting** (EV-34) reached every
+  invited member's browser with the event, though no screen showed it. The
+  three audience lists now go only to the event's organizer, its alternate and
+  `events.manage` holders. Everyone else receives them empty.
+- **A private meeting's title was written to the audit log** (EV-35), which
+  `audit.view` holders outside the audience can read. Event, meeting and
+  minutes entries now say "Private meeting" and keep the record's id
+  (`audit_title` in `app/core/event_audience.py`).
+
+**Accepted limits:** entries written before 2026-12-27 are sealed in the hash
+chain and keep the title. A meeting that is made private later keeps its real
+title in the entries written while it was open. The reason typed when
+attendance, a meeting or minutes are reopened, or minutes are rejected, is
+stored as typed.

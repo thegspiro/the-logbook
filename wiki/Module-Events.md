@@ -237,16 +237,15 @@ attachment folder under Event Attachments with every document in it. An MCP
 service key (no member behind it) never sees a restricted event; an OAuth
 connection sees what its member sees.
 
-**Two known exceptions** _(found 2026-12-24, EV-34 and EV-35; not fixed)_.
+**Fixed 2026-12-27** (EV-34 and EV-35):
 
-- **The audit log keeps the title.** `event_created`, `event_published`,
-  `event_updated`, `event_duplicated` and `event_attendance_reopened` store the
-  title as typed, and so do several `meeting_*` and `minutes_*` entries. Any
-  `audit.view` holder can read them; see
+- **The audit log no longer names a private meeting.** Event, meeting and
+  minutes entries say "Private meeting" and keep the record's id. Entries
+  written before then keep the title; see
   [Audit Logging](Security-Audit-Logging#titles-of-private-meetings).
-- **The audience lists reach invited members' browsers.** `GET /events/{id}`
-  returns all three lists, the removed members included, to anyone who can open
-  the event. No screen shows them to an ordinary member.
+- **The audience lists go only to whoever runs the event.** `GET /events/{id}`
+  fills them for the organizer, the alternate and `events.manage` holders, and
+  returns them empty to everyone else.
 
 Both wait on an owner decision in
 [KNOWN_LIMITATIONS](https://github.com/thegspiro/the-logbook/blob/main/docs/KNOWN_LIMITATIONS.md#events--two-gaps-in-the-restricted-meeting-audience-found-by-security-review-ev-16-pass-21-2026-12-24).
