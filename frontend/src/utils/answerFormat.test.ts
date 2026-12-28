@@ -27,6 +27,7 @@ describe('failsAnswerFormat', () => {
     expect(failsAnswerFormat('\\N{LATIN CAPITAL LETTER A}+', 'A')).toBe(false);
     expect(failsAnswerFormat('\\U00000041+', 'A')).toBe(false);
     expect(failsAnswerFormat('a{,3}', 'aa')).toBe(false);
+    expect(failsAnswerFormat('a{,}', 'aa')).toBe(false);
     expect(failsAnswerFormat('[]x]+', ']x')).toBe(false);
     expect(failsAnswerFormat('(?P<zip>\\d{5})', '22046')).toBe(false);
   });

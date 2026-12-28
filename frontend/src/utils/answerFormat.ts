@@ -12,10 +12,10 @@ export const ANSWER_FORMAT_MESSAGE = "Doesn't match the required format";
 /**
  * Syntax JavaScript accepts but reads differently from Python: any letter
  * escape outside the shared list (`\A`, `\Z`, `\N{...}` and `\U...` are plain
- * letters here), `{,3}` (literal text here) and a class that opens with its own
- * closing bracket, `[]x]`.
+ * letters here), `{,3}` or `{,}` (literal text here) and a class that opens with
+ * its own closing bracket, `[]x]`.
  */
-const READ_DIFFERENTLY = /(?:^|[^\\])(?:\\\\)*\\(?![bBdDsSwWfnrtvxu])[A-Za-z]|\{,\d|\[\^?\]/;
+const READ_DIFFERENTLY = /(?:^|[^\\])(?:\\\\)*\\(?![bBdDsSwWfnrtvxu])[A-Za-z]|\{,[\d}]|\[\^?\]/;
 
 /**
  * Backtracking steps one answer may risk. About a millisecond of matching, since
