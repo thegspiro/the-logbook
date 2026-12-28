@@ -166,13 +166,13 @@ Twilio set up for the department.]**
 
 ### SEE WHO HASN'T (0:20 – 0:38)
 
-**[SCREEN: The bar chart button on the message. The report: Read: 36/38, Acknowledged: 35/38, then names with Acknowledged, Read and Not acknowledged.]**
+**[SCREEN: The bar chart button on the message. The report: Read: 35/37, Acknowledged: 34/37, then names with Acknowledged, Read and Not acknowledged.]**
 
 > "Then come back in a day or two. On your message, choose the bar chart button. There's the count, and under it, every name. This one acknowledged it. This one read it, but never pressed the button. And these haven't opened it at all."
 
-> "Now you're not nagging thirty-eight people. You're talking to three."
+> "Now you're not nagging thirty-seven people. You're talking to three."
 
-**[CALLOUT: "Follow up with three people, not thirty-eight"]**
+**[CALLOUT: "Follow up with three people, not thirty-seven"]**
 
 ### WHEN THE EMAIL DIDN'T GO (0:38 – 0:59)
 

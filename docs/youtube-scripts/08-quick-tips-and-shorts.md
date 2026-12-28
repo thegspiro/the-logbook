@@ -14388,7 +14388,7 @@ check**, **Add an action item**. **Check in**: **Clock in**, **Check into a
 shift**. Each row has a one-line description under it.]**
 
 > "Quick Add lists what members log most. Log training hours, start a rig
-> check, add an action item, clock in, or check into a shift."
+> check, add an action item, clock in, check into a shift, or request equipment."
 
 **[0:14 — SCREEN: Hold on the sheet: rows and a close button, no fields.]**
 

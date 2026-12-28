@@ -287,6 +287,36 @@ const DASHBOARD_WORK = {
   unavailable: [],
 };
 
+/** The duty permissions behind each area above: AREA_RULES in backend dashboard_work_service.py. */
+const WORK_AREA_DUTIES: Record<string, string[]> = {
+  members: [
+    'members.manage',
+    'prospective_members.manage',
+    'admin_hours.manage',
+    'medical_screening.manage',
+    'medical_screening.approve_gap',
+  ],
+  apparatus: ['apparatus.manage', 'apparatus.maintenance', 'settings.manage', 'inventory.check_manage'],
+  scheduling: ['scheduling.manage'],
+};
+
+const holds = (permissions: string[], permission: string) =>
+  permissions.some((p) => p === '*' || p === permission || p === `${permission.split('.')[0] ?? ''}.*`);
+
+/** A member with none of those duties gets no work, and so no My Department tab, as on the backend. */
+const dashboardWork = (permissions: string[]) => {
+  const carries = ({ area }: { area: string }) =>
+    (WORK_AREA_DUTIES[area] ?? []).some((duty) => holds(permissions, duty));
+  const areas = DASHBOARD_WORK.areas.filter(({ id }) => carries({ area: id }));
+  return {
+    ...DASHBOARD_WORK,
+    titles: areas.length ? DASHBOARD_WORK.titles : [],
+    areas,
+    items: DASHBOARD_WORK.items.filter(carries),
+    figures: DASHBOARD_WORK.figures.filter(carries),
+  };
+};
+
 /**
  * Backend AssetWidgetDashboard. The first is also a row in DASHBOARD_WORK, so
  * it must not be drawn as a tile; one count waits and one is clear.
@@ -6698,7 +6728,7 @@ const routes = ({
   // Backend DashboardWork. The dashboard asks for it on every visit; without it
   // the catch-all's `{}` throws. Six rows, one urgent, so the sweeps measure
   // the list, its chips and its figures.
-  ['**/api/v1/dashboard/work', () => DASHBOARD_WORK],
+  ['**/api/v1/dashboard/work', () => dashboardWork(permissions)],
   // Also on the My Department tab, and also read as an object with a list.
   ['**/api/v1/dashboard/asset-widgets', () => ASSET_WIDGETS],
   ['**/api/v1/dashboard/community-engagement**', () => COMMUNITY_ENGAGEMENT],
