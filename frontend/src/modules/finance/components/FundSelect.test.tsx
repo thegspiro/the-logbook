@@ -176,4 +176,19 @@ describe('FundSelect for a requester sent no balance', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
     expect(screen.queryByText('Database unavailable')).not.toBeInTheDocument();
   });
+
+  it('asks once when several lines charge the same total to one fund', async () => {
+    // Answered after a moment, as over the network: the lines' checks start
+    // together and the first is still in flight when the second asks.
+    mockIsShort.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(true), 50)));
+    render(
+      <>
+        <FundSelect id="a" value="engine" onChange={vi.fn()} amount={400} funds={requesterFunds} mode="warn" />
+        <FundSelect id="b" value="engine" onChange={vi.fn()} amount={400} funds={requesterFunds} mode="warn" />
+      </>
+    );
+
+    expect(await screen.findAllByRole('status')).toHaveLength(2);
+    expect(mockIsShort).toHaveBeenCalledTimes(1);
+  });
 });
