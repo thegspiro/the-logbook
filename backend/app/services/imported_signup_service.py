@@ -913,15 +913,17 @@ class ImportedSignupService:
         present: Set[Tuple[str, str]] = set()
         for ids in _chunks(event_ids):
             events = await self.db.execute(
-                select(
-                    Event.id,
-                    Event.attendance_finalized_at,
-                    Event.created_at,
-                    Event.postponed_at,
-                    Event.is_cancelled,
-                    Event.start_datetime,
-                    Event.end_datetime,
-                ).where(Event.organization_id.in_(org_ids), Event.id.in_(ids))
+                self.current(
+                    select(
+                        Event.id,
+                        Event.attendance_finalized_at,
+                        Event.created_at,
+                        Event.postponed_at,
+                        Event.is_cancelled,
+                        Event.start_datetime,
+                        Event.end_datetime,
+                    ).where(Event.organization_id.in_(org_ids), Event.id.in_(ids))
+                )
             )
             for event_id, shut, made, postponed, off, start, end in events.all():
                 settled = attendance_is_settled(shut, made, postponed, off)
@@ -934,10 +936,12 @@ class ImportedSignupService:
                     closed[str(event_id)] = barred
         for ids in _chunks(closed):
             here = await self.db.execute(
-                select(EventRSVP.event_id, EventRSVP.user_id).where(
-                    EventRSVP.organization_id.in_(org_ids),
-                    EventRSVP.event_id.in_(ids),
-                    EventRSVP.checked_in.is_(True),
+                self.current(
+                    select(EventRSVP.event_id, EventRSVP.user_id).where(
+                        EventRSVP.organization_id.in_(org_ids),
+                        EventRSVP.event_id.in_(ids),
+                        EventRSVP.checked_in.is_(True),
+                    )
                 )
             )
             present.update((str(e), str(u)) for e, u in here.all())

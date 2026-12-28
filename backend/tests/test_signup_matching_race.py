@@ -34,6 +34,7 @@ from app.models.admin_hours import (
     AdminHoursEntryMethod,
     AdminHoursEntryStatus,
 )
+from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.historical_import import (
     HistoricalImport,
     ImportedRecordKind,
@@ -154,6 +155,8 @@ async def department(_initialize_database):
         try:
             for table in (
                 "imported_signup_reviews",
+                "event_rsvps",
+                "events",
                 "training_submissions",
                 "training_records",
                 "external_training_providers",
@@ -799,3 +802,58 @@ async def test_a_preview_after_the_commit_only_reads(department):
     finally:
         await db.rollback()
         await db.close()
+
+
+async def test_an_event_reopened_while_a_match_waited_is_open_to_it(department):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        event = Event(
+            organization_id=ids["org"],
+            title="Station Open House",
+            event_type=EventType.PUBLIC_EDUCATION,
+            start_datetime=START,
+            end_datetime=END,
+            # Closed by an officer, after the import wrote it.
+            attendance_finalized_at=datetime.now(timezone.utc) + timedelta(hours=1),
+        )
+        holder.add(event)
+        await holder.flush()
+        review = _review(ids, "First DB", event_id=event.id)
+        review.kind = "event"
+        holder.add_all(
+            [
+                review,
+                EventRSVP(
+                    organization_id=ids["org"],
+                    event_id=event.id,
+                    user_id=ids["user"],
+                    status=RSVPStatus.GOING,
+                ),
+            ]
+        )
+        await holder.commit()
+        # The waiting recheck's snapshot opens while the event is closed.
+        assert await waiter.scalar(select(ImportedSignupReview.status)) == "open"
+
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        rechecking = asyncio.create_task(
+            ImportedSignupService(waiter).recheck_records(
+                ids["org"], {ids["entry"]: ids["user"]}
+            )
+        )
+        await asyncio.sleep(0.5)
+        assert not rechecking.done()
+        await holder.execute(
+            update(Event)
+            .where(Event.id == event.id)
+            .values(attendance_finalized_at=None)
+        )
+        await holder.commit()
+
+        assert await rechecking == 1
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()

@@ -367,7 +367,16 @@ const RELATED_PREFIXES: Readonly<Record<string, readonly string[]>> = {
   // its calendar event.
   '/event-requests': ['/events'],
   // A log entry credits or removes Admin Hours.
-  '/crr': ['/admin-hours'],
+  '/crr': ['/admin-hours', '/events'],
+  // Settling an imported sign-up checks the member in at the event or records
+  // their time on the shift, and reopening it takes that back.
+  '/signup-reviews': ['/events', '/scheduling'],
+  // Recorded time can answer an imported event sign-up, which checks the member
+  // in, and withdrawing it checks them out: approvals here, `/crr` above.
+  '/admin-hours': ['/events'],
+  '/training': ['/events'],
+  // An imported history writes all four, and so does its undo.
+  '/integrations': ['/events', '/scheduling', '/admin-hours', '/training'],
   // Claiming or leaving a seat marks the member going or not on the event, and
   // scheduling nights creates events, so the event page and the calendar
   // answered from cache for 90 seconds afterwards.
