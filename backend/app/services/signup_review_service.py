@@ -821,7 +821,17 @@ class SignupReviewService:
             await self._take_back_cover(row)
         if row.status in (ABSENT, COVERED):
             seat = await self._seat(row)
-            if seat is not None and row.previous_status:
+            wrote = (
+                AssignmentStatus.NO_SHOW
+                if row.status == ABSENT
+                else AssignmentStatus.CANCELLED
+            )
+            # A seat an officer has changed since keeps what they said.
+            if (
+                seat is not None
+                and row.previous_status
+                and seat.assignment_status == wrote
+            ):
                 seat.assignment_status = AssignmentStatus(row.previous_status)
         row.status = OPEN
         row.note = None
@@ -963,8 +973,15 @@ class SignupReviewService:
             mine = await self._rsvp(
                 row.organization_id, str(row.event_id), str(row.user_id)
             )
-            if mine is not None:
+            # An answer changed since, such as by an officer checking the
+            # member in, is no longer the one the cover wrote.
+            if mine is not None and mine.status == RSVPStatus.NOT_GOING:
                 mine.status = RSVPStatus(row.previous_status)
+            elif (
+                mine is not None
+                and mine.answer_before_check_in == RSVPStatus.NOT_GOING.value
+            ):
+                mine.answer_before_check_in = row.previous_status
 
     @staticmethod
     def _refuse_settled(asked: ImportedSignupReview) -> None:

@@ -1721,6 +1721,50 @@ class TestWhatAnAnswerRestsOn:
         assert rsvp is not None
         assert rsvp.checked_in is True
 
+    async def test_taking_back_a_cover_keeps_the_members_own_later_check_in(
+        self, db_session
+    ):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        place = await _one(db_session, org, "Birthday Party", bob)
+        place_id, event_id = place.id, place.event_id
+        (await _party_rsvp(db_session, org, bob)).status = RSVPStatus.MAYBE
+        await db_session.commit()
+        service = SignupReviewService(db_session)
+        await service.mark_covered(org, place_id, BOTH, admin, admin)
+        await db_session.execute(
+            update(Event)
+            .where(Event.id == event_id)
+            .values(attendance_finalized_at=None)
+        )
+        _, problem = await EventService(db_session).manager_add_attendee(
+            event_id, bob, org, admin, checked_in=True
+        )
+        assert problem is None
+
+        await service.reopen(org, place_id, BOTH)
+
+        rsvp = await _party_rsvp(db_session, org, bob)
+        assert (rsvp.checked_in, rsvp.status) == (True, RSVPStatus.GOING)
+        # What a postponement would restore is the answer they gave.
+        assert rsvp.answer_before_check_in == "maybe"
+
+    async def test_reopening_keeps_what_an_officer_has_said_of_the_seat_since(
+        self, db_session
+    ):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "LA106 Day Staff", bob)
+        row_id, seat_id = row.id, row.shift_assignment_id
+        service = SignupReviewService(db_session)
+        await service.mark_absent(org, [row_id], BOTH, admin)
+        seat = await db_session.get(ShiftAssignment, seat_id, populate_existing=True)
+        seat.assignment_status = AssignmentStatus.DECLINED
+        await db_session.commit()
+
+        await service.reopen(org, row_id, BOTH)
+
+        seat = await db_session.get(ShiftAssignment, seat_id, populate_existing=True)
+        assert seat.assignment_status == AssignmentStatus.DECLINED
+
     @pytest.mark.parametrize("later", [0, 1])
     async def test_a_matched_cover_of_a_role_and_then_a_place(self, db_session, later):
         org, admin, _, alice, bob, _ = await _committed(db_session)
