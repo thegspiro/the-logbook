@@ -41,7 +41,7 @@
     {
       "id": "queue",
       "section": "Write-offs",
-      "say": "Then there's the Write-Offs page. When gear is turned in and it isn't worth fixing, whoever receives it can send it here for a decision."
+      "say": "Then there's the Write-Offs page. It's on the Quartermaster page, under Losses and Charges. When gear is turned in and it isn't worth fixing, whoever receives it can send it there for a decision."
     },
     {
       "id": "review",

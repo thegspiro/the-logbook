@@ -14,6 +14,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { businessMeetingDates, mockPastMeetings, type PastMeetings } from '../../lib/pastMeetings';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -441,6 +442,25 @@ function electionsRoute(route: Route, request: Request) {
   return route.fallback();
 }
 
+const PAST_NAMES = [
+  'Avery Brooks',
+  'Casey Morgan',
+  'Dana Whitfield',
+  'Jordan Reyes',
+  'Morgan Lee',
+  'Priya Natarajan',
+  'Riley Park',
+  'Sam Whitaker',
+  'Taylor Shah',
+];
+
+/** Business meetings brought in from the department's old records, before anybody has checked them. */
+const past: PastMeetings = {
+  pending: businessMeetingDates(dayKey(zoneDay(0)), 3),
+  members: PAST_NAMES.map((name, i) => ({ id: `past-member-${i}`, name, present: i % 4 !== 3 })),
+  confirmed: [],
+};
+
 async function mockElections(page: Page) {
   // The E2E fixtures first, serving empty collections.
   await mockApi(page, { empty: true, permissions: SECRETARY_PERMISSIONS });
@@ -461,6 +481,7 @@ async function mockElections(page: Page) {
     (route) => electionsRoute(route, route.request())
   );
   await page.route('**/api/v1/auth/me', (route) => json(route, ME_RECORD));
+  await mockPastMeetings(page, past);
   await page.route('**/api/v1/auth/branding', (route) =>
     json(route, { name: DEPARTMENT, logo: state.logo, navigation_layout: 'left' })
   );
@@ -787,6 +808,32 @@ test('capture 12-elections-01-setup', async ({ page }) => {
       async () => {
         await tap(page, areaNav.getByRole('link', { name: 'All Elections', exact: true }));
         await page.waitForURL(/\/elections$/);
+        await listed(`${YEAR - 1} Annual Officer Election`).waitFor();
+        await settle(page);
+      }
+    );
+
+    // ── Past meetings ──
+
+    await shot('past-notice', async () => {
+      const notice = main.getByText('3 past meetings are not confirmed');
+      await expect(notice).toBeVisible();
+      await expect(main.getByText('Confirm before the next election.')).toBeVisible();
+      await centre(page, notice);
+    });
+
+    await shot(
+      'past-confirm',
+      async () => {
+        await tap(page, main.getByRole('link', { name: 'Confirm past meetings' }));
+        await main.getByText('Finish this before the next election.').waitFor();
+        await page.waitForTimeout(1500);
+        await tap(page, main.getByRole('link', { name: /^Check attendance/ }).first());
+        await main.getByRole('heading', { name: 'Who was there' }).waitFor();
+        await expect(main.getByRole('button', { name: 'Confirm and next' })).toBeInViewport();
+      },
+      async () => {
+        await page.goto('/elections');
         await listed(`${YEAR - 1} Annual Officer Election`).waitFor();
         await settle(page);
       }

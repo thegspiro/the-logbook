@@ -27,7 +27,7 @@ list are ordinary records in their own tables, and stay. It drops the column
 too, and upgrading again leaves it unset on every shift.
 
 Revision ID: f97cbf00c822
-Revises: f3a90c5e7b14
+Revises: 3f9b6d20c8e7
 Create Date: 2026-12-28 03:21:54.390437
 
 """
@@ -39,7 +39,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "f97cbf00c822"
-down_revision: Union[str, None] = "f3a90c5e7b14"
+down_revision: Union[str, None] = "3f9b6d20c8e7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

@@ -162,6 +162,7 @@ async function mock(page: Page, backend: Backend) {
     }
   );
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
+  await page.route('**/api/v1/public-site/photos', (route) => json(route, { photos: {} }));
   await page.route('**/api/v1/public-site/settings', async (route) => {
     const req = route.request();
     if (req.method() === 'GET') return json(route, state.settings);
@@ -225,16 +226,15 @@ test('capture 8ck-support-page', async ({ page }) => {
     await page.goto('/admin/public-website');
 
     const main = page.getByRole('main');
-    const support = main.locator('section[aria-labelledby="public-site-support"]');
+    const support = main.locator('#public-site-form');
+    const edit = main.getByRole('button', { name: 'Edit the Support page' });
     const showSupport = support.getByRole('switch', { name: 'Show the Support page' });
     const listGoals = support.getByRole('switch', { name: 'List fundraising goals' });
     const text = support.locator('#public-site-support-text');
     const paypal = support.locator('#public-site-paypal-url');
     const save = main.getByRole('button', { name: 'Save changes' });
-    await showSupport.waitFor();
+    await edit.waitFor();
     await settle(page);
-    await expect(showSupport).toHaveAttribute('aria-checked', 'false');
-    await expect(support.getByText(/No active campaign is marked/)).toHaveCount(0);
 
     const type = async (box: Locator, value: string) => {
       await tap(page, box);
@@ -244,7 +244,10 @@ test('capture 8ck-support-page', async ({ page }) => {
     await recordShots(page, '8ck-support-page', async (shot) => {
       await shot('hook', async () => {
         await page.waitForTimeout(900);
-        await centre(page, support.getByRole('heading', { name: 'Support page' }));
+        await centre(page, edit);
+        await tap(page, edit);
+        await expect(showSupport).toHaveAttribute('aria-checked', 'false');
+        await expect(support.getByText(/No active campaign is marked/)).toHaveCount(0);
         await page.waitForTimeout(700);
         await tap(page, showSupport);
         await expect(showSupport).toHaveAttribute('aria-checked', 'true');
@@ -267,7 +270,6 @@ test('capture 8ck-support-page', async ({ page }) => {
         await centre(page, paypal);
         await page.waitForTimeout(600);
         await type(paypal, WRONG_LINK);
-        await centre(page, save);
         await tap(page, save);
         await expect.poll(() => state.refused).toBe(1);
         const error = support.getByText(REFUSAL, { exact: true });
@@ -289,7 +291,6 @@ test('capture 8ck-support-page', async ({ page }) => {
         await tap(page, listGoals);
         await expect(listGoals).toHaveAttribute('aria-checked', 'true');
         await page.waitForTimeout(1000);
-        await centre(page, save);
         await tap(page, save);
         await expect(page.getByText('Saved. The website is published.')).toBeVisible();
       });

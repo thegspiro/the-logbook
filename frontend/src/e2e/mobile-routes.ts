@@ -158,6 +158,8 @@ export const ALL_ROUTES: RouteCheck[] = [
     path: '/dashboard?tab=department',
     maxSmallTargets: 0,
     maxTinyText: 0,
+    // The tab and its panel are drawn only for a holder of the duties behind them.
+    permissions: ['members.manage', 'apparatus.manage'],
     expectText: 'Your work as Assistant Membership Coordinator and Apparatus Officer',
   },
   // Granted the manage permission its header buttons are gated on, so the

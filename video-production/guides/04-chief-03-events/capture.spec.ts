@@ -1042,6 +1042,7 @@ test('capture 04-chief-03-events', async ({ page }) => {
           guest_check_in_creates_prospect: false,
           is_draft: false,
           is_restricted: false,
+          minutes_publish_target: 'none',
           attendance_mode: 'in_person',
           alternate_organizer_id: CASEY.id,
           training_details: {

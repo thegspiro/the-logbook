@@ -10,7 +10,10 @@
     "sub": "Free & Open Source",
     "url": "TheLogbook.us/help"
   },
-  "screen": { "width": 1180, "height": 820 },
+  "screen": {
+    "width": 1180,
+    "height": 820
+  },
   "shots": [
     {
       "id": "settings",
@@ -20,6 +23,14 @@
     {
       "id": "copied",
       "say": "Honorary members don't vote. A new election copies these rules, and you can still change them on its Eligibility tab until voting opens."
+    },
+    {
+      "id": "past",
+      "say": "Do this next part before your next election. Meetings imported from an older system don't count toward voting until you confirm who was there. The yellow notice on Elections opens the list, and Check attendance opens a meeting."
+    },
+    {
+      "id": "past-confirm",
+      "say": "Copy the names from the minutes, paste them in, and select Tick these names. Settle any name it can't place, then press Confirm and next, until none are left."
     },
     {
       "id": "test-ballot",

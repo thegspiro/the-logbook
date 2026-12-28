@@ -70,6 +70,14 @@
       "say": "Test Ballot sends you a practice ballot for a draft election. Security shows what protects every ballot, such as signed votes and a chain of vote hashes."
     },
     {
+      "id": "past-notice",
+      "say": "Settle one thing before your next election. If your department imported its older meetings, a yellow notice here counts the ones nobody has confirmed. They don't count toward voting yet."
+    },
+    {
+      "id": "past-confirm",
+      "say": "Select Confirm past meetings, and check each one against its minutes. Leave it undone, and your attendance rules judge members on fewer meetings than you held."
+    },
+    {
       "id": "create-open",
       "section": "Creating the election",
       "say": "Now the election. On All Elections, press Create Election. Pressed with nothing filled in, it names each missing field."

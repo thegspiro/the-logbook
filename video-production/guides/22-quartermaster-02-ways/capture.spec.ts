@@ -1,4 +1,4 @@
-import { settle, tap } from '../../lib/recorder';
+import { centre, settle, tap } from '../../lib/recorder';
 import { quartermasterGuide } from '../../lib/quartermaster';
 
 /**
@@ -63,19 +63,22 @@ quartermasterGuide(
         await settle(page);
         await ring(large);
       },
-      () => member('Grace')
+      () => member('Grace Tanaka')
     );
     await shot('together', async () => {
-      await ring(page.getByText('1 permanent').first().locator('xpath=..'));
+      await beat(3);
+      for (const held of ['On loan', 'Assigned to keep', 'Issued from stock']) {
+        const list = page.getByRole('region', { name: held });
+        await centre(page, list);
+        await ring(list);
+        await beat(1.2);
+      }
     });
     await shot('choose', async () => {
-      await tap(
-        page,
-        page.getByRole('button', {
-          name: 'Show items assigned to Grace Tanaka',
-        })
-      );
-      await page.getByText(/Permanent Assignments/).waitFor();
+      await beat(2);
+      await ring(page.getByRole('region', { name: 'Issued from stock' }));
+      await beat(3);
+      await ring(page.getByRole('region', { name: 'Assigned to keep' }));
     });
   }
 );
