@@ -69,6 +69,8 @@ const PAGES: [string, string][] = [
   ['/training/admin', 'Training Administration'],
   ['/scheduling/admin', 'Scheduling Administration'],
   ['/inventory/admin', 'Inventory Administration'],
+  ['/inventory/admin/quartermaster', 'Quartermaster'],
+  ['/inventory/checkouts', 'Quartermaster'],
   ['/inventory/admin/store', 'Department Store'],
   ['/admin-hours/manage', 'Admin Hours'],
   ['/communications/email-templates', 'Email Templates'],
@@ -121,7 +123,6 @@ const PAGES: [string, string][] = [
   // admin title beneath it (owner decision, 2026-12-14).
   ['/inventory', 'Inventory Items'],
   ['/inventory/items', 'Inventory Items'],
-  ['/inventory/checkouts', 'Temporary Loans'],
   ['/inventory/storage-areas', 'Storage Areas'],
   ['/inventory/import', 'Import Inventory from CSV'],
   ['/inventory/put-away', 'Put Away by NFC'],
@@ -196,6 +197,22 @@ const EMPTY_BY_PATH: Record<string, unknown> = {
 
 Object.assign(EMPTY_BY_PATH, {
   [`/api/v1/users/${RECORD_ID}/with-roles`]: { ...TEST_USER, id: RECORD_ID, status: 'active', roles: [] },
+  [`/api/v1/users/${RECORD_ID}/service-history`]: {
+    user_id: RECORD_ID,
+    hire_date: null,
+    periods: [],
+    credited_days: 0,
+    credited_years: 0,
+    prior_days: 0,
+    effective_service_start: null,
+    is_recorded: false,
+  },
+  [`/api/v1/users/${RECORD_ID}/supervisor`]: { member_id: RECORD_ID, current: null, history: [] },
+  [`/api/v1/elections/members/${RECORD_ID}/voting-eligibility`]: {
+    user_id: RECORD_ID,
+    voting_wait_waived: false,
+    outcomes: [],
+  },
   '/api/v1/integrations/historical-imports': { imports: [] },
 });
 

@@ -20,6 +20,7 @@ vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 import { ConfirmProvider } from '../../../contexts/ConfirmContext';
 import DepartureClearancePage from './DepartureClearancePage';
+import { InsideQuartermaster } from '../test/InsideQuartermaster';
 
 const line = (overrides: Partial<DepartureClearance['line_items'][number]> = {}) => ({
   id: 'line-1',
@@ -56,12 +57,21 @@ const clearance = (overrides: Partial<DepartureClearance> = {}): DepartureCleara
   ...overrides,
 });
 
+const mockReload = vi.fn();
+
 const renderPage = () =>
   render(
     <MemoryRouter initialEntries={['/inventory/admin/clearances/clr-1']}>
       <ConfirmProvider>
         <Routes>
-          <Route path="/inventory/admin/clearances/:clearanceId" element={<DepartureClearancePage />} />
+          <Route
+            path="/inventory/admin/clearances/:clearanceId"
+            element={
+              <InsideQuartermaster reload={mockReload}>
+                <DepartureClearancePage />
+              </InsideQuartermaster>
+            }
+          />
         </Routes>
       </ConfirmProvider>
     </MemoryRouter>
@@ -72,6 +82,8 @@ describe('DepartureClearancePage', () => {
     mockGetClearance.mockReset();
     mockResolve.mockReset();
     mockComplete.mockReset();
+    mockReload.mockReset();
+    mockReload.mockResolvedValue(undefined);
     mockGetClearance.mockResolvedValue(clearance());
     mockResolve.mockResolvedValue(line({ disposition: 'returned' }));
     mockComplete.mockResolvedValue(clearance({ status: 'completed' }));
@@ -106,6 +118,7 @@ describe('DepartureClearancePage', () => {
       })
     );
     await waitFor(() => expect(mockGetClearance).toHaveBeenCalledTimes(2));
+    expect(mockReload).toHaveBeenCalledTimes(1);
   });
 
   it('offers a damaged return only the conditions that keep it off the shelf', async () => {

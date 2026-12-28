@@ -13,12 +13,16 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it, expect } from 'vitest';
+import { QUARTERMASTER_PATHS } from '../../../components/layout/adminNavigation';
 import { INVENTORY_HUB_CARDS, INVENTORY_HUB_SECTIONS } from './inventoryHubCards';
 import {
   HEADLINE_METRICS_PATH,
   INVENTORY_ADMIN_AREAS,
   INVENTORY_ADMIN_SHELL_PATHS,
+  QUARTERMASTER_AREAS,
+  QUARTERMASTER_SHELL_PATHS,
   inventoryAdminAreasFor,
+  quartermasterAreasFor,
   resolveInventoryAdminLocation,
 } from './inventoryAdminAreas';
 
@@ -26,20 +30,25 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const routesSource = fs.readFileSync(path.join(HERE, '..', 'routes.tsx'), 'utf8');
 
 /** Every path in the inventory routes whose element is drawn inside the layout. */
-const wrappedRoutes = (): string[] => {
+const wrappedRoutes = (layout: string): string[] => {
   const matches = [...routesSource.matchAll(/path="([^"]+)"/g)];
   return matches.flatMap((match, index) => {
     const next = matches[index + 1]?.index ?? routesSource.length;
     const block = routesSource.slice(match.index, next);
-    return block.includes('<InventoryAdminLayout>') ? [match[1] ?? ''] : [];
+    return block.includes(`<${layout}>`) ? [match[1] ?? ''] : [];
   });
 };
 
-const everyArea = () => inventoryAdminAreasFor(INVENTORY_HUB_CARDS, true);
+const everyArea = () => [
+  ...inventoryAdminAreasFor(INVENTORY_HUB_CARDS, true),
+  ...quartermasterAreasFor(INVENTORY_HUB_CARDS),
+];
 
 describe('inventory admin areas', () => {
   it('gives every card section but the supply lines exactly one area', () => {
-    const sections = INVENTORY_ADMIN_AREAS.flatMap((area) => (area.section ? [area.section] : []));
+    const sections = [...INVENTORY_ADMIN_AREAS, ...QUARTERMASTER_AREAS].flatMap((area) =>
+      area.section ? [area.section] : []
+    );
     expect([...sections].sort()).toEqual(INVENTORY_HUB_SECTIONS.filter((s) => s !== 'Supply lines').sort());
   });
 
@@ -76,24 +85,52 @@ describe('inventory admin areas', () => {
 });
 
 describe('header routes', () => {
-  it('finds the wrapped routes', () => {
-    // Guards the parser: matching nothing would make the comparison below
-    // vacuously agree with an empty list.
-    expect(wrappedRoutes().length).toBeGreaterThan(15);
-  });
-
-  it('wraps exactly the routes the list names', () => {
+  const LAYOUTS = [
     // The hub page draws its own layout rather than being wrapped by its route.
-    const listed = [...INVENTORY_ADMIN_SHELL_PATHS].filter((route) => route !== '/inventory/admin').sort();
-    expect(wrappedRoutes().sort()).toEqual(listed);
+    {
+      layout: 'InventoryAdminLayout',
+      listed: [...INVENTORY_ADMIN_SHELL_PATHS].filter((route) => route !== '/inventory/admin'),
+    },
+    { layout: 'QuartermasterLayout', listed: [...QUARTERMASTER_SHELL_PATHS] },
+  ];
+
+  it.each(LAYOUTS)('wraps exactly the routes the $layout list names', ({ layout, listed }) => {
+    // Guards the parser: matching nothing would agree with an empty list.
+    expect(listed.length).toBeGreaterThan(5);
+    expect(wrappedRoutes(layout).sort()).toEqual([...listed].sort());
   });
 
-  it('wraps inside each gate rather than around it', () => {
-    for (const route of wrappedRoutes()) {
+  it.each(LAYOUTS)('puts $layout inside each gate rather than around it', ({ layout }) => {
+    for (const route of wrappedRoutes(layout)) {
       const start = routesSource.indexOf(`path="${route}"`);
-      const block = routesSource.slice(start, routesSource.indexOf('<InventoryAdminLayout>', start));
+      const block = routesSource.slice(start, routesSource.indexOf(`<${layout}>`, start));
       expect(block, `${route} draws the header before its ProtectedRoute`).toContain('<ProtectedRoute');
     }
+  });
+});
+
+describe('the Quartermaster', () => {
+  it('opens on the Desk, whatever else the viewer may open', () => {
+    expect(quartermasterAreasFor([]).map((area) => area.id)).toEqual(['desk']);
+  });
+
+  it('keeps its menu entry current on every page its tabs offer', () => {
+    // The pages kept their addresses, so nothing about the URL says which
+    // entry a page belongs to: a tab missing from the menu's list would light
+    // up Inventory Administration instead.
+    const offered = quartermasterAreasFor(INVENTORY_HUB_CARDS).flatMap((area) => area.destinations.map((d) => d.path));
+    expect(offered.filter((route) => !QUARTERMASTER_PATHS.includes(route))).toEqual([]);
+    expect([...QUARTERMASTER_SHELL_PATHS].filter((route) => !QUARTERMASTER_PATHS.includes(route))).toEqual([]);
+  });
+
+  it('places its pages under their tabs, and an unknown one on the Desk', () => {
+    const areas = quartermasterAreasFor(INVENTORY_HUB_CARDS);
+    const at = (pathname: string) => resolveInventoryAdminLocation(pathname, '', areas);
+    expect(at('/inventory/admin/quartermaster')).toEqual({ areaId: 'desk', destinationId: 'desk' });
+    expect(at('/inventory/checkouts')).toEqual({ areaId: 'loans', destinationId: 'checkouts' });
+    expect(at('/inventory/admin/returns')).toEqual({ areaId: 'requests', destinationId: 'returns' });
+    expect(at('/inventory/admin/charges')).toEqual({ areaId: 'losses', destinationId: 'charges' });
+    expect(at('/somewhere/else')).toEqual({ areaId: 'desk', destinationId: null });
   });
 });
 
@@ -122,7 +159,7 @@ describe('resolveInventoryAdminLocation', () => {
   });
 
   it('finds a page in its own area', () => {
-    expect(resolve('/inventory/admin/requests')).toEqual({ areaId: 'requests', destinationId: 'requests' });
+    expect(resolve('/inventory/admin/reorder')).toEqual({ areaId: 'catalog', destinationId: 'reorder' });
     expect(resolve('/inventory/admin/checklists/reports')).toEqual({
       areaId: 'readiness',
       destinationId: 'check-reports',

@@ -1319,11 +1319,12 @@ class HistoricalImportUndoService:
             select(User).where(
                 User.organization_id == record.organization_id,
                 User.status == UserStatus.ARCHIVED,
-                User.status_change_reason.in_([r[:1000] for r in reasons]),
                 User.password_hash.is_(None),
             )
         )
-        return list(rows.scalars().all())
+        # The reason is encrypted, so it is matched here rather than in SQL.
+        wanted = {r[:1000] for r in reasons}
+        return [m for m in rows.scalars() if m.status_change_reason in wanted]
 
     async def _batches(
         self,

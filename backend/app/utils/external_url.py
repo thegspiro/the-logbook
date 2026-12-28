@@ -24,6 +24,20 @@ def validate_external_http_url(value: Any) -> Any:
     return cleaned
 
 
+def validate_picture_url(value: Any) -> Any:
+    """Accept blank values, absolute HTTP(S) URLs, or a path within the app.
+
+    A picture may be one the app serves (``/api/...``). A path starting ``//``
+    names another host, and browsers read ``/\\`` the same way, so neither
+    counts as within the app.
+    """
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if cleaned.startswith("/") and cleaned[1:2] not in ("/", "\\"):
+            return cleaned
+    return validate_external_http_url(value)
+
+
 def safe_external_url(value: Any) -> Any:
     """*value* if it is an absolute HTTP(S) URL with a hostname, else None.
 

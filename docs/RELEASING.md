@@ -88,6 +88,13 @@ preflight there uses `--build` for source deployments; use the pull and
    into a private MySQL instance, not into the live database container,
    and exits nonzero if the drill fails. Test with a department-sized backup.
 
+   The sidecar writes to the `backups` volume. Copy the archives out while
+   the stack is up, because `backup.sh --restore` reads them from the host:
+
+   ```bash
+   mkdir -p backups && docker compose cp backup:/backups/. backups/
+   ```
+
    Save the previous checkout, image references, Compose configuration and
    encryption keys. Copy the archive and key material off the host separately
    as described in the backup guide.
@@ -105,6 +112,39 @@ preflight there uses `--build` for source deployments; use the pull and
    [database, uploads and audit archive recovery](BACKUP.md). Restore the
    database into an empty schema before letting the previous backend run
    against it; don't point it at a database migrated by a newer release.
+   `backup.sh --restore` drops every table first, which gives it one:
+
+   ```bash
+   docker compose down
+   git checkout <previous release>    # and its LOGBOOK_VERSION in .env
+   docker compose pull backend frontend   # built from source: docker compose build
+   docker compose up -d --no-build --wait mysql
+   docker compose create --no-build backend   # so its uploads volume can be reached
+   git fetch origin main              # the scripts to borrow, see below
+   git diff --quiet HEAD -- scripts && git restore --source=origin/main --staged --worktree scripts
+   grep -q detect_stopped_backend_container scripts/backup.sh &&
+     ./scripts/backup.sh --restore backups/<pre-upgrade archive>
+   ```
+
+   Checking out the previous release also brings back its own `backup.sh`. The
+   script from before 2026-12-27 cannot reach a stopped backend's uploads: it
+   puts them in `./uploads` beside the checkout and still reports success. The
+   scripts on `main` restore into the volume, so borrow them for the restore,
+   and check that the output says `Restoring into /app/uploads in container`.
+
+   If the last command prints nothing, the scripts were not borrowed and nothing
+   has been restored: don't start the backend. The usual cause is local edits
+   under `scripts/`, which borrowing would overwrite. Copy them elsewhere, run
+   `git restore --staged --worktree scripts`, and repeat from `git fetch`.
+
+   Once it prints `Restore completed successfully!`, put the previous release's
+   own scripts back and start it:
+
+   ```bash
+   git restore --staged --worktree scripts
+   docker compose up -d --no-build
+   ```
+
    Restore files and keys with the matching database. Confirm readiness,
    login and department records before reopening. Writes made after the
    backup are not included. Do not use `alembic downgrade` as a substitute
