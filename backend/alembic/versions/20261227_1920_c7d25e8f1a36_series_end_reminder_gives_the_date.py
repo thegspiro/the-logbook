@@ -26,7 +26,7 @@ Idempotent: a second run finds no row still holding the previous default.
 one exactly. A row edited after the upgrade is left alone.
 
 Revision ID: c7d25e8f1a36
-Revises: 82a1258150fe
+Revises: 87d438b7c5da
 Create Date: 2026-12-27 19:20:00.000000
 """
 
@@ -37,7 +37,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "c7d25e8f1a36"
-down_revision: Union[str, None] = "82a1258150fe"
+down_revision: Union[str, None] = "87d438b7c5da"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
