@@ -1703,7 +1703,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         label: 'Public website news posts',
         permission: 'settings.manage',
         module: 'public_info',
-        note: 'Reached from the News section of the public website settings',
+        note: 'Reached from the News page of the public website editor',
       },
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },

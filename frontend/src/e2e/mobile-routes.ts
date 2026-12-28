@@ -1873,6 +1873,20 @@ export const ALL_ROUTES: RouteCheck[] = [
     expectText: 'Public Website',
   },
   {
+    path: '/admin/public-website?tab=look',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['settings.manage'],
+    expectText: 'Your apparatus colors',
+  },
+  {
+    path: '/admin/public-website?tab=pages&page=support',
+    maxSmallTargets: 0,
+    maxTinyText: 0,
+    permissions: ['settings.manage'],
+    expectText: 'Fundraising goals',
+  },
+  {
     path: '/admin/public-website/news',
     maxSmallTargets: 0,
     maxTinyText: 0,
