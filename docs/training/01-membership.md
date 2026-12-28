@@ -1260,31 +1260,41 @@ The page is titled **Edit Member:** _name_. To go back, use the trail above
 the title, "Administration > Members > Members Administration" _(2026-12-14;
 the **Back to Members Administration** link is gone)_.
 
-The Admin Edit page has these sections:
+The page shows one section of the record at a time _(2026-12-28; it used to be
+one long page)_. Choose a tab across the top:
 
-- **Personal Information:** name, preferred name, date of birth, personal
-  email.
-- **Department Information:** membership number, rank and station (both chosen
-  from your department's lists), platoon, hire date, **Member class**,
-  **Membership status**, and **Exempt from Compliance**.
-- **Contact Information:** organization email, phone, mobile and notification
-  preferences. Changing the email asks you to confirm it's you, because
-  password resets go to that address.
-- **Address.**
-- **Emergency Contacts:** add, change or remove contacts.
+- **Personal:** photo, name, preferred name, date of birth and personal email.
+- **Contact:** organization email, phone, mobile and notification
+  preferences, the address, and emergency contacts. Changing the organization
+  email asks you to confirm it's you, because password resets go to that
+  address.
+- **Membership:** under **Department Information**, the membership number, rank
+  and station (both chosen from your department's lists), platoon, hire date,
+  **Member class**, **Membership status** and **Exempt from Compliance**. Below
+  it, **Service History** and **Reports To** (the supervisor).
+- **Staffing:** the member's **Qualifications.**
+- **Account:** **Account Status**, where you change the status or reactivate an
+  archived member. If your department uses them, also **ID cards** (for
+  officers who manage them) and the member's **Google** or **Microsoft
+  account**, if The Logbook created one.
+- **Voting:** voting eligibility. Shown only if you manage elections.
 
-**Save Changes** saves everything above. The parts below save on their own, and
-work the same way as on the member's profile _(2026-12-26)_. Saving one of them
-keeps whatever you have typed above and not saved yet.
+**One Save covers the boxes you type in.** You can change things on Personal,
+Contact and Membership before saving. Each tab shows how many changes are
+waiting on it, and the bar at the bottom of the screen names those tabs, for
+example "Not saved yet: Personal, Contact." Select **Save Changes** to save
+them all, or **Discard** to go back to what was last saved. If you try to leave
+with changes waiting, The Logbook asks first. If something is refused, the page
+opens the tab it is on and flags the box.
 
-- **Photo**, in Personal Information: a new photo is saved as soon as you
-  choose it.
-- **Account Status:** change the status, or reactivate an archived member. You
-  can also select **Change** beside the status under the page title.
-- **Service History**, **Reports To** (the supervisor) and **Qualifications.**
-- **Voting eligibility**, if you manage elections.
-- **ID cards**, if you manage ID cards and your department uses them.
-- The member's **Google** or **Microsoft account**, if The Logbook created one.
+**These save on their own**, the same way as on the member's profile
+_(2026-12-26)_: the photo, service history, the supervisor, qualifications,
+account status, ID cards, the Google or Microsoft account and voting
+eligibility. Saving one of them keeps whatever you have typed and not saved
+yet.
+
+You can also select **Change** beside the status under the page title, and
+**View History** at the top of the page, whichever tab is open.
 
 The member's profile has an **Edit Member** button that opens this page.
 
@@ -1296,7 +1306,7 @@ Management. That list leaves out the positions named after a rank; a member
 who was given one before this version still sees it there, marked **Rank**,
 so it can be taken off.
 
-![The Edit Member page: Personal Information, Department Information with Member Class and Membership Status, Contact Information, Address and Emergency Contacts, with Save Changes at the foot](./images/01-07-admin-member-edit.png)
+![The Edit Member page: tabs for Personal, Contact, Membership, Staffing, Account and Voting, with Personal open and Save Changes below it](./images/01-07-admin-member-edit.png)
 
 > **Tip.** Rank and station are dropdowns filled from your department's own
 > lists, so every member record uses the same names.
@@ -1393,7 +1403,7 @@ dropped members."
 **Who can do this:** officers who can manage members.
 
 Open the member's [Admin Edit](#member-admin-edit) page and select
-**View History** at the bottom. You see every recorded change to the member's
+**View History** at the top. You see every recorded change to the member's
 record, newest first. The trail above the **Audit History** title ends with
 the member's name, which takes you back to their edit page _(2026-12-14; it
 replaces the **Back to Edit Member** link)_.
@@ -2142,7 +2152,7 @@ _(2026-11-04)_ Every member sees the department's tier names, in the member
 directory's membership-status filter (the one that starts at **All Membership
 Statuses**) and on profiles, not only officers who manage members.
 
-On the edit page, both controls sit in **Department Information**: **Member
+On the edit page, both controls are on the **Membership** tab: **Member
 class** beside the hire date, **Membership status** below it. Each has a line
 beneath it saying what it means.
 

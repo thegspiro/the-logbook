@@ -7532,6 +7532,20 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
   ['**/api/v1/users/*/supervisor', () => ({ member_id: TEST_USER.id, current: null, history: [] })],
   ['**/api/v1/users/*/qualifications', () => []],
   [
+    '**/api/v1/elections/members/*/voting-eligibility',
+    () => ({
+      user_id: TEST_USER.id,
+      member_type: 'operational',
+      member_type_label: 'Operational',
+      type_since: '2018-01-10',
+      wait_starts: '2018-01-10',
+      voting_wait_from: null,
+      voting_wait_waived: false,
+      voting_wait_override_reason: null,
+      outcomes: [],
+    }),
+  ],
+  [
     '**/api/v1/users/*/status-change',
     () => ({ user_id: TEST_USER.id, status: 'active', status_changed_at: null, status_change_reason: null }),
   ],

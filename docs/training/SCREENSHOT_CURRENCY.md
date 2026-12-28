@@ -1,5 +1,12 @@
 # Screenshot currency
 
+## Queued by the tabbed Edit Member page _(2026-12-28)_
+
+**Replace** `01-07-admin-member-edit`: the page now shows one section at a time
+under six tabs. `01-36-membership-number-field`, `01-58-member-class-status` and
+`08-200-admin-page-header` show the same fields and header in a wider, three
+column layout. The manifest already opens the right tab for each.
+
 ## Queued by the one-screen Member Gear page _(2026-12-28)_
 
 **Replace** `05-24-member-inventory`: the page is now the member list beside one
