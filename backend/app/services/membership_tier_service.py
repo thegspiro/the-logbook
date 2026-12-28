@@ -29,7 +29,7 @@ from sqlalchemy.orm import selectinload
 
 from app.core.audit import log_audit_event
 from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
-from app.models.meeting import Meeting, MeetingAttendee
+from app.models.meeting import Meeting, MeetingAttendee, attendance_counts
 from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
     MemberLeaveOfAbsence,
@@ -573,6 +573,7 @@ class MembershipTierService:
             Meeting.organization_id == organization_id,
             Meeting.meeting_date >= window_start,
             Meeting.meeting_date <= window_end,
+            attendance_counts(),
         ]
         if meeting_types:
             meeting_filters.append(Meeting.meeting_type.in_(list(meeting_types)))

@@ -25,12 +25,11 @@ import { MemberIdScannerModal } from '../../../components/MemberIdScannerModal';
 import { SkeletonRow } from '../../../components/ux';
 import { useTimezone } from '../../../hooks/useTimezone';
 import type { EquipmentRequestItem } from '../types';
-import { sizeLabel } from '../types';
 import { useQuartermasterShell } from '../components/quartermasterShell';
 import type { CounterMember } from '../components/quartermasterShell';
 import { formatLoanDate } from '../utils/loanDate';
 import { holdingsSummary, memberDisplayName, searchMembers } from '../utils/memberSearch';
-import { deadlineLabel, raisedLabel } from '../utils/queueLabels';
+import { askingFor, deadlineLabel, raisedLabel, times } from '../utils/queueLabels';
 
 const ROWS_PER_PANEL = 5;
 const MATCHES_SHOWN = 6;
@@ -44,14 +43,6 @@ interface DeskRow {
   action: string;
   href: string;
 }
-
-const times = (quantity: number, name: string) => (quantity > 1 ? `${quantity} × ${name}` : name);
-
-const askingFor = (request: EquipmentRequestItem): string => {
-  const verb = request.requested_duration === 'temporary' ? 'Wants to borrow' : 'Wants';
-  const size = request.requested_size ? `, size ${sizeLabel(request.requested_size)}` : '';
-  return `${verb} ${times(request.quantity, request.item_name)}${size}`;
-};
 
 /** High priority first, then whoever has waited longest: the panel shows only the top few. */
 const byUrgency = (a: EquipmentRequestItem, b: EquipmentRequestItem): number =>
@@ -116,7 +107,7 @@ const Panel: React.FC<{
               </div>
               <Link
                 to={row.href}
-                className="btn-secondary min-h-[36px] shrink-0 text-sm font-semibold"
+                className="btn-secondary touch:min-h-11 min-h-[36px] shrink-0 text-sm font-semibold"
                 aria-label={`${row.action}: ${row.who}, ${row.what}`}
               >
                 {row.action}
@@ -303,7 +294,7 @@ export const QuartermasterPage: React.FC = () => {
                     type="button"
                     onClick={() => handOut(member)}
                     aria-label={`Hand out gear to ${nameOf(member)}`}
-                    className="btn-secondary flex min-h-[36px] items-center gap-2 text-sm font-semibold"
+                    className="btn-secondary touch:min-h-11 flex min-h-[36px] items-center gap-2 text-sm font-semibold"
                   >
                     <UserPlus className="h-4 w-4" aria-hidden="true" />
                     Hand out
@@ -312,7 +303,7 @@ export const QuartermasterPage: React.FC = () => {
                     type="button"
                     onClick={() => takeBack(member)}
                     aria-label={`Take back gear from ${nameOf(member)}`}
-                    className="btn-secondary flex min-h-[36px] items-center gap-2 text-sm font-semibold"
+                    className="btn-secondary touch:min-h-11 flex min-h-[36px] items-center gap-2 text-sm font-semibold"
                   >
                     <Undo2 className="h-4 w-4" aria-hidden="true" />
                     Take back

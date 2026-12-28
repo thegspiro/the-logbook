@@ -1265,7 +1265,8 @@ class EvaluationService:
                     and evaluator_step is not None
                     and evaluator_step.status == EvaluationStepStatus.OPEN.value,
                     "can_refresh_data": (roles.is_evaluator or roles.manage)
-                    and not evaluator_locked,
+                    and not evaluator_locked
+                    and evaluation.revision == 1,
                     "can_calibrate": self._may_calibrate(
                         evaluation, steps, viewer_id or "", roles
                     ),
@@ -2449,7 +2450,11 @@ class EvaluationService:
         self, organization_id: str, evaluation_id: str, actor: User
     ) -> Optional[bool]:
         """Re-measure coverage and figures, until the evaluator locks their
-        part. None when the caller may not see the evaluation."""
+        part. None when the caller may not see the evaluation.
+
+        Refused once amended: an amendment corrects what was written about
+        the figures the member was reviewed on, so those stay (owner decision
+        2026-12-28)."""
         evaluation = await self._evaluation(
             organization_id, evaluation_id, for_update=True
         )
@@ -2463,6 +2468,10 @@ class EvaluationService:
         if not (roles.is_evaluator or roles.manage):
             raise PermissionError(
                 "Only the evaluator or a manager refreshes the figures."
+            )
+        if evaluation.revision > 1:
+            raise ValueError(
+                "An amended evaluation keeps the figures it was first written with."
             )
         evaluator_step = next((s for s in steps if s.step_type == _EVALUATOR), None)
         if evaluator_step is None or evaluator_step.status in _DONE:

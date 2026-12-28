@@ -21,6 +21,11 @@ interface ErrorSummaryProps {
    */
   focusKey?: number;
   title?: string;
+  /**
+   * Replaces the jump to the field, for a form whose fields are not all on
+   * screen at once: it brings the field's screen up before focusing it.
+   */
+  onGoTo?: ((fieldId: string) => void) | undefined;
 }
 
 export const ErrorSummary: React.FC<ErrorSummaryProps> = ({
@@ -28,6 +33,7 @@ export const ErrorSummary: React.FC<ErrorSummaryProps> = ({
   formError,
   focusKey = 0,
   title = 'Fix these before submitting',
+  onGoTo,
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   // Generated, so two summaries on one page never share a heading id.
@@ -62,6 +68,10 @@ export const ErrorSummary: React.FC<ErrorSummaryProps> = ({
                 onClick={(e) => {
                   // The default jump scrolls but leaves focus on the link.
                   e.preventDefault();
+                  if (onGoTo) {
+                    onGoTo(item.id);
+                    return;
+                  }
                   const target = document.getElementById(item.id);
                   target?.focus();
                   target?.scrollIntoView?.({ block: 'center' });

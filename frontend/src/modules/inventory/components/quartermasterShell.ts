@@ -17,8 +17,8 @@ export interface QuartermasterShell {
   data: QuartermasterData;
   /** Open the scan window to give this member gear. */
   handOut: (member: CounterMember) => void;
-  /** Open the list of what this member holds, to take some of it back. */
-  takeBack: (member: CounterMember) => void;
+  /** Open the list of what this member holds, to take some of it back; `recordId` comes ticked. */
+  takeBack: (member: CounterMember, recordId?: string) => void;
   /** As `takeBack`, choosing the member first. */
   chooseTakeBack: () => void;
   /** Goes up each time gear is handed out or taken back from the header's windows. */

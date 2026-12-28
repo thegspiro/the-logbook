@@ -25,23 +25,41 @@ interface Leave {
   answers?: KnowledgeAnswers | undefined;
 }
 
-/** The same text for the same answers, whatever order their keys are in. */
-const fingerprint = (answers: KnowledgeAnswers): string =>
-  JSON.stringify(answers, (_key, value: unknown) =>
-    value && typeof value === 'object' && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : value
+/** The answers as the server stores them: text trimmed, blanks dropped. Keys are
+ *  put in order, so the same answers always give the same text. */
+function asStored(value: unknown): unknown {
+  if (typeof value === 'string') return value.trim();
+  if (Array.isArray(value)) return value.map(asStored);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .map(([key, item]) => [key, asStored(item)] as const)
+      .filter(([, item]) => item !== '')
+      .sort(([a], [b]) => (a < b ? -1 : 1))
   );
+}
+
+/** Text to compare two sets of answers by. Uploads are left out: the server
+ *  alone changes them, and sending the other answers never replaces them. */
+function fingerprint(attempt: KnowledgeAttempt, answers: KnowledgeAnswers): string {
+  const uploads = new Set(attempt.questions.filter((q) => q.question_type === 'file_upload').map((q) => q.id));
+  return JSON.stringify(asStored(Object.fromEntries(Object.entries(answers).filter(([id]) => !uploads.has(id)))));
+}
 
 /** The tab's stored leave, checked, since storage can hold anything. */
-function readLeave(key: string, saved: KnowledgeAnswers): Leave | null {
+function readLeave(key: string, attempt: KnowledgeAttempt | null): Leave | null {
   const value: unknown = readSessionDraft(key)?.value;
   if (!value || typeof value !== 'object' || !('id' in value) || !('at' in value)) return null;
   const { id, at } = value;
   if (typeof id !== 'string' || typeof at !== 'number') return null;
   const answers = 'answers' in value && value.answers && typeof value.answers === 'object' ? value.answers : null;
-  // Answers saved since, from another tab or device, are newer than these.
-  const current = 'saved' in value && value.saved === fingerprint(saved);
+  // Answers this page never sent came from another tab or device since, and
+  // are newer than these.
+  const current =
+    attempt !== null &&
+    'saved' in value &&
+    Array.isArray(value.saved) &&
+    value.saved.includes(fingerprint(attempt, attempt.answers));
   return { id, at, ...(answers && current && { answers: answers as KnowledgeAnswers }) };
 }
 
@@ -79,10 +97,13 @@ export function useStayInTest({
   attempt,
   adopt,
   unsaved,
+  mayBeSaved,
 }: {
   attempt: KnowledgeAttempt | null;
   adopt: (next: KnowledgeAttempt) => void;
   unsaved: () => KnowledgeAnswers | undefined;
+  /** Every set of answers the server may hold because of this page. */
+  mayBeSaved: () => KnowledgeAnswers[];
 }) {
   const navigate = useNavigate();
   const { confirm } = useConfirm();
@@ -97,23 +118,22 @@ export function useStayInTest({
   const [error, setError] = useState('');
   const leave = useRef<Leave | null>(null);
   const pickerSince = useRef<number | null>(null);
-  const latest = useRef({ attempt, unsaved });
+  const latest = useRef({ attempt, unsaved, mayBeSaved });
   useEffect(() => {
-    latest.current = { attempt, unsaved };
+    latest.current = { attempt, unsaved, mayBeSaved };
   });
 
   /** Leaving, `ago` ms before now. Resolves with the attempt as the server then
    *  has it, or null when the report did not get through. */
   const recordLeave = useCallback(
     async (ago = 0, keepAnswers = true): Promise<KnowledgeAttempt | null> => {
-      if (leave.current || latest.current.attempt?.status !== 'in_progress') return null;
+      const current = latest.current.attempt;
+      if (leave.current || current?.status !== 'in_progress') return null;
       const mine = { id: newId(), at: Date.now() - ago };
       leave.current = mine;
       const answers = latest.current.unsaved();
-      writeSessionDraft(
-        key,
-        keepAnswers ? { ...mine, answers, saved: fingerprint(latest.current.attempt.answers) } : mine
-      );
+      const saved = answers && latest.current.mayBeSaved().map((sent) => fingerprint(current, sent));
+      writeSessionDraft(key, keepAnswers ? { ...mine, answers, saved } : mine);
       setHold('left');
       setCounted(false);
       setError('');
@@ -157,7 +177,7 @@ export function useStayInTest({
   // Opened again after leaving: pick up the leave this tab or the server has.
   useEffect(() => {
     if (!active || leave.current) return;
-    const stored = readLeave(key, latest.current.attempt?.answers ?? {});
+    const stored = readLeave(key, latest.current.attempt);
     const open = latest.current.attempt?.open_leave_id;
     const found = stored ?? (open ? { id: open, at: Date.now() } : null);
     if (!found) return;

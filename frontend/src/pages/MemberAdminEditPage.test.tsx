@@ -181,6 +181,26 @@ describe('MemberAdminEditPage rank field', () => {
     expect(statusSelect()).toHaveValue('life');
   });
 
+  it('asks for a class that was never recorded, and saves it with the tier', async () => {
+    const user = userEvent.setup();
+    mockGetTierConfig.mockResolvedValue({ auto_advance: true, tiers: [{ id: 'golden', name: 'Golden' }] });
+    mockGetUserWithRoles.mockResolvedValue(
+      member({ member_class: null, member_status: 'golden', membership_type: 'golden' })
+    );
+    await renderPage();
+
+    expect(classSelect()).toHaveDisplayValue('Not recorded');
+    expect(statusSelect()).toBeDisabled();
+
+    await user.selectOptions(classSelect(), 'operational');
+    expect(statusSelect()).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: /save/i }));
+
+    await waitFor(() =>
+      expect(mockUpdateUserProfile).toHaveBeenCalledWith('u1', { member_class: 'operational', member_status: 'golden' })
+    );
+  });
+
   it('can state an administrative life member, which one dropdown could not', async () => {
     const user = userEvent.setup();
     await renderPage();

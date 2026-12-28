@@ -1562,6 +1562,9 @@ class MemberInventorySummary(BaseModel):
     full_name: Optional[str] = None
     display_name: Optional[str] = None
     membership_number: Optional[str] = None
+    # Two members can share a name; the counter tells them apart by these.
+    rank: Optional[str] = None
+    station: Optional[str] = None
     permanent_count: int = 0
     checkout_count: int = 0
     issued_count: int = 0
