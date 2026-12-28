@@ -1906,6 +1906,8 @@ class HistoricalImportService:
             requires_rsvp=False,
             send_reminders=False,
             created_by=created_by,
+            # One time for both: a later close is then an officer's.
+            created_at=now,
             attendance_finalized_at=now,
             attendance_finalized_by=created_by,
         )
@@ -2408,6 +2410,8 @@ class HistoricalImportService:
                 requires_rsvp=False,
                 send_reminders=False,
                 created_by=str(committed_by),
+                # One time for both: a later close is then an officer's.
+                created_at=now,
                 attendance_finalized_at=now,
                 attendance_finalized_by=str(committed_by),
             )

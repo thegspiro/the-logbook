@@ -412,6 +412,34 @@ def rsvp_seats_sql() -> Any:
     )
 
 
+async def _seats_free(db: AsyncSession, event: Any, besides: str) -> int:
+    """Seats left at an event with a limit, not counting ``besides``'s own. The
+    caller holds the event's row lock."""
+    # A locking read, as every count that decides a seat (pitfall #27), and
+    # without a flush first, which would count this member's own row.
+    with db.no_autoflush:
+        occupied = await db.scalar(
+            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
+            .where(EventRSVP.event_id == str(event.id))
+            .where(EventRSVP.status == RSVPStatus.GOING)
+            .where(EventRSVP.user_id != besides)
+            .where(rsvp_holds_seat(locking=True))
+            .with_for_update()
+        )
+    return int(event.max_attendees) - int(occupied or 0)
+
+
+async def answer_for_a_new_place(
+    db: AsyncSession, event: Any, user_id: str
+) -> RSVPStatus:
+    """What to answer for a member an officer puts on an event's list: Going,
+    or the waitlist when it is full. The caller holds the event's row lock and
+    has saved any seat given up for them."""
+    if event.max_attendees and await _seats_free(db, event, user_id) < 1:
+        return RSVPStatus.WAITLISTED
+    return RSVPStatus.GOING
+
+
 async def mark_present(
     db: AsyncSession,
     event: Any,
@@ -440,18 +468,7 @@ async def mark_present(
         rsvp.guests_before_check_in = rsvp.guest_count or 0
     if not event.max_attendees:
         return
-    # A locking read, as every count that decides a seat (pitfall #27), and
-    # without a flush first, which would count this member's own row.
-    with db.no_autoflush:
-        occupied = await db.scalar(
-            select(func.coalesce(func.sum(rsvp_seats_sql()), 0))
-            .where(EventRSVP.event_id == str(event.id))
-            .where(EventRSVP.status == RSVPStatus.GOING)
-            .where(EventRSVP.user_id != str(rsvp.user_id))
-            .where(rsvp_holds_seat(locking=True))
-            .with_for_update()
-        )
-    room = event.max_attendees - int(occupied or 0)
+    room = await _seats_free(db, event, str(rsvp.user_id))
     if room < 1 + (rsvp.guest_count or 0):
         rsvp.guest_count = 0
     rsvp.present_without_seat = room < 1

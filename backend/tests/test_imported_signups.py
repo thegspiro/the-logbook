@@ -796,6 +796,46 @@ class TestSettling:
             r.user_id for r in await _rows(db_session, org) if r.activity == "A106E NS"
         ] == [alice]
 
+    @pytest.mark.parametrize(
+        ("answered", "limit", "expected"),
+        [
+            (RSVPStatus.WAITLISTED, 1, RSVPStatus.WAITLISTED),
+            (RSVPStatus.GOING, 1, RSVPStatus.GOING),
+            (RSVPStatus.WAITLISTED, None, RSVPStatus.GOING),
+        ],
+    )
+    async def test_a_cover_takes_only_a_seat_there_is(
+        self, db_session, answered, limit, expected
+    ):
+        org, admin, _, alice, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        review_id, event_id = row.id, row.event_id
+        event = await db_session.get(Event, event_id)
+        event.max_attendees = limit
+        (await _party_rsvp(db_session, org, bob)).status = answered
+        if answered != RSVPStatus.GOING:
+            # Somebody else holds the one seat.
+            db_session.add(
+                EventRSVP(
+                    organization_id=org,
+                    event_id=event_id,
+                    user_id=alice,
+                    status=RSVPStatus.GOING,
+                )
+            )
+        await db_session.commit()
+        service = SignupReviewService(db_session)
+
+        await service.mark_covered(org, review_id, BOTH, admin, admin)
+
+        assert (await _party_rsvp(db_session, org, admin)).status == expected
+        asked = next(r for r in await _rows(db_session, org) if r.user_id == admin)
+        # Nobody records their own time, so another officer does.
+        await service.record_time(org, asked.id, BOTH, alice, _at(7, 14), _at(7, 17))
+        rsvp = await _party_rsvp(db_session, org, admin)
+        assert (rsvp.checked_in, rsvp.status) == (True, RSVPStatus.GOING)
+        assert rsvp.present_without_seat is (expected == RSVPStatus.WAITLISTED)
+
     async def test_a_cover_with_recorded_time_is_not_asked_about(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "Birthday Party", bob)
@@ -2866,6 +2906,25 @@ class TestWhatAnAnswerRestsOn:
         with pytest.raises(ValueError, match=f"has been {how}"):
             await service.mark_covered(org, review_id, BOTH, admin, admin)
         assert await service.dismiss(org, [review_id], BOTH, admin) == 1
+
+    async def test_an_event_closed_again_right_after_the_import_is_closed(
+        self, db_session
+    ):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        row = await _one(db_session, org, "Birthday Party", bob)
+        review_id = row.id
+        event = await db_session.get(Event, row.event_id, populate_existing=True)
+        assert event.attendance_finalized_at == event.created_at
+        event.attendance_finalized_at += timedelta(seconds=5)
+        await db_session.commit()
+        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+
+        signups = ImportedSignupService(db_session)
+        assert await signups.recheck_records(org, {entry: bob}) == 0
+        with pytest.raises(ValueError, match="finalized since the import"):
+            await SignupReviewService(db_session).record_time(
+                org, review_id, BOTH, admin, _at(7, 14), _at(7, 17)
+            )
 
     async def test_an_event_moved_in_the_editor_is_not_attended(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)

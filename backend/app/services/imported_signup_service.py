@@ -79,17 +79,15 @@ _MARGIN = timedelta(days=2)
 #: Where a roster commit keeps, in its results, the shift attendance it paired
 #: and the seat each went to.
 PAIRED_HOURS = "paired_hours"
-#: The import closes an event as it makes it; the clocks of the app and the
-#: database can differ by a little.
-_IMPORT_CLOSES_WITHIN = timedelta(minutes=1)
 
 
 def closed_since_import(closed: Optional[datetime], made: Optional[datetime]) -> bool:
     """Whether an imported event's attendance was closed by an officer after
-    the import, which closes the past events it makes itself. Changing it then
+    the import, which closes the past events it makes itself, at the time it
+    gives as their creation. Changing it then
     takes ``events.reopen_attendance``, as for any event."""
     closed, made = as_utc(closed), as_utc(made)
-    return bool(closed and made and closed > made + _IMPORT_CLOSES_WITHIN)
+    return bool(closed and made and closed > made)
 
 
 def attendance_is_settled(

@@ -40,6 +40,7 @@ from app.models.user import User
 from app.services.admin_hours_service import AdminHoursService
 from app.services.event_service import (
     EventService,
+    answer_for_a_new_place,
     mark_present,
     restore_earlier_answer,
 )
@@ -652,8 +653,9 @@ class SignupReviewService:
         rsvp_id: Optional[str] = None
         there: Optional[str] = None
         present = False
-        if row.event_id:
-            await self._refuse_not_held(row, await self._lock_event(row))
+        event = await self._lock_event(row) if row.event_id else None
+        if event is not None:
+            await self._refuse_not_held(row, event)
         seat = await self._hold_seat(row)
         if seat is not None:
             shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
@@ -708,11 +710,13 @@ class SignupReviewService:
                 mine.status = RSVPStatus.NOT_GOING
             answer = await self._rsvp(row.organization_id, str(row.event_id), cover_id)
             if answer is None:
+                await self.db.flush()
                 answer = EventRSVP(
                     organization_id=row.organization_id,
                     event_id=str(row.event_id),
                     user_id=cover_id,
-                    status=RSVPStatus.GOING,
+                    # The place given up may not have held a seat.
+                    status=await answer_for_a_new_place(self.db, event, cover_id),
                     responded_at=datetime.now(timezone.utc),
                 )
                 self.db.add(answer)

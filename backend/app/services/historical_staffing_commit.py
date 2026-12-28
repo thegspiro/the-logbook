@@ -1718,6 +1718,8 @@ class HistoricalStaffingCommitService:
                 requires_rsvp=False,
                 send_reminders=False,
                 created_by=str(committed_by),
+                # One time for both: a later close is then an officer's.
+                created_at=now,
                 attendance_finalized_at=None if planned.upcoming else now,
                 attendance_finalized_by=(
                     None if planned.upcoming else str(committed_by)
