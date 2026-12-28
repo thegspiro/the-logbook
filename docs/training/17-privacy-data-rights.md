@@ -236,6 +236,9 @@ publishes them. Your department cannot choose to show them on the roster.
   screening permissions specifically. A general administrator role does not
   include them.
 - **Evaluation narratives** an officer writes about you are stored encrypted.
+  So are performance evaluations, the notes and reasons officers keep about
+  members and applicants _(2026-12-27)_, and why you were excused from a meeting
+  _(2026-12-28)_.
   Reviewer-only notes are never shown to you or exported. That field is for the
   review process, not about you.
 - **Access to sensitive records is logged.** If you ever want to know who

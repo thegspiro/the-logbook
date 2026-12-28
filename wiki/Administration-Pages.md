@@ -257,14 +257,15 @@ past the screen.
 The Administration menu rows now read as the hub titles they open, in both the
 side and the top navigation:
 
-| Was               | Now                           | Opens                    |
-| ----------------- | ----------------------------- | ------------------------ |
-| Member Management | **Members Administration**    | `/members/admin`         |
-| Manage Events     | **Events Administration**     | `/events/admin`          |
-| Training Admin    | **Training Administration**   | `/training/admin`        |
-| Scheduling Admin  | **Scheduling Administration** | `/scheduling/admin`      |
-| Inventory Admin   | **Inventory Administration**  | `/inventory/admin`       |
-| Store Admin       | **Department Store**          | `/inventory/admin/store` |
+| Was               | Now                                 | Opens                            |
+| ----------------- | ----------------------------------- | -------------------------------- |
+| Member Management | **Members Administration**          | `/members/admin`                 |
+| Manage Events     | **Events Administration**           | `/events/admin`                  |
+| Training Admin    | **Training Administration**         | `/training/admin`                |
+| Scheduling Admin  | **Scheduling Administration**       | `/scheduling/admin`              |
+| —                 | **Quartermaster** (new, 2026-12-27) | `/inventory/admin/quartermaster` |
+| Inventory Admin   | **Inventory Administration**        | `/inventory/admin`               |
+| Store Admin       | **Department Store**                | `/inventory/admin/store`         |
 
 The member link to `/admin-hours` is now **My Admin Hours**, and it is no
 longer highlighted on `/admin-hours/manage`, which keeps the **Admin Hours**
@@ -421,6 +422,10 @@ unchanged.
   **Print ID Cards** ([Member ID cards](Member-ID-Cards)).
 
 ## A module's section strip above the admin header _(2026-11-26)_
+
+> **Removed from the Events and Training administration pages on 2026-12-27**
+> (#5856). Officer pages inside a member area keep their strip. The rest of this
+> section describes how it worked before.
 
 `AdminHubFrame` takes a `sectionNav` node and `AdminPageHeader` a
 `belowTrail` node, drawn between the trail and the title. Events

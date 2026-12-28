@@ -305,6 +305,22 @@ const buildAllPositionTemplates = (modules: ModuleDefinition[]) => ({
         permissions: generateRolePermissions(modules, 'officer', ['members', 'events', 'documents', 'minutes']),
       },
       {
+        id: 'chief_administrative_aide',
+        name: 'Administrative Aide to the Chief',
+        description: "Handles the Chief's office work; not an operational position",
+        icon: Briefcase,
+        priority: 55,
+        permissions: generateRolePermissions(modules, 'officer', ['events', 'documents', 'forms', 'minutes']),
+      },
+      {
+        id: 'president_administrative_aide',
+        name: 'Administrative Aide to the President',
+        description: "Handles the President's office work; not an operational position",
+        icon: Briefcase,
+        priority: 55,
+        permissions: generateRolePermissions(modules, 'officer', ['events', 'documents', 'forms', 'minutes']),
+      },
+      {
         id: 'treasurer',
         name: 'Treasurer',
         description: 'Financial oversight and reporting',

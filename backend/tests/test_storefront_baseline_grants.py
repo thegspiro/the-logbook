@@ -102,6 +102,8 @@ def test_backfill_covers_every_seeded_position_holding_the_grants():
             "membership_committee",
             "youth_firesetter_interventionist",
             "physicals_coordinator",
+            "chief_administrative_aide",
+            "president_administrative_aide",
         }
         and "storefront.view" in definition["permissions"]
         # A wildcard row already covers the grants and the backfill skips it.

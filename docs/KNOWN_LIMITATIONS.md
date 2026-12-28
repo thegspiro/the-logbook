@@ -50,6 +50,28 @@ Chief's requirement override. The decision covered one meeting or one training
 session, so the 2026-11-21 to 2026-11-23 decisions still stand for these three:
 nobody records their own, a lone Chief included.
 
+## Mobile — Time Offline Can Delete Unsent Work (Found 2026-12-27)
+
+Found by the December 26 – 27 documentation pass by reading the code; not run.
+
+An app opened without signal now waits on a **No signal** screen and says "You
+are still signed in" (#5840). The server's idle limit
+(`HIPAA_SESSION_TIMEOUT_MINUTES`, 15 by default) keeps running meanwhile. If it
+passes, the first request after the signal returns is refused, and
+`handleExpiredSession` (`frontend/src/services/apiClient.ts`) runs
+`purgeLocalMemberData`. That deletes the member's own unsent equipment checks,
+shift reports, training submissions, RSVPs, NFC put-aways and shelf audits.
+Unsent skills evaluations are held for the same examiner (decision of
+2026-10-06). The screen does not mention the unsent items, and the sign-in page
+does not report them as lost.
+
+The purge itself is older than #5840 and protects a shared computer. The guides
+said the items were safe; they now warn about it (guide 10).
+
+**The decision:** leave it; say on the **No signal** screen how many items are
+waiting and that they may be lost; or hold all unsent work for the same member,
+as skills evaluations already are.
+
 ## EVOC — Higher Training Raises a Driver's Level (Owner Decision, 2026-12-23)
 
 Completing a program linked to an EVOC level added the member as an operator of
@@ -13925,8 +13947,8 @@ is switched on (photos and documents with their files), then pages the result in
 Python. Every public History page on the website, its sitemap and the portal API's
 History routes call it. The timeline and "Today" rebuild every entry on each request.
 An article list runs one media query per article, and an article's PDF is rendered
-again on each request. These routes are anonymous, limited to 240 requests a minute
-per address.
+again on each request. These routes are anonymous, limited to 900 requests a minute
+per address (240 before the website gained photos on 2026-12-26).
 
 For one department's archive this is acceptable today. It grows with the archive.
 
@@ -16774,8 +16796,8 @@ both pages, because both read `goal_view` in
 For a campaign that shows donors' names, every anonymous view of its page loads
 up to 2,000 completed gifts with their donors (`offered_donations`,
 `backend/app/services/campaign_public_names.py`) to find the approved names.
-Nothing is cached. The page is limited only by the website's 240 requests a
-minute per address. This is the same class as PP7-6. It is acceptable at one
+Nothing is cached. The page is limited only by the website's 900 requests a
+minute per address (240 before 2026-12-26). This is the same class as PP7-6. It is acceptable at one
 department's scale.
 
 **The decision:** accept it, or cache the approved names per campaign (for
