@@ -49,7 +49,7 @@
     {
       "id": "hub",
       "section": "Events Administration",
-      "say": "Events Administration is laid out as area cards over a strip of pages, like Training and Inventory: Events, Community Outreach, Check-ins and Settings. A count on a card means the Needs attention list has something in that area."
+      "say": "Events Administration is laid out in areas, one tab each, like Training and Inventory: Events, Community Outreach, Check-ins and Settings. An area's pages are in the row below. A count on a tab means something in that area needs attention."
     },
     {
       "id": "cards",

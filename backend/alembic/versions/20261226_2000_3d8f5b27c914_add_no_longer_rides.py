@@ -15,7 +15,7 @@ The downgrade drops the column and the limit, which puts back the earlier
 "everyone on the tier" reading.
 
 Revision ID: 3d8f5b27c914
-Revises: 82a1258150fe
+Revises: 3f9b6d20c8e7
 Create Date: 2026-12-26 20:00:00.000000
 
 """
@@ -28,7 +28,7 @@ from alembic import op
 
 # revision identifiers, used by Alembic.
 revision: str = "3d8f5b27c914"
-down_revision: Union[str, None] = "82a1258150fe"
+down_revision: Union[str, None] = "3f9b6d20c8e7"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 

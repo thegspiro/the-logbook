@@ -79,6 +79,23 @@ for something else.
 
 **Owner decision (2026-12-22): accept both.**
 
+## Elections — Past Meetings Count Only Once Confirmed (Owner Decisions, 2026-12-28)
+
+The historical import infers business meetings from hours members entered
+themselves. The owner decided:
+
+- **An imported meeting does not count toward voting until someone who can
+  manage meetings confirms its attendance**, replacing "counts at once".
+- **An election with meetings still unconfirmed is warned about, not
+  blocked.** Voter rules use the confirmed meetings only. The cost: until the
+  secretary is done, an attendance rule reads fewer meetings than were held,
+  and a percentage rule with none on record passes everyone.
+- **The secretary may confirm their own attendance**, since the minutes it is
+  checked against are already validated. The audit log records it. Excusing
+  oneself stays with the President (2026-12-26).
+- **Only the import groups separate entries into a meeting.** Hours entered
+  live never do; members attend meetings held in The Logbook directly.
+
 ## Historical Import — Business Meetings and the Department's Time Zone (Owner Decisions, 2026-12-20)
 
 The historical import brings in past business meetings for voting eligibility
@@ -1251,8 +1268,8 @@ opened the right tab with nothing filtered.
 
 ✅ **Owner decision 2026-12-22: build the filters: each destination tab honours the tile's parameters and shows a "Filtered to …" chip with Clear.** Built 2026-12-22 (#5562): the lists are filtered by `app/services/shift_scope.py`, which also gives the tiles their window. The filters are the platoon and the days: on 2026-12-23 the owner chose to remove the Special Operations tile and the **Station** filter, because no screen records either on a shift.
 
-**Still open, for one tile (found 2026-12-24):** see **Incomplete Closeouts**
-under "Found by the December 23 – 24 Documentation Pass".
+**Incomplete Closeouts** opens Shift Close-Out instead since 2026-12-27, because
+the shifts it counts have already ended.
 
 ## Found by the December 23 – 24 Documentation Pass (2026-12-24)
 
@@ -1270,34 +1287,22 @@ as it is. Each was read from the code, not run.
   (`training_session_service.py`). The member ends with two records and the
   scheduled one has to be voided. **Decision needed:** let an officer complete
   a scheduled record, or have finalizing a class adopt it.
-- **A treasurer has no link to Screening Invoices.** The Finance dashboard's
-  card shows only outside the Finance Administration header
-  (`showAdminLinks = !shell`), and `/finance` is always inside it.
-  `financeHubCards.ts` has no card for the page. Only Medical Screening →
-  Records → **Clinic invoices** links to it, which a treasurer cannot open.
-  **Fix needed:** add the hub card.
-- **The Incomplete Closeouts tile opens a list that cannot match it.** It counts
-  every past shift not closed out (`scheduling_widget_service.py`), but opens
-  Shift Reports from today onward and is captioned with a day window
-  (`SchedulingWidgets.tsx`). **Fix needed:** open Shift Close-Out and drop the
-  window.
-- **An email can say nothing was paid when something was** (#5782). When a member
-  leaves a commitment owing nothing, the finance office is told "Nothing had
-  been paid" (`_lead` in `reimbursement_repayment_notifications.py`). Under a
-  0% tier, money may have been paid. **Fix needed:** reword.
-- **Written-off pool gear stays in the member's return reminders.**
-  `_get_outstanding_items` (`property_return_reminder_service.py`) leaves out
-  settled assignments and loans, not settled issued units. It lasts until the
-  member is archived. **Fix needed.**
-- **Three messages offer something the server refuses:**
-  - Reopening an enrollment whose deadline passed says "or reopen on the old
-    one" and "New deadline (optional)" (`PipelineDetailPage.tsx`). A new
-    deadline is required.
-  - Opening an election with no ballot items or positions says members can vote
-    in the app only (`ElectionDetailPage.tsx`). It cannot be opened.
-  - Deleting a reorder with stock received says "Cancel it instead"
-    (`inventory_service.py`). A partly received order is ended with **Close
-    short**.
+- ✅ **Fixed 2026-12-27: a treasurer had no link to Screening Invoices.** Finance
+  Administration now lists the page under **Reports**.
+- ✅ **Fixed 2026-12-27: the Incomplete Closeouts tile opened a list that could
+  not match it.** It opens Shift Close-Out. That page is not filtered by
+  platoon, so a tile set to one platoon can count fewer shifts than it lists;
+  the tile names its platoon.
+- ✅ **Fixed 2026-12-27: an email could say nothing was paid when something was**
+  (#5782). When a payment was made and the rule asks for nothing back, the email
+  says so.
+- ✅ **Fixed 2026-12-27: written-off pool gear stayed in the member's return
+  reminders.** Settled issued units are left out, as assignments and loans are.
+- ✅ **Fixed 2026-12-27: two messages offered something the server refuses.**
+  Reopening an expired enrollment now asks for a new deadline. Opening an
+  election with nothing on its ballot says it cannot be opened. A third was
+  listed here by mistake: a reorder that says "Cancel it instead" is always
+  **Pending**, and a pending request can be cancelled.
 - **A recorded screening invoice cannot be edited on screen**, though the API
   supports it.
 
@@ -1774,8 +1779,15 @@ guides against the code. The guide describes the behaviour as it stands.
   (#4839). The field editor's hint used to claim a browser check everywhere;
   this pass corrected the hint, not the behaviour. Sending the pattern to the
   public page would let it mark the field as the member types, at the cost of
-  showing the department's pattern to anyone with the link. **Owner decision
-  needed:** send it, or keep checking on send only.
+  showing the department's pattern to anyone with the link.
+
+  ✅ **Resolved 2026-12-28 (owner decision: check before submitting).** The
+  pages with no sign-in are sent the pattern and mark a wrong answer before the
+  form goes: `failsAnswerFormat` (`frontend/src/utils/answerFormat.ts`) is the
+  one rule for the form's link, **Preview & Submit**, an applicant's follow-up
+  form and outreach feedback. It reports only what the server is sure to
+  refuse, and leaves syntax or accented answers the two read differently to the
+  server, whose check is unchanged.
 
 ## Found by the November 29 – 30 Documentation Pass (2026-11-30)
 
@@ -2392,6 +2404,9 @@ as they are because the right behaviour is a choice.
   today's. Either an amended record keeps its original figures (refuse the
   refresh on a revision above the first) or the refresh is allowed and the
   amendment record should say the figures changed.
+  ✅ **Resolved 2026-12-28 (owner decision: keep the original figures).**
+  `refresh_data` refuses a revision above the first, and the button is not
+  offered on one.
 - **The last review is missing while it is being amended.** The **Last review**
   card and the goals copied into the next evaluation come from the latest
   _finalized_ review. While last year's review is reopened by an amendment it is
@@ -2607,6 +2622,26 @@ Still plaintext, and staying that way unless decided otherwise:
 - **The records-list status filter** is still written into the audit entry,
   as before; only the type was in scope.
 - **Backups taken before the upgrade** hold every one of these in plaintext.
+
+## Encryption at Rest — What Stays Plain Text (ADV-03, 2026-12-27)
+
+The 2026-12-27 review encrypted evaluations, the notes and reasons kept about
+members and applicants, and the links that work without a sign-in (migrations
+`e839afc3b079`, `87d438b7c5da`). The reason a member was excused from a meeting
+followed on 2026-12-28 (owner decision, migration `f3a90c5e7b14`). Still plain
+text, on purpose:
+
+- **Names, ranks, dates, hours, scores and statuses.** Screens search, sort and
+  count them in the database, which cannot read ciphertext.
+- **The reasons can no longer be searched in the database.** Nothing searched
+  them; a future screen that wants to has to filter after loading.
+- **`training_approvals.approval_token`.** The link opens only for a signed-in
+  member who may approve that session.
+- **`scheduled_emails.context`.** The form sends it empty, and emails that carry
+  a password or a private link cannot be scheduled.
+- **Backups taken before the upgrade.**
+
+The full review is `docs/security-review/ADV-03-leaks-storage-and-insiders.md`.
 
 ## Owner Decisions of 2026-11-01
 
@@ -3943,6 +3978,7 @@ limitation:
 | **The step-up gate added to `delete_user` does not cover the two sibling member-status mutations bound by the identical privilege ceiling** (USR-11, MED, security review USR-07 pass 12, 2026-10-25, open decision)                                                                                  | ✅ Resolved (owner decision 2026-11-01)                                                                                                  | **Resolved 2026-11-03 (owner decision 2026-11-01: add the re-check).** `change_member_status` and `archive_member` take `require_stepup` after their permission dependency and are in `STEPUP_HANDLERS`. `users.py`'s `delete_user` gained `require_stepup` the same pass that found PERM-10/PERM-11. `member_status.py`'s `change_member_status` and `archive_member` — both bound by the identical `_enforce_account_reset_ceiling` call `delete_user` uses, added together with it one pass earlier as three equally privilege-ceiling-sensitive "destructive member action" mutations — did not gain it and are absent from `STEPUP_HANDLERS`. A stolen-live-session attacker holding `members.manage` is asked to re-verify before deleting a member but not before suspending, dropping, or archiving one — an equally destructive outcome on the same target population, still bounded by the ceiling (not an escalation beyond the stolen session's own level). **Why open:** identical reasoning to PERM-10/PERM-11 — `STEPUP_HANDLERS` (`backend/tests/test_mfa_policy.py`) is Feature 01's own pinned, test-enforced set; adding a handler to it is a deliberate behavior change belonging to that feature's owner, not a mechanical fix. Neither call site carries routine/self-service traffic, so — like PERM-11 — this is a cheap item to act on once the owner decides to extend the gate. See `docs/security-review/USR-07-users-organizations.md`'s Pass 12 section (USR-11).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
 | **The OAuth/OIDC sign-in flow (Google, Microsoft, Authentik) carries `state` but no `nonce`** (AUTH-24, LOW, security review AUTH-01 pass 20, 2026-12-04, open decision)                                                                                                                              | 🔶 Flagged — owner/maintainer decision                                                                                                   | `oauth_service.py`'s three providers build their authorization URL and verify the returned ID token with a CSRF `state` (checked via `text_equals` (a constant-time, non-ASCII-safe compare — see `app/utils/constant_time.py`, landed after this row was first written) against a short-lived cookie in each of `auth.py`'s three callback handlers) but never generate or check an OIDC `nonce` claim, which binds a specific ID token to the specific authentication request that produced it. **Narrowed by the flow's shape:** every provider uses the authorization-code flow, and the ID token is fetched by the backend directly from the provider's token endpoint (`exchange_code_for_idinfo`, a server-to-server HTTPS POST authenticated with the client secret) — it never transits the user's browser, so there is no front-channel copy for an attacker to intercept and replay, which is nonce's primary threat model (relevant mainly to implicit/hybrid flows). The residual case nonce would additionally close — cross-IdP "mix-up" confusion between the three configured providers — is independently narrowed by the `iss`/`aud`/tenant (`tid`) checks already present per provider (`oauth_service.py:177-181`, `:315-317`, `:498-499`). **Why open:** closing it means generating a nonce alongside `state`, carrying it through the same (or a second) short-lived cookie, passing it in all three authorization URLs, and checking it against each provider's ID token on all three callback paths — a multi-file, behavior-touching change to a maximally sensitive surface, which is a decision for whoever owns this flow, not a mechanical fix. See `docs/security-review/AUTH-01-auth-session.md`'s Pass 20 section (AUTH-24).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **The new Gmail domain-wide-delegated-service-account capability is reachable without re-verification, unlike its two step-up-gated settings-route siblings** (USR-12, MED, security review USR-07 pass 13, 2026-10-28, open decision; revised 2026-10-28 after a Copilot review comment on PR #3810) | ✅ Resolved (owner decision 2026-11-01)                                                                                                  | **Resolved 2026-11-03 (owner decision 2026-11-01: re-check only the service-account fields).** `OrganizationService.update_organization_settings` takes a `confirm_delegated_email_change` hook and awaits it exactly where it already decides a save sets up or changes the delegated service account (choosing it, changing whom it sends as, or a fresh key), before anything is written. Both `PATCH /organizations/settings/email` and `PATCH /organizations/settings` pass the step-up check as that hook, so an ordinary email save never prompts. An administrator's save that would change the service account without a hook is refused, so a new caller fails closed. Tests: `TestTheServiceAccountChangeReVerifies` in `tests/test_gmail_service_account_settings.py`. Both `PATCH /organizations/settings/email` (`update_email_settings`) and the generic `PATCH /organizations/settings` (`update_organization_settings`) can configure a Gmail service account with domain-wide delegation, able to send as any address in the department's Google Workspace domain — strictly more capability than the SMTP/App-Password/OAuth options the route already held. Setting it up or changing it correctly requires `admin.access` server-side (`OrganizationService.update_organization_settings`'s `may_configure_delegated_email` check, fails closed) — but neither route carries `require_stepup`, unlike `update_auth_settings` and `update_file_storage_settings`, its two siblings in `STEPUP_HANDLERS`'s identical "Security and policy changes" category. **Bounded by a Google-side prerequisite the Logbook doesn't control:** Google itself refuses to issue a token for a service-account key whose client ID hasn't already been authorized for the `gmail.send` scope under Domain-wide Delegation in the organization's own Google Admin console (`backend/app/utils/google_oauth.py:175-196`), and changing the sending identity without also supplying a fresh, already-authorized key clears the stored key rather than impersonating anyone (`organization_service.py:562-566`). So a stolen **live session** belonging to an `admin.access` holder is not sufficient on its own — the attacker also needs a key the organization's Google Admin console has already delegated. **Why open:** `STEPUP_HANDLERS` (`backend/tests/test_mfa_policy.py`) is Feature 01's own pinned, exact-set-equality-checked list; the routes also save ordinary low-stakes settings (SMTP host, From name, toggling email off), so gating either route whole needs either a narrower endpoint for the service-account fields or a conditional step-up inside the shared handler — both are decisions for that mechanism's owner, not a mechanical fix, and a fix needs to cover both write paths. See `docs/security-review/USR-07-users-organizations.md`'s Pass 13 section (USR-12). |
+| **An officer with settings access could change the department's mail server and read every password-reset link and ballot sent through it** (ADV3-2, HIGH, security review ADV-03, 2026-12-27)                                                                                                        | ✅ Resolved (owner decision 2026-12-27)                                                                                                  | **Resolved 2026-12-27 (owner decision: IT Manager only).** Changing the platform, server, port, user, encryption or sending account needs `system.manage_mail_server`, which no seeded position holds; the IT Manager has it through full access. `settings.manage` keeps the From name, the on/off switch and a new password for the same account. `OrganizationService.update_organization_settings` refuses the change unless the caller passes `may_change_mail_account`, so a new caller fails closed. It does not ask for the password again: the 2026-11-01 decision (USR-12) to re-check only the service account stands. Tests: `tests/test_mail_server_change_permission.py`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Dependencies
 
@@ -6050,13 +6086,13 @@ rather than build the consolidated page — leave editing beside leave creation,
 overdue returns on member and inventory screens. Reactivation and tier
 configuration had already gone this way.
 
-| Capability                | Where it lives now                                                                                                                                                                      | State                  |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
-| Create a leave of absence | Waiver Management (`/members/admin/waivers`)                                                                                                                                            | ✅                     |
-| Edit a leave              | Waiver Management → Active Waivers → **Edit** (`EditLeaveDialog`, `PATCH /users/leaves-of-absence/{id}`)                                                                                | ✅ Resolved 2026-10-05 |
-| Overdue property returns  | `OverduePropertyReturnsPanel` on Inventory → Member Equipment and Members Admin → Member Management (`members.manage`): the list, a profile link per member, and **Send due reminders** | ✅ Resolved 2026-10-05 |
-| Archived members          | Members → **Archived** filter → **Reactivate**, or the member's profile                                                                                                                 | ✅ (2026-09-24)        |
-| Tier configuration        | Members Admin → Settings → Membership Tiers; the monthly task advances members                                                                                                          | ✅                     |
+| Capability                | Where it lives now                                                                                                                                                                     | State                  |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| Create a leave of absence | Waiver Management (`/members/admin/waivers`)                                                                                                                                           | ✅                     |
+| Edit a leave              | Waiver Management → Active Waivers → **Edit** (`EditLeaveDialog`, `PATCH /users/leaves-of-absence/{id}`)                                                                               | ✅ Resolved 2026-10-05 |
+| Overdue property returns  | `OverduePropertyReturnsPanel` on Quartermaster → Member Gear and Members Admin → Member Management (`members.manage`): the list, a profile link per member, and **Send due reminders** | ✅ Resolved 2026-10-05 |
+| Archived members          | Members → **Archived** filter → **Reactivate**, or the member's profile                                                                                                                | ✅ (2026-09-24)        |
+| Tier configuration        | Members Admin → Settings → Membership Tiers; the monthly task advances members                                                                                                         | ✅                     |
 
 | Item                                                                 | Status                                                                          | Detail                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -7648,8 +7684,8 @@ now says exactly that, rather than describing an unverified file as passed.
 
 An item assignment carries an `assignment_type` of `permanent` or `temporary`,
 `assign_item_to_user` accepts both along with an `expected_return_date`, and the
-quartermaster's member view (`/inventory/admin/members`) renders a "Permanent
-Assignments" group while the member's own gear page shows a "Due:" date on a
+quartermaster's member view (`/inventory/admin/members`) renders an "Assigned
+to keep" group while the member's own gear page shows a "Due:" date on a
 loan — so the concept is visible throughout. (A member's own page stopped
 splitting assignments from pool issuances on 2026-09-05; the quartermaster
 view still does, because the two are separate custody records with separate
@@ -9518,6 +9554,12 @@ staleness as the rest of a catalog the caller is already authorized to read;
 
 ## FE19-34-2 — A Thrown Session Reset During Sign-In Skips Three Minor Cleanup Steps, Unlike Sign-Out (2026-12-04)
 
+✅ **Resolved 2026-12-27.** `claimDeviceForMember` holds a thrown reset until
+the badge, the held work and the device record are done, then rethrows it, so
+no step is skipped and the member still sees the error they saw before. That
+settles the question below without a new choice: what a failed reset shows is
+unchanged. Tested in `authStore.test.ts`.
+
 `frontend/src/utils/sessionReset.ts`'s `runSessionResets()` is called from
 both boundaries `authStore.ts` manages: `endSessionLocally` (sign-out) wraps
 the call in its own try/catch so a thrown reset cannot skip the badge clear,
@@ -9653,6 +9695,10 @@ check, refusing the move generically (no name) for a caller holding neither
 permission, with a red-first `TestMovingTheShift` case for a shift officer
 without either. Found in `docs/security-review/MS-09-medical-screening.md`
 (feature 09, pass 22, MS-19).
+
+✅ **Accepted 2026-12-28 (owner decision: keep showing the name).** The shift's
+officer may see which crew member is not cleared when a date cannot move. Do
+not extend the 2026-12-14 ruling to this path.
 
 ## FAC-13 — Every Facility Folder Requires the Sensitive-Family Permission Set, Silencing Three Established-Baseline Categories for Their Intended Audience (2026-09-03)
 
@@ -12105,6 +12151,11 @@ Options:
 2. **Keep it as is** — a safety exception is decided by another chief either
    way — and change the backend's message, which says "approve" on a denial.
 
+✅ **Resolved 2026-12-28 (owner decision: option 1, let them withdraw it).** Both
+guards in `review_exception` now apply to an approval only. The panel shows the
+requester **Withdraw request** and the driver **Deny**, and still hides
+**Approve** from both.
+
 ## D11 — Erasing a Member's Uploaded Files: What Remains (2026-11-16)
 
 Anonymising a member now deletes the certificates they uploaded with
@@ -12282,6 +12333,15 @@ each case; confirmed by the owner 2026-11-23):
 
 Related, closed 2026-11-23: **LIFE-11**. Both paths now redact the separation
 letters and delete the member's personal Member Files folder.
+
+## Erasing a Member Keeps Their Donor Record (2026-12-27)
+
+✅ **Owner decision 2026-12-27: keep the donor record.** Erasing a member, or
+deleting one permanently, does not erase them as a donor. `donors.user_id`
+links the two, but the donor row holds its own copy of the name, email, phone
+and address, and `contact_copy_erasure.py` clears the copies on store orders
+and sent emails only. The gift records, and the acknowledgments sent for them,
+need the name of the person who gave. The Anonymize dialog says so.
 
 ## Apparatus — Three Decisions From App Review B2 Pass 6 (2026-11-20)
 
@@ -17735,47 +17795,20 @@ it.
 
 ## Events — Two Gaps in the Restricted-Meeting Audience, Found by Security Review EV-16 Pass 21 (2026-12-24)
 
-The restricted/private-meeting feature (owner decisions of 2026-12-19:
-`is_restricted`, `event_audience_entries`, the session-wide visibility
-filter in `app/core/event_audience.py`) hides a private meeting from
-everyone outside its audience on every read this pass checked — the public
-calendar, the lobby display, iCal feeds, chat/webhook announcements, masked
-training records — except the two surfaces below, which were not part of
-the original decision and were not built against it.
+✅ **Both fixed 2026-12-27.** Findings EV-34 and EV-35 in
+`docs/security-review/EV-16-events-requests.md`.
 
-- **The event detail response names who was individually added to or
-  removed from a private meeting's audience, to every member who can see
-  the event — not only its organizer or an `events.manage` holder.** `GET
-/events/{id}` includes `audience_position_ids`/
-  `audience_added_member_ids`/`audience_removed_member_ids` unconditionally
-  (`events.py:684-686`); the frontend never renders them, but the raw JSON
-  reaches any audience member's browser. See
-  `docs/security-review/EV-16-events-requests.md` (EV-34) for the finding.
-  **Decision needed:** whether these three fields should be withheld the
-  way `_attachments_for` already withholds a non-manager's `file_path`
-  (organizer/events.manage only), whether a position-holder may see the
-  position list but never the named add/remove lists, or some other split.
-- **A restricted meeting's real title is written to the audit log in plain
-  text**, readable by anyone holding `audit.view` — a permission distinct
-  from `events.manage` and seeded onto several officer-rank positions
-  independently of it — whether or not they are in the meeting's audience.
-  `event_created`/`event_published`/`event_updated`/`event_duplicated`/
-  `event_attendance_reopened` store `event.title` unmasked; `booking_title()`
-  (`event_audience.py:506-519`), the helper this same feature built to show
-  "Private meeting" to a non-manager everywhere else, is not used here. See
-  `docs/security-review/EV-16-events-requests.md` (EV-35) for the finding.
-  **Decision needed:** mask the title in the audit payload for a restricted
-  event, restrict `audit.view` of `event_category=events` entries to
-  events.manage holders, or accept it as the cost of an unmasked,
-  always-verbatim audit trail.
-  **Wider than first recorded (documentation pass, 2026-12-25, read from the
-  code):** the same titles are stored by entries in other categories, so
-  restricting only `events` entries would not close this. In `meetings.py`:
-  `meeting_created`, `meeting_created_from_event`, `meeting_approved`,
-  `meeting_reopened` and `meeting_attendance_waiver_granted`. In `minutes.py`
-  and `minutes_records.py`: `minutes_created`, `minutes_created_from_meeting`,
-  `minutes_submitted`, `minutes_approved`, `minutes_rejected`,
-  `minutes_reopened`, `minutes_recalled` and `minutes_published`. The other
-  `event_*` entries carry ids only. Masking works only for new entries: those
-  already written are sealed in the hash chain. Until this is decided, guide
-  04 tells officers to use a plain title.
+- **Who was added to or left out of a private meeting** (EV-34) reached every
+  invited member's browser with the event, though no screen showed it. The
+  three audience lists now go only to the event's organizer, its alternate and
+  `events.manage` holders. Everyone else receives them empty.
+- **A private meeting's title was written to the audit log** (EV-35), which
+  `audit.view` holders outside the audience can read. Event, meeting and
+  minutes entries now say "Private meeting" and keep the record's id
+  (`audit_title` in `app/core/event_audience.py`).
+
+**Accepted limits:** entries written before 2026-12-27 are sealed in the hash
+chain and keep the title. A meeting that is made private later keeps its real
+title in the entries written while it was open. The reason typed when
+attendance, a meeting or minutes are reopened, or minutes are rejected, is
+stored as typed.

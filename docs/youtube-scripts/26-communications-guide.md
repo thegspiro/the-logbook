@@ -73,7 +73,7 @@
 
 **[SCREEN: Administration → Forms & Comms, opened. Point at each row: Email Templates, Member Emails & Texts, Department Messages, Suggestion Boxes, Photo Use Consent, Forms.]**
 
-> "Under Administration, open Forms and Comms. Almost everything in this series lives here."
+> "Under Administration, open Forms and Communications. Almost everything in this series lives here."
 
 > "Got something to tell people? That's Department Messages. Need to ask people something? That's Forms. Want to change the wording of the emails The Logbook sends by itself? That's Email Templates. And if you want members to tell you what they really think, that's Suggestion Boxes."
 
@@ -114,7 +114,7 @@ Chief, President, Secretary, Safety Officer). Email Templates needs
 
 **[SCREEN: New message. Title: "Drill moved to Thursday, 7 PM". Message: two short lines and a web address.]**
 
-> "Under Forms and Comms, open Department Messages, and choose New message. Put the news in the title. Not 'Update.' Say 'Drill moved to Thursday, seven PM.' Some people will only ever read that line, and now they know."
+> "Under Forms and Communications, open Department Messages, and choose New message. Put the news in the title. Not 'Update.' Say 'Drill moved to Thursday, seven PM.' Some people will only ever read that line, and now they know."
 
 > "Then the message itself. Keep it short. If you type a web address, it turns into a link."
 
@@ -166,13 +166,13 @@ Twilio set up for the department.]**
 
 ### SEE WHO HASN'T (0:20 – 0:38)
 
-**[SCREEN: The bar chart button on the message. The report: Read: 36/38, Acknowledged: 35/38, then names with Acknowledged, Read and Not acknowledged.]**
+**[SCREEN: The bar chart button on the message. The report: Read: 35/37, Acknowledged: 34/37, then names with Acknowledged, Read and Not acknowledged.]**
 
 > "Then come back in a day or two. On your message, choose the bar chart button. There's the count, and under it, every name. This one acknowledged it. This one read it, but never pressed the button. And these haven't opened it at all."
 
-> "Now you're not nagging thirty-eight people. You're talking to three."
+> "Now you're not nagging thirty-seven people. You're talking to three."
 
-**[CALLOUT: "Follow up with three people, not thirty-eight"]**
+**[CALLOUT: "Follow up with three people, not thirty-seven"]**
 
 ### WHEN THE EMAIL DIDN'T GO (0:38 – 0:59)
 
@@ -325,7 +325,7 @@ be on.]**
 
 **[SCREEN: Signed in as the Chief. Administration → Organization Settings → Email. Enable Email Notifications, the platform buttons, then the From address.]**
 
-> "You'll need the chief, the president, or your IT manager for this one. In Organization Settings, open Email. This is where your department picks who carries its mail: Gmail, Microsoft 365, or another service. It should come from an address people recognize, like notices at your department. Not somebody's personal account."
+> "The chief, the president and your IT manager can open this one. In Organization Settings, open Email. This is who carries your department's mail: Gmail, Microsoft 365, or another service. Only the IT manager can change that, because every password reset goes through it. It should come from an address people recognize, like notices at your department. Not somebody's personal account."
 
 **[CALLOUT: "Use a department address, not a person's"]**
 
@@ -703,7 +703,7 @@ intake questions, forwarding and the idea board.]**
 
 **[SCREEN: The same picture in History, with the Photo-use consent list beside it. Publish to the public. The warning names the member who declined. Not yet.]**
 
-> "The same answers follow a photo onto your public website. Those pictures come from History. When your historian tags the people in one, their answers show up right beside it."
+> "The same answers follow a History photo onto your public website. When your historian tags the people in one, their answers show up right beside it. A photo you add to a web page yourself, you check yourself."
 
 > "And if somebody tagged said no, or never said, it warns you by name before it goes public. It won't stop you. So choose Not yet, and go and ask."
 
@@ -737,9 +737,9 @@ same page is not covered: nothing on the public website uses it yet.]**
 
 ### SET IT UP (0:21 – 0:36)
 
-**[SCREEN: Look: Modern. A tagline. The switches on the About, Events and News sections.]**
+**[SCREEN: Look: Modern. Pages → Home: a tagline. Overview: the About, Events and News switches.]**
 
-> "Pick a look. Then write a tagline and a short welcome. Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
+> "Pick a look. Then, on the Home page, write a tagline and a short welcome. Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
 
 ### IT KEEPS ITSELF UP TO DATE (0:36 – 0:56)
 
@@ -779,9 +779,9 @@ feature.]**
 
 **[SCREEN: Public Website, the News page switch. Write and manage posts → New post. Title: "Free smoke alarm checks on January 9". Two short paragraphs.]**
 
-> "On the Public Website page, make sure the News page is switched on. Then choose Write and manage posts."
+> "On the Public Website page, open the News page, and make sure it's switched on. Then choose Write and manage posts."
 
-> "Choose New post, and give it a title a neighbor would understand. No call signs. No abbreviations. Then write it in plain words. There are no pictures and no bold, so keep it to a few short paragraphs."
+> "Choose New post, and give it a title a neighbor would understand. No call signs. No abbreviations. Then write it in plain words. There's no bold, so keep it to a few short paragraphs. Once it's saved, you can add a photo."
 
 **[CALLOUT: "Members get messages. The public gets news."]**
 

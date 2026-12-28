@@ -30,9 +30,9 @@ Every file below has been rendered; a video is listed here once its
 `shots.json` is committed. A ticked box has been uploaded and carries its
 YouTube link; an empty one is still to upload.
 
-- [ ] `ad-30-seconds.mp4`: The Logbook in 30 seconds
+- [x] `ad-30-seconds.mp4`: The Logbook in 30 seconds ([`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU))
 - [x] `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds ([`hDuN_dWOHOk`](https://youtu.be/hDuN_dWOHOk))
-- [x] `overview-home-page.mp4`: The Logbook in two minutes ([`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU))
+- [ ] `overview-home-page.mp4`: The Logbook in two minutes
 - [ ] `01-install-01-quick-install.mp4`: What You Need and the One-Line Install
 - [x] `01-install-02-manual-docker.mp4`: Manual Docker Setup ([`ysX1e0CS2uo`](https://youtu.be/ysX1e0CS2uo))
 - [ ] `01-install-03-platforms.mp4`: Platform-Specific Notes
@@ -242,7 +242,7 @@ YouTube link; an empty one is still to upload.
 - [ ] `8eq-who-tapped-a-card-vertical.mp4`: Who Tapped a Card
 - [ ] `8er-undecided-requests-close-vertical.mp4`: When Nobody Decides a Waiver
 - [ ] `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record
-- [ ] `8et-requests-from-the-chief-vertical.mp4`: When the Chief Asks to Be Excused
+- [ ] `8et-requests-from-the-chief-vertical.mp4`: When the President Asks to Be Excused
 - [ ] `8eu-pausing-a-pattern-vertical.mp4`: Pause a Shift Pattern
 - [ ] `8ev-finding-the-requests-you-decide-vertical.mp4`: Find the Requests You Decide
 - [ ] `8ew-who-runs-attendance-vertical.mp4`: Run Your Own Event's Attendance
@@ -654,10 +654,10 @@ YouTube link; an empty one is still to upload.
 ## Overview
 
 - `ad-30-seconds.mp4`: The Logbook in 30 seconds
+  - YouTube: [`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU)
 - `ad-60-seconds.mp4`: The Binder Retires: The Logbook in 60 seconds
   - YouTube: [`hDuN_dWOHOk`](https://youtu.be/hDuN_dWOHOk)
 - `overview-home-page.mp4`: The Logbook in two minutes
-  - YouTube: [`2IpX0L0YqGU`](https://youtu.be/2IpX0L0YqGU)
 
 ## Installing The Logbook (`01-installing-the-logbook.md`)
 
@@ -1299,7 +1299,7 @@ YouTube link; an empty one is still to upload.
 - `8es-removing-an-attachment-vertical.mp4`: Remove a File From a Training Record
   - Placed in [02-training.md](../docs/training/02-training.md) › Removing an Attachment _(2026-11-21)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Attachments
-- `8et-requests-from-the-chief-vertical.mp4`: When the Chief Asks to Be Excused
+- `8et-requests-from-the-chief-vertical.mp4`: When the President Asks to Be Excused
   - Placed in [02-training.md](../docs/training/02-training.md) › Requests from the Chief or the President _(2026-11-13)_
   - Placed in [04-events-meetings.md](../docs/training/04-events-meetings.md) › Requests from the Chief or the President _(2026-11-13)_
   - Placed in [Module-Training.md](../wiki/Module-Training.md) › Key Features

@@ -127,7 +127,7 @@ async def test_a_csv_of_the_roster_has_the_pages_columns_and_is_formula_safe(
 
     assert response.status_code == 200, response.text
     assert response.headers["content-type"].startswith("text/csv")
-    table = list(csv.reader(io.StringIO(response.content.decode("utf-8"))))
+    table = list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
     assert table[0] == [c["header"] for c in export_spec()["member_roster"]["columns"]]
     first_names = [row[0] for row in table[1:]]
     assert "'=HYPERLINK(1)" in first_names

@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, test, type Page, type Request, type Route } from '@playwright/test';
 
 import { TEST_USER, mockApi } from '../../../frontend/src/e2e/helpers';
+import { NOTHING_WAITING } from '../../lib/dashboardWork';
 import { SCALE, ZONE, centre, choose, dayKey, prepare, recordShots, settle, tap, zoneDay } from '../../lib/recorder';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
@@ -734,6 +735,7 @@ async function mockMembers(page: Page) {
 
   // ── The dashboard's personal reads, answered as for an account with no
   // shifts, events, training, gear or hours yet. ──
+  await page.route('**/api/v1/dashboard/work', (route) => json(route, NOTHING_WAITING));
   await page.route('**/api/v1/scheduling/my-hours-history**', (route) =>
     json(route, { current_month: { hours: 0, shifts: 0, calls: 0 }, months: [], years: [], all_time: { hours: 0 } })
   );
@@ -886,9 +888,9 @@ test('capture 03-admin-02-members', async ({ page }) => {
       await centre(page, nav.getByText('Administration', { exact: true }));
       await page.waitForTimeout(800);
       await openHub();
-      const metrics = main.getByText('across 1 membership type', { exact: true });
-      await expect(metrics).toBeVisible();
-      await expect(main.getByText('still on probation', { exact: true })).toBeVisible();
+      const metrics = main.getByRole('list', { name: 'Headline metrics' });
+      await expect(metrics.getByRole('listitem').filter({ hasText: /^Active/ })).toHaveText(/^Active 1/);
+      await expect(metrics.getByRole('listitem').filter({ hasText: 'Probationary' })).toBeVisible();
       for (const name of ['Roster', 'Add & Import', 'Settings']) await expect(areaCard(name)).toBeVisible();
       await expect(areaCard('Roster')).toHaveAttribute('aria-selected', 'true');
       await expect(main.locator('td[data-label="Member"]')).toHaveCount(1);

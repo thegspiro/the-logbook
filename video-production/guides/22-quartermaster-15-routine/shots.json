@@ -22,7 +22,7 @@
     },
     {
       "id": "weekly",
-      "say": "Once or twice a week, open the Overview and clear Waiting for action. You get an email when a request comes in, but emails get buried. This list doesn't."
+      "say": "Once or twice a week, open the Desk, and clear what's waiting. You get an email when a request comes in, but emails get buried. This list doesn't."
     },
     {
       "id": "owe",
@@ -30,12 +30,12 @@
     },
     {
       "id": "overdue",
-      "say": "And Temporary Loans, set to Overdue: that's gear promised to you."
+      "say": "And Loans, set to Overdue: that's gear promised to you."
     },
     {
       "id": "monthly",
       "section": "Every month",
-      "say": "Once a month, sort the Members page by overdue, and call whoever's on top. A real call."
+      "say": "Once a month, sort Member Gear by overdue, and call whoever's on top. A real call."
     },
     {
       "id": "charges",

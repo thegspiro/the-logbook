@@ -14,6 +14,7 @@ import {
   zoneDay,
   zoned,
 } from '../../lib/recorder';
+import { mockPastMeetings } from '../../lib/pastMeetings';
 import { json } from '../10-pipelines-01-progress/pipeline';
 
 /**
@@ -960,6 +961,7 @@ async function mockElections(page: Page) {
   });
   // The routes below are registered later, so they win where they overlap.
   // The side navigation asks whether the Hours Board is switched on.
+  await mockPastMeetings(page, { pending: [], members: [], confirmed: [] });
   await page.route('**/api/v1/hours-board/status', (route) => json(route, { enabled: false }));
   await page.route(
     (url) => url.pathname === '/api/v1/elections' || url.pathname.startsWith('/api/v1/elections/'),

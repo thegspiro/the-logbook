@@ -27,7 +27,7 @@ from app.services.inventory_last_seen_service import (
     MAX_ROWS,
     InventoryLastSeenService,
 )
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 from app.utils.org_timezone import resolve_scheduling_timezone, to_local
 
 router = APIRouter()
@@ -134,7 +134,7 @@ async def export_not_seen_report(
         username=current_user.username,
     )
     return Response(
-        content=output.getvalue(),
+        content=for_excel(output.getvalue()),
         media_type="text/csv",
         headers={
             "Content-Disposition": (

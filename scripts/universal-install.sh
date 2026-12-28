@@ -852,10 +852,24 @@ clone_or_update_repo() {
     fi
 }
 
+# Docker creates a missing bind-mount folder as root, which leaves the login
+# user unable to run scripts/backup-keygen.sh or scripts/tls-setup.sh later.
+# Mode 755 whatever the umask: the containers read these as other users.
+create_mount_folders() {
+    local folder tls_dir
+    tls_dir=$(sed -n 's/^[[:space:]]*TLS_DIR=//p' "$INSTALL_DIR/.env" 2>/dev/null | tail -n 1 | tr -d "\"'\r")
+    tls_dir="${tls_dir:-./tls}"
+    [[ "$tls_dir" == /* ]] || tls_dir="$INSTALL_DIR/$tls_dir"
+    for folder in "$INSTALL_DIR/backup-keys" "$tls_dir" "$tls_dir/mysql" "$tls_dir/redis" "$tls_dir/backend" "$tls_dir/backup"; do
+        [[ -d "$folder" ]] || install -d -m 755 "$folder"
+    done
+}
+
 start_services() {
     log_info "Starting services..."
 
     cd "$INSTALL_DIR"
+    create_mount_folders
 
     docker compose "${COMPOSE_FILE_ARGS[@]}" build
     docker compose "${COMPOSE_FILE_ARGS[@]}" up -d

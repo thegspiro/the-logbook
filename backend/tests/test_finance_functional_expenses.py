@@ -41,6 +41,7 @@ from app.models.finance import (
 from app.schemas.finance import FunctionalClassUpdate
 from app.services.finance_report_service import FinanceReportService
 from app.services.functional_expenses import FunctionalClassifier, _Category
+from app.utils.csv_export import UTF8_BOM
 from tests.test_finance_budget_owners import _client, _org, _position, _user, _year
 
 FC = FunctionalClass
@@ -307,7 +308,7 @@ class TestTheReport:
             )
 
         assert resp.status_code == 200, resp.text
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert rows[0] == ["Function", "Budget category", "Amount"]
         assert ["Program services", "Subtotal", "100.00"] in rows
         assert ["Unclassified", "No budget line", "10.00"] in rows

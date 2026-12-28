@@ -197,6 +197,22 @@ describe('DriverExceptionsPanel', () => {
     expect(screen.getByText(/cannot approve your own exception/i)).toBeInTheDocument();
   });
 
+  it.each([
+    ['the requester', { requestedBy: 'chief-1' }, 'Withdraw request'],
+    ['the driver it is for', { userId: 'chief-1', requestedBy: 'officer-1' }, 'Deny'],
+  ])('lets %s turn the request down', async (_who, parties, label) => {
+    const user = userEvent.setup();
+    mockList.mockResolvedValue([exception(parties)]);
+    mockReview.mockResolvedValue(exception({ ...parties, status: 'denied' }));
+    render(<DriverExceptionsPanel />);
+    await screen.findByText('Alice Adams');
+
+    await user.click(screen.getByRole('button', { name: label }));
+
+    expect(mockReview).toHaveBeenCalledWith('exc-1', false);
+    expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
+  });
+
   it('offers revocation only on approved exceptions', async () => {
     mockList.mockResolvedValue([exception({ status: 'approved' })]);
     render(<DriverExceptionsPanel />);

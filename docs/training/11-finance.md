@@ -2424,7 +2424,8 @@ left**. Its **Repayment** section says when they left, what they owed back and
 what is still owed. What is owed is worked out on what was actually paid, by
 the type's rule. If nothing is owed but unpaid stages were cancelled, the email
 is _"Member left during commitment: …"_ instead, and there is no **Repayment**
-section. A request with a payment under way is left open and checked again the
+section. That email says whether nothing had been paid, or the rule asks for
+nothing back on what was. A request with a payment under way is left open and checked again the
 next morning.
 
 - **Record a repayment**: the **Amount repaid** (no more than is still owed),
@@ -3161,8 +3162,8 @@ screenings. Each visit shows only the member, the date and the cost, never the
 kind of screening or its result.
 
 Open **Medical Screening**, the **Records** tab, then **Clinic invoices**.
-Finance Administration does not list the page yet: a treasurer who cannot
-manage medical screenings opens it at `/finance/screening-invoices`.
+A finance manager opens it from **Finance Administration**, **Reports**, then
+**Screening Invoices** _(2026-12-27)_.
 
 1. Select **Add invoice**. Enter the **Clinic**, the **Invoice date** and the
    **Amount billed**, and if you have them the **Invoice number** and

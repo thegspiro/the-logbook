@@ -4,6 +4,7 @@ import { statusOptionsFor } from '../../utils/membership';
 import type { MembershipTierName } from '../../types/user';
 
 interface MemberClassificationFieldsProps {
+  /** Blank when the member's class was never recorded. */
   memberClass: string;
   memberStatus: string;
   onClassChange: (value: MemberClass) => void;
@@ -47,6 +48,8 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
   statusError,
 }) => {
   const statusOptions = statusOptionsFor(tiers, currentStatus ? [currentStatus] : []);
+  // The server takes the two together, so the status waits for a class.
+  const classUnknown = !memberClass;
   const marker = required ? <span className="text-red-700 dark:text-red-400"> *</span> : null;
 
   return (
@@ -63,6 +66,11 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
           className={selectClassName}
           disabled={disabled}
         >
+          {classUnknown && (
+            <option value="" disabled>
+              Not recorded
+            </option>
+          )}
           {(Object.values(MemberClass) as MemberClass[]).map((value) => (
             <option key={value} value={value}>
               {MEMBER_CLASS_LABELS[value]}
@@ -85,7 +93,7 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
           value={memberStatus}
           onChange={(e) => onStatusChange(e.target.value)}
           className={selectClassName}
-          disabled={disabled}
+          disabled={disabled || classUnknown}
         >
           {statusOptions.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -99,8 +107,9 @@ export const MemberClassificationFields: React.FC<MemberClassificationFieldsProp
           </p>
         )}
         <p id={`${idPrefix}-member-status-help`} className="text-theme-text-muted mt-1 text-xs">
-          Where they sit on the membership ladder. Any class can be probationary, regular or life; the tier ladder
-          advances this by years of service.
+          {classUnknown
+            ? 'Choose the member class first. It was never recorded for this member.'
+            : 'Where they sit on the membership ladder. Any class can be probationary, regular or life; the tier ladder advances this by years of service.'}
         </p>
       </div>
     </>

@@ -64,6 +64,7 @@ const open = async (page: Page, path: string, viewport: { width: number; height:
 const HUB_ROUTES = [
   '/members/admin',
   '/inventory/admin',
+  '/inventory/admin/quartermaster',
   '/training/admin?page=setup&tab=pipelines',
   '/scheduling/admin/planning',
   '/events/admin?tab=create',

@@ -43,8 +43,12 @@ test('the distribute scanner has room for its picture before the camera starts',
   await page.route('**/api/v1/inventory/members-summary**', (route) =>
     route.fulfill(json({ members: [MEMBER], total: 1 }))
   );
+  await page.route('**/api/v1/inventory/users/*/inventory', (route) =>
+    route.fulfill(json({ permanent_assignments: [], active_checkouts: [], issued_items: [] }))
+  );
   await page.goto('/inventory/admin/members');
-  await page.getByRole('button', { name: 'Assign items to Sam Reyes' }).click();
+  await page.getByRole('link', { name: /Sam Reyes/ }).click();
+  await page.getByRole('button', { name: 'Hand out gear to Sam Reyes' }).click();
   await expect(page.getByRole('button', { name: 'Start Camera' })).toBeVisible();
 
   expect(await previewWidth(page, 'inventory-scanner-viewport')).toBeGreaterThan(200);

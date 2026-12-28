@@ -1197,6 +1197,32 @@ class TestVerifyBackup:
             result.stdout + result.stderr
         )
 
+    @pytest.mark.skipif(Path("/keys").exists(), reason="/keys exists on this host")
+    def test_on_the_host_the_keys_come_from_the_install_directory(self, tmp_path, pair):
+        """backup-keygen.sh writes them there; /keys is only inside the backup
+        container, so the documented command failed on every host."""
+        env, plain, keys = self._setup(tmp_path, pair)
+        enc = plain.with_name(plain.name + ".enc")
+        _lib(
+            tmp_path.parent,
+            f'BACKUP_KEYS_DIR="{keys}" bk_encrypt_file "{plain}" "{enc}"',
+        )
+        del env["BACKUP_KEYS_DIR"]
+        install = tmp_path / "install"
+        (install / "scripts").mkdir(parents=True)
+        for script in SCRIPTS.iterdir():
+            if script.is_file():
+                shutil.copy(script, install / "scripts")
+        keys.rename(install / "backup-keys")
+
+        result = _run(
+            ["bash", str(install / "scripts" / VERIFY.name), str(enc)], env=env
+        )
+
+        assert "RESTORE VERIFICATION PASSED" in result.stdout, (
+            result.stdout + result.stderr
+        )
+
     def test_a_tampered_archive_fails_verification(self, tmp_path, pair):
         env, plain, keys = self._setup(tmp_path, pair)
         enc = plain.with_name(plain.name + ".enc")

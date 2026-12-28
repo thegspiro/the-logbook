@@ -37,6 +37,11 @@
       "id": "meetings",
       "say": "On any row, the Meetings button lists each one: how it counted, the check-in time, and who recorded it.",
       "caption": "The meetings behind the count"
+    },
+    {
+      "id": "past",
+      "say": "See a yellow notice? Past meetings are waiting. They don't count until someone confirms who was there, so finish them before the next election.",
+      "caption": "Confirm past meetings before the vote"
     }
   ]
 }

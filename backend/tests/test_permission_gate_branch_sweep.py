@@ -82,6 +82,11 @@ ALLOWED = {
     # without a settings grant has no business editing settings at all.
     ("organizations.py", "PATCH", "/settings", "admin.access"),
     ("organizations.py", "PATCH", "/settings/email", "admin.access"),
+    # `system.manage_mail_server` is likewise required *in addition to* the
+    # settings gate, to change which server or account sends email (owner
+    # decision, 2026-12-27). It narrows the write; it is not a way in.
+    ("organizations.py", "PATCH", "/settings", "system.manage_mail_server"),
+    ("organizations.py", "PATCH", "/settings/email", "system.manage_mail_server"),
     # `training.manage` is required *in addition to* the compliance gate to
     # preview the officer report and the chief's escalation, which list
     # members' compliance by name (owner decision, 2026-12-09). It narrows

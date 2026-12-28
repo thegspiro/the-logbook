@@ -1,7 +1,7 @@
 import { expect, type Locator } from '@playwright/test';
 
 import { centre, choose, settle, tap } from '../../lib/recorder';
-import { OFFICER, RECRUIT, pickAnswer, step, testingGuide } from '../../lib/testing';
+import { OFFICER, RECRUIT, agreeToRules, pickAnswer, step, testingGuide } from '../../lib/testing';
 
 /**
  * Knowledge and Skills Tests, Episode 5 — "Test Day".
@@ -39,6 +39,7 @@ testingGuide(
       await ring(card);
       await beat(1);
       await tap(page, card.getByRole('button', { name: 'Start' }));
+      await tap(page, await agreeToRules(page));
       await question('low-air alarm').waitFor();
       await settle(page);
     });

@@ -398,7 +398,7 @@ test('capture 8dl-hours-for-your-physical', async ({ page }) => {
     const description = main.getByText('Department physical', { exact: true });
     await shot('pending', async () => {
       expect(state.pendingReads).toContain('pending');
-      await expect(main.getByRole('button', { name: /Pending Review/ })).toHaveAttribute('aria-pressed', 'true');
+      await expect(main.getByRole('tab', { name: 'Pending Review' })).toHaveAttribute('aria-selected', 'true');
       await expect(main.getByText('1h 15m', { exact: true })).toBeVisible();
       await expect(main.getByText('Manual', { exact: true })).toBeVisible();
       await page.waitForTimeout(800);

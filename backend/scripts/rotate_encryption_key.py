@@ -75,6 +75,7 @@ _PLAIN_COLUMNS = [
             "areas_for_improvement",
             "officer_narrative",
             "reviewer_notes",
+            "trainee_comments",
         ],
     ),
     (
@@ -114,6 +115,9 @@ _PLAIN_COLUMNS = [
             "address_zip",
             "email",
             "personal_email",
+            "status_change_reason",
+            "interest_reason",
+            "calendar_feed_token",
         ],
     ),
     (
@@ -129,9 +133,24 @@ _PLAIN_COLUMNS = [
             "address_zip",
             "email",
             "status_token",
+            "interest_reason",
+            "deactivated_reason",
+            "withdrawal_reason",
+            "notes",
         ],
     ),
     ("member_leaves_of_absence", "id", ["reason"]),
+    ("member_service_periods", "id", ["notes"]),
+    ("meeting_attendees", "id", ["waiver_reason"]),
+    ("prospect_election_packages", "id", ["coordinator_notes"]),
+    ("prospect_interviews", "id", ["notes", "recommendation_notes"]),
+    ("evaluations", "id", ["data_snapshot"]),
+    ("evaluation_parts", "id", ["content"]),
+    ("evaluation_signatures", "id", ["comment"]),
+    ("evaluation_amendments", "id", ["reason"]),
+    ("evaluation_deletion_records", "id", ["reason"]),
+    ("events", "id", ["guest_check_in_token"]),
+    ("approval_step_records", "id", ["approval_token"]),
     ("training_waivers", "id", ["reason"]),
     ("attendance_waiver_requests", "id", ["reason"]),
     ("leave_requests", "id", ["reason"]),
@@ -150,6 +169,7 @@ _PLAIN_COLUMNS = [
             "address_state",
             "address_zip",
             "email",
+            "notes",
         ],
     ),
     ("event_external_attendees", "id", ["phone", "email"]),
@@ -260,7 +280,9 @@ _PLAIN_COLUMNS = [
 
 def _rotate_value(value: str, stats: dict) -> str | None:
     """Return the re-encrypted value, or None when no rewrite is needed."""
-    if not value:
+    # Blank text is left unencrypted by the encrypting migrations, so there is
+    # nothing here a key could open.
+    if not value or not value.strip():
         return None
     if decrypts_with_current_key(value):
         stats["current"] += 1

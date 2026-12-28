@@ -182,7 +182,7 @@ const MembershipTiersSection: React.FC<MembershipTiersSectionProps> = ({
               <span className="text-theme-text-primary block font-medium">Restart at zero</span>
               <span className="text-theme-text-muted block">
                 Service counts from the return date. Earlier service is kept on record as prior service but does not
-                count toward tiers.
+                count toward tiers. A life member comes back without Life status.
               </span>
             </span>
           </label>

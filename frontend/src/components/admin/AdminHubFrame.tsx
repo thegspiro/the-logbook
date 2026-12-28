@@ -6,6 +6,7 @@ import { useFirstLoadHold } from '../../hooks/useFirstLoadHold';
 import type { AdminHubSummary } from '../../types/adminHub';
 import AdminAttentionQueue from './AdminAttentionQueue';
 import AdminMetricsLine from './AdminMetricsLine';
+import AdminStatLine, { type AdminStat } from './AdminStatLine';
 import type { BreadcrumbItem } from '../ux/Breadcrumbs';
 import AdminPageHeader from './AdminPageHeader';
 
@@ -47,6 +48,12 @@ interface AdminHubFrameProps {
    * showing an error for a figure the viewer was never entitled to.
    */
   summary?: boolean;
+  /**
+   * Headline figures the caller works out itself, drawn in place of the
+   * summary's. For a hub with no summary of its own on the server; pass
+   * `summary={false}` with it.
+   */
+  stats?: AdminStat[] | undefined;
   title: string;
   description: string;
   /**
@@ -106,6 +113,7 @@ interface AdminHubFrameProps {
 export function AdminHubFrame({
   moduleKey,
   summary: wantsSummary = true,
+  stats,
   title,
   description,
   breadcrumbs,
@@ -179,30 +187,31 @@ export function AdminHubFrame({
   // The metrics take the description's line. A viewer with none -- a finance
   // officer without the manage grant, or a summary that failed -- reads the
   // description there instead.
-  const underTitle =
-    loading && summary === null ? (
-      <div className="shimmer-skeleton h-6 w-80 max-w-full rounded" aria-hidden="true" />
-    ) : summary && ((summary.metrics ?? []).length > 0 || queueCount > 0) ? (
-      <AdminMetricsLine
-        metrics={summary.metrics ?? []}
-        queueCount={queueCount}
-        queueOpen={queueOpen}
-        onToggleQueue={() => setQueueOpen((open) => !open)}
-        queueId={queueId}
-      />
-    ) : (
-      <>
-        {description}
-        {error && !loading && (
-          <p className="mt-1 text-xs" role="status">
-            {error}{' '}
-            <button type="button" onClick={() => void load()} className="text-theme-accent-red font-semibold underline">
-              Try again
-            </button>
-          </p>
-        )}
-      </>
-    );
+  const underTitle = stats ? (
+    <AdminStatLine stats={stats} label={`${title} figures`} />
+  ) : loading && summary === null ? (
+    <div className="shimmer-skeleton h-6 w-80 max-w-full rounded" aria-hidden="true" />
+  ) : summary && ((summary.metrics ?? []).length > 0 || queueCount > 0) ? (
+    <AdminMetricsLine
+      metrics={summary.metrics ?? []}
+      queueCount={queueCount}
+      queueOpen={queueOpen}
+      onToggleQueue={() => setQueueOpen((open) => !open)}
+      queueId={queueId}
+    />
+  ) : (
+    <>
+      {description}
+      {error && !loading && (
+        <p className="mt-1 text-xs" role="status">
+          {error}{' '}
+          <button type="button" onClick={() => void load()} className="text-theme-accent-red font-semibold underline">
+            Try again
+          </button>
+        </p>
+      )}
+    </>
+  );
 
   return (
     <div>

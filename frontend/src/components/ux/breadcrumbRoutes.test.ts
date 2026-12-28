@@ -24,6 +24,7 @@ import { fileURLToPath } from 'node:url';
 import { barePath, routeGate, routeSources } from '../../test/routeGates';
 import { BREADCRUMB_ROUTES } from './breadcrumbRoutes';
 import { SCHEDULING_HUB_CARDS } from '../../pages/scheduling/admin/schedulingHubCards';
+import { QUARTERMASTER_SHELL_PATHS } from '../../modules/inventory/pages/inventoryAdminAreas';
 import { INVENTORY_HUB_CARDS } from '../../modules/inventory/pages/inventoryHubCards';
 
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -69,6 +70,7 @@ const HUB_TITLE_SOURCES: Record<string, string> = {
   // These two hubs' headers are drawn by the layout every page in the hub shares.
   '/scheduling/admin': 'pages/scheduling/admin/SchedulingAdminLayout.tsx',
   '/inventory/admin': 'modules/inventory/components/InventoryAdminLayout.tsx',
+  '/inventory/admin/quartermaster': 'modules/inventory/components/QuartermasterLayout.tsx',
   '/members/admin': 'pages/MembersAdminHub.tsx',
   '/training/admin': 'pages/TrainingAdminPage.tsx',
   '/events/admin': 'pages/EventsAdminHub.tsx',
@@ -193,6 +195,8 @@ describe('breadcrumb route registry', () => {
     // Inventory declares its cards as data, which makes the obligation
     // derivable: a card is a page of Inventory Administration, so any card
     // route that does not already sit under /inventory/admin has to say so.
+    // The Quartermaster's cards are pages of its own layout, whose trail is
+    // Administration alone, so they owe this hub nothing.
     // A card pointing outside the module altogether (EMS Supplies →
     // /medical-supplies) is excluded — `withHubCrumb` needs a shared ancestor
     // and would insert nothing there anyway.
@@ -209,7 +213,7 @@ describe('breadcrumb route registry', () => {
     expect(componentFiles.size, 'could not read the lazy imports out of the inventory routes').toBeGreaterThan(10);
 
     const owed = INVENTORY_HUB_CARDS.map((card) => barePath(card.path)).filter(
-      (route) => route.startsWith('/inventory/') && !route.startsWith(HUB)
+      (route) => route.startsWith('/inventory/') && !route.startsWith(HUB) && !QUARTERMASTER_SHELL_PATHS.has(route)
     );
     expect(owed.length, 'no inventory card sits outside the hub’s URL space, so this checks nothing').toBeGreaterThan(
       0

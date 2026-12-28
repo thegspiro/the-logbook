@@ -23,7 +23,7 @@ inventory module. What the module does and how departments use it is on
 | `/inventory/admin/pool`                    | Pool Items                         | `inventory.manage`                                                     |
 | `/inventory/admin/categories`              | Categories                         | `inventory.manage`                                                     |
 | `/inventory/admin/maintenance`             | Maintenance Records                | `inventory.manage`                                                     |
-| `/inventory/admin/members`                 | Member Equipment                   | `inventory.manage`                                                     |
+| `/inventory/admin/members`                 | Member Gear                        | `inventory.manage`                                                     |
 | `/inventory/admin/charges`                 | Charges & Fees                     | `inventory.manage`                                                     |
 | `/inventory/admin/returns`                 | Return Requests                    | `inventory.manage`                                                     |
 | `/inventory/admin/requests`                | Gear Requests                      | `inventory.manage`                                                     |
@@ -72,10 +72,9 @@ the page.
 
 ### Inventory Administration hub
 
-Navigation is drawn the way Training Administration's is: seven area tabs
-(**Overview**, **Catalog**, **Issuance & Members**, **Requests & Approvals**,
-**Readiness & Compliance**, **Department Store**, **Setup & Tools**) above a
-strip of the chosen area's pages. The pages are the hub cards
+Navigation is drawn the way Training Administration's is: five area tabs
+(**Overview**, **Catalog**, **Readiness & Compliance**, **Department Store**,
+**Setup & Tools**) above a strip of the chosen area's pages. The pages are the hub cards
 (`inventoryHubCards.ts`), grouped by `inventoryAdminAreas.ts`.
 
 Each page keeps its own route. `InventoryAdminLayout` draws the header, and the
@@ -98,14 +97,26 @@ which share one catalog partitioned by `inventory_categories.item_type`.
   `inventory.view_medical` nor `inventory.check_*`.
 - The hub admits checklist officers and store managers, whose consoles it
   links to; each page still resolves its own permission.
-- The attention queue reads ten sources. Each carries a shape check, and a
+- The queue covers the stock (maintenance, deliveries, low stock). Each source carries a shape check, and a
   source that fails or returns a malformed body is named in a "Some inventory
-  services did not respond" banner rather than crashing the page. Open return
-  notices are read with `status=requested`; departure clearances are fetched
-  in every status and filtered to the two open ones (`initiated`,
-  `in_progress`), named by `member_name`.
+  services did not respond" banner rather than crashing the page.
 - Screens that are about gear keep the quartermaster's vocabulary: My Issued
   Gear, Gear Requests, Gear Kits.
+
+### Quartermaster
+
+`/inventory/admin/quartermaster` is the Desk, with its own menu entry
+_(2026-12-27)_. Its pages kept their URLs when they left the hub. Three lists have
+to agree, and `inventoryAdminAreas.test.ts` checks them: the routes wrapped in
+`QuartermasterLayout`, `QUARTERMASTER_SHELL_PATHS`, and `QUARTERMASTER_PATHS` in
+`adminNavigation.ts`, which decides which menu entry is current.
+
+`useQuartermasterData` loads the five queues and the member list once for the
+header, and the Desk reads them through `useQuartermasterShell()`. The hub's
+Overview calls the same hook for the count it links across with. Departure
+clearances are asked for in both open statuses (`initiated` and `in_progress`),
+because the endpoint is paged. A source that fails shows as a dash or "This list
+did not load.", never as a zero.
 
 The **Department Store** console (`/inventory/admin/store`) renders inside
 the hub's shared administration frame (header, metrics row, attention queue).
@@ -1023,6 +1034,7 @@ Request status labels are `EQUIPMENT_REQUEST_STATUS_LABELS` in
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `InventoryItemsPage`    | Items list: filters, location cards, pins, grouping, bulk actions, label selection                                                      |
 | `InventoryAdminHub`     | Inventory Administration's Overview, inside `InventoryAdminLayout` (pages in `inventoryHubCards.ts`, areas in `inventoryAdminAreas.ts`) |
+| `QuartermasterPage`     | The Quartermaster's Desk, inside `QuartermasterLayout`                                                                                  |
 | `InventoryMembersPage`  | Per-member inventory view with sorting and expandable details                                                                           |
 | `ItemDetailPage`        | Item detail with barcode sidebar and tabs                                                                                               |
 | `MyEquipmentPage`       | My Issued Gear                                                                                                                          |

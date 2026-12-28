@@ -22,7 +22,7 @@
     },
     {
       "id": "rule",
-      "say": "Open Issuance Allowances, and press New Allowance. Pick a category, like uniform shirts. Pick who it's for. Set the most they can get, and how often: per year, per career, or one time."
+      "say": "Under Kits and Limits, open Issuance Allowances, and press New Allowance. Pick a category, like uniform shirts. Pick who it's for. Set the most they can get, and how often: per year, per career, or one time."
     },
     {
       "id": "says",
@@ -40,7 +40,7 @@
     {
       "id": "anyway",
       "section": "When the answer is yes anyway",
-      "say": "Then a shirt gets ruined on a call, and they're already at three. Rules need a door in them. Go to Pool Items, press Issue on that shirt, and tick Override allowance. Write the reason."
+      "say": "Then a shirt gets ruined on a call, and they're already at three. Rules need a door in them. In Inventory Administration, go to Pool Items, press Issue on that shirt, and tick Override allowance. Write the reason."
     },
     {
       "id": "fair",

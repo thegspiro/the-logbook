@@ -115,7 +115,9 @@ function buildInitialForm(
     // existed. A member on a department tier whose class was never recorded
     // reads as operational here and is written as such on save -- an officer
     // opening this page to set the class is the intended way out.
-    member_class: effectiveMemberClass(user.member_class, user.membership_type) ?? MemberClass.OPERATIONAL,
+    // Blank when nothing on record says, so the control asks for it instead of
+    // showing a class the save would not send.
+    member_class: effectiveMemberClass(user.member_class, user.membership_type) ?? '',
     member_status:
       canonicalMemberStatus(user.member_status) ?? canonicalMemberStatus(user.membership_type) ?? MemberStatus.REGULAR,
     compliance_exempt: user.compliance_exempt || false,

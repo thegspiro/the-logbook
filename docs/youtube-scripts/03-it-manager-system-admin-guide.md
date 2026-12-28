@@ -827,6 +827,14 @@ Outside Apparatus is new (2026-09-27). New footage needed.]**
 > A date fewer members logged stays an ordinary record. Running the same file
 > twice is safe, and the log tells you what became of every row."
 
+**[SCREEN: Step 8, Business meetings: **Meetings follow a schedule**, second Monday at 7 PM, **Create meetings**; then the yellow notice with **Confirm past meetings**.]**
+
+> "Step eight is for business meetings. A date enough members logged becomes
+> a past meeting, with those members marked present. Set it up, look over
+> the dates, then select Create meetings. Then have this done before your
+> next election. None of these meetings counts toward voting until your
+> secretary compares each one with its minutes, and confirms who was there."
+
 **[SCREEN: A committed step's "Undo this step" button; the "Undo the training records?" confirmation with its counts. ADDED 2026-11-20]**
 
 > "And if a step went in wrong — a subject mapped to the wrong course, a member
@@ -2161,7 +2169,7 @@ redesign) panel open]**
 > accepting submissions**. Until somebody holds the position, anything filed
 > there waits unread. And appointing someone grants `training.manage` and
 > starts copying them on urgent certification alerts. So either appoint before
-> you announce the upgrade, or open Administration, Forms & Comms, Suggestion
+> you announce the upgrade, or open Administration, Forms and Communications, Suggestion
 > Boxes, and untick **Accepting submissions**."
 
 **[SCREEN: `GET /api/v1/users/property-return-reminders/overdue` output, then
@@ -2354,13 +2362,16 @@ docker compose exec mysql mysqldump -u root -p intranet_db > backup_$(date +%Y%m
 **[SCREEN: Show the `backup` service in docker-compose.prod.yml]**
 
 > "Every night it snapshots the database, the uploads, and the audit archives
-> into a backups volume, and prunes anything older than your retention setting.
-> Three environment variables control it: `BACKUP_TIME`, which is the run time
-> in UTC; `BACKUP_RETENTION_DAYS`; and `VERIFY_EVERY_N_BACKUPS`."
+> into a backups volume, and prunes anything older than your retention setting,
+> except the first backup of each month, which it keeps for a year. Four
+> environment variables control it: `BACKUP_TIME`, which is the run time in
+> UTC; `BACKUP_RETENTION_DAYS`; `BACKUP_RETENTION_MONTHS`; and
+> `VERIFY_EVERY_N_BACKUPS`."
 
-**[SCREEN: Show BACKUP_TIME, BACKUP_RETENTION_DAYS, VERIFY_EVERY_N_BACKUPS]**
+**[SCREEN: Show BACKUP_TIME, BACKUP_RETENTION_DAYS, BACKUP_RETENTION_MONTHS,
+VERIFY_EVERY_N_BACKUPS]**
 
-> "That third one is my favorite feature in the whole platform, and I want to
+> "That last one is my favorite feature in the whole platform, and I want to
 > explain why it matters."
 
 **[CALLOUT: "A backup you've never restored is a hope, not a plan"]**

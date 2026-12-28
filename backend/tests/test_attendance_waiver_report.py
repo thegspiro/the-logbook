@@ -27,6 +27,7 @@ from app.services.attendance_waiver_report import (
     AttendanceWaiverReport,
     ReportFilters,
 )
+from app.utils.csv_export import UTF8_BOM
 from tests.test_attendance_waiver_endpoints import _APP, _CURRENT
 from tests.waiver_request_support import (
     assign,
@@ -269,7 +270,7 @@ class TestTheExport:
         assert "training_waiver_requests.csv" in resp.headers["content-disposition"]
         assert resp.headers["cache-control"] == "no-store"
 
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert rows[0] == [
             "Member",
             "Session",
@@ -305,7 +306,7 @@ class TestTheExport:
     async def test_it_takes_the_same_filters(self, as_user, dept):
         resp = await _get(as_user, dept.trainer, f"{TRAINING}/export", status="denied")
         assert resp.status_code == 200, resp.text
-        rows = list(csv.reader(io.StringIO(resp.text)))
+        rows = list(csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM))))
         assert [r[1] for r in rows[1:]] == ["Hose Drill"]
 
     async def test_a_name_that_looks_like_a_formula_is_neutralized(
@@ -317,7 +318,11 @@ class TestTheExport:
 
         resp = await _get(as_user, dept.trainer, f"{TRAINING}/export")
         assert resp.status_code == 200, resp.text
-        cells = [c for row in csv.reader(io.StringIO(resp.text)) for c in row]
+        cells = [
+            c
+            for row in csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM)))
+            for c in row
+        ]
         assert "=HYPERLINK(1) Member" not in cells
         assert "+Drill" not in cells
         assert not any(c.startswith(("=", "+")) for c in cells)
@@ -413,7 +418,10 @@ class TestTheExportStreams:
         assert chunks[0].startswith("Member,Session,")
         assert chunks[1].count("\n") == 2
         assert chunks[2].count("\n") == 1
-        titles = [r[1] for r in csv.reader(io.StringIO("".join(chunks)))][1:]
+        titles = [
+            r[1]
+            for r in csv.reader(io.StringIO("".join(chunks).removeprefix(UTF8_BOM)))
+        ][1:]
         assert titles == ["Ladder Drill", "Pump Drill", "Hose Drill"]
 
     async def test_the_route_streams_from_its_own_session(
@@ -425,7 +433,9 @@ class TestTheExportStreams:
         resp = await _get(as_user, dept.trainer, f"{TRAINING}/export")
         assert resp.status_code == 200, resp.text
         assert len(export_sessions) == 1
-        titles = [r[1] for r in csv.reader(io.StringIO(resp.text))][1:]
+        titles = [
+            r[1] for r in csv.reader(io.StringIO(resp.text.removeprefix(UTF8_BOM)))
+        ][1:]
         assert titles == ["Ladder Drill", "Pump Drill", "Hose Drill"]
 
     async def test_the_audit_is_committed_before_the_file_is_read(

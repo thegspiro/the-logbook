@@ -541,6 +541,7 @@ async def change_member_status(
     history = MemberServiceHistoryService(db)
     previous = UserStatus(previous_status)
     service_credit = None
+    standing_change: dict[str, str | None] = {}
     today = await resolve_org_today(db, current_user.organization_id)
     separation_date = None
     history_person_id = None
@@ -572,6 +573,7 @@ async def change_member_status(
         service_credit = request.service_credit or await history.get_rejoin_default(
             str(current_user.organization_id)
         )
+        standing_before = member.member_status
         try:
             await history.record_rejoin(
                 member,
@@ -580,6 +582,7 @@ async def change_member_status(
                 str(current_user.id),
                 previous_service_end=request.previous_service_end,
                 today=today,
+                returning_as=new_status,
             )
             await HistoryMemberSync(db).member_returned(
                 member, request.rejoin_date or today, str(current_user.id)
@@ -588,6 +591,11 @@ async def change_member_status(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail(e)
             )
+        if member.member_status != standing_before:
+            standing_change = {
+                "previous_membership_status": standing_before,
+                "new_membership_status": member.member_status,
+            }
 
     # Update the status and record when it changed. status_changed_at stays
     # the moment of the change even when the separation is back-dated; the
@@ -635,6 +643,7 @@ async def change_member_status(
             "new_status": new_status.value,
             "reason": request.reason,
             **({"service_credit": service_credit.value} if service_credit else {}),
+            **standing_change,
             **(
                 {"separation_date": separation_date.isoformat()}
                 if separation_date

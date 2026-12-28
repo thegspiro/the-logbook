@@ -80,12 +80,23 @@ async def _page(path: str, settings: dict[str, Any]) -> Any:
         async def settings(self, _org_id: str) -> Any:
             return row
 
+    class NoPhotos:
+        def __init__(self, _db: Any) -> None:
+            pass
+
+        async def slot_photos(self, _org: str) -> dict[str, Any]:
+            return {}
+
+        async def post_photos(self, _org: str, _ids: Any) -> dict[str, Any]:
+            return {}
+
     async def no_logo(_db: Any) -> None:
         return None
 
     site.OrganizationService = Modules
     site.PublicSiteService = Settings
     site._logo_version = no_logo
+    site.PublicSitePhotoService = NoPhotos
 
     db = _Db(_org(settings))
     full = f"{MEMBERS_API}{site.PREVIEW_PREFIX}{path}"

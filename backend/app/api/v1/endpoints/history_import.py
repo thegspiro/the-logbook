@@ -35,7 +35,7 @@ from app.services.history_import_service import (
     ImportNotFound,
 )
 from app.services.upload_scanning import reject_if_malicious
-from app.utils.csv_export import SafeCsvWriter
+from app.utils.csv_export import SafeCsvWriter, for_excel
 from app.utils.upload_limits import read_upload_limited
 
 router = APIRouter()
@@ -73,7 +73,7 @@ async def download_template(
     writer.writerow(engine.TEMPLATE_HEADERS)
     writer.writerow(engine.TEMPLATE_EXAMPLE)
     return Response(
-        content=buffer.getvalue(),
+        content=for_excel(buffer.getvalue()),
         media_type="text/csv",
         headers={
             "Content-Disposition": 'attachment; filename="history-roster-template.csv"'

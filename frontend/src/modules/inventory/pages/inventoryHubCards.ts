@@ -61,17 +61,21 @@ import {
  * Section headings, in render order.
  *
  * Grouped by what the officer is doing rather than by which table the page
- * reads — "Requests & Approvals" is one queue of decisions whether the thing
- * being decided is a gear request, a return or a write-off.
+ * reads — "Requests & Returns" is what members are asking of the quartermaster
+ * whether they want gear or are bringing it back.
  */
 export const INVENTORY_HUB_SECTIONS = [
   'Supply lines',
   'Catalog',
-  'Issuance & Members',
-  'Requests & Approvals',
   'Readiness & Compliance',
   'Department Store',
   'Setup & Tools',
+  // The Quartermaster's tabs, drawn on their own page rather than this hub.
+  'Member Gear',
+  'Requests & Returns',
+  'Loans',
+  'Kits & Limits',
+  'Losses & Charges',
 ] as const;
 export type InventoryHubSection = (typeof INVENTORY_HUB_SECTIONS)[number];
 
@@ -238,14 +242,14 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     requiresModule: 'inventory',
   },
 
-  // ── Issuance & Members ─────────────────────────────────────────────────
+  // ── The Quartermaster's pages ──────────────────────────────────────────
   {
     id: 'members',
     label: 'Members',
     description: 'View and manage per-member equipment assignments',
     path: '/inventory/admin/members',
     icon: Users,
-    section: 'Issuance & Members',
+    section: 'Member Gear',
     tone: 'emerald',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -256,7 +260,7 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: 'Serialized gear due back on a specific date',
     path: '/inventory/checkouts',
     icon: ArrowDownToLine,
-    section: 'Issuance & Members',
+    section: 'Loans',
     tone: 'amber',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -267,7 +271,7 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: 'Kit templates for multi-item issuance',
     path: '/inventory/admin/kits',
     icon: BoxSelect,
-    section: 'Issuance & Members',
+    section: 'Kits & Limits',
     tone: 'purple',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -278,7 +282,7 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: 'Cap how many units per category a member can be issued',
     path: '/inventory/admin/allowances',
     icon: SlidersHorizontal,
-    section: 'Issuance & Members',
+    section: 'Kits & Limits',
     tone: 'blue',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -289,20 +293,19 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: "Plan a new issue: who's impacted, sizes needed, who to contact",
     path: '/inventory/admin/impact-planner',
     icon: Target,
-    section: 'Issuance & Members',
+    section: 'Kits & Limits',
     tone: 'purple',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
   },
 
-  // ── Requests & Approvals ───────────────────────────────────────────────
   {
     id: 'requests',
     label: 'Gear Requests',
     description: 'Review member requests for equipment',
     path: '/inventory/admin/requests',
     icon: ClipboardList,
-    section: 'Requests & Approvals',
+    section: 'Requests & Returns',
     tone: 'yellow',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -313,7 +316,7 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: 'Review and process member return requests',
     path: '/inventory/admin/returns',
     icon: CornerDownLeft,
-    section: 'Requests & Approvals',
+    section: 'Requests & Returns',
     tone: 'yellow',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -324,7 +327,7 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: 'Track and manage supply reorder requests',
     path: '/inventory/admin/reorder',
     icon: Truck,
-    section: 'Requests & Approvals',
+    section: 'Catalog',
     tone: 'indigo',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -335,7 +338,7 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: 'Process loss and damage write-off requests',
     path: '/inventory/admin/write-offs',
     icon: FileX,
-    section: 'Requests & Approvals',
+    section: 'Losses & Charges',
     tone: 'red',
     permission: 'inventory.manage',
     requiresModule: 'inventory',
@@ -346,7 +349,7 @@ export const INVENTORY_HUB_CARDS: InventoryHubCard[] = [
     description: 'Cost recovery for lost or damaged items',
     path: '/inventory/admin/charges',
     icon: DollarSign,
-    section: 'Requests & Approvals',
+    section: 'Losses & Charges',
     tone: 'green',
     permission: 'inventory.manage',
     requiresModule: 'inventory',

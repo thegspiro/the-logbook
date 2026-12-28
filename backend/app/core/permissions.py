@@ -490,8 +490,9 @@ EVENTS_REOPEN_ATTENDANCE = Permission(
 # crew (a Santamobile run, a parade) but is not a shift. Its own namespace
 # rather than events.*, because a seat behind the wheel carries an EVOC rule
 # and the hours go to Admin Hours, never to shift records. Every seeded list
-# granting events.manage grants the manage half and every list granting
-# events.view grants the signup half; tests/test_apparatus_event_grants.py
+# granting events.manage grants the manage half, except the administrative
+# aides, who run no crews, and every list granting events.view grants the
+# signup half; tests/test_apparatus_event_grants.py
 # holds that pairing, and migration 3f8a1c6e2b94 applies it to stored rows.
 APPARATUS_EVENTS_SIGNUP = Permission(
     "apparatus_events.signup",
@@ -600,6 +601,16 @@ SYSTEM_RUN_TASKS = Permission(
 SYSTEM_MANAGE_LINK_DOMAIN = Permission(
     "system.manage_link_domain",
     "Change the address links in outgoing email use",
+    PermissionCategory.ADMIN,
+)
+# The mail server receives every password-reset link and ballot the department
+# sends, so whoever chooses it can read them and sign in as somebody with more
+# access. Held by no default role but the wildcard one (owner decision,
+# 2026-12-27); settings.manage still covers the sender name and the on/off
+# switch.
+SYSTEM_MANAGE_MAIL_SERVER = Permission(
+    "system.manage_mail_server",
+    "Change the mail server or account that sends the department's email",
     PermissionCategory.ADMIN,
 )
 
@@ -1030,6 +1041,7 @@ ALL_PERMISSIONS: list[Permission] = [
     ADMIN_ACCESS,
     SYSTEM_RUN_TASKS,
     SYSTEM_MANAGE_LINK_DOMAIN,
+    SYSTEM_MANAGE_MAIL_SERVER,
     # Minutes
     MINUTES_VIEW,
     MINUTES_MANAGE,
@@ -3288,6 +3300,49 @@ DEFAULT_POSITIONS["physicals_coordinator"] = {
         MEDICAL_SCREENING_VIEW_DETAILS.name,
         MEDICAL_SCREENING_MANAGE.name,
     ],
+}
+
+# The Chief's and the President's administrative aides (owner decision,
+# 2026-12-28): the baseline, as each one's own copy (pitfall #23), plus the
+# office work an aide does and read-only oversight. Neither changes member
+# records, gives out positions, approves money or staffs a shift; a department
+# widens that itself. "Administrative" is in the name because a plain "Chief's
+# aide" is often the Chief's driver, an operational job.
+# tests/test_administrative_aide_positions.py holds the set, and migration
+# 3f9b6d20c8e7 gives existing departments the positions.
+_AIDE_OFFICE_WORK = [
+    USERS_VIEW.name,
+    USERS_VIEW_CONTACT.name,
+    # Without APPARATUS_EVENTS_MANAGE, which every other list holding this one
+    # carries: it assigns members to crew seats.
+    EVENTS_MANAGE.name,
+    CRR_RECORD.name,
+    MEETINGS_MANAGE.name,
+    MINUTES_MANAGE.name,
+    DOCUMENTS_MANAGE.name,
+    FORMS_MANAGE.name,
+    REPORTS_VIEW.name,
+    COMPLIANCE_VIEW.name,
+]
+DEFAULT_POSITIONS["chief_administrative_aide"] = {
+    "name": "Administrative Aide to the Chief",
+    "slug": "chief_administrative_aide",
+    "description": "Handles the Chief's office work; not an operational position",
+    "is_system": True,
+    "priority": 55,
+    "kind": POSITION_KIND_OFFICE,
+    "permissions": list(DEFAULT_POSITIONS["member"]["permissions"])
+    + _AIDE_OFFICE_WORK
+    + [APPARATUS_VIEW.name, FACILITIES_VIEW.name],
+}
+DEFAULT_POSITIONS["president_administrative_aide"] = {
+    "name": "Administrative Aide to the President",
+    "slug": "president_administrative_aide",
+    "description": "Handles the President's office work; not an operational position",
+    "is_system": True,
+    "priority": 55,
+    "kind": POSITION_KIND_OFFICE,
+    "permissions": list(DEFAULT_POSITIONS["member"]["permissions"]) + _AIDE_OFFICE_WORK,
 }
 
 

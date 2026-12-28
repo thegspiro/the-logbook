@@ -811,6 +811,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         anyPermission: ['inventory.manage', 'inventory.check_manage', 'storefront.manage'],
         module: 'inventory',
       },
+      {
+        path: '/inventory/admin/quartermaster',
+        label: 'Quartermaster desk',
+        permission: 'inventory.manage',
+        module: 'inventory',
+      },
       { path: '/inventory/admin/setup', label: 'Inventory setup', permission: 'inventory.manage', module: 'inventory' },
       { path: '/inventory/admin/items', label: 'Admin — items', permission: 'inventory.manage', module: 'inventory' },
       {
@@ -833,7 +839,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
       },
       {
         path: '/inventory/admin/members',
-        label: 'Admin — member issue',
+        label: 'Admin — member gear',
         permission: 'inventory.manage',
         module: 'inventory',
       },
@@ -1076,6 +1082,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         path: '/elections/attendance',
         label: 'Election meeting attendance',
         permission: 'elections.manage',
+        module: 'elections',
+      },
+      {
+        path: '/elections/past-meetings',
+        label: 'Confirm past meetings',
+        permission: 'meetings.manage',
         module: 'elections',
       },
     ],
@@ -1698,7 +1710,7 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         label: 'Public website news posts',
         permission: 'settings.manage',
         module: 'public_info',
-        note: 'Reached from the News section of the public website settings',
+        note: 'Reached from the News page of the public website editor',
       },
       { path: '/admin/audit-log', label: 'Audit log', permission: 'audit.view' },
       { path: '/admin/security-alerts', label: 'Security alerts', permission: 'audit.view' },
