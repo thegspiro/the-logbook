@@ -26,7 +26,7 @@ from typing import (
 )
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, delete, or_, select
+from sqlalchemy import and_, delete, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import flag_modified
 
@@ -314,7 +314,28 @@ class ImportedSignupService:
                     TrainingRecord.start_time,
                     TrainingRecord.hours_completed,
                     TrainingRecord.created_at,
-                ).where(
+                    Event.start_datetime,
+                    Event.end_datetime,
+                    func.coalesce(
+                        EventRSVP.override_check_in_at, EventRSVP.checked_in_at
+                    ),
+                )
+                # Credit an event gave carries no clock times of its own.
+                .outerjoin(
+                    Event,
+                    and_(
+                        Event.id == TrainingRecord.source_event_id,
+                        Event.organization_id == org_id,
+                    ),
+                )
+                .outerjoin(
+                    EventRSVP,
+                    and_(
+                        EventRSVP.event_id == Event.id,
+                        EventRSVP.user_id == TrainingRecord.user_id,
+                    ),
+                )
+                .where(
                     TrainingRecord.organization_id == org_id,
                     TrainingRecord.user_id.in_(users),
                     *_vouched_training(),
@@ -323,14 +344,32 @@ class ImportedSignupService:
                     TrainingRecord.completion_date.between(first, last),
                 )
             )
-            for rid, user_id, day, began, hours, saved in training.all():
+            for (
+                rid,
+                user_id,
+                day,
+                began,
+                hours,
+                saved,
+                opens_at,
+                closes_at,
+                came_at,
+            ) in training.all():
                 started: Optional[datetime] = None
-                ended: Optional[datetime] = None
-                if day is not None and began is not None and hours:
+                if day is not None and began is not None:
                     started = datetime.combine(day, began, tzinfo=tz).astimezone(
                         timezone.utc
                     )
-                    ended = started + timedelta(hours=float(hours))
+                elif (opens := as_utc(opens_at)) and local_date(opens, tz) == day:
+                    # A record whose date an officer has corrected no longer
+                    # happened when the event did, and is compared by its day.
+                    closes = as_utc(closes_at)
+                    arrived = as_utc(came_at)
+                    # An officer can check somebody in after the event, so only
+                    # an arrival during it says when their time began.
+                    during = arrived and closes and opens < arrived < closes
+                    started = arrived if during else opens
+                ended = started + timedelta(hours=float(hours)) if started else None
                 add(
                     ImportedRecordKind.TRAINING_RECORD,
                     rid,

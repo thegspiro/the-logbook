@@ -1812,10 +1812,10 @@ class TestWhatAnAnswerRestsOn:
         service = TrainingSessionService(db_session)
         event_id, session_id = event.id, session.id
 
-        async def _credit(day):
+        async def _credit(day, hour=14):
             event = await db_session.get(Event, event_id)
-            event.start_datetime = _at(day, 14)
-            event.end_datetime = _at(day, 17)
+            event.start_datetime = _at(day, hour)
+            event.end_datetime = _at(day, hour + 3)
             await db_session.flush()
             if with_details:
                 await service._finalize_training_records(
@@ -1846,6 +1846,17 @@ class TestWhatAnAnswerRestsOn:
         await _credit(20)
         assert await _standing() == ("open", False)
 
+        # The same day as the party, and over before it began.
+        await _credit(7, 8)
+        assert await _standing() == ("open", False)
+
+        await _credit(7)
+        assert await _standing() == ("matched", True)
+
+        # Moved off it again: the record's own date and hours stay the same.
+        await _credit(7, 8)
+        assert await _standing() == ("open", False)
+
         await _credit(7)
         assert await _standing() == ("matched", True)
 
@@ -1854,6 +1865,69 @@ class TestWhatAnAnswerRestsOn:
 
         await _credit(7)
         assert await _standing() == ("matched", True)
+
+    @pytest.mark.parametrize(
+        ("arrived", "status"),
+        [(None, "matched"), (_at(7, 16), "open"), (_at(9, 9), "matched")],
+    )
+    async def test_event_credit_runs_from_when_the_member_came(
+        self, db_session, arrived, status
+    ):
+        """A check-in during the class dates its time; one written later by an
+        officer does not."""
+        org, _, _, _, bob, _ = await _committed(db_session)
+        party = await _one(db_session, org, "Birthday Party", bob)
+        party.starts_at, party.ends_at = _at(7, 14), _at(7, 16)
+        event = Event(
+            id=_uid(),
+            organization_id=org,
+            title="Pump Operations",
+            event_type=EventType.TRAINING,
+            start_datetime=_at(7, 14),
+            end_datetime=_at(7, 18),
+        )
+        db_session.add(event)
+        await db_session.flush()
+        db_session.add_all(
+            [
+                EventRSVP(
+                    organization_id=org,
+                    event_id=event.id,
+                    user_id=bob,
+                    status=RSVPStatus.GOING,
+                    checked_in=True,
+                    checked_in_at=arrived,
+                ),
+                TrainingRecord(
+                    id=_uid(),
+                    organization_id=org,
+                    user_id=bob,
+                    source_event_id=event.id,
+                    course_name="Pump Operations",
+                    training_type=TrainingType.CONTINUING_EDUCATION,
+                    completion_date=date(2016, 5, 7),
+                    hours_completed=2,
+                    status=TrainingStatus.COMPLETED,
+                ),
+            ]
+        )
+        await db_session.commit()
+        record_id = await db_session.scalar(
+            select(TrainingRecord.id).where(TrainingRecord.source_event_id == event.id)
+        )
+
+        await ImportedSignupService(db_session).recheck_records(org, {record_id: bob})
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == status
+
+        # The class was on another day, whatever the record's event says.
+        await db_session.execute(
+            update(TrainingRecord)
+            .where(TrainingRecord.id == record_id)
+            .values(completion_date=date(2016, 5, 20))
+        )
+        await ImportedSignupService(db_session).record_changed(org, record_id, bob)
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
 
     async def test_deleted_time_leaves_it_to_other_time(self, db_session):
         org, admin, import_id = await _setup(db_session)

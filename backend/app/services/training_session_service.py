@@ -2092,7 +2092,7 @@ class TrainingSessionService:
                     training_type=TrainingType.CONTINUING_EDUCATION,
                 )
                 self.db.add(record)
-            elif self._credit_differs(record, event_date, minutes):
+            else:
                 recredited.append(record)
             record.course_name = event.title
             record.course_id = None
@@ -2113,21 +2113,12 @@ class TrainingSessionService:
         await self._weigh_signups_again(organization_id, recredited)
         return written
 
-    @staticmethod
-    def _credit_differs(record: TrainingRecord, day: date, minutes: int) -> bool:
-        """Whether crediting this record again changes when it was or how long,
-        or restores credit that had been withdrawn."""
-        return (
-            record.status != TrainingStatus.COMPLETED
-            or record.completion_date != day
-            or round(float(record.hours_completed or 0), 2) != round(minutes / 60.0, 2)
-        )
-
     async def _weigh_signups_again(
         self, organization_id: UUID | str, records: Sequence[TrainingRecord]
     ) -> None:
-        """Compare imported sign-ups again with credit that has changed: each
-        record may answer a different one now, or none."""
+        """Compare imported sign-ups again with credit given a second time. The
+        class may have moved, which the record itself does not show, so each
+        may answer a different one now, or none."""
         signups = ImportedSignupService(self.db)
         for record in records:
             await signups.record_changed(
@@ -3426,8 +3417,7 @@ class TrainingSessionService:
             )
 
             if existing_record:
-                if self._credit_differs(existing_record, event_date, minutes):
-                    recredited.append(existing_record)
+                recredited.append(existing_record)
                 existing_record.source_event_id = event_id
                 existing_record.hours_completed = hours_completed
                 existing_record.scheduled_date = event_date
