@@ -828,6 +828,14 @@ def member_values(raw: Mapping[str, Any], settings: Settings) -> Dict[str, str]:
     return values
 
 
+def has_clock_times(item: RoutedItem) -> bool:
+    """Whether the row says when the hours began and ended."""
+    return (
+        shift_engine.parse_clock(item.start_cell) is not None
+        and shift_engine.parse_clock(item.end_cell) is not None
+    )
+
+
 def entry_span(item: RoutedItem, tz: Any) -> Optional[Tuple[datetime, datetime]]:
     """UTC start and end for an entry, read in ``tz``.
 

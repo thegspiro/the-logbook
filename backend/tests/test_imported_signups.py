@@ -225,7 +225,7 @@ async def _category(db, org):
     return category.id
 
 
-async def _office_time(db, org, user_id, start, end, minutes=None):
+async def _office_time(db, org, user_id, start, end, minutes=None, assumed=False):
     entry = AdminHoursEntry(
         id=_uid(),
         organization_id=org,
@@ -234,6 +234,7 @@ async def _office_time(db, org, user_id, start, end, minutes=None):
         clock_in_at=start,
         clock_out_at=end,
         duration_minutes=minutes or int((end - start).total_seconds() // 60),
+        times_assumed=assumed,
         entry_method=AdminHoursEntryMethod.IMPORT,
         status=AdminHoursEntryStatus.APPROVED,
     )
@@ -402,9 +403,8 @@ class TestFlagging:
         bob = await _user(db_session, org, "102")
         begins = datetime(2016, 5, day, tzinfo=ZoneInfo("America/New_York"))
         begins = begins.astimezone(timezone.utc)
-        await _office_time(
-            db_session, org, bob, begins, begins + timedelta(hours=hours)
-        )
+        ends = begins + timedelta(hours=hours)
+        await _office_time(db_session, org, bob, begins, ends, assumed=True)
 
         await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
 
@@ -412,6 +412,20 @@ class TestFlagging:
         assert row.status == status
         rsvp = await _party_rsvp(db_session, org, bob)
         assert bool(rsvp.checked_in) is (status == "matched")
+
+    async def test_office_time_that_did_begin_at_midnight_keeps_its_times(
+        self, db_session
+    ):
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        begins = datetime(2016, 5, 7, tzinfo=ZoneInfo("America/New_York"))
+        begins = begins.astimezone(timezone.utc)
+        await _office_time(db_session, org, bob, begins, begins + timedelta(hours=3))
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert not (await _party_rsvp(db_session, org, bob)).checked_in
 
     async def test_a_dated_class_backs_the_event_but_not_the_shift(self, db_session):
         org, admin, import_id = await _setup(db_session)

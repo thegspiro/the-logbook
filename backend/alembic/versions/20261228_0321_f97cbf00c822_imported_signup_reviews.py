@@ -12,19 +12,24 @@ New table, additive:
   (organization, source system, seat), so committing the roster again lists
   nothing twice.
 
-And one column:
+And two columns:
 
 * ``external_shift_hours.vouched_for`` — whether somebody other than the
   member stands behind an outside shift. Unset on every shift already on
   record: the timestamps cannot prove that a member did not change one just
   after it was imported or reviewed, so an officer is asked instead.
 
+* ``admin_hours_entries.times_assumed`` — whether imported office hours came
+  with no clock times, so that their times are fillers from midnight. Unset on
+  entries already on record: a filler there cannot be told from hours that did
+  begin at midnight, so they are compared by the times they carry.
+
 A roster imported before this release is not listed until it is committed again.
 
 The downgrade drops the table, losing which sign-ups were still open and who
 settled the others. The attendance, seats and hours officers recorded from the
-list are ordinary records in their own tables, and stay. It drops the column
-too, and upgrading again leaves it unset on every shift.
+list are ordinary records in their own tables, and stay. It drops the columns
+too, and upgrading again leaves them unset on every record.
 
 Revision ID: f97cbf00c822
 Revises: 3f9b6d20c8e7
@@ -58,28 +63,31 @@ PARENTS = (
 
 HOURS = "external_shift_hours"
 VOUCHED = "vouched_for"
+OFFICE = "admin_hours_entries"
+ASSUMED = "times_assumed"
 
 
-def _hours_columns() -> set[str]:
+def _columns(table: str) -> set[str]:
     """Empty when create_all has yet to build the table."""
     inspector = sa.inspect(op.get_bind())
-    if HOURS not in inspector.get_table_names():
+    if table not in inspector.get_table_names():
         return set()
-    return {column["name"] for column in inspector.get_columns(HOURS)}
+    return {column["name"] for column in inspector.get_columns(table)}
 
 
-def _add_vouched_for() -> None:
-    columns = _hours_columns()
-    if not columns or VOUCHED in columns:
+def _add_flag(table: str, name: str) -> None:
+    columns = _columns(table)
+    if not columns or name in columns:
         return
     op.add_column(
-        HOURS,
-        sa.Column(VOUCHED, sa.Boolean(), nullable=False, server_default="0"),
+        table,
+        sa.Column(name, sa.Boolean(), nullable=False, server_default="0"),
     )
 
 
 def upgrade() -> None:
-    _add_vouched_for()
+    _add_flag(HOURS, VOUCHED)
+    _add_flag(OFFICE, ASSUMED)
     tables = set(sa.inspect(op.get_bind()).get_table_names())
     if TABLE in tables or not tables.issuperset(PARENTS):
         return
@@ -187,5 +195,6 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.execute(f"DROP TABLE IF EXISTS {TABLE}")
-    if VOUCHED in _hours_columns():
-        op.drop_column(HOURS, VOUCHED)
+    for table, name in ((HOURS, VOUCHED), (OFFICE, ASSUMED)):
+        if name in _columns(table):
+            op.drop_column(table, name)

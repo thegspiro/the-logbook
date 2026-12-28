@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**482 tables · 7346 columns · 1605 foreign keys**
+**482 tables · 7347 columns · 1605 foreign keys**
 
 ---
 
@@ -58,7 +58,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | Table | Model | Columns | Purpose |
 |---|---|---|---|
 | [`admin_hours_categories`](#admin_hours_categories) | `AdminHoursCategory` | 14 | Defines the types of administrative work members can log hours for. |
-| [`admin_hours_entries`](#admin_hours_entries) | `AdminHoursEntry` | 20 | Records a single session of administrative work by a member. |
+| [`admin_hours_entries`](#admin_hours_entries) | `AdminHoursEntry` | 21 | Records a single session of administrative work by a member. |
 | [`event_hour_mappings`](#event_hour_mappings) | `EventHourMapping` | 10 | Maps event types/custom categories to admin hours categories. |
 
 ### Analytics
@@ -1122,6 +1122,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `description` | TEXT | yes |  |  |  |
 | `system_note` | TEXT | yes |  |  |  |
 | `times_changed_by_member` | BOOL | no |  | `0` |  |
+| `times_assumed` | BOOL | no |  | `0` |  |
 | `entry_method` | ENUM(`qr_scan`, `nfc_station`, `manual`, `event_attendance`, `import`, `crr_activity`) | no |  | `'manual'` |  |
 | `source_event_id` | VARCHAR(36) | yes | FK |  | → `events.id` ON DELETE SET NULL |
 | `source_rsvp_id` | VARCHAR(36) | yes | FK, IDX |  | → `event_rsvps.id` ON DELETE SET NULL |

@@ -456,7 +456,7 @@ class ImportedSignupService:
                         AdminHoursEntry.created_at,
                         AdminHoursEntry.source_crr_activity_id,
                         AdminHoursEntry.duration_minutes,
-                        AdminHoursEntry.entry_method,
+                        AdminHoursEntry.times_assumed,
                     ).where(
                         AdminHoursEntry.organization_id == org_id,
                         AdminHoursEntry.user_id.in_(users),
@@ -471,18 +471,12 @@ class ImportedSignupService:
             for office in admin.all():
                 came, went = as_utc(office.clock_in_at), as_utc(office.clock_out_at)
                 on_day: Optional[date] = None
-                if (
-                    office.entry_method == AdminHoursEntryMethod.IMPORT
-                    and came is not None
-                    and came.astimezone(tz).time() == time(0)
-                ):
-                    # The import writes a row with no clock times from midnight
-                    # (``historical_import_engine.entry_span``), so only its
-                    # day is known. One longer than a day sums a period, and
-                    # says nothing of any day in it.
+                if office.times_assumed and came is not None:
+                    # Only its day is known. One longer than a day sums a
+                    # period, and says nothing of any day in it.
                     if (office.duration_minutes or 0) > 24 * 60:
                         continue
-                    on_day = came.astimezone(tz).date()
+                    on_day = local_date(came, tz)
                     came = went = None
                 add(
                     ImportedRecordKind.ADMIN_HOURS_ENTRY,

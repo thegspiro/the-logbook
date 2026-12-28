@@ -1120,6 +1120,7 @@ class HistoricalImportService:
                 clock_in_at=span[0],
                 clock_out_at=span[1],
                 duration_minutes=item.minutes,
+                times_assumed=not engine.has_clock_times(item),
                 description=(description or note)[:5000],
                 entry_method=AdminHoursEntryMethod.IMPORT,
                 status=AdminHoursEntryStatus.APPROVED,

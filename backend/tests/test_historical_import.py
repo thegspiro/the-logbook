@@ -768,6 +768,35 @@ class TestAdminHours:
         assert (former.first_name, former.last_name) == ("Former member", "6178")
         assert former.password_hash is None
 
+    @pytest.mark.parametrize(
+        ("start", "end", "assumed"),
+        [("2000", "2045", False), ("0000", "0045", False), ("", "", True)],
+    )
+    async def test_a_row_with_no_clock_times_says_so(
+        self, db_session, start, end, assumed
+    ):
+        """Such an entry is written from midnight, which a row that did begin
+        at midnight must not be mistaken for."""
+        from app.models.admin_hours import AdminHoursEntry
+
+        org, admin, _, record = await _admin_world(db_session)
+        service = HistoricalImportService(db_session)
+        lines = ADMIN_CSV.splitlines()
+        row = lines[1].replace("2000,2045", f"{start},{end}", 1)
+        one = await service.create(
+            org, admin, "one.csv", "\n".join([lines[0], row]), "FCVFD Hours DB", None
+        )
+        await service.update_admin_settings(one, record.admin_settings)
+        await service.commit_admin(org, one.id, admin)
+
+        entry = (
+            await db_session.execute(
+                select(AdminHoursEntry).where(AdminHoursEntry.organization_id == org)
+            )
+        ).scalar_one()
+        assert entry.duration_minutes == 45
+        assert entry.times_assumed is assumed
+
     async def test_committing_twice_writes_nothing_twice(self, db_session):
         from app.models.admin_hours import AdminHoursEntry
 

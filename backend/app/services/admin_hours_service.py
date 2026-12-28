@@ -1128,11 +1128,22 @@ class AdminHoursService:
                 raise ValueError("Category is no longer active")
             entry.category_id = category_id
 
+        times_before = (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        )
         if clock_in_at is not None:
             entry.clock_in_at = _require_utc(clock_in_at, "clock_in_at")
 
         if clock_out_at is not None:
             entry.clock_out_at = _require_utc(clock_out_at, "clock_out_at")
+
+        if times_before != (
+            _utc_or_none(entry.clock_in_at),
+            _utc_or_none(entry.clock_out_at),
+        ):
+            # Somebody has now said when it was.
+            entry.times_assumed = False
 
         # None leaves the description alone; a blank string clears it.
         if description is not None:
