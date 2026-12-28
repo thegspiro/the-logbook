@@ -36,7 +36,7 @@ code on `main`; the app was not run. `CHANGELOG.md` stays closed.
 take those first. See
 [`training/SCREENSHOT_CURRENCY.md`](training/SCREENSHOT_CURRENCY.md).
 
-**Videos:** the quartermaster series was out of date; #5893, still open, rewrites
+**Videos:** the quartermaster series was out of date; #5893, merged since, rewrites
 and records it. See
 [`youtube-scripts/SCRIPT_CURRENCY.md`](youtube-scripts/SCRIPT_CURRENCY.md).
 

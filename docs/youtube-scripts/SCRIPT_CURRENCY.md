@@ -3,9 +3,9 @@
 ## 2026-12-28 documentation pass
 
 Covers #5856 to #5894. The recorded narration was searched for what changed.
-Footage was not watched, and nothing was recorded. **#5893, still open, already
-rewrites most of what these changes made wrong**, so its scripts were left alone
-here:
+Footage was not watched, and nothing was recorded. **#5893, merged on
+2026-12-28, rewrites most of what these changes made wrong**, so its scripts were
+left alone here:
 
 - **22 Quartermaster (all 15 episodes) and 23 Inventory manager (1, 14)**: the
   Issuance & Members and Requests & Approvals areas are gone; that work is under
@@ -15,8 +15,6 @@ here:
 - **12 Elections (1), 07 Secretary (7) and 03 Historical import**: confirming past
   meetings. `07-secretary-07-elections` is **already on YouTube**, without this step, so the upload
   needs replacing.
-
-If #5893 is not merged, all of these still need re-recording.
 
 **Narration still true, with something to add at the next re-record:**
 
