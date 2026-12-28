@@ -6,7 +6,7 @@ Complete reference for every table, column, key and index defined by the SQLAlch
 cd backend && python scripts/generate_schema_docs.py
 ```
 
-**482 tables · 7342 columns · 1604 foreign keys**
+**482 tables · 7343 columns · 1604 foreign keys**
 
 ---
 
@@ -298,7 +298,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 |---|---|---|---|
 | [`external_agencies`](#external_agencies) | `ExternalAgency` | 7 | A department members may staff apparatus for. |
 | [`external_apparatus`](#external_apparatus) | `ExternalApparatus` | 8 | One unit belonging to an :class:`ExternalAgency`. |
-| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 20 |  |
+| [`external_shift_hours`](#external_shift_hours) | `ExternalShiftHours` | 21 |  |
 
 ### Facilities
 
@@ -4488,6 +4488,7 @@ Some tables are *model-only*: they are created by `create_all()` and no migratio
 | `reviewed_by` | VARCHAR(36) | yes | FK |  | → `users.id` ON DELETE SET NULL |
 | `reviewed_at` | DATETIME | yes |  |  |  |
 | `rejection_reason` | TEXT | yes |  |  |  |
+| `vouched_for` | BOOL | no |  | `0` |  |
 | `client_request_id` | VARCHAR(64) | yes |  |  |  |
 | `created_at` | DATETIME | no |  | `now()` |  |
 | `updated_at` | DATETIME | no |  | `now()` |  |

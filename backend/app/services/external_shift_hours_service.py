@@ -524,6 +524,7 @@ class ExternalShiftHoursService:
                 entry.reviewed_at = None
                 sent_back = True
         if corrected:
+            entry.vouched_for = False
             # An imported sign-up it answered is asked about again: the new
             # date or times are the member's word until an officer reviews them.
             await ImportedSignupService(self.db).reopen_unbacked(
@@ -765,6 +766,7 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = None
+        entry.vouched_for = str(reviewer_id) != str(entry.user_id)
         # It counts now, so it can answer an imported sign-up.
         await ImportedSignupService(self.db).recheck_records(
             organization_id, {str(entry.id): str(entry.user_id)}
@@ -795,6 +797,7 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = None
+        entry.vouched_for = str(reviewer_id) != str(entry.user_id)
         # It counts now, so it can answer an imported sign-up.
         await ImportedSignupService(self.db).recheck_records(
             organization_id, {str(entry.id): str(entry.user_id)}

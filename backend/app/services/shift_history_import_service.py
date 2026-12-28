@@ -1232,6 +1232,7 @@ class ShiftHistoryImportService:
                 call_count=att.call_count,
                 notes=note,
                 status=ExternalShiftHoursStatus.COUNTED.value,
+                vouched_for=True,
             )
             self.db.add(entry)
             record(

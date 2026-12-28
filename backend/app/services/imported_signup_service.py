@@ -26,7 +26,7 @@ from typing import (
 )
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import and_, delete, func, or_, select, text, update
+from sqlalchemy import and_, delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.admin_hours import (
@@ -34,6 +34,7 @@ from app.models.admin_hours import (
     AdminHoursEntryMethod,
     AdminHoursEntryStatus,
 )
+from app.models.crr import CrrActivity
 from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.external_shift_hours import (
     ExternalShiftHours,
@@ -43,7 +44,6 @@ from app.models.historical_import import (
     HistoricalImport,
     ImportedRecordKind,
     ImportedSignupReview,
-    ImportedSourceRecord,
     SignupReviewKind,
     SignupReviewStatus,
 )
@@ -59,7 +59,6 @@ from app.utils.edit_window import as_utc, changed_since
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
 
 _CHUNK = 500
-_REVIEW_SAVES_WITHIN_SECONDS = 5
 # An overnight entry can start the day before the sign-up it backs.
 _MARGIN = timedelta(days=2)
 #: Where a roster commit keeps, in its results, the shift attendance it paired.
@@ -85,39 +84,33 @@ def closed_since_import(closed: Optional[datetime], made: Optional[datetime]) ->
 
 def _vouched_outside_hours() -> List[Any]:
     entry = ExternalShiftHours
-    imported = (
-        select(ImportedSourceRecord.id)
-        .where(
-            ImportedSourceRecord.organization_id == entry.organization_id,
-            ImportedSourceRecord.record_kind
-            == ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value,
-            ImportedSourceRecord.record_id == entry.id,
-        )
-        .correlate(entry)
-        .exists()
-    )
-    # A member can edit an entry after either, so it must be as it was then.
-    # The review's own save stamps ``updated_at`` just after ``reviewed_at``.
     return [
         entry.status == ExternalShiftHoursStatus.COUNTED.value,
-        or_(
-            and_(imported, entry.updated_at <= entry.created_at),
-            and_(
-                entry.reviewed_by != entry.user_id,
-                func.timestampdiff(text("SECOND"), entry.reviewed_at, entry.updated_at)
-                <= _REVIEW_SAVES_WITHIN_SECONDS,
-            ),
-        ),
+        entry.vouched_for.is_(True),
     ]
 
 
 def _vouched_admin_hours() -> List[Any]:
     entry = AdminHoursEntry
+    # Outreach an officer recorded for the member, credited with no approver.
+    recorded_for_them = (
+        select(CrrActivity.id)
+        .where(
+            CrrActivity.organization_id == entry.organization_id,
+            CrrActivity.id == entry.source_crr_activity_id,
+            CrrActivity.recorded_by != entry.user_id,
+        )
+        .correlate(entry)
+        .exists()
+    )
     return [
         entry.status == AdminHoursEntryStatus.APPROVED,
         or_(
             and_(
-                entry.entry_method == AdminHoursEntryMethod.IMPORT,
+                or_(
+                    entry.entry_method == AdminHoursEntryMethod.IMPORT,
+                    recorded_for_them,
+                ),
                 entry.times_changed_by_member.is_(False),
             ),
             # Null, so never true, when the department's settings approved it

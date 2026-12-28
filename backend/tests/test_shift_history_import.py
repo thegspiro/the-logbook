@@ -626,6 +626,8 @@ class TestCommit:
         ).scalar_one()
         assert entry.external_apparatus_id == world.county_a106
         assert entry.agency_name == "County EMS"
+        # The file has no row ids, and an officer imported it all the same.
+        assert entry.vouched_for is True
         assert entry.duration_minutes == 12 * 60
         assert entry.role == "Driver"
         assert (
