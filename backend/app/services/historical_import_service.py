@@ -351,7 +351,7 @@ class HistoricalImportService:
             HistoricalImport.organization_id == str(organization_id),
         )
         if for_update:
-            query = query.with_for_update()
+            query = query.with_for_update().execution_options(populate_existing=True)
         found: Optional[HistoricalImport] = (
             await self.db.execute(query)
         ).scalar_one_or_none()

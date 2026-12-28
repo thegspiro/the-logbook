@@ -750,10 +750,12 @@ class ImportedSignupService:
         ours: Dict[Tuple[str, str], str] = {}
         for ids in _chunks(answers):
             here = await self.db.execute(
-                select(EventRSVP.event_id, EventRSVP.user_id, EventRSVP.id).where(
-                    EventRSVP.organization_id == record.organization_id,
-                    EventRSVP.id.in_(ids),
-                    EventRSVP.checked_in.is_(True),
+                self.current(
+                    select(EventRSVP.event_id, EventRSVP.user_id, EventRSVP.id).where(
+                        EventRSVP.organization_id == record.organization_id,
+                        EventRSVP.id.in_(ids),
+                        EventRSVP.checked_in.is_(True),
+                    )
                 )
             )
             ours.update({(str(e), str(u)): str(rid) for e, u, rid in here.all()})
@@ -1055,6 +1057,9 @@ class ImportedSignupService:
                 ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
             )
             .limit(1)
+            # Another request may have opened it while this one waited its turn.
+            .with_for_update()
+            .execution_options(populate_existing=True)
         )
         if still is not None:
             still.created_time_id = still.created_time_id or wrote
@@ -1106,6 +1111,7 @@ class ImportedSignupService:
                 EventRSVP.id == row.created_seat_id,
                 EventRSVP.organization_id == row.organization_id,
             )
+            .with_for_update()
             .execution_options(populate_existing=True)
         )
         row.created_seat_id = None
@@ -1120,6 +1126,7 @@ class ImportedSignupService:
                 ImportedSignupReview.event_rsvp_id == str(rsvp.id),
             )
             .limit(1)
+            .with_for_update()
         )
         if about is not None:
             return False
@@ -1144,15 +1151,17 @@ class ImportedSignupService:
         the role's seat: undo takes one back with its seat. One for a member an
         officer said covered is that officer's work, and stays."""
         rows = await self.db.execute(
-            select(
-                ImportedSignupReview.created_seat_id,
-                ImportedSignupReview.shift_assignment_id,
-            ).where(
-                ImportedSignupReview.organization_id == record.organization_id,
-                ImportedSignupReview.historical_import_id == record.id,
-                ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
-                ImportedSignupReview.created_seat_id.isnot(None),
-                ImportedSignupReview.seat_key.notlike(f"{COVER_KEY}%"),
+            self.current(
+                select(
+                    ImportedSignupReview.created_seat_id,
+                    ImportedSignupReview.shift_assignment_id,
+                ).where(
+                    ImportedSignupReview.organization_id == record.organization_id,
+                    ImportedSignupReview.historical_import_id == record.id,
+                    ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
+                    ImportedSignupReview.created_seat_id.isnot(None),
+                    ImportedSignupReview.seat_key.notlike(f"{COVER_KEY}%"),
+                )
             )
         )
         return {str(rsvp_id): str(seat_id) for rsvp_id, seat_id in rows.all()}
@@ -1292,7 +1301,7 @@ class ImportedSignupService:
         standing: Set[str] = set()
         for ids in _chunks(record_ids):
             found = await self.db.execute(
-                select(model.id).where(model.id.in_(ids), *counts)
+                self.current(select(model.id).where(model.id.in_(ids), *counts))
             )
             standing.update(str(i) for i in found.scalars().all())
         return standing
@@ -1311,20 +1320,24 @@ class ImportedSignupService:
             and r.matched_kind == ImportedRecordKind.SHIFT_ATTENDANCE.value
         ):
             found = await self.db.scalars(
-                select(ImportedSignupReview.id)
-                .join(
-                    ShiftAssignment,
-                    ShiftAssignment.id == ImportedSignupReview.shift_assignment_id,
+                self.current(
+                    select(ImportedSignupReview.id)
+                    .join(
+                        ShiftAssignment,
+                        ShiftAssignment.id == ImportedSignupReview.shift_assignment_id,
+                    )
+                    .join(
+                        ShiftAttendance,
+                        and_(
+                            ShiftAttendance.id
+                            == ImportedSignupReview.matched_record_id,
+                            ShiftAttendance.shift_id == ShiftAssignment.shift_id,
+                            ShiftAttendance.user_id == ImportedSignupReview.user_id,
+                        ),
+                    )
+                    .where(ImportedSignupReview.id.in_(ids), *recorded_shift_time()),
+                    of=ShiftAttendance,
                 )
-                .join(
-                    ShiftAttendance,
-                    and_(
-                        ShiftAttendance.id == ImportedSignupReview.matched_record_id,
-                        ShiftAttendance.shift_id == ShiftAssignment.shift_id,
-                        ShiftAttendance.user_id == ImportedSignupReview.user_id,
-                    ),
-                )
-                .where(ImportedSignupReview.id.in_(ids), *recorded_shift_time())
             )
             there.update(str(i) for i in found.all())
         return there
@@ -1336,11 +1349,15 @@ class ImportedSignupService:
         pairs: Dict[str, Dict[str, str]] = {}
         for ids in _chunks(rosters):
             found = await self.db.execute(
-                select(HistoricalImport.id, HistoricalImport.staffing_settings).where(
-                    HistoricalImport.organization_id.in_(
-                        {r.organization_id for r in rows}
-                    ),
-                    HistoricalImport.id.in_(ids),
+                self.current(
+                    select(
+                        HistoricalImport.id, HistoricalImport.staffing_settings
+                    ).where(
+                        HistoricalImport.organization_id.in_(
+                            {r.organization_id for r in rows}
+                        ),
+                        HistoricalImport.id.in_(ids),
+                    )
                 )
             )
             for roster_id, settings in found.all():
@@ -1441,14 +1458,16 @@ class ImportedSignupService:
         answer came. The event is kept with a role on its sheet too, since the
         answer goes when its event does."""
         rows = await self.db.execute(
-            select(
-                ImportedSignupReview.shift_assignment_id,
-                ImportedSignupReview.event_rsvp_id,
-                ImportedSignupReview.event_id,
-            ).where(
-                ImportedSignupReview.organization_id == record.organization_id,
-                ImportedSignupReview.historical_import_id == record.id,
-                ImportedSignupReview.status.in_(SETTLED),
+            self.current(
+                select(
+                    ImportedSignupReview.shift_assignment_id,
+                    ImportedSignupReview.event_rsvp_id,
+                    ImportedSignupReview.event_id,
+                ).where(
+                    ImportedSignupReview.organization_id == record.organization_id,
+                    ImportedSignupReview.historical_import_id == record.id,
+                    ImportedSignupReview.status.in_(SETTLED),
+                )
             )
         )
         return {str(rid) for found in rows.all() for rid in found if rid}
@@ -1459,19 +1478,22 @@ class ImportedSignupService:
         officer's answer is never dropped here. A seat that was there before
         this roster stays too, without the check-in matching gave it."""
         rows = await self.db.execute(
-            select(
-                ImportedSignupReview.id,
-                ImportedSignupReview.seat_key,
-                ImportedSignupReview.shift_assignment_id,
-                ImportedSignupReview.event_rsvp_id,
-            ).where(
-                ImportedSignupReview.organization_id == record.organization_id,
-                ImportedSignupReview.historical_import_id == record.id,
-                or_(
-                    ImportedSignupReview.status == SignupReviewStatus.OPEN.value,
-                    ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
-                    ImportedSignupReview.status == SignupReviewStatus.DISMISSED.value,
-                ),
+            self.current(
+                select(
+                    ImportedSignupReview.id,
+                    ImportedSignupReview.seat_key,
+                    ImportedSignupReview.shift_assignment_id,
+                    ImportedSignupReview.event_rsvp_id,
+                ).where(
+                    ImportedSignupReview.organization_id == record.organization_id,
+                    ImportedSignupReview.historical_import_id == record.id,
+                    or_(
+                        ImportedSignupReview.status == SignupReviewStatus.OPEN.value,
+                        ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
+                        ImportedSignupReview.status
+                        == SignupReviewStatus.DISMISSED.value,
+                    ),
+                )
             )
         )
         gone = [
@@ -1482,26 +1504,22 @@ class ImportedSignupService:
             and str(rsvp_id) not in kept
         ]
         for ids in _chunks(gone):
-            present = await self.db.scalars(
+            wrote = await self.db.scalars(
                 select(ImportedSignupReview)
-                .join(
-                    EventRSVP,
-                    and_(
-                        EventRSVP.organization_id
-                        == ImportedSignupReview.organization_id,
-                        EventRSVP.event_id == ImportedSignupReview.event_id,
-                        EventRSVP.user_id == ImportedSignupReview.user_id,
-                    ),
-                )
                 .where(
                     ImportedSignupReview.organization_id == record.organization_id,
                     ImportedSignupReview.id.in_(ids),
                     ImportedSignupReview.status == SignupReviewStatus.MATCHED.value,
-                    EventRSVP.checked_in.is_(True),
+                    # What matching wrote, and so has to take back.
+                    or_(
+                        ImportedSignupReview.created_time_id.isnot(None),
+                        ImportedSignupReview.created_seat_id.isnot(None),
+                    ),
                 )
+                .with_for_update()
                 .execution_options(populate_existing=True)
             )
-            for row in present.all():
+            for row in wrote.all():
                 await self.unback(row)
         for ids in _chunks(gone):
             await self.db.execute(

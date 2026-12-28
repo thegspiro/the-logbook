@@ -296,6 +296,25 @@ class SignupReviewService:
             )
         ).scalar_one_or_none()
 
+    async def _hold_seat(self, row: ImportedSignupReview) -> Optional[ShiftAssignment]:
+        """The seat as it is now, for a change to it. Its shift is locked
+        first, in the order the schedule's own writes take them."""
+        seat = await self._seat(row)
+        if seat is None:
+            return None
+        await self._lock_shift(row.organization_id, str(seat.shift_id))
+        return (
+            await self.db.execute(
+                select(ShiftAssignment)
+                .where(
+                    ShiftAssignment.id == row.shift_assignment_id,
+                    ShiftAssignment.organization_id == row.organization_id,
+                )
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+
     async def _lock_shift(self, organization_id: str, shift_id: str) -> Shift:
         return (
             await self.db.execute(
@@ -637,7 +656,7 @@ class SignupReviewService:
         present = False
         if row.event_id:
             self._refuse_not_held(row, await self._lock_event(row))
-        seat = await self._seat(row)
+        seat = await self._hold_seat(row)
         if seat is not None:
             shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
             self._refuse_cancelled(shift)
@@ -815,12 +834,12 @@ class SignupReviewService:
             raise ValueError("This sign-up has not been settled by an officer.")
         if row.event_id:
             await self._lock_event(row)
+        seat = await self._hold_seat(row)
         if row.status == RECORDED:
             await self._take_back_time(row)
         elif row.status == COVERED:
             await self._take_back_cover(row)
         if row.status in (ABSENT, COVERED):
-            seat = await self._seat(row)
             wrote = (
                 AssignmentStatus.NO_SHOW
                 if row.status == ABSENT
@@ -960,10 +979,13 @@ class SignupReviewService:
             model: Any = ShiftAssignment if row.shift_assignment_id else EventRSVP
             made = (
                 await self.db.execute(
-                    select(model).where(
+                    select(model)
+                    .where(
                         model.id == row.created_seat_id,
                         model.organization_id == row.organization_id,
                     )
+                    .with_for_update()
+                    .execution_options(populate_existing=True)
                 )
             ).scalar_one_or_none()
             if made is not None and not await self._in_use(row, made):
@@ -1039,6 +1061,7 @@ class SignupReviewService:
                 ShiftAssignment.user_id == asked.user_id,
             )
             .limit(1)
+            .with_for_update()
         )
         asked.shift_assignment_id = str(theirs) if theirs is not None else None
         asked.event_rsvp_id = None
@@ -1094,6 +1117,7 @@ class SignupReviewService:
                 column == str(made.id),
             )
             .limit(1)
+            .with_for_update()
         )
         return found.scalar_one_or_none() is not None
 

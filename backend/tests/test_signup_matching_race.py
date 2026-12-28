@@ -42,12 +42,14 @@ from app.models.historical_import import (
     ImportedSourceRecord,
 )
 from app.models.training import (
+    AssignmentStatus,
     ExternalCourseMapping,
     ExternalProviderType,
     ExternalTrainingProvider,
     ExternalTrainingSyncLog,
     ExternalUserMapping,
     Shift,
+    ShiftAssignment,
     ShiftAttendance,
     SubmissionStatus,
     TrainingRecord,
@@ -71,6 +73,7 @@ from app.services.imported_signup_service import PAIRED_HOURS, ImportedSignupSer
 from app.services.member_anonymization_service import MemberAnonymizationService
 from app.services.scheduling_service import SchedulingService
 from app.services.shift_history_import_service import ShiftHistoryImportService
+from app.services.signup_review_service import SignupReviewService
 from app.services.training_program_service import TrainingProgramService
 from app.services.training_session_service import TrainingSessionService
 from app.services.training_submission_service import TrainingSubmissionService
@@ -917,6 +920,142 @@ async def test_a_seat_is_given_by_the_limit_the_event_has_now(department):
         rsvp = await waiter.get(EventRSVP, waitlisted_id)
         assert rsvp.checked_in is True
         assert rsvp.present_without_seat is True
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+async def test_two_matches_lost_at_once_take_the_check_in_with_them(department):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        first = await holder.get(AdminHoursEntry, ids["entry"])
+        second = AdminHoursEntry(
+            organization_id=ids["org"],
+            user_id=ids["user"],
+            category_id=first.category_id,
+            clock_in_at=START,
+            clock_out_at=END,
+            duration_minutes=180,
+            entry_method=AdminHoursEntryMethod.IMPORT,
+            status=AdminHoursEntryStatus.APPROVED,
+        )
+        event = Event(
+            organization_id=ids["org"],
+            title="Station Open House",
+            event_type=EventType.PUBLIC_EDUCATION,
+            start_datetime=START,
+            end_datetime=END,
+        )
+        holder.add_all([second, event])
+        await holder.flush()
+        rsvp = EventRSVP(
+            organization_id=ids["org"],
+            event_id=event.id,
+            user_id=ids["user"],
+            status=RSVPStatus.GOING,
+            checked_in=True,
+            checked_in_at=START,
+        )
+        holder.add(rsvp)
+        await holder.flush()
+        for source, entry_id, wrote in (
+            ("First DB", ids["entry"], rsvp.id),
+            ("Second DB", second.id, None),
+        ):
+            review = _review(
+                ids,
+                source,
+                event_id=event.id,
+                status="matched",
+                matched_kind=ImportedRecordKind.ADMIN_HOURS_ENTRY.value,
+                matched_record_id=str(entry_id),
+                created_time_id=wrote,
+            )
+            review.kind = "event"
+            holder.add(review)
+        await holder.commit()
+        entry_two, rsvp_id = str(second.id), rsvp.id
+        # The waiting request's snapshot opens while both are matched.
+        await waiter.scalars(select(ImportedSignupReview.status))
+
+        async def reject(db, entry_id):
+            await lock_organization_scope(db, ids["org"], SIGNUP_MATCHING)
+            await db.execute(
+                update(AdminHoursEntry)
+                .where(AdminHoursEntry.id == entry_id)
+                .values(status=AdminHoursEntryStatus.REJECTED)
+            )
+            await ImportedSignupService(db).reopen_unbacked(ids["org"], entry_id)
+
+        await reject(holder, ids["entry"])
+        rejecting = asyncio.create_task(reject(waiter, entry_two))
+        await asyncio.sleep(0.5)
+        assert not rejecting.done()
+        await holder.commit()
+        await rejecting
+
+        after = await waiter.get(EventRSVP, rsvp_id, populate_existing=True)
+        assert after.checked_in is False
+    finally:
+        await waiter.rollback()
+        await waiter.close()
+        await holder.close()
+
+
+async def test_taking_an_answer_back_sees_the_seat_as_it_is_now(department):
+    ids = department
+    holder = database_manager.session_factory()
+    waiter = database_manager.session_factory()
+    try:
+        shift = Shift(
+            organization_id=ids["org"],
+            shift_date=START.date(),
+            start_time=START,
+            end_time=END,
+        )
+        holder.add(shift)
+        await holder.flush()
+        seat = ShiftAssignment(
+            organization_id=ids["org"],
+            shift_id=shift.id,
+            user_id=ids["user"],
+            position="firefighter",
+            assignment_status=AssignmentStatus.NO_SHOW,
+        )
+        holder.add(seat)
+        await holder.flush()
+        review = _review(
+            ids,
+            "First DB",
+            status="absent",
+            shift_assignment_id=seat.id,
+            previous_status="confirmed",
+        )
+        holder.add(review)
+        await holder.commit()
+        review_id, seat_id = review.id, seat.id
+        # The waiting request's snapshot opens while the seat is a no-show.
+        await waiter.scalar(select(ShiftAssignment.assignment_status))
+
+        await lock_organization_scope(holder, ids["org"], SIGNUP_MATCHING)
+        reopening = asyncio.create_task(
+            SignupReviewService(waiter).reopen(ids["org"], review_id, ["shift"])
+        )
+        await asyncio.sleep(0.5)
+        assert not reopening.done()
+        await holder.execute(
+            update(ShiftAssignment)
+            .where(ShiftAssignment.id == seat_id)
+            .values(assignment_status=AssignmentStatus.DECLINED)
+        )
+        await holder.commit()
+        await reopening
+
+        after = await holder.get(ShiftAssignment, seat_id, populate_existing=True)
+        assert after.assignment_status == AssignmentStatus.DECLINED
     finally:
         await waiter.rollback()
         await waiter.close()
