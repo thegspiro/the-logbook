@@ -738,9 +738,9 @@ describe('MemberProfilePage membership and privacy', () => {
     grantedPermissions = ['members.manage'];
     renderWithRouter(<MemberProfilePage />);
 
-    const chip = await screen.findByRole('button', { name: 'Change status, currently Active' });
-    expect(chip).toHaveTextContent('Status: Active');
-    expect(chip).toHaveTextContent('Change');
+    const button = await screen.findByRole('button', { name: 'Change status, currently Active' });
+    expect(button).toHaveTextContent('Change status');
+    expect(screen.getByText('Active', { selector: '.badge' })).toBeInTheDocument();
   });
 
   it('opens the status change as a named dialog that Escape closes', async () => {
@@ -1352,6 +1352,13 @@ describe('MemberProfilePage edit and restricted-PII gates on a colleague', () =>
 
   // W10-4: with a photo on file the button reads "Change", and its name was
   // still "Upload photo" (WCAG 2.5.3, label in name).
+  it('keeps the initial readable under the photo button', async () => {
+    grantedPermissions = ['members.manage'];
+    renderWithRouter(<MemberProfilePage />);
+
+    expect(await screen.findByRole('button', { name: 'Upload photo' })).toHaveTextContent(/^$/);
+  });
+
   it('names the photo button by what it says', async () => {
     grantedPermissions = ['members.manage'];
     getUserWithRoles.mockResolvedValue({ ...fullColleague, photo_url: '/photos/x.jpg' });
