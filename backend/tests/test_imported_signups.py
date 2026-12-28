@@ -2512,6 +2512,46 @@ class TestWhatAnAnswerRestsOn:
             await service.mark_covered(org, review_id, BOTH, admin, admin)
         assert await service.dismiss(org, [review_id], BOTH, admin) == 1
 
+    @pytest.mark.parametrize(("days", "held"), [(0, True), (1, False), (-1, False)])
+    async def test_a_sign_up_with_only_a_date_takes_any_hours_that_day(
+        self, db_session, monkeypatch, days, held
+    ):
+        """Its midnight start is a filler, so an officer who gives the event
+        its real hours has not moved it."""
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-10,,,Meeting Hall,Birthday Party"],
+        )
+        org, admin, import_id = await _setup(db_session)
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+        bob = await _user(db_session, org, "102")
+        row = next(
+            r
+            for r in await _rows(db_session, org)
+            if r.user_id == bob and not r.has_times
+        )
+        review_id, event_id = row.id, row.event_id
+        event = await db_session.get(Event, event_id)
+        event.attendance_finalized_at = None
+        event.start_datetime = _at(10 + days, 18)
+        event.end_datetime = _at(10 + days, 21)
+        await db_session.commit()
+        service = SignupReviewService(db_session)
+
+        if not held:
+            with pytest.raises(ValueError, match="has been moved"):
+                await service.record_time(
+                    org, review_id, BOTH, admin, _at(10, 18), _at(10, 21)
+                )
+            return
+        await service.record_time(org, review_id, BOTH, admin, _at(10, 18), _at(10, 21))
+        assert await db_session.scalar(
+            select(EventRSVP.checked_in).where(
+                EventRSVP.event_id == event_id, EventRSVP.user_id == bob
+            )
+        )
+
     async def test_a_cancelled_shift_takes_no_attendance(self, db_session):
         org, admin, _, _, bob, _ = await _committed(db_session)
         row = await _one(db_session, org, "LA106 Day Staff", bob)
@@ -2587,6 +2627,60 @@ class TestWhatAnAnswerRestsOn:
             select(AdminHoursEntry.id).where(AdminHoursEntry.id == credit_id)
         )
         assert left is None
+
+    @pytest.mark.parametrize("how", ["re-paired", "withdrawn"])
+    async def test_hours_an_event_credited_outlast_a_change_of_record(
+        self, db_session, how
+    ):
+        """Other time answers the sign-up at once, so the member was there
+        throughout and the credit keeps its approval."""
+        org, admin, import_id = await _setup(db_session)
+        bob = await _user(db_session, org, "102")
+        office = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        key = (await _one(db_session, org, "Birthday Party", bob)).seat_key
+        rsvp = await _party_rsvp(db_session, org, bob)
+        event = await db_session.get(Event, rsvp.event_id)
+        event.attendance_finalized_at = None
+        credit = AdminHoursEntry(
+            id=_uid(),
+            organization_id=org,
+            user_id=bob,
+            category_id=await _category(db_session, org),
+            clock_in_at=_at(7, 14),
+            clock_out_at=_at(7, 17),
+            duration_minutes=180,
+            entry_method=AdminHoursEntryMethod.EVENT_ATTENDANCE,
+            status=AdminHoursEntryStatus.APPROVED,
+            approved_by=admin,
+            source_event_id=rsvp.event_id,
+            source_rsvp_id=rsvp.id,
+        )
+        db_session.add(credit)
+        await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 18))
+        await db_session.commit()
+        credit_id = credit.id
+        hours = await db_session.scalar(
+            select(ShiftAttendance.id).where(ShiftAttendance.user_id == bob)
+        )
+
+        if how == "re-paired":
+            await service.update_leftovers(org, import_id, {key: hours}, {})
+            await service.commit(org, import_id, admin)
+        else:
+            await db_session.execute(
+                AdminHoursEntry.__table__.delete().where(AdminHoursEntry.id == office)
+            )
+            assert await ImportedSignupService(db_session).reopen_unbacked(org) == 0
+
+        row = await _one(db_session, org, "Birthday Party", bob)
+        assert (row.status, row.matched_record_id) == ("matched", hours)
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+        left = await db_session.scalar(
+            select(AdminHoursEntry.approved_by).where(AdminHoursEntry.id == credit_id)
+        )
+        assert left == admin
 
     @pytest.mark.parametrize("before", [True, False])
     async def test_a_role_and_a_place_at_one_event(

@@ -102,11 +102,15 @@ def moved_since_import(
 ) -> bool:
     """Whether the event now runs at a time the sign-up was not for: an officer
     moved it in the event editor, which leaves no postponement behind. What was
-    recorded on the old date is not attendance on the new one."""
+    recorded on the old date is not attendance on the new one. A sign-up with
+    only a date holds filler times from its midnight, so any hours that day are
+    still the ones it was for."""
     begins, ends = as_utc(start), as_utc(end)
     signed_from, signed_to = as_utc(row.starts_at), as_utc(row.ends_at)
     if not (begins and ends and signed_from and signed_to):
         return False
+    if not row.has_times:
+        signed_to = max(signed_to, signed_from + timedelta(days=1))
     return begins >= signed_to or ends <= signed_from
 
 
@@ -705,6 +709,7 @@ class ImportedSignupService:
         listed: Set[str] = set()
         claimed = {entry.ref: key for key, entry in matched.items()}
         opened = 0
+        let_go: List[ImportedSignupReview] = []
         ours: Dict[Tuple[str, str], str] = {}
         for ids in _chunks(answers):
             here = await self.db.execute(
@@ -727,22 +732,14 @@ class ImportedSignupService:
         for row in rows.scalars().all():
             listed.add(row.seat_key)
             ref = (str(row.matched_kind), str(row.matched_record_id))
-            if (
-                row.status == SignupReviewStatus.MATCHED.value
-                and claimed.get(ref, row.seat_key) != row.seat_key
-            ):
-                await self.unback(row)
-                opened += row.seat_key not in matched
             backing = matched.get(row.seat_key)
-            if (
-                backing
-                and row.status == SignupReviewStatus.MATCHED.value
-                and backing.ref != ref
+            if row.status == SignupReviewStatus.MATCHED.value and (
+                backing.ref != ref if backing else ref in claimed
             ):
-                await self.unback(row)
-                opened += 1
-                again = await self.back(row, backing)
-                opened -= again
+                await self._release(row)
+                if not (backing and await self.back(row, backing)):
+                    let_go.append(row)
+                    opened += 1
             elif backing and row.status == SignupReviewStatus.OPEN.value:
                 await self.back(row, backing)
             # The check-in may be this commit's own, written with another seat.
@@ -793,6 +790,9 @@ class ImportedSignupService:
                     row.status = SignupReviewStatus.OPEN.value
                     row.matched_kind = row.matched_record_id = None
                     opened += 1
+        await self.db.flush()
+        for row in let_go:
+            await self._check_out(row)
         await self.db.flush()
         return opened
 
@@ -913,11 +913,18 @@ class ImportedSignupService:
 
     async def unback(self, row: ImportedSignupReview) -> None:
         """Ask again: the time that answered this sign-up no longer does."""
+        await self._release(row)
+        await self._check_out(row)
+
+    async def _release(self, row: ImportedSignupReview) -> None:
+        """Let go of the time that answered this sign-up, and leave the check-in
+        for now. Clearing it deletes the hours the event credited, approval and
+        all, so a caller that may have other time for the member looks for that
+        first and calls ``_check_out`` only for a sign-up nothing answers."""
         row.status = SignupReviewStatus.OPEN.value
         row.matched_kind = None
         row.matched_record_id = None
         await self.db.flush()
-        await self._check_out(row)
 
     # Both find the member's answer by event, not by the review's own seat: a
     # member can hold a role and a place at one event and is asked about once.
@@ -1350,7 +1357,7 @@ class ImportedSignupService:
         if not lost:
             return 0
         for row in lost:
-            await self.unback(row)
+            await self._release(row)
         tz = await resolve_scheduling_timezone(self.db, org_id)
         # Time older than the question was weighed when it was first asked, but
         # may have lost to the record that has just gone.
@@ -1365,12 +1372,16 @@ class ImportedSignupService:
             tz,
             include_shifts=True,
         )
-        opened = len(lost)
-        for row in lost:
-            if row.id in found:
-                opened -= await self.back(row, found[row.id])
+        unanswered = [
+            row
+            for row in lost
+            if row.id not in found or not await self.back(row, found[row.id])
+        ]
         await self.db.flush()
-        return opened
+        for row in unanswered:
+            await self._check_out(row)
+        await self.db.flush()
+        return len(unanswered)
 
     # ------------------------------------------------------------------
     # Undoing the roster
