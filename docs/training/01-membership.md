@@ -2731,6 +2731,8 @@ A member is not cleared for one or more of these reasons:
 They are cleared once no reason is left. Community outreach sign-up sheets are
 events, so a member who is not cleared can still join one. Only operational
 members have a clearance; administrative and social members never staff a shift.
+Moving a member out of the operational class does not end a reason they already
+have: it stays until an officer confirms it is resolved.
 
 **Who can do this:** anyone with the **Confirm whether a member is cleared to
 staff** permission. The Chief, Deputy Chief and Assistant Chief have it. To let

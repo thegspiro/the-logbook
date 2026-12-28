@@ -123,9 +123,9 @@ class StaffingClearanceService:
         wanted = sorted(set(days))
         if not wanted:
             return {}
-        if not self._applies(user):
-            return {day: Clearance(applies=False) for day in wanted}
         holds = await self._holds(organization_id, [str(user.id)], lock=lock)
+        if not holds and not self._applies(user):
+            return {day: Clearance(applies=False) for day in wanted}
         leaves = await self._leaves(
             organization_id, [str(user.id)], wanted[0], wanted[-1], lock=lock
         )
@@ -139,11 +139,18 @@ class StaffingClearanceService:
         self, organization_id: str, users: Sequence[User], day: date
     ) -> Dict[str, Clearance]:
         """Each member's clearance on *day*, for a roster or a list."""
-        crew = [str(user.id) for user in users if self._applies(user)]
         answers = {str(user.id): Clearance(applies=False) for user in users}
+        if not answers:
+            return answers
+        holds = await self._holds(organization_id, list(answers))
+        held = {str(hold.user_id) for hold in holds}
+        crew = [
+            str(user.id)
+            for user in users
+            if str(user.id) in held or self._applies(user)
+        ]
         if not crew:
             return answers
-        holds = await self._holds(organization_id, crew)
         leaves = await self._leaves(organization_id, crew, day, day)
         zone = await self._zone(organization_id) if holds else None
         for user_id in crew:
@@ -172,7 +179,7 @@ class StaffingClearanceService:
         those members, and ``lock`` is as in ``on_day``.
         """
         query = (
-            select(StaffingHold, User)
+            select(StaffingHold)
             .join(User, User.id == StaffingHold.user_id)
             .where(
                 StaffingHold.organization_id == str(organization_id),
@@ -184,11 +191,9 @@ class StaffingClearanceService:
             query = query.where(StaffingHold.user_id.in_(sorted(user_ids)))
         if lock:
             query = query.with_for_update(read=True)
-        rows = await self.db.execute(query)
         holds: Dict[str, List[StaffingHold]] = {}
-        for hold, user in rows.all():
-            if self._applies(user):
-                holds.setdefault(str(user.id), []).append(hold)
+        for hold in await self.db.scalars(query):
+            holds.setdefault(str(hold.user_id), []).append(hold)
         if not holds:
             return set()
         zone = await self._zone(organization_id)
@@ -417,6 +422,12 @@ class StaffingClearanceService:
 
     @staticmethod
     def _applies(user: User) -> bool:
+        """Whether this member staffs, and so has a clearance to lose.
+
+        A hold already placed counts whatever the answer: it ends only when an
+        officer confirms the return, not by moving the member to another class
+        and back.
+        """
         return is_operational(
             effective_member_class(
                 getattr(user, "member_class", None),

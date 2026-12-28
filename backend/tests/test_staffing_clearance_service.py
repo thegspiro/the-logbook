@@ -160,6 +160,25 @@ class TestTheAnswer:
                 org_id, other.id, HoldReason.OFFICER_DECISION, "Why", chief
             )
 
+    async def test_leaving_the_operational_class_does_not_lift_a_hold(
+        self, db_session, dept
+    ):
+        """Or a held member could be made administrative, given a seat, and
+        made operational again without anybody confirming their return."""
+        svc, org_id, chief, member = dept
+        hold = await svc.place_hold(
+            org_id, member.id, HoldReason.OFFICER_DECISION, "Why", chief
+        )
+        member.member_class = "administrative"
+        await db_session.flush()
+        assert (await svc.on_day(org_id, member, date.max)).reasons == (DECISION,)
+        listed = await svc.for_members(org_id, [member], date.max)
+        assert listed[member.id].reasons == (DECISION,)
+        held = await svc.held_on(org_id, date.max, training_seats=False)
+        assert held == {str(member.id)}
+        await svc.end_hold(org_id, member.id, hold.id, None, chief)
+        assert (await svc.on_day(org_id, member, date.max)).applies is False
+
     async def test_a_list_gives_each_member_their_own_answer(self, db_session, dept):
         svc, org_id, chief, member = dept
         await svc.place_hold(org_id, member.id, HoldReason.IN_TRAINING, "R", chief)
