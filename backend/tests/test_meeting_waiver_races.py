@@ -25,6 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession
 
 from app.core.database import database_manager
+from app.core.security import decrypt_data
 from app.models.attendance_waiver import AttendanceWaiverWorkflow
 from app.services import attendance_waiver_service as engine_module
 from app.services.attendance_dashboard_service import AttendanceDashboardService
@@ -334,4 +335,4 @@ async def test_an_approval_and_the_secretarys_grant_make_one_row(hold):
     assert results == ["approved", "granted"], results
     assert rows == 1
     # The grant came second and its words stand.
-    assert reason == "Granted at the door"
+    assert decrypt_data(reason) == "Granted at the door"
