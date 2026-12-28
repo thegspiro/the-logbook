@@ -50,6 +50,7 @@ from app.models.event import Event, EventRSVP, EventType, RSVPStatus
 from app.models.historical_import import (
     HistoricalImport,
     ImportedRecordKind,
+    ImportedSignupReview,
     ImportedSourceRecord,
     SignupReviewKind,
 )
@@ -898,22 +899,66 @@ class HistoricalStaffingCommitService:
             if source == record.source_system
             and kind != ImportedRecordKind.SHIFT_ATTENDANCE.value
         }
+        event_ids = await self._event_ids(record, event_of)
+        # Nor one at an event that no recorded time can check the member in to:
+        # the hours would answer nothing and be kept from a sign-up they fit.
+        closed = await self.signups.shut_out_seats(
+            [
+                ImportedSignupReview(
+                    id=s.key,
+                    organization_id=record.organization_id,
+                    event_id=event_ids[s.key],
+                    user_id=s.user_id,
+                    starts_at=s.start,
+                    ends_at=s.end,
+                    has_times=s.timed,
+                )
+                for s in signups
+                if s.key in event_ids and s.key not in chosen
+            ]
+        )
+        passed_over = answered | backed | closed
         pairing = hours_match.match(
-            [s for s in signups if s.key in chosen or s.key not in answered | backed],
+            [s for s in signups if s.key in chosen or s.key not in passed_over],
             [e for e in entries if e.attendance_id not in barred],
             chosen,
         )
         pairing.unmatched_signups += [
-            s.key for s in signups if s.key in backed and s.key not in chosen
+            s.key
+            for s in signups
+            if s.key in backed | (closed - answered) and s.key not in chosen
         ]
         pairing.pinned &= set(decisions.hours_pairs)
         # Only a day the roster covers can be missing a sign-up; the window's
         # margin would otherwise count the days either side of it.
         pairing.unmatched_hours = [e for e in pairing.unmatched_hours if e.day in days]
         backing = await self._other_backing(
-            record, plan, member_of, decisions, pairing, signups, event_of
+            record,
+            plan,
+            member_of,
+            decisions,
+            pairing,
+            signups,
+            event_of,
+            event_ids,
+            closed - backed,
         )
         return pairing, event_of, backing
+
+    async def _event_ids(
+        self,
+        record: HistoricalImport,
+        event_of: Mapping[str, plan_rules.PlannedEvent],
+    ) -> Dict[str, str]:
+        """The calendar event each event sign-up is at, by seat key, where the
+        roster has written one."""
+        wanted = {
+            key: plan_rules.ledger_id(plan_rules.EVENT_PREFIX, p.event.key)
+            for key, p in event_of.items()
+            if p.kind == mapping_rules.EVENT
+        }
+        ledger = await self._ledger(record, sorted(set(wanted.values())))
+        return {key: ledger[ref] for key, ref in wanted.items() if ref in ledger}
 
     async def _held_hours(
         self,
@@ -970,19 +1015,15 @@ class HistoricalStaffingCommitService:
         pairing: hours_match.HoursMatch,
         signups: Sequence[hours_match.SignUp],
         event_of: Mapping[str, plan_rules.PlannedEvent],
+        event_ids: Mapping[str, str],
+        closed: Collection[str],
     ) -> _Backing:
         tz = ZoneInfo(record.timezone)
         by_key = {s.key: s for s in signups}
-        event_ids = await self._ledger(
-            record,
-            [
-                plan_rules.ledger_id(plan_rules.EVENT_PREFIX, p.event.key)
-                for p in event_of.values()
-                if p.kind == mapping_rules.EVENT
-            ],
-        )
         opened: List[signup_match.OpenSignup] = []
         for key in pairing.unmatched_signups:
+            if key in closed:
+                continue
             planned, signup = event_of[key], by_key[key]
             opened.append(
                 signup_match.OpenSignup(
@@ -997,9 +1038,7 @@ class HistoricalStaffingCommitService:
                     end=signup.end,
                     day=planned.event.day or signup.start.astimezone(tz).date(),
                     has_times=planned.event.start is not None,
-                    event_id=event_ids.get(
-                        plan_rules.ledger_id(plan_rules.EVENT_PREFIX, planned.event.key)
-                    ),
+                    event_id=event_ids.get(key),
                 )
             )
         # Shift hours the overlap rule left over still answer a sign-up that

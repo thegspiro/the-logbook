@@ -897,7 +897,7 @@ class ImportedSignupService:
         )
         return bool(present)
 
-    async def _shut_out(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
+    async def shut_out_seats(self, rows: Sequence[ImportedSignupReview]) -> Set[str]:
         """Which of these no recorded time can settle: an officer has closed,
         moved or called off the event since the import, without the member
         checked in. A first sort of a whole list; ``back`` decides each one
@@ -1209,7 +1209,7 @@ class ImportedSignupService:
             .all()
         )
         # One nothing can settle must not take time another could be settled by.
-        shut_out = await self._shut_out(rows)
+        shut_out = await self.shut_out_seats(rows)
         rows = [r for r in rows if r.id not in shut_out]
         if not rows:
             return 0
@@ -1403,7 +1403,7 @@ class ImportedSignupService:
         tz = await resolve_scheduling_timezone(self.db, org_id)
         # Time older than the question was weighed when it was first asked, but
         # may have lost to the record that has just gone.
-        shut_out = await self._shut_out(lost)
+        shut_out = await self.shut_out_seats(lost)
         found = await self.match(
             org_id,
             [

@@ -1398,7 +1398,21 @@ class TestWhatAnAnswerRestsOn:
             event.attendance_finalized_at = as_utc(event.created_at) + timedelta(
                 hours=1
             )
-        await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        if closed:
+            # Hours are never matched to a closed event, only paired by hand.
+            shown = await service.leftovers_view(
+                org, import_id, kind="signups", show_resolved=True
+            )
+            place = next(
+                r
+                for r in shown["items"]
+                if (r["activity"], r["member_id"]) == ("Birthday Party", bob)
+            )
+            entry = await db_session.scalar(
+                select(ShiftAttendance.id).where(ShiftAttendance.shift_id == shift.id)
+            )
+            await service.update_leftovers(org, import_id, {place["key"]: entry}, {})
 
         await service.commit(org, import_id, admin)
 
@@ -1498,7 +1512,7 @@ class TestWhatAnAnswerRestsOn:
         event.attendance_finalized_at = datetime.now(timezone.utc) + timedelta(hours=1)
         await db_session.commit()
         signups = ImportedSignupService(db_session)
-        monkeypatch.setattr(signups, "_shut_out", AsyncMock(return_value=set()))
+        monkeypatch.setattr(signups, "shut_out_seats", AsyncMock(return_value=set()))
 
         assert await signups.recheck(org) == 0
 
@@ -1918,6 +1932,42 @@ class TestWhatAnAnswerRestsOn:
         await db_session.refresh(first)
         await db_session.refresh(second)
         assert (first.status, second.status) == ("open", "matched")
+
+    async def test_a_closed_event_leaves_shift_hours_to_a_sign_up_added_since(
+        self, db_session, monkeypatch
+    ):
+        org, admin, import_id, _, bob, _ = await _committed(db_session)
+        first = await _one(db_session, org, "Birthday Party", bob)
+        event = await db_session.get(Event, first.event_id)
+        event.attendance_finalized_at = as_utc(event.created_at) + timedelta(hours=1)
+        await db_session.commit()
+        # All of the closed event, and an hour of the one added since.
+        await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-07,1200,1500,Meeting Hall,Birthday Party"],
+        )
+        staffing = HistoricalStaffingService(db_session)
+        for role, text_ in (
+            ("seats", staffing_sample.SEATS_CSV),
+            ("events", staffing_sample.EVENTS_CSV),
+        ):
+            await staffing.upload(org, import_id, role, f"{role}.csv", text_, admin)
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        parties = {
+            r.seat_key == first.seat_key: r
+            for r in await _rows(db_session, org)
+            if (r.activity, r.user_id) == ("Birthday Party", bob)
+        }
+        assert parties[True].status == "open"
+        assert parties[False].status == "matched"
+        paired = await ImportedSignupService(db_session).paired_by_rosters(
+            org, besides=""
+        )
+        assert first.seat_key not in {key for _, key in paired.values()}
 
     async def test_time_corrected_after_the_event_closed_still_answers(
         self, db_session
