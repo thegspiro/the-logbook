@@ -807,6 +807,7 @@ class HistoricalStaffingCommitService:
                     start=began,
                     end=ended,
                     day=day,
+                    unplaced=hours_match.unplaced_time(began, ended, minutes),
                 )
             )
         return entries
@@ -898,17 +899,23 @@ class HistoricalStaffingCommitService:
         signups: Sequence[hours_match.SignUp],
         decisions: mapping_rules.Decisions,
     ) -> Tuple[Dict[str, str], set[str]]:
-        """Shift hours that already back a listed sign-up: those that stay
-        with this roster's own seat, and those no other seat may take. The
-        reviewer may still move hours between this roster's seats."""
+        """Shift hours that already back a sign-up, listed or paired by
+        another roster: those that stay with this roster's own seat, and those
+        no other seat may take. The reviewer may still move hours between this
+        roster's seats."""
         keys = {s.key for s in signups}
         chosen = set(decisions.hours_pairs.values())
         pins: Dict[str, str] = {}
         barred: set[str] = set()
-        held = await self.signups.held(record.organization_id)
-        for (kind, record_id), (source, key) in held.items():
-            if kind != ImportedRecordKind.SHIFT_ATTENDANCE.value:
-                continue
+        held = await self.signups.paired_by_rosters(
+            record.organization_id, besides=str(record.id)
+        )
+        for (kind, record_id), seat in (
+            await self.signups.held(record.organization_id)
+        ).items():
+            if kind == ImportedRecordKind.SHIFT_ATTENDANCE.value:
+                held[record_id] = seat
+        for record_id, (source, key) in held.items():
             if source != record.source_system:
                 barred.add(record_id)
             elif record_id in chosen:
@@ -1168,6 +1175,7 @@ class HistoricalStaffingCommitService:
             day=entry.start.astimezone(tz).date(),
             start=entry.start,
             end=entry.end,
+            unplaced=entry.unplaced,
         )
 
     async def _department_seats(self, organization_id: str) -> List[str]:
@@ -1372,8 +1380,8 @@ class HistoricalStaffingCommitService:
         # it lets them go.
         listed = await self.signups.held(org_id)
         paired = {
-            e.attendance_id
-            for e in pairing.matched.values()
+            e.attendance_id: key
+            for key, e in pairing.matched.items()
             if (ImportedRecordKind.SHIFT_ATTENDANCE.value, e.attendance_id)
             not in listed
         }
@@ -1384,7 +1392,7 @@ class HistoricalStaffingCommitService:
         results["staffing"] = {
             **dict(counts),
             "reseated": reseated,
-            PAIRED_HOURS: sorted(paired),
+            PAIRED_HOURS: paired,
             "committed_at": now.isoformat(),
             "committed_by": str(committed_by),
         }

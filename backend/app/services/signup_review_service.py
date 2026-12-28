@@ -61,6 +61,9 @@ LOOKBACK = relativedelta(months=18)
 #: almost certainly mistyped.
 _NEAR = timedelta(days=1)
 _LONGEST = timedelta(hours=48)
+_WAS_THERE = (
+    "This member already has attendance recorded here. Dismiss the sign-up instead."
+)
 
 OPEN = SignupReviewStatus.OPEN.value
 MATCHED = SignupReviewStatus.MATCHED.value
@@ -364,6 +367,25 @@ class SignupReviewService:
             return found if left > came else None
         return found if came or left or found.duration_minutes else None
 
+    async def _was_there(self, row: ImportedSignupReview) -> bool:
+        """Whether the member has attendance where they signed up, recorded
+        since the question was asked."""
+        if row.kind == SignupReviewKind.EVENT.value:
+            if not row.event_id:
+                return False
+            answer = await self._rsvp(
+                row.organization_id, str(row.event_id), str(row.user_id)
+            )
+            return answer is not None and answer.checked_in
+        seat = await self._seat(row)
+        if seat is None:
+            return False
+        return await self._time_there(str(seat.shift_id), str(row.user_id)) is not None
+
+    async def _refuse_if_there(self, row: ImportedSignupReview) -> None:
+        if await self._was_there(row):
+            raise ValueError(_WAS_THERE)
+
     async def _retotal(self, shift: Shift) -> None:
         """A finalized shift stores its hours; keep them the sum of its rows."""
         await self.db.flush()
@@ -509,7 +531,8 @@ class SignupReviewService:
         note: Optional[str] = None,
     ) -> int:
         """The members did not attend. One already settled is passed over, so
-        a list another officer is working through is not refused whole."""
+        a list another officer is working through is not refused whole. Nor is
+        one naming somebody whose attendance has been recorded since."""
         return await self._each_open(
             organization_id, review_ids, kinds, by, note, ABSENT
         )
@@ -536,16 +559,21 @@ class SignupReviewService:
         note: Optional[str],
         status: str,
     ) -> int:
-        changed = 0
+        changed = present = 0
         # In one order, so two officers' overlapping lists cannot deadlock.
         for review_id in sorted({str(i) for i in review_ids}):
             row = await self._row(organization_id, review_id, kinds)
             if row.status != OPEN:
                 continue
             if status == ABSENT:
+                if await self._was_there(row):
+                    present += 1
+                    continue
                 await self._mark_absent(row)
             self._settle(row, status, by, note)
             changed += 1
+        if present and not changed:
+            raise ValueError(_WAS_THERE)
         await self.db.commit()
         return changed
 
@@ -577,6 +605,7 @@ class SignupReviewService:
         seat = await self._seat(row)
         if seat is not None:
             shift = await self._lock_shift(row.organization_id, str(seat.shift_id))
+            await self._refuse_if_there(row)
             theirs = (
                 (
                     await self.db.execute(
@@ -616,6 +645,7 @@ class SignupReviewService:
                 attendance = await self._time_there(str(shift.id), cover_id)
                 there = str(attendance.id) if attendance is not None else None
         elif row.event_rsvp_id:
+            await self._refuse_if_there(row)
             await self._refuse_contradiction(row, cover_id, None, None)
             mine = await self._rsvp(
                 row.organization_id, str(row.event_id), str(row.user_id)

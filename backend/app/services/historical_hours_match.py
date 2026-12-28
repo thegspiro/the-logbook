@@ -52,6 +52,18 @@ class HoursEntry:
     start: datetime
     end: datetime
     day: Optional[date] = None
+    #: See ``unplaced_time``.
+    unplaced: timedelta = timedelta(0)
+
+
+def unplaced_time(start: datetime, end: datetime, minutes: Optional[int]) -> timedelta:
+    """How much of a span its hours leave unworked. Hours entered at close-out
+    are given the whole shift's times, so two hours of a twelve-hour shift
+    could be any two; only what they must share with a sign-up is certain."""
+    if not minutes:
+        return timedelta(0)
+    spare = int((end - start).total_seconds() // 60) - int(minutes)
+    return timedelta(minutes=max(0, spare))
 
 
 @dataclass
@@ -118,7 +130,10 @@ def match(
         if signup.key in matched or not signup.timed:
             continue
         for entry in by_user.get(signup.user_id, ()):
-            shared = overlap(signup.start, signup.end, entry.start, entry.end)
+            shared = (
+                overlap(signup.start, signup.end, entry.start, entry.end)
+                - entry.unplaced
+            )
             if shared >= MIN_OVERLAP:
                 candidates.append((shared, signup, entry))
     candidates.sort(

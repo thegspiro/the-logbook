@@ -61,6 +61,9 @@ class TimeEntry:
     #: The outreach activity it was credited from. The department may split one
     #: activity over several entries, each showing the whole of its time.
     activity: Optional[str] = None
+    #: How much of the span was not worked, when its hours are fewer
+    #: (``historical_hours_match.unplaced_time``).
+    unplaced: timedelta = timedelta(0)
 
     @property
     def ref(self) -> Tuple[str, str]:
@@ -75,7 +78,8 @@ class TimeEntry:
 def shared_time(signup: OpenSignup, entry: TimeEntry) -> Optional[timedelta]:
     """How strongly the entry backs the sign-up, or None when it does not.
 
-    Two timed spans must share ``MIN_OVERLAP``. A class or office work must
+    Two timed spans must share ``MIN_OVERLAP``, whichever part of the entry's
+    span its hours were. A class or office work must
     also cover at least half of a *shift* sign-up: a two-hour class during a
     twelve-hour shift is a different thing from the shift, and must not hide
     that the shift was never recorded. With no times to compare, the same day
@@ -92,7 +96,9 @@ def shared_time(signup: OpenSignup, entry: TimeEntry) -> Optional[timedelta]:
         return None
     other_work = signup.kind == SignupReviewKind.SHIFT and entry.kind not in _SHIFT_TIME
     if signup.has_times and entry.start is not None and entry.end is not None:
-        shared = overlap(signup.start, signup.end, entry.start, entry.end)
+        shared = (
+            overlap(signup.start, signup.end, entry.start, entry.end) - entry.unplaced
+        )
         if shared < MIN_OVERLAP:
             return None
         if other_work and shared * 2 < signup.end - signup.start:

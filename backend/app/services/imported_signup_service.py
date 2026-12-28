@@ -55,14 +55,17 @@ from app.models.training import (
     TrainingSubmission,
 )
 from app.services import imported_signup_match as signup_match
+from app.services.historical_hours_match import unplaced_time
 from app.services.historical_staffing_mapping import Decisions
 from app.utils.edit_window import as_utc, changed_since
 from app.utils.org_timezone import local_date, resolve_scheduling_timezone
+from app.utils.volunteer_setup import credited_from
 
 _CHUNK = 500
 # An overnight entry can start the day before the sign-up it backs.
 _MARGIN = timedelta(days=2)
-#: Where a roster commit keeps, in its results, the shift attendance it paired.
+#: Where a roster commit keeps, in its results, the shift attendance it paired
+#: and the seat each went to.
 PAIRED_HOURS = "paired_hours"
 #: The import closes an event as it makes it; the clocks of the app and the
 #: database can differ by a little.
@@ -145,6 +148,22 @@ def recorded_shift_time() -> List[Any]:
     ]
 
 
+def measured_shift_time() -> List[Any]:
+    """``recorded_shift_time`` that says how long. A check-in or check-out
+    alone puts somebody on the shift, and is not hours that could answer for
+    anything else that day."""
+    return [
+        *recorded_shift_time(),
+        or_(
+            ShiftAttendance.duration_minutes > 0,
+            and_(
+                ShiftAttendance.checked_in_at.isnot(None),
+                ShiftAttendance.checked_out_at.isnot(None),
+            ),
+        ),
+    ]
+
+
 def answer_untouched(rsvp: EventRSVP) -> bool:
     """Whether an event answer matching wrote is still as it wrote it. The time
     of change alone would miss an edit made right after."""
@@ -202,6 +221,21 @@ class ImportedSignupService:
     # Recorded time
     # ------------------------------------------------------------------
 
+    @staticmethod
+    def _credit_began(row: Any) -> Optional[datetime]:
+        """When the time an event credited began, by the rule that credited it
+        (``EventService._credited_check_in_time``), with one difference: an
+        officer can check somebody in after the event, and then the check-in
+        does not say when they came."""
+        stated = as_utc(row.override_check_in_at)
+        if stated is not None:
+            return stated
+        counted_from = credited_from(row, row)
+        arrived, closes = as_utc(row.checked_in_at), as_utc(row.closes_at)
+        if counted_from and arrived and closes and counted_from < arrived < closes:
+            return arrived
+        return counted_from
+
     async def time_entries(
         self,
         organization_id: str,
@@ -234,6 +268,7 @@ class ImportedSignupService:
             day: Optional[date],
             recorded_at: Optional[datetime],
             activity: Optional[str] = None,
+            minutes: Optional[int] = None,
         ) -> None:
             start, end = as_utc(start), as_utc(end)
             if start is not None:
@@ -255,6 +290,11 @@ class ImportedSignupService:
                     end=end if timed else None,
                     recorded_at=as_utc(recorded_at),
                     activity=activity,
+                    unplaced=(
+                        unplaced_time(start, end, minutes)
+                        if start and end
+                        else timedelta(0)
+                    ),
                 )
             )
 
@@ -314,11 +354,18 @@ class ImportedSignupService:
                     TrainingRecord.start_time,
                     TrainingRecord.hours_completed,
                     TrainingRecord.created_at,
+                    # Named as on the event and its answer: ``credited_from``
+                    # reads them from the row.
                     Event.start_datetime,
-                    Event.end_datetime,
-                    func.coalesce(
-                        EventRSVP.override_check_in_at, EventRSVP.checked_in_at
+                    Event.actual_start_time,
+                    Event.volunteer_setup_minutes,
+                    func.coalesce(Event.actual_end_time, Event.end_datetime).label(
+                        "closes_at"
                     ),
+                    EventRSVP.is_volunteer,
+                    EventRSVP.checked_in,
+                    EventRSVP.checked_in_at,
+                    EventRSVP.override_check_in_at,
                 )
                 # Credit an event gave carries no clock times of its own.
                 .outerjoin(
@@ -344,31 +391,25 @@ class ImportedSignupService:
                     TrainingRecord.completion_date.between(first, last),
                 )
             )
-            for (
-                rid,
-                user_id,
-                day,
-                began,
-                hours,
-                saved,
-                opens_at,
-                closes_at,
-                came_at,
-            ) in training.all():
+            for credit in training.all():
+                rid, user_id, day = credit[:3]
+                began, hours, saved = credit[3:6]
                 started: Optional[datetime] = None
                 if day is not None and began is not None:
                     started = datetime.combine(day, began, tzinfo=tz).astimezone(
                         timezone.utc
                     )
-                elif (opens := as_utc(opens_at)) and local_date(opens, tz) == day:
+                elif (
+                    # Only attendance at the event says the time was spent
+                    # there. An imported class is filed under a drill whose
+                    # start the import may have had to assume.
+                    credit.checked_in
+                    and (opens := as_utc(credit.start_datetime))
                     # A record whose date an officer has corrected no longer
                     # happened when the event did, and is compared by its day.
-                    closes = as_utc(closes_at)
-                    arrived = as_utc(came_at)
-                    # An officer can check somebody in after the event, so only
-                    # an arrival during it says when their time began.
-                    during = arrived and closes and opens < arrived < closes
-                    started = arrived if during else opens
+                    and local_date(opens, tz) == day
+                ):
+                    started = self._credit_began(credit)
                 ended = started + timedelta(hours=float(hours)) if started else None
                 add(
                     ImportedRecordKind.TRAINING_RECORD,
@@ -396,7 +437,7 @@ class ImportedSignupService:
                         Shift.organization_id == org_id,
                         Shift.is_outreach.is_(False),
                         ShiftAttendance.user_id.in_(users),
-                        *recorded_shift_time(),
+                        *measured_shift_time(),
                         Shift.shift_date.between(first, last),
                     )
                 )
@@ -411,6 +452,7 @@ class ImportedSignupService:
                         left,
                         day,
                         made,
+                        minutes=minutes,
                     )
         return found
 
@@ -456,22 +498,33 @@ class ImportedSignupService:
             for record_id, source, key in rows.all()
         }
 
+    async def paired_by_rosters(
+        self, organization_id: str, *, besides: Optional[str] = None
+    ) -> Dict[str, Tuple[str, str]]:
+        """Shift attendance roster commits paired with a seat they do not
+        list, each with the source system and seat. ``besides`` leaves out one
+        import, whose own pairing is being worked out again."""
+        query = select(
+            HistoricalImport.source_system,
+            HistoricalImport.results["staffing"][PAIRED_HOURS],
+        ).where(HistoricalImport.organization_id == str(organization_id))
+        if besides is not None:
+            query = query.where(HistoricalImport.id != str(besides))
+        rows = await self.db.execute(query.order_by(HistoricalImport.created_at))
+        return {
+            str(record_id): (str(source), str(key))
+            for source, paired in rows.all()
+            if isinstance(paired, dict)
+            for record_id, key in paired.items()
+        }
+
     async def _taken_attendance(self, organization_id: str) -> Set[str]:
         """Shift attendance that answers a seat without ``held`` knowing: what
         a roster commit paired with a seat of its own, which is not listed,
         and what an officer recorded to settle one that is."""
-        rows = await self.db.execute(
-            select(HistoricalImport.results["staffing"][PAIRED_HOURS]).where(
-                HistoricalImport.organization_id == str(organization_id)
-            )
-        )
+        paired = await self.paired_by_rosters(organization_id)
         recorded = await self.recorded_by_officers(organization_id)
-        return {
-            str(record_id)
-            for paired in rows.scalars().all()
-            if isinstance(paired, list)
-            for record_id in paired
-        } | recorded.keys()
+        return paired.keys() | recorded.keys()
 
     async def answered_keys(self, roster: HistoricalImport) -> Set[str]:
         """The roster's seats that are listed and no longer open: hours
@@ -978,7 +1031,7 @@ class ImportedSignupService:
         counts: List[Any] = []
         if kind == ImportedRecordKind.SHIFT_ATTENDANCE.value:
             model = ShiftAttendance
-            counts = recorded_shift_time()
+            counts = measured_shift_time()
         elif kind == ImportedRecordKind.EXTERNAL_SHIFT_HOURS.value:
             model = ExternalShiftHours
             counts = _vouched_outside_hours()

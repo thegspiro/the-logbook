@@ -143,7 +143,10 @@ training. What it finds decides what happens:
 - **A time backs it.** The sign-up counts as attended. A match needs at least
   30 minutes of overlap, or the same day when the sheet gives only a date, and
   one recorded time answers for one sign-up. A class or office work answers for
-  a shift only when it covers at least half of it.
+  a shift only when it covers at least half of it. Shift hours entered as a
+  number at close-out, with no times, answer only what they must have covered:
+  two hours of a twelve-hour shift could be any two. A check-in or check-out on
+  its own is not hours.
 - **Nothing backs it.** The seat is kept, but it does not count as attended,
   and it is listed as **Imported Sign-ups** for an officer. Shifts are under
   **Scheduling Administration → Close-Out & History** (`scheduling.manage`) and
@@ -160,6 +163,9 @@ officer chooses one answer:
 | **They did not attend**      | Marks the seat as a no-show.                                                                      |
 | **Somebody else covered it** | Moves the seat to that member. If none of their recorded time matches, they are listed in turn.   |
 | **Dismiss**                  | Stops asking. Nothing changes, and it still does not count as attended.                           |
+
+A member whose attendance there has been recorded since cannot be marked not
+attended or covered; dismiss that sign-up instead.
 
 Select several to mark them not attended or dismiss them together. **Settled**
 lists the answers given, and **Take back** undoes one, including any time it
