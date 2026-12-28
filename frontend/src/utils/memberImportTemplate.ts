@@ -67,28 +67,54 @@ export interface ImportChoices {
   tiers: MembershipTierName[] | null;
 }
 
-/** The rank names the uploader may give, most senior first. */
-export const importableRankNames = (ranks: readonly OperationalRankResponse[]): string[] =>
-  ranks
+/**
+ * A `rank` cell -> the rank it means, by lower-cased cell.
+ *
+ * The server knows a rank by its code, while every screen shows its name.
+ * Names go in first, so a name that is also another rank's code reads as the
+ * code, which is how the server would read it.
+ */
+export const rankLookup = (ranks: readonly OperationalRankResponse[]): Map<string, OperationalRankResponse> => {
+  const lookup = new Map<string, OperationalRankResponse>();
+  ranks.forEach((rank) => lookup.set(rank.display_name.trim().toLowerCase(), rank));
+  ranks.forEach((rank) => lookup.set(rank.rank_code.trim().toLowerCase(), rank));
+  return lookup;
+};
+
+/**
+ * The ranks the uploader may give, most senior first, each by its name -- or by
+ * its code when the name would be read as a different rank.
+ */
+export const importableRankNames = (ranks: readonly OperationalRankResponse[]): string[] => {
+  const lookup = rankLookup(ranks);
+  return ranks
     .filter(canAssign)
     .sort((a, b) => a.sort_order - b.sort_order)
-    .map((rank) => rank.display_name);
+    .map((rank) => (lookup.get(rank.display_name.trim().toLowerCase()) === rank ? rank.display_name : rank.rank_code));
+};
 
 /** The roles the `role` column takes: not a rank mirror, and within the uploader's own access. */
 export const importableRoles = (roles: readonly Role[]): Role[] =>
   roles.filter((role) => !mirrorsRank(role) && canAssign(role));
 
+/** What the create endpoint takes as a `memberStatus`; it refuses a tier id of any other shape. */
+export const MEMBER_STATUS_SHAPE = /^[a-z0-9][a-z0-9_-]{0,49}$/;
+
 /** Tiers that are a standing of their own rather than a renamed built-in status. */
 const customTiers = (tiers: readonly MembershipTierName[]): MembershipTierName[] =>
   tiers.filter((tier) => {
     const status = canonicalMemberStatus(tier.id);
-    return !!status && !isBuiltinStatus(status);
+    return !!status && !isBuiltinStatus(status) && MEMBER_STATUS_SHAPE.test(status);
   });
+
+/** A tier's name, or its id when the name would be read as a different standing. */
+const tierWord = (tier: MembershipTierName, tiers: readonly MembershipTierName[]): string =>
+  statusLookup(tiers).get(tier.name.trim().toLowerCase()) === canonicalMemberStatus(tier.id) ? tier.name : tier.id;
 
 /** Everything `memberStatus` takes, spelled the way the column should be filled in. */
 export const importableStatuses = (tiers: readonly MembershipTierName[]): string[] => [
   ...Object.values(MemberStatus),
-  ...customTiers(tiers).map((tier) => tier.name || tier.id),
+  ...customTiers(tiers).map((tier) => tierWord(tier, tiers)),
 ];
 
 /**
@@ -97,6 +123,9 @@ export const importableStatuses = (tiers: readonly MembershipTierName[]): string
  * Every screen shows a tier by its name ("Senior Member") and the server knows
  * it only by its id, so both are accepted. Ids are entered last: a name that is
  * also another standing's id reads as the id, which is how the server reads it.
+ *
+ * A tier whose id the server refuses is still here, so its name cannot fall
+ * through to a built-in status: check the result against MEMBER_STATUS_SHAPE.
  */
 export const statusLookup = (tiers: readonly MembershipTierName[]): Map<string, string> => {
   const lookup = new Map<string, string>();
@@ -298,7 +327,7 @@ export const templateExamples = (memberRoleName: string, choices: ImportChoices)
       email: 'derek.example@example.com',
       joinDate: '2001-05-05',
       memberClass: MemberClass.OPERATIONAL,
-      memberStatus: tier ? tier.name || tier.id : MemberStatus.RETIRED,
+      memberStatus: tier ? tierWord(tier, choices.tiers ?? []) : MemberStatus.RETIRED,
       rank: tier ? rankAt(0.6) : '',
       role: memberRoleName,
       station: stationAt(1),

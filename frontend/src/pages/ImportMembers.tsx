@@ -22,11 +22,13 @@ import { displayNameOf } from '../utils/memberName';
 import { canonicalMemberStatus, isAdministrativeMember, memberClassAndStatusFor } from '../utils/membership';
 import { isValidMemberPhone } from '../utils/memberPhone';
 import {
+  MEMBER_STATUS_SHAPE,
   TEMPLATE_HEADERS,
   importableRankNames,
   importableRoles,
   importableStatuses,
   isTemplateExample,
+  rankLookup,
   statusLookup,
   templateRows,
 } from '../utils/memberImportTemplate';
@@ -173,7 +175,6 @@ const MEMBERSHIP_TYPE_HELP = 'probationary, regular, life or administrative';
  * could not be loaded, and the create endpoint then refuses an unknown one.
  */
 const MEMBER_CLASS_VALUES = Object.values(MemberClass) as readonly string[];
-const MEMBER_STATUS_SHAPE = /^[a-z0-9][a-z0-9_-]{0,49}$/;
 
 /**
  * Length ceilings copied from `AdminUserCreate` and `EmergencyContact`.
@@ -718,7 +719,7 @@ const runPreflight = (records: CsvRecord[], headerRow: string[], headers: string
     } else if (data.memberStatus) {
       const status = statuses.get(statusWord) ?? canonicalMemberStatus(data.memberStatus);
       const known =
-        tiers === null ? MEMBER_STATUS_SHAPE.test(status ?? '') : [...statuses.values()].includes(status ?? '');
+        MEMBER_STATUS_SHAPE.test(status ?? '') && (tiers === null || [...statuses.values()].includes(status ?? ''));
       if (known) {
         data.memberStatus = status;
       } else {
@@ -1001,15 +1002,10 @@ const ImportMembers: React.FC = () => {
       }
       setRoleIdsByName(resolvedRoleIds);
 
-      // The server knows a rank by its code, while every screen shows its name.
-      // Names go in first, so a name that is also another rank's code reads as
-      // the code, which is how the server would read it.
-      const ladder = new Map<string, OperationalRankResponse>();
+      let ladder = new Map<string, OperationalRankResponse>();
       if (headers.includes('rank')) {
         try {
-          const ranks = await ranksService.getRankLadder({ is_active: true });
-          ranks.forEach((rank) => ladder.set(rank.display_name.trim().toLowerCase(), rank));
-          ranks.forEach((rank) => ladder.set(rank.rank_code.trim().toLowerCase(), rank));
+          ladder = rankLookup(await ranksService.getRankLadder({ is_active: true }));
         } catch (_error) {
           toast('Could not load the ranks, so a rank you cannot give will only be caught during the import.', {
             icon: '⚠️',
