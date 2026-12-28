@@ -34,7 +34,6 @@ from app.models.admin_hours import (
     AdminHoursEntryMethod,
     AdminHoursEntryStatus,
 )
-from app.models.crr import CrrActivity
 from app.models.event import Event, EventRSVP, RSVPStatus
 from app.models.external_shift_hours import (
     ExternalShiftHours,
@@ -92,29 +91,16 @@ def _vouched_outside_hours() -> List[Any]:
 
 def _vouched_admin_hours() -> List[Any]:
     entry = AdminHoursEntry
-    # Outreach an officer recorded for the member, credited with no approver.
-    recorded_for_them = (
-        select(CrrActivity.id)
-        .where(
-            CrrActivity.organization_id == entry.organization_id,
-            CrrActivity.id == entry.source_crr_activity_id,
-            CrrActivity.recorded_by != entry.user_id,
-        )
-        .correlate(entry)
-        .exists()
-    )
     return [
         entry.status == AdminHoursEntryStatus.APPROVED,
         or_(
             and_(
-                or_(
-                    entry.entry_method == AdminHoursEntryMethod.IMPORT,
-                    recorded_for_them,
-                ),
+                entry.entry_method == AdminHoursEntryMethod.IMPORT,
                 entry.times_changed_by_member.is_(False),
             ),
             # Null, so never true, when the department's settings approved it
-            # with no reviewer.
+            # with no reviewer. Outreach credit is the same: any member who may
+            # record outreach can log it for another.
             entry.approved_by != entry.user_id,
         ),
     ]
@@ -239,6 +225,7 @@ class ImportedSignupService:
             end: Optional[datetime],
             day: Optional[date],
             recorded_at: Optional[datetime],
+            activity: Optional[str] = None,
         ) -> None:
             start, end = as_utc(start), as_utc(end)
             if start is not None:
@@ -259,6 +246,7 @@ class ImportedSignupService:
                     start=start if timed else None,
                     end=end if timed else None,
                     recorded_at=as_utc(recorded_at),
+                    activity=activity,
                 )
             )
 
@@ -288,6 +276,7 @@ class ImportedSignupService:
                     AdminHoursEntry.clock_in_at,
                     AdminHoursEntry.clock_out_at,
                     AdminHoursEntry.created_at,
+                    AdminHoursEntry.source_crr_activity_id,
                 ).where(
                     AdminHoursEntry.organization_id == org_id,
                     AdminHoursEntry.user_id.in_(users),
@@ -297,7 +286,7 @@ class ImportedSignupService:
                     AdminHoursEntry.clock_in_at.between(low, high),
                 )
             )
-            for rid, user_id, clock_in, clock_out, made in admin.all():
+            for rid, user_id, clock_in, clock_out, made, activity in admin.all():
                 add(
                     ImportedRecordKind.ADMIN_HOURS_ENTRY,
                     rid,
@@ -306,6 +295,7 @@ class ImportedSignupService:
                     clock_out,
                     None,
                     made,
+                    activity,
                 )
 
             training = await self.db.execute(
@@ -480,12 +470,15 @@ class ImportedSignupService:
                 entry = by_ref.get(mine.get(signup.key, ("", "")))
                 if entry is not None and entry.user_id == signup.user_id:
                     backed[signup.key] = entry
+        spent = {e.stretch for ref, e in by_ref.items() if ref in held}
         fresh = signup_match.match(
             [s for s in signups if s.key not in backed],
             [
                 e
                 for e in usable
-                if e.ref not in held and (only is None or e.record_id in only)
+                if e.ref not in held
+                and e.stretch not in spent
+                and (only is None or e.record_id in only)
             ],
         )
         return {**backed, **fresh}

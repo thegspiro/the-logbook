@@ -44,6 +44,7 @@ from app.models.training import (
 from app.models.user import User
 from app.services import historical_hours_match as hours_match
 from app.services.admin_hours_service import AdminHoursService
+from app.services.crr_activity_service import CrrActivityService
 from app.services.data_export_service import DataExportService
 from app.services.external_shift_hours_service import ExternalShiftHoursService
 from app.services.historical_import_service import HistoricalImportService
@@ -1236,35 +1237,77 @@ class TestWhatAnAnswerRestsOn:
         )
         assert await ImportedSignupService(db_session).recheck(org) == 0
 
-    @pytest.mark.parametrize("by_officer", [True, False])
-    async def test_outreach_an_officer_recorded_for_the_member(
-        self, db_session, by_officer
-    ):
-        org, admin, _, _, bob, _ = await _committed(db_session)
+    async def _outreach(self, db, org, admin, bob, shares=1, approved=True):
+        """An afternoon's outreach by Bob that the department credits as
+        ``shares`` entries, each showing the whole afternoon."""
         kind = CrrActivityType(
             id=_uid(), organization_id=org, code="tour", name="Station tour"
         )
-        db_session.add(kind)
-        await db_session.flush()
+        db.add(kind)
+        await db.flush()
         activity = CrrActivity(
             id=_uid(),
             organization_id=org,
             activity_type_id=kind.id,
             occurred_at=_at(7, 14),
-            recorded_by=admin if by_officer else bob,
+            recorded_by=admin,
         )
-        db_session.add(activity)
-        await db_session.flush()
-        entry = await _office_time(db_session, org, bob, _at(7, 14), _at(7, 17))
-        await db_session.execute(
+        db.add(activity)
+        await db.flush()
+        entries = [
+            await _office_time(db, org, bob, _at(7, 14), _at(7, 17))
+            for _ in range(shares)
+        ]
+        await db.execute(
             update(AdminHoursEntry)
-            .where(AdminHoursEntry.id == entry)
+            .where(AdminHoursEntry.id.in_(entries))
             .values(
                 entry_method=AdminHoursEntryMethod.CRR_ACTIVITY,
                 source_crr_activity_id=activity.id,
+                approved_by=admin if approved else None,
             )
         )
-        assert await ImportedSignupService(db_session).recheck(org) == int(by_officer)
+        return activity.id, entries
+
+    @pytest.mark.parametrize("approved", [True, False])
+    async def test_outreach_counts_once_somebody_has_approved_it(
+        self, db_session, approved
+    ):
+        """Any member who may record outreach can log it for another, so the
+        recorder alone does not stand behind it."""
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        await self._outreach(db_session, org, admin, bob, approved=approved)
+        assert await ImportedSignupService(db_session).recheck(org) == int(approved)
+
+    @pytest.mark.parametrize("later", [True, False])
+    async def test_one_outreach_activity_answers_one_sign_up(
+        self, db_session, monkeypatch, later
+    ):
+        _roster(
+            monkeypatch,
+            seats=["505,9,Attendee,102,Bob Diaz,0"],
+            events=["505,2016-05-07,1100,1400,Meeting Hall,Birthday Party"],
+        )
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        _, (first, second) = await self._outreach(db_session, org, admin, bob, shares=2)
+        signups = ImportedSignupService(db_session)
+
+        if later:
+            assert await signups.recheck_records(org, {first: bob}) == 1
+            assert await signups.recheck_records(org, {second: bob}) == 0
+        else:
+            assert await signups.recheck(org) == 1
+
+    async def test_outreach_deleted_after_it_answered(self, db_session):
+        org, admin, _, _, bob, _ = await _committed(db_session)
+        activity, _ = await self._outreach(db_session, org, admin, bob)
+        assert await ImportedSignupService(db_session).recheck(org) == 1
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is True
+
+        await CrrActivityService(db_session).delete(org, activity)
+
+        assert (await _one(db_session, org, "Birthday Party", bob)).status == "open"
+        assert (await _party_rsvp(db_session, org, bob)).checked_in is False
 
     async def test_a_class_submission_nobody_reviewed_is_not_evidence(self, db_session):
         org, _, _, _, bob, _ = await _committed(db_session)

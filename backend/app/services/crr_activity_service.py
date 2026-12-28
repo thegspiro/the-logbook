@@ -53,6 +53,7 @@ from app.services.crr_catalogue_service import (
     retention_months,
 )
 from app.services.dashboard_widget_service import is_outreach_event
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.zip_lookup import lookup_zip, normalize_zip
 from app.utils.address_match import address_key
 from app.utils.hours import split_minutes_by_percentage
@@ -746,15 +747,23 @@ class CrrActivityService:
         """
         org_id = str(organization_id)
         activity = await self.get(org_id, activity_id)
-        await self.db.execute(
-            delete(AdminHoursEntry).where(
-                AdminHoursEntry.organization_id == org_id,
-                AdminHoursEntry.source_crr_activity_id == activity.id,
-                AdminHoursEntry.entry_method == AdminHoursEntryMethod.CRR_ACTIVITY,
-            )
+        credited = (
+            AdminHoursEntry.organization_id == org_id,
+            AdminHoursEntry.source_crr_activity_id == activity.id,
+            AdminHoursEntry.entry_method == AdminHoursEntryMethod.CRR_ACTIVITY,
         )
+        entry_ids = (
+            (await self.db.execute(select(AdminHoursEntry.id).where(*credited)))
+            .scalars()
+            .all()
+        )
+        await self.db.execute(delete(AdminHoursEntry).where(*credited))
         await self.db.delete(activity)
         await self.db.flush()
+        # An imported sign-up those hours answered is asked about again.
+        signups = ImportedSignupService(self.db)
+        for entry_id in entry_ids:
+            await signups.reopen_unbacked(org_id, str(entry_id))
 
     # ------------------------------------------------------------------
     # Retention

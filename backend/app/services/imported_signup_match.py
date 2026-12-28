@@ -58,10 +58,18 @@ class TimeEntry:
     start: Optional[datetime] = None
     end: Optional[datetime] = None
     recorded_at: Optional[datetime] = None
+    #: The outreach activity it was credited from. The department may split one
+    #: activity over several entries, each showing the whole of its time.
+    activity: Optional[str] = None
 
     @property
     def ref(self) -> Tuple[str, str]:
         return (self.kind.value, self.record_id)
+
+    @property
+    def stretch(self) -> Tuple[str, str, str]:
+        """The time itself, the same for every entry it was credited as."""
+        return (self.user_id, self.kind.value, self.activity or self.record_id)
 
 
 def shared_time(signup: OpenSignup, entry: TimeEntry) -> Optional[timedelta]:
@@ -112,9 +120,9 @@ def match(
                 candidates.append((shared, signup, entry))
     candidates.sort(key=lambda c: (-c[0], c[1].start, c[1].key, c[2].ref))
     matched: Dict[str, TimeEntry] = {}
-    taken: Set[Tuple[str, str]] = set()
+    taken: Set[Tuple[str, str, str]] = set()
     for _, signup, entry in candidates:
-        if signup.key not in matched and entry.ref not in taken:
+        if signup.key not in matched and entry.stretch not in taken:
             matched[signup.key] = entry
-            taken.add(entry.ref)
+            taken.add(entry.stretch)
     return matched
