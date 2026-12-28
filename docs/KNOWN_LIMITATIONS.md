@@ -2392,6 +2392,9 @@ as they are because the right behaviour is a choice.
   today's. Either an amended record keeps its original figures (refuse the
   refresh on a revision above the first) or the refresh is allowed and the
   amendment record should say the figures changed.
+  ✅ **Resolved 2026-12-28 (owner decision: keep the original figures).**
+  `refresh_data` refuses a revision above the first, and the button is not
+  offered on one.
 - **The last review is missing while it is being amended.** The **Last review**
   card and the goals copied into the next evaluation come from the latest
   _finalized_ review. While last year's review is reopened by an amendment it is

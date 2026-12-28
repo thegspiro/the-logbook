@@ -2957,6 +2957,38 @@ class TestAmending:
             f"{dept.period.name}. It goes back through its steps."
         )
 
+    async def test_an_amended_evaluation_keeps_its_original_figures(
+        self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox
+    ):
+        url = await _finalized(dept, make_client)
+        manager = await make_client(dept.manager)
+        before = (await manager.get(url)).json()["data"]
+        assert (
+            await manager.post(f"{url}/amend", json={"reason": "Corrected a comment."})
+        ).status_code == 200
+        dept.db.add(
+            TrainingRecord(
+                organization_id=dept.org,
+                user_id=dept.member.id,
+                course_name="Late entry",
+                training_type=TrainingType.CONTINUING_EDUCATION,
+                hours_completed=3,
+                status=TrainingStatus.COMPLETED,
+                completion_date=date(2025, 12, 20),
+            )
+        )
+        await dept.db.flush()
+
+        for person in (dept.evaluator, dept.manager):
+            client = await make_client(person)
+            assert (await client.get(url)).json()["viewer"]["can_refresh_data"] is False
+            response = await client.post(f"{url}/refresh-data")
+            assert response.status_code == 400
+            assert response.json()["detail"] == (
+                "An amended evaluation keeps the figures it was first written with."
+            )
+        assert (await manager.get(url)).json()["data"] == before
+
     async def test_amending_reopens_from_the_evaluator_and_tells_the_member(
         self, dept: _Dept, make_client: ClientFactory, outbox: _Outbox, monkeypatch
     ):
