@@ -310,6 +310,56 @@ class TestMovingAShift:
         )
         assert error is None
 
+    async def _leave(self, db, org_id, member, start, end) -> None:
+        db.add(
+            MemberLeaveOfAbsence(
+                organization_id=org_id,
+                user_id=member.id,
+                start_date=start,
+                end_date=end,
+            )
+        )
+        await db.flush()
+
+    @pytest.mark.parametrize("under_way", [True, False])
+    async def test_a_move_into_a_members_leave_is_refused(
+        self, db_session, dept, under_way
+    ):
+        org_id, chief, alice, _ = dept
+        if under_way:
+            shift = await self._under_way(db_session, org_id, alice, chief)
+        else:
+            shift = await _shift(db_session, org_id)
+            await _seat(db_session, org_id, shift, alice, chief)
+        name = alice.full_name
+        day = shift.shift_date + timedelta(days=4)
+        await self._leave(
+            db_session, org_id, alice, day, shift.shift_date + timedelta(days=5)
+        )
+        await db_session.commit()
+        moved, error = await self._move(db_session, org_id, shift, timedelta(days=4))
+        assert moved is None
+        assert "not cleared to staff" in error
+        assert name in error
+
+    async def test_a_move_past_a_members_leave_is_allowed(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await self._under_way(db_session, org_id, alice, chief)
+        day = shift.shift_date + timedelta(days=2)
+        await self._leave(db_session, org_id, alice, day, day)
+        _, error = await self._move(db_session, org_id, shift, timedelta(days=4))
+        assert error is None
+
+    async def test_leave_does_not_stop_correcting_a_started_shifts_date(
+        self, db_session, dept
+    ):
+        org_id, chief, alice, _ = dept
+        shift = await self._under_way(db_session, org_id, alice, chief)
+        day = (shift.start_time - timedelta(days=1)).date()
+        await self._leave(db_session, org_id, alice, day, day)
+        _, error = await self._move(db_session, org_id, shift, timedelta(days=-1))
+        assert error is None
+
     async def test_a_cleared_crew_moves(self, db_session, dept):
         org_id, chief, alice, _ = dept
         shift = await self._under_way(db_session, org_id, alice, chief)

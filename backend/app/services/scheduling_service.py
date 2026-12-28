@@ -3618,7 +3618,10 @@ class SchedulingService:
         Marking a member not cleared releases only seats on shifts that have
         not started, so one under way keeps them. Moving that shift to another
         day, or to a start still ahead, would put them on a shift they may not
-        take. Leave is not read: the roster marks a member on leave instead.
+        take. A member whose leave covers the new day is refused the same way,
+        whatever state the shift was in, since nobody can be assigned during
+        a leave (owner decision 2026-12-27); correcting the date of a shift
+        that has started is not a new assignment, so leave does not stop it.
 
         Called as ``_reclear_crew_for_date_change`` is.
         """
@@ -3626,9 +3629,8 @@ class SchedulingService:
         if day is None or shift.is_outreach:
             return None
         start = _as_utc(shift.start_time)
-        restarted = start != _as_utc(previous_start) and (
-            start is not None and start > datetime.now(timezone.utc)
-        )
+        ahead = start is not None and start > datetime.now(timezone.utc)
+        restarted = ahead and start != _as_utc(previous_start)
         if day == previous_date and not restarted:
             return None
         # The edit has to hold the shift's lock first, which saving it takes.
@@ -3670,6 +3672,10 @@ class SchedulingService:
             if str(user_id)
             in stopped[self.training_seat_on_shift(shift, position) is not None]
         }
+        if ahead:
+            blocked_ids |= await clearance.on_leave(
+                str(organization_id), day, crew_ids, lock=True
+            )
         if not blocked_ids:
             return None
         blocked = [

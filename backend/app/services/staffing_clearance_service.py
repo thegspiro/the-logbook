@@ -252,6 +252,20 @@ class StaffingClearanceService:
             }
         return kept
 
+    async def on_leave(
+        self,
+        organization_id: str,
+        day: date,
+        user_ids: Iterable[str],
+        *,
+        lock: bool = False,
+    ) -> set[str]:
+        """Which of these members have a leave covering *day*."""
+        leaves = await self._leaves(
+            organization_id, sorted(set(user_ids)), day, day, lock=lock
+        )
+        return {str(leave.user_id) for leave in leaves}
+
     async def leave_on(
         self, organization_id: str, user_id: str, day: date
     ) -> Optional[tuple[date, Optional[date]]]:
