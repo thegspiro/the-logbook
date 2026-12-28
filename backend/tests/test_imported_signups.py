@@ -1933,14 +1933,28 @@ class TestWhatAnAnswerRestsOn:
         await db_session.refresh(second)
         assert (first.status, second.status) == ("open", "matched")
 
+    @pytest.mark.parametrize("stale_pair", [False, True])
     async def test_a_closed_event_leaves_shift_hours_to_a_sign_up_added_since(
-        self, db_session, monkeypatch
+        self, db_session, monkeypatch, stale_pair
     ):
         org, admin, import_id, _, bob, _ = await _committed(db_session)
         first = await _one(db_session, org, "Birthday Party", bob)
         event = await db_session.get(Event, first.event_id)
         event.attendance_finalized_at = as_utc(event.created_at) + timedelta(hours=1)
         await db_session.commit()
+        if stale_pair:
+            # Paired by hand with hours that have since been removed.
+            shift = await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
+            gone = await db_session.scalar(
+                select(ShiftAttendance.id).where(ShiftAttendance.shift_id == shift.id)
+            )
+            await HistoricalStaffingCommitService(db_session).update_leftovers(
+                org, import_id, {first.seat_key: gone}, {}
+            )
+            await db_session.execute(
+                ShiftAttendance.__table__.delete().where(ShiftAttendance.id == gone)
+            )
+            await db_session.commit()
         # All of the closed event, and an hour of the one added since.
         await _hours_entry(db_session, org, bob, _at(7, 14), _at(7, 17))
         _roster(

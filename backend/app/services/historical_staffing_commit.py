@@ -885,7 +885,16 @@ class HistoricalStaffingCommitService:
         )
         decisions = mapping_rules.Decisions.from_stored(record.staffing_settings)
         pins, barred = await self._held_hours(record, signups, decisions)
-        chosen = {**pins, **decisions.hours_pairs}
+        usable = [e for e in entries if e.attendance_id not in barred]
+        whose = {(e.attendance_id, e.user_id) for e in usable}
+        user_of = {s.key: s.user_id for s in signups}
+        # A pair whose hours are gone chooses nothing: its sign-up is weighed,
+        # or passed over, like any other.
+        chosen = {
+            key: attendance_id
+            for key, attendance_id in {**pins, **decisions.hours_pairs}.items()
+            if (attendance_id, user_of.get(key)) in whose
+        }
         # A sign-up an officer has answered keeps that answer whatever is
         # found, so it must not use up time another one could be backed by.
         answered = await self.signups.answered_keys(record, by_officers=True)
@@ -920,7 +929,7 @@ class HistoricalStaffingCommitService:
         passed_over = answered | backed | closed
         pairing = hours_match.match(
             [s for s in signups if s.key in chosen or s.key not in passed_over],
-            [e for e in entries if e.attendance_id not in barred],
+            usable,
             chosen,
         )
         pairing.unmatched_signups += [
