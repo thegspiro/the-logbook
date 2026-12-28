@@ -16,6 +16,7 @@ import type {
   TrainingProgressReport,
   TrainingSummaryReport,
 } from '../modules/reports/types';
+import type { AdminHubModule } from '../types/adminHub';
 import type { KnowledgeTest } from '../types/knowledgeTest';
 import type { ErrorCodeEntry, ErrorLogRecord } from '../services/adminServices';
 import type { PlatformAnalytics } from '../types/platformAnalytics';
@@ -5004,6 +5005,48 @@ const SCREENING_INFO_PAGE = {
   documents_folder_id: 'folder-medical-screening',
 };
 
+/**
+ * The figures each Administration hub opens with: the `default_metrics` of its
+ * definition in `backend/app/services/admin_hub_service.py`. One hub's figure
+ * under another's title reads as a mistake in the demo videos, which film
+ * these fixtures.
+ */
+const HUB_FIGURES = {
+  members: [
+    ['active_members', 'Active', '36', 'across 3 membership types'],
+    ['probationary_members', 'Probationary', '2', 'still on probation'],
+    ['inactive_members', 'Inactive', '1', 'on the roster, not active'],
+  ],
+  training: [
+    ['compliance_rate', 'Compliance', '91.7%', '33 of 36 members current'],
+    ['hours_this_quarter', 'Hours this quarter', '1,240', 'to date'],
+    ['active_programs', 'Active programs', '3', 'open for enrollment'],
+  ],
+  inventory: [
+    ['items_tracked', 'Items tracked', '412', 'in service'],
+    ['issued_to_members', 'Issued to members', '186', 'held by 34 members'],
+    ['out_for_repair', 'Out for repair', '2', 'in maintenance'],
+  ],
+  events: [
+    ['upcoming_events', 'Upcoming', '4', 'in the next 30 days'],
+    ['rsvps_this_week', 'RSVPs this week', '12', '9 going'],
+    ['check_ins_logged', 'Check-ins logged', '38', 'logged in the last 30 days'],
+  ],
+  scheduling: [['shifts_needing_closeout', 'To close out', '1', 'waiting 1 day']],
+  storefront: [
+    ['open_orders', 'Open orders', '6', '2 ready for pickup'],
+    ['awaiting_payment', 'Awaiting payment', '2', 'unpaid or part-paid'],
+    ['outstanding_balance', 'Outstanding', '$84.00', 'across 2 orders'],
+  ],
+  finance: [
+    ['total_budgeted', 'Total budgeted', '$186,400', 'in the active fiscal year'],
+    ['total_spent', 'Total spent', '$151,220', 'in the active fiscal year'],
+    ['pending_approvals', 'Pending approvals', '0', 'nothing waiting'],
+  ],
+} satisfies Record<AdminHubModule, [key: string, label: string, value: string, context: string][]>;
+
+const isHubKey = (key: string): key is AdminHubModule => key in HUB_FIGURES;
+
 const routes = ({
   empty = false,
   permissions = [],
@@ -6121,16 +6164,26 @@ const routes = ({
   // actually promises.
   [
     '**/api/v1/admin-hub/*/summary**',
-    () => ({
-      moduleKey: 'scheduling',
-      generatedAt: new Date().toISOString(),
-      timezone: 'UTC',
-      metrics: [
-        { key: 'shifts_needing_closeout', label: 'To close out', value: '1', context: 'waiting 1 day', fixed: false },
-        { key: 'needs_attention', label: 'Needs attention', value: '0', context: 'nothing waiting', fixed: true },
-      ],
-      attention: [],
-    }),
+    (request) => {
+      const key = /admin-hub\/([^/]+)\/summary/.exec(new URL(request.url()).pathname)?.[1] ?? '';
+      const moduleKey = isHubKey(key) ? key : 'scheduling';
+      return {
+        moduleKey,
+        generatedAt: new Date().toISOString(),
+        timezone: 'UTC',
+        metrics: [
+          ...HUB_FIGURES[moduleKey].map(([metric, label, value, context]) => ({
+            key: metric,
+            label,
+            value,
+            context,
+            fixed: false,
+          })),
+          { key: 'needs_attention', label: 'Needs attention', value: '0', context: 'nothing waiting', fixed: true },
+        ],
+        attention: [],
+      };
+    },
   ],
 
   ['**/api/v1/notifications/my', () => (empty ? { logs: [] } : notificationLogs())],
