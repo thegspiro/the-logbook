@@ -22,13 +22,14 @@ import pytest
 from sqlalchemy import func, select
 
 from app.models.event import Event, EventRSVP
+from app.models.staffing_hold import HoldReason
 from app.models.training import (
     BasicApparatus,
     Shift,
     ShiftAssignment,
     ShiftAttendance,
 )
-from app.models.user import User
+from app.models.user import MemberLeaveOfAbsence, User
 from app.services import historical_staffing_engine as engine
 from app.services import historical_staffing_mapping as m
 from app.services import historical_staffing_plan as p
@@ -39,6 +40,7 @@ from app.services.historical_import_service import (
 from app.services.historical_import_undo import HistoricalImportUndoService
 from app.services.historical_staffing_commit import HistoricalStaffingCommitService
 from app.services.historical_staffing_service import HistoricalStaffingService
+from app.services.staffing_clearance_service import StaffingClearanceService
 from tests.clock_support import reread_each_test
 from tests.test_historical_import import CSV, _add_user, _uid, _world
 
@@ -860,3 +862,106 @@ class TestTheLeftovers:
         )
         (paired,) = [i for i in shown["items"] if i["key"] == seat["key"]]
         assert paired["state"] == "paired"
+
+
+@pytest.mark.integration
+class TestShiftsStillToCome:
+    """A roster that reaches into next week seats people for real, so it obeys
+    the clearance and leave rules that every other way onto a crew does."""
+
+    async def _setup(self, db_session):
+        org, admin = await _world(db_session)
+        record = await HistoricalImportService(db_session).create(
+            org, admin, "hours.csv", CSV, "FCVFD Hours DB", None
+        )
+        staffing = HistoricalStaffingService(db_session)
+        await staffing.upload(org, record.id, "seats", "s.csv", SEATS_CSV, admin)
+        events = EVENTS_CSV.replace("500,2016-05-02", f"500,{NEXT_YEAR}-05-02")
+        await staffing.upload(org, record.id, "events", "e.csv", events, admin)
+        for name, updates in DECISIONS.items():
+            await staffing.update_decisions(org, record.id, name, updates)
+        alice = await _user(db_session, org, "101")
+        bob = await _user(db_session, org, "102")
+        return org, admin, record.id, alice, bob
+
+    async def _hold(self, db_session, org, admin, user_id):
+        hold = await StaffingClearanceService(db_session).place_hold(
+            org,
+            user_id,
+            HoldReason.OUT_OF_COMPLIANCE,
+            "CPR card lapsed",
+            await db_session.get(User, admin),
+        )
+        await db_session.commit()
+        return hold
+
+    async def _crew(self, db_session, org, day):
+        rows = await db_session.execute(
+            select(ShiftAssignment.user_id, ShiftAssignment.position)
+            .join(Shift, Shift.id == ShiftAssignment.shift_id)
+            .where(Shift.organization_id == org, Shift.shift_date == day)
+        )
+        return dict(rows.all())
+
+    async def test_a_held_members_seat_stays_open_until_they_are_cleared(
+        self, db_session
+    ):
+        org, admin, import_id, alice, bob = await self._setup(db_session)
+        hold = await self._hold(db_session, org, admin, alice)
+        service = HistoricalStaffingCommitService(db_session)
+        day = date(NEXT_YEAR, 5, 2)
+
+        counts = await service.commit(org, import_id, admin)
+
+        assert counts["seats_left_open_not_cleared"] == 1
+        assert await self._crew(db_session, org, day) == {bob: "ems"}
+        # Her 2016 shift is a record of what happened, and is still written.
+        assert await self._crew(db_session, org, date(2016, 5, 3)) == {alice: "driver"}
+
+        await StaffingClearanceService(db_session).end_hold(
+            org, alice, str(hold.id), None, await db_session.get(User, admin)
+        )
+        await db_session.commit()
+        counts = await service.commit(org, import_id, admin)
+        assert "seats_left_open_not_cleared" not in counts
+        assert await self._crew(db_session, org, day) == {alice: "driver", bob: "ems"}
+
+    async def test_a_held_member_is_not_moved_into_a_crew_seat(self, db_session):
+        org, admin, import_id, alice, bob = await self._setup(db_session)
+        await self._hold(db_session, org, admin, alice)
+        shift = await _hours_shift(db_session, org, alice)
+        day = date(NEXT_YEAR, 5, 2)
+        shift.shift_date = day
+        shift.start_time = shift.start_time.replace(year=NEXT_YEAR)
+        shift.end_time = shift.end_time.replace(year=NEXT_YEAR)
+        shift.is_finalized = False
+        await db_session.commit()
+
+        await HistoricalStaffingCommitService(db_session).commit(org, import_id, admin)
+
+        assert await self._crew(db_session, org, day) == {
+            alice: "firefighter",
+            bob: "ems",
+        }
+
+    async def test_a_seat_inside_a_leave_stays_open(self, db_session):
+        org, admin, import_id, alice, bob = await self._setup(db_session)
+        day = date(NEXT_YEAR, 5, 2)
+        db_session.add(
+            MemberLeaveOfAbsence(
+                organization_id=org,
+                user_id=alice,
+                leave_type="leave_of_absence",
+                start_date=day,
+                end_date=day,
+                active=True,
+            )
+        )
+        await db_session.commit()
+
+        counts = await HistoricalStaffingCommitService(db_session).commit(
+            org, import_id, admin
+        )
+
+        assert counts["seats_left_open_not_cleared"] == 1
+        assert await self._crew(db_session, org, day) == {bob: "ems"}

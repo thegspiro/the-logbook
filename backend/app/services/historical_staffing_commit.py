@@ -10,7 +10,9 @@ reviewer assign members to unfilled seats, and writes:
   seat becomes that member's crew seat on it. A member the hours import
   already put on the shift keeps that assignment, re-seated in the seat the
   roster names. No hours or attendance are written: the roster is who was
-  scheduled, and the hours file credited the time.
+  scheduled, and the hours file credited the time. A seat on a shift still to
+  come is left open when its member is not cleared to staff or is on leave
+  that day, and a later commit fills it once they are.
 * an **event** becomes a calendar event. Attendance seats check their members
   in; role seats go on the event's outreach signup sheet in that role. An
   upcoming event is written as scheduled, with nobody checked in.
@@ -63,6 +65,7 @@ from app.services.historical_import_service import (
     _member_views,
 )
 from app.services.historical_staffing_service import HistoricalStaffingService
+from app.services.staffing_clearance_service import StaffingClearanceService
 from app.utils.counted import counted
 
 _LEDGER_CHUNK = 1_000
@@ -689,6 +692,55 @@ class HistoricalStaffingCommitService:
         )
         return {str(a.user_id): a for a in rows.scalars().all()}
 
+    async def _kept_off_upcoming(
+        self,
+        organization_id: str,
+        plan: plan_rules.Plan,
+        member_of: Any,
+        existing_shifts: Mapping[Tuple[date, str], Sequence[Shift]],
+        ledger: Mapping[str, str],
+    ) -> set[Tuple[str, date]]:
+        """The (member, day) seats on shifts still to come that clearance or
+        leave leaves open. A past shift is a record of who was there, which a
+        hold placed since does not change."""
+        seats: set[Tuple[str, date]] = set()
+        shift_ids: set[str] = set()
+        for planned in plan.events:
+            day = planned.event.day
+            if planned.kind != mapping_rules.SHIFT or not planned.upcoming or not day:
+                continue
+            for seat in planned.seats:
+                user_id = member_of(seat)
+                if user_id and plan_rules.seat_ledger_id(seat.seat) not in ledger:
+                    seats.add((str(user_id), day))
+            written = ledger.get(
+                plan_rules.ledger_id(plan_rules.SHIFT_PREFIX, planned.event.key)
+            )
+            if written:
+                shift_ids.add(written)
+            shift_ids |= {
+                str(shift.id)
+                for (shift_day, _), shifts in existing_shifts.items()
+                if shift_day == day
+                for shift in shifts
+            }
+        if not seats:
+            return set()
+        if shift_ids:
+            # Before the members, the order every other seating path uses.
+            await self.db.execute(
+                select(Shift.id)
+                .where(
+                    Shift.id.in_(sorted(shift_ids)),
+                    Shift.organization_id == organization_id,
+                )
+                .order_by(Shift.id)
+                .with_for_update()
+            )
+        return await StaffingClearanceService(self.db).kept_off_crew(
+            organization_id, seats
+        )
+
     # ------------------------------------------------------------------
     # Pairing the roster with the hours
     # ------------------------------------------------------------------
@@ -938,6 +990,9 @@ class HistoricalStaffingCommitService:
 
         pairing, _ = await self._pair_with_hours(record, plan, member_of)
         department_seats = await self._department_seats(org_id)
+        kept_off = await self._kept_off_upcoming(
+            org_id, plan, member_of, existing_shifts, ledger
+        )
         held_by_shift: Dict[str, Dict[str, ShiftAssignment]] = {}
         # Positions changed on seats that were already there, kept across a
         # second commit so the first position recorded is the one restored.
@@ -966,6 +1021,7 @@ class HistoricalStaffingCommitService:
                     pairing.matched,
                     held_by_shift,
                     reseated,
+                    kept_off,
                 )
             else:
                 await self._write_event(
@@ -1025,6 +1081,7 @@ class HistoricalStaffingCommitService:
         matches: Mapping[str, hours_match.HoursEntry],
         held_by_shift: Dict[str, Dict[str, ShiftAssignment]],
         reseated: Dict[str, Dict[str, Optional[str]]],
+        kept_off: set[Tuple[str, date]],
     ) -> None:
         event = planned.event
         org_id = record.organization_id
@@ -1123,6 +1180,11 @@ class HistoricalStaffingCommitService:
             user_id = member_of(seat)
             if not user_id or user_id not in members:
                 counts["member_missing"] += 1
+                continue
+            if planned.upcoming and (user_id, event.day) in kept_off:
+                # Not in the ledger, so a commit after they are cleared, or
+                # back from leave, fills it.
+                counts["seats_left_open_not_cleared"] += 1
                 continue
             entry = paired.get(seat_key)
             if entry is not None:

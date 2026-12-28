@@ -186,6 +186,51 @@ class StaffingClearanceService:
             )
         }
 
+    async def kept_off_crew(
+        self, organization_id: str, seats: Iterable[tuple[str, date]]
+    ) -> set[tuple[str, date]]:
+        """Which of these (member, day) crew seats an officer may not fill:
+        something other than leave holds the member, or they are on leave.
+
+        For a path that writes many seats at once. Locks the members in id
+        order until the transaction ends, so a hold placed meanwhile waits and
+        then finds these seats to release. Take any shift lock first, as
+        ``SchedulingService._lock_members_for_seating`` explains.
+        """
+        days: Dict[str, set[date]] = {}
+        for user_id, day in seats:
+            days.setdefault(str(user_id), set()).add(day)
+        if not days:
+            return set()
+        org_id = str(organization_id)
+        members = (
+            await self.db.scalars(
+                select(User)
+                .where(User.id.in_(sorted(days)), User.organization_id == org_id)
+                .order_by(User.id)
+                .with_for_update()
+            )
+        ).all()
+        kept: set[tuple[str, date]] = set()
+        for member in members:
+            user_id = str(member.id)
+            wanted = days[user_id]
+            answers = await self.on_days(org_id, member, wanted, lock=True)
+            leaves = await self._leaves(
+                org_id, [user_id], min(wanted), max(wanted), lock=True
+            )
+            kept |= {
+                (user_id, day)
+                for day in wanted
+                if answers[day].outside_leave.stops_crew_seat
+                or any(
+                    leave.start_date <= day
+                    and (leave.end_date is None or day <= leave.end_date)
+                    for leave in leaves
+                )
+            }
+        return kept
+
     async def leave_on(
         self, organization_id: str, user_id: str, day: date
     ) -> Optional[tuple[date, Optional[date]]]:
