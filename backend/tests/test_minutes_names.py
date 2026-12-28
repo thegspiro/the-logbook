@@ -114,6 +114,28 @@ def test_a_partial_name_does_not_swallow_the_next_one():
         assert (last.user_id, last.candidate_ids) == second
 
 
+def test_a_middle_name_does_not_rule_out_a_member_with_none_on_file():
+    members = [
+        NamedMember("michael", "John", "Smith", middle="Michael"),
+        NamedMember("blank", "John", "Smith"),
+        NamedMember("paul", "John", "Smith", middle="Paul"),
+    ]
+    (match,) = match_names("John Michael Smith", members)
+    assert (match.user_id, sorted(match.candidate_ids)) == (None, ["blank", "michael"])
+    # A different middle name on file does rule its member out.
+    (match,) = match_names("John Michael Smith", [members[0], members[2]])
+    assert match.user_id == "michael"
+
+
+def test_last_first_that_also_reads_as_another_member_is_a_question():
+    members = [
+        NamedMember("full", "Mary Jane", "Smith"),
+        NamedMember("other", "Mary", "Jane"),
+    ]
+    (match,) = match_names("Smith, Mary Jane", members)
+    assert (match.user_id, sorted(match.candidate_ids)) == (None, ["full", "other"])
+
+
 def test_a_heading_alone_names_nobody():
     assert _read("Members present:\n\n") == []
 

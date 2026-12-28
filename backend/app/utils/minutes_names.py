@@ -109,29 +109,33 @@ def _index(members: Sequence[NamedMember]) -> _Roster:
     return roster
 
 
-def _explains(middle: Sequence[str], member: _Known) -> bool:
+def _explains(middle: Sequence[str], member: _Known, maybe: bool) -> bool:
     """Whether the words between a first and last name fit this member.
 
     Their own middle name does, and so does its initial. An initial is let
     through when no middle name is on file. Any other word is unexplained: it
-    may be the first half of a double surname, which is somebody else.
+    may be the first half of a double surname, which is somebody else. With
+    ``maybe``, a member with no middle name on file fits any: theirs is only
+    not known.
     """
     if not middle or tuple(middle) == member.middle:
         return True
     if any(len(word) > 1 for word in middle):
-        return False
+        return maybe and not member.middle
     return not member.middle or list(middle) == [w[0] for w in member.middle]
 
 
-def _full_matches(words: List[str], roster: _Roster) -> List[_Known]:
+def _full_matches(
+    words: List[str], roster: _Roster, maybe: bool = False
+) -> List[_Known]:
     """Members whose first and last names, with nothing left over, are
-    ``words``."""
+    ``words``. ``maybe`` as in ``_explains``."""
     found: Dict[str, _Known] = {}
     for split in range(1, len(words)):
         for member in roster.get(" ".join(words[split:]), ()):
             for first in member.firsts:
                 if tuple(words[: len(first)]) == first and len(first) <= split:
-                    if _explains(words[len(first) : split], member):
+                    if _explains(words[len(first) : split], member, maybe):
                         found[member.user_id] = member
     return list(found.values())
 
@@ -156,9 +160,10 @@ def _read(words: List[str], text: str, roster: _Roster) -> NameMatch:
     if len(words) > _MAX_WORDS:
         return NameMatch(text)
     exact = _full_matches(words, roster)
-    if len(exact) == 1:
+    fits = _full_matches(words, roster, maybe=True)
+    if len(exact) == 1 and len(fits) == 1:
         return NameMatch(text, user_id=exact[0].user_id)
-    hits = exact or _possible(words, roster)
+    hits = fits or _possible(words, roster)
     return NameMatch(text, candidate_ids=[m.user_id for m in hits])
 
 
@@ -167,13 +172,20 @@ def _reversed_match(last: str, first: str, roster: _Roster) -> Optional[NameMatc
     last_words, first_words = _words(last), _words(first)
     if not last_words or not first_words:
         return None
-    # "J. Adams, Tom Baker" is two people. The first half must be a surname and
-    # the second must not be a member's whole name.
-    if " ".join(last_words) not in roster or _full_matches(first_words, roster):
-        return None
-    match = _read(
-        [*first_words, *last_words], f"{last.strip()}, {first.strip()}", roster
-    )
+    surname = " ".join(last_words)
+    if surname not in roster:
+        return None  # "J. Adams, Tom Baker" is two people
+    words, text = [*first_words, *last_words], f"{last.strip()}, {first.strip()}"
+    alone = _full_matches(first_words, roster)
+    if alone:
+        # "Adams, Tom Baker" is two people, unless the pair is a member's whole
+        # name as well: then it could be either, and the secretary decides.
+        joined = _full_matches(words, roster)
+        if not joined:
+            return None
+        either = [*joined, *alone, *roster[surname]]
+        return NameMatch(text, candidate_ids=list({m.user_id: 0 for m in either}))
+    match = _read(words, text, roster)
     return match if match.user_id or match.candidate_ids else None
 
 
