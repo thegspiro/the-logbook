@@ -323,6 +323,38 @@ class TestWhoMayReadIt:
             answer = await bench.as_(name).client.get(bench.url())
             assert answer.status_code == 200
 
+    async def test_a_former_members_cannot_be_changed_by_a_confirming_officer(
+        self, bench
+    ):
+        """The answer to a change carries the history, so it follows the same
+        rule as reading it."""
+        held = (await bench.place()).json()["clearance"]["holds"][0]["id"]
+        bench.users["alice"].status = UserStatus.RETIRED
+        await bench.db.flush()
+        bench.sent.clear()
+        nobody = {"detail": "Member not found"}
+        placed = await bench.place(reason="officer_decision")
+        ended = await bench.client.post(
+            f"{bench.url()}/holds/{held}/end", json={"note": None}
+        )
+        for answer in (placed, ended):
+            assert (answer.status_code, answer.json()) == (404, nobody)
+        assert bench.sent == []
+        states = await bench.db.scalars(
+            select(StaffingHold.state).where(StaffingHold.user_id == bench.ids["alice"])
+        )
+        assert list(states) == [HoldState.IN_EFFECT]
+
+        bench.users["chief"].positions[0].permissions = [
+            "members.confirm_clearance",
+            "members.manage",
+        ]
+        await bench.db.flush()
+        ended = await bench.client.post(
+            f"{bench.url()}/holds/{held}/end", json={"note": None}
+        )
+        assert ended.status_code == 200
+
 
 class TestTheMemberIsTold:
     async def test_the_email_says_who_why_and_which_shifts(self, bench):

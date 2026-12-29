@@ -84,6 +84,23 @@ async def _member(db: AsyncSession, organization_id: str, user_id: UUID) -> User
     return member
 
 
+async def _known_member(db: AsyncSession, viewer: User, user_id: UUID) -> User:
+    """The member, or the 404 for nobody if they are not the viewer's to know of.
+
+    As a former member's profile is (owner decision, 2026-12-20): only those
+    who manage the membership and the member themselves learn they were here.
+    Asked before a change too, whose answer carries the member's history.
+    """
+    member = await _member(db, str(viewer.organization_id), user_id)
+    if (
+        str(viewer.id) != str(user_id)
+        and member.status not in CURRENT_MEMBER_STATUSES
+        and not user_has_permission(viewer, "members.manage")
+    ):
+        raise _no_such_member()
+    return member
+
+
 async def _response(
     db: AsyncSession,
     member: User,
@@ -179,15 +196,7 @@ async def get_member_clearance(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN, detail="Insufficient permissions"
         )
-    member = await _member(db, str(current_user.organization_id), user_id)
-    # As a former member's profile is (owner decision, 2026-12-20): only those
-    # who manage the membership and the member themselves learn they were here.
-    if (
-        not is_self
-        and member.status not in CURRENT_MEMBER_STATUSES
-        and not user_has_permission(current_user, "members.manage")
-    ):
-        raise _no_such_member()
+    member = await _known_member(db, current_user, user_id)
     response = await _response(db, member, _Viewer.of(current_user))
     records = len(response.holds) + (response.leave_start is not None)
     if records and not is_self:
@@ -226,10 +235,13 @@ async def mark_member_not_cleared(
     the officer's note, and records the change. Nobody can do this to
     themselves.
 
+    A former member's also requires `members.manage`; anyone else gets a 404.
+
     **Permissions required:** members.confirm_clearance
     """
     org_id = str(current_user.organization_id)
     viewer = _Viewer.of(current_user)
+    await _known_member(db, current_user, user_id)
     service = StaffingClearanceService(db)
     try:
         hold = await service.place_hold(
@@ -313,10 +325,13 @@ async def confirm_reason_resolved(
     either way: that they are cleared, or what still holds them. Nobody can
     do this for themselves.
 
+    A former member's also requires `members.manage`; anyone else gets a 404.
+
     **Permissions required:** members.confirm_clearance
     """
     org_id = str(current_user.organization_id)
     viewer = _Viewer.of(current_user)
+    await _known_member(db, current_user, user_id)
     service = StaffingClearanceService(db)
     try:
         hold = await service.end_hold(
