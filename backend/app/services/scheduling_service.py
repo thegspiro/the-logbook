@@ -7669,8 +7669,9 @@ class SchedulingService:
         so two exchanges between the same pair cannot deadlock.
 
         ``shared`` is for naming a shift officer, whose shift already holds a
-        shared lock on them, and for checking a crew already seated: see ``_read_seating_candidate``. It still makes a
-        clearance change wait, since that takes the member's exclusive lock.
+        shared lock on them, and for checking a crew already seated: see
+        ``_read_seating_candidate``. It still makes a clearance change wait,
+        since that takes the member's exclusive lock.
         """
         ids = sorted({str(value) for value in user_ids if value})
         if not ids:
