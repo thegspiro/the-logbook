@@ -850,7 +850,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const stillServing = isCurrentMember(user?.status);
   const attention: AttentionItem[] = [
     ...(showTraining ? requirementAttention(memberRequirements, complianceSummary) : []),
-    ...(showTraining && stillServing ? expiringAttention(complianceSummary) : []),
+    ...(showTraining && !trainingsFailed && stillServing ? expiringAttention(trainings, complianceSummary) : []),
     ...(equipmentKnown
       ? overdueItems.map((item): AttentionItem => ({
           key: `overdue-${item.id}`,

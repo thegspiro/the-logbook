@@ -2148,7 +2148,7 @@ describe('MemberProfilePage tabs and overview', () => {
       compliance_label: 'Non-Compliant',
       hours_this_year: 8.5,
       certs_expiring_soon: 0,
-      expiring_certificates: [],
+      expiring_certificate_ids: [],
       certs_expired: 0,
       active_certifications: 0,
     });

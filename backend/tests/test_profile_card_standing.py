@@ -200,6 +200,15 @@ async def _cert(
     await db.flush()
 
 
+async def _expiry_dates(db, card) -> list[date]:
+    """Expiry of each record the card lists as expiring, in the card's order."""
+    records = [
+        await db.get(TrainingRecord, str(record_id))
+        for record_id in card.expiring_certificate_ids
+    ]
+    return [record.expiration_date for record in records]
+
+
 async def _config(
     db,
     org: Organization,
@@ -397,10 +406,7 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
 
         card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
         assert card.certs_expiring_soon == 1
-        assert [
-            (cert.course_name, cert.expiration_date)
-            for cert in card.expiring_certificates
-        ] == [("EMT", today + timedelta(days=30))]
+        assert await _expiry_dates(db_session, card) == [today + timedelta(days=30)]
 
     @pytest.mark.parametrize(
         ("renewal_days", "listed"),
@@ -432,7 +438,7 @@ class TestCertificatesColourOnlyThroughTheirRequirement:
         card = await _assert_card_matches_matrix(db_session, org, member, "compliant")
 
         assert card.certs_expiring_soon == len(listed)
-        assert [cert.expiration_date for cert in card.expiring_certificates] == [
+        assert await _expiry_dates(db_session, card) == [
             today + timedelta(days=days) for days in listed
         ]
 

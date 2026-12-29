@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { ComplianceSummary, RequirementDetail } from '../types/training';
+import type { ComplianceSummary, RequirementDetail, TrainingRecord } from '../types/training';
 import { contactAttention, expiringAttention, requirementAttention } from './memberAttention';
 
 const summary = (status: ComplianceSummary['compliance_status']) =>
@@ -72,15 +72,20 @@ describe('requirementAttention', () => {
 });
 
 describe('expiringAttention', () => {
-  it('names the certificates the server counts as expiring', () => {
-    const expiring = [{ id: 'c1', course_name: 'CPR', expiration_date: '2027-01-31' }];
-    expect(expiringAttention({ ...summary('green'), expiring_certificates: expiring })).toEqual([
+  const records = [
+    { id: 'old', course_name: 'CPR', expiration_date: '2027-01-10' },
+    { id: 'c1', course_name: 'CPR', expiration_date: '2027-01-31' },
+  ] as Partial<TrainingRecord>[] as TrainingRecord[];
+
+  it('names, from the records, only the certificates the server counts as expiring', () => {
+    const expiring = { ...summary('green'), expiring_certificate_ids: ['c1', 'not-loaded'] };
+    expect(expiringAttention(records, expiring)).toEqual([
       { key: 'expiring-c1', title: 'CPR', detail: 'Expires Jan 31, 2027', target: 'training' },
     ]);
   });
 
   it('lists nothing when the summary could not be read', () => {
-    expect(expiringAttention(null)).toEqual([]);
+    expect(expiringAttention(records, null)).toEqual([]);
   });
 });
 

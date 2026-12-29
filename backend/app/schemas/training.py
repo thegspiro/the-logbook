@@ -951,14 +951,6 @@ class TrainingRequirementResponse(TrainingRequirementBase, UTCResponseBase):
 # Training Statistics and Reports
 
 
-class ExpiringCertificate(BaseModel):
-    """A member's current certificate that runs out within 90 days"""
-
-    id: UUID
-    course_name: str
-    expiration_date: date
-
-
 class UserTrainingStats(BaseModel):
     """Training statistics for a user"""
 
@@ -968,8 +960,9 @@ class UserTrainingStats(BaseModel):
     total_certifications: int
     active_certifications: int
     expiring_soon: int  # Within 90 days
-    # The certificates ``expiring_soon`` counts, soonest first.
-    expiring_certificates: list[ExpiringCertificate]
+    # The records ``expiring_soon`` counts, soonest first. Ids only: a record's
+    # name can come from a private meeting, and the records list masks it.
+    expiring_certificate_ids: list[UUID]
     expired: int
     completed_courses: int
 
@@ -1027,8 +1020,9 @@ class ComplianceSummary(BaseModel):
     # Shown for information; they do not drive compliance_status. They count
     # every certificate record, including ones a renewal has superseded.
     certs_expiring_soon: int  # Within 90 days
-    # The certificates ``certs_expiring_soon`` counts, soonest first.
-    expiring_certificates: list[ExpiringCertificate]
+    # The records ``certs_expiring_soon`` counts, soonest first. Ids only, as in
+    # ``UserTrainingStats``.
+    expiring_certificate_ids: list[UUID]
     certs_expired: int
     # The member's compliance matrix standing in traffic-light form:
     # compliant "green", at_risk "yellow", non_compliant "red",

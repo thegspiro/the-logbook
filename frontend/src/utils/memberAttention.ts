@@ -9,7 +9,7 @@
  * loaded.
  */
 
-import type { ComplianceSummary, RequirementDetail } from '../types/training';
+import type { ComplianceSummary, RequirementDetail, TrainingRecord } from '../types/training';
 import { certificationStatusOf } from './certificationState';
 import { formatCalendarDate } from './dateFormatting';
 import { formatHoursTowardTarget } from './hoursFormatting';
@@ -58,14 +58,22 @@ export const requirementAttention = (
     }));
 };
 
-/** The server decides which certificate is current: a renewed one's old record is not listed. */
-export const expiringAttention = (summary: ComplianceSummary | null): AttentionItem[] =>
-  (summary?.expiring_certificates ?? []).map((certificate) => ({
-    key: `expiring-${certificate.id}`,
-    title: certificate.course_name,
-    detail: `Expires ${formatCalendarDate(certificate.expiration_date)}`,
-    target: 'training',
-  }));
+/**
+ * The server decides which certificate is current: a renewed one's old record
+ * is not listed. The name comes from `records`, where it is masked for a viewer
+ * outside the audience of the meeting that gave the certificate.
+ */
+export const expiringAttention = (records: TrainingRecord[], summary: ComplianceSummary | null): AttentionItem[] =>
+  (summary?.expiring_certificate_ids ?? []).flatMap((id) => {
+    const record = records.find((candidate) => candidate.id === id);
+    if (!record) return [];
+    return {
+      key: `expiring-${id}`,
+      title: record.course_name,
+      detail: record.expiration_date ? `Expires ${formatCalendarDate(record.expiration_date)}` : 'Expires soon',
+      target: 'training',
+    };
+  });
 
 interface ReachableMember {
   phone?: string | null | undefined;

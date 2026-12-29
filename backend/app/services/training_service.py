@@ -24,7 +24,6 @@ from app.models.training import (
 )
 from app.models.user import User
 from app.schemas.training import (
-    ExpiringCertificate,
     RequirementProgress,
     TrainingHoursSummary,
     TrainingReport,
@@ -150,16 +149,9 @@ class TrainingService:
         )
 
         expiring = sorted(
-            (
-                ExpiringCertificate(
-                    id=r.id,
-                    course_name=r.course_name,
-                    expiration_date=r.expiration_date,
-                )
-                for r in certifications
-                if r.expiration_date and today <= r.expiration_date <= ninety_days
-            ),
-            key=lambda cert: (cert.expiration_date, cert.course_name),
+            (r.expiration_date, r.course_name, str(r.id))
+            for r in certifications
+            if r.expiration_date and today <= r.expiration_date <= ninety_days
         )
 
         expired = sum(
@@ -173,7 +165,7 @@ class TrainingService:
             total_certifications=total_certifications,
             active_certifications=active_certifications,
             expiring_soon=len(expiring),
-            expiring_certificates=expiring,
+            expiring_certificate_ids=[UUID(record_id) for *_, record_id in expiring],
             expired=expired,
             completed_courses=len(records),
         )

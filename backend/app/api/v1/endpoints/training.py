@@ -3172,7 +3172,7 @@ async def get_compliance_summary(
         requirements_met=requirements_met,
         requirements_total=requirements_total,
         certs_expiring_soon=certs_expiring_soon,
-        expiring_certificates=stats.expiring_certificates,
+        expiring_certificate_ids=stats.expiring_certificate_ids,
         certs_expired=certs_expired,
         compliance_status=compliance_status,
         compliance_label=compliance_label,
