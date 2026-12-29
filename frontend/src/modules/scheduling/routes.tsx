@@ -44,6 +44,8 @@ const ShiftHistoryImportReviewPage = lazyWithRetry(
   () => import('../../pages/scheduling/admin/historyImport/ShiftHistoryImportReviewPage')
 );
 
+const SignupReviewsPage = lazyWithRetry(() => import('../../pages/scheduling/admin/SignupReviewsPage'));
+
 const SchedulingAdminReportsPage = lazyWithRetry(() => import('../../pages/scheduling/SchedulingAdminReportsPage'));
 
 const SchedulingSettingsPage = lazyWithRetry(() => import('../../pages/scheduling/SchedulingSettingsPage'));
@@ -178,6 +180,20 @@ export const getSchedulingRoutes = () => {
               <SchedulingAdminLayout>
                 <Suspense fallback={null}>
                   <ShiftHistoryImportReviewPage />
+                </Suspense>
+              </SchedulingAdminLayout>
+            </ProtectedRoute>
+          </Suspense>
+        }
+      />
+      <Route
+        path="/scheduling/admin/signup-reviews"
+        element={
+          <Suspense fallback={null}>
+            <ProtectedRoute requiredModule="scheduling" moduleLabel="Scheduling" requiredPermission="scheduling.manage">
+              <SchedulingAdminLayout>
+                <Suspense fallback={null}>
+                  <SignupReviewsPage />
                 </Suspense>
               </SchedulingAdminLayout>
             </ProtectedRoute>

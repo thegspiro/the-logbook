@@ -165,3 +165,18 @@ async def test_the_export_carries_both(db_session, member):
     assert row["Description"] == "Sorting the files"
     assert row["System Note"] == "Auto-closed: exceeded 2.0h session limit"
     assert row["Times Changed By Member"] == "Yes"
+
+
+@pytest.mark.parametrize("moved", [False, True])
+async def test_changing_filler_times_makes_them_real(db_session, member, moved):
+    """Saving the form without touching the times says nothing about them."""
+    entry = await _closed(db_session, member, AdminHoursEntryMethod.IMPORT)
+    entry.times_assumed = True
+    await db_session.flush()
+    start, end = entry.clock_in_at, entry.clock_out_at
+    if moved:
+        start += timedelta(minutes=30)
+
+    edited = await _edit(db_session, member, entry, clock_in_at=start, clock_out_at=end)
+
+    assert edited.times_assumed is (not moved)

@@ -607,6 +607,12 @@ export const TESTING_GROUPS: readonly TestGroupEntry[] = [
         permission: 'scheduling.manage',
         module: 'scheduling',
       },
+      {
+        path: '/scheduling/admin/signup-reviews',
+        label: 'Imported sign-ups',
+        permission: 'scheduling.manage',
+        module: 'scheduling',
+      },
       { path: '/scheduling/admin/platoons', label: 'Platoons', permission: 'scheduling.manage', module: 'scheduling' },
       {
         path: '/scheduling/admin/reports',

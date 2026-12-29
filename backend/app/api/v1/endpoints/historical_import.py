@@ -896,12 +896,16 @@ async def update_staffing_options(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_permission("integrations.historical_import")),
 ):
-    """Whether events with no seats become calendar events."""
+    """Whether events with no seats become calendar events, and whether a name
+    on the events sheet is attendance rather than a sign-up."""
     org = str(current_user.organization_id)
     service = HistoricalStaffingCommitService(db)
     try:
-        await service.set_include_unstaffed(
-            org, str(import_id), payload.include_unstaffed
+        await service.set_options(
+            org,
+            str(import_id),
+            include_unstaffed=payload.include_unstaffed,
+            signups_are_attendance=payload.signups_are_attendance,
         )
         return await service.preview(org, str(import_id))
     except Exception as exc:

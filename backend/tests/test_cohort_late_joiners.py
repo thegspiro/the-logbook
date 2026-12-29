@@ -9,9 +9,10 @@ missed set is decided by joins across classes, RSVPs and decisions.
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
-from sqlalchemy import select, text
+from sqlalchemy import delete, select, text
 from sqlalchemy.dialects import mysql
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,6 +20,7 @@ from app.models.event import Event, EventRSVP
 from app.models.training import (
     CohortClassStatus,
     CohortMemberStatus,
+    CohortMissedClass,
     CohortStatus,
     CourseCohort,
     CourseCohortClass,
@@ -30,6 +32,7 @@ from app.models.training import (
 )
 from app.schemas.course_cohort import CohortMakeupCreate
 from app.services.course_cohort_service import CourseCohortService
+from app.services.imported_signup_service import ImportedSignupService
 from app.services.separation_of_duties import SeparationOfDutiesError
 from tests.clock_support import reread_each_test
 
@@ -220,6 +223,28 @@ class TestCreditingAMissedClass:
 
         entries = await _missed(svc, s)
         assert [e["pending"] for e in entries] == [False, True]
+
+    async def test_the_credit_is_not_recorded_time(self, db_session, cohort_setup):
+        """Its member covered the class some other way, so an imported sign-up
+        for that day is not answered by it."""
+        s = cohort_setup
+        _, record, _ = await CourseCohortService(db_session).credit_missed_class(
+            s["cohort"].id, s["late"], s["classes"][0].id, s["org"], s["officer"]
+        )
+        day = record.completion_date
+        signups = ImportedSignupService(db_session)
+
+        async def counted():
+            found = await signups.time_entries(
+                str(s["org"]), [str(s["late"])], day, day, ZoneInfo("UTC")
+            )
+            return [e.record_id for e in found]
+
+        assert await counted() == []
+
+        # The same record with no missed class behind it does count.
+        await db_session.execute(delete(CohortMissedClass))
+        assert await counted() == [str(record.id)]
 
     async def test_a_class_cannot_be_credited_twice(self, db_session, cohort_setup):
         s = cohort_setup

@@ -65,9 +65,16 @@ async def _process(duration_seconds):
     db = MagicMock()
     db.execute = AsyncMock(return_value=result)
     db.flush = AsyncMock()
-    with patch(
-        "app.services.training_enhancement_service.resolve_scheduling_timezone",
-        AsyncMock(return_value=ZoneInfo("UTC")),
+    with (
+        patch(
+            "app.services.training_enhancement_service.resolve_scheduling_timezone",
+            AsyncMock(return_value=ZoneInfo("UTC")),
+        ),
+        # Compared with imported sign-ups in tests/test_imported_signups.py.
+        patch(
+            "app.services.training_enhancement_service.ImportedSignupService",
+            return_value=MagicMock(recheck_records=AsyncMock(return_value=0)),
+        ),
     ):
         await XAPIService(db).process_unprocessed("org-1")
     record = db.add.call_args[0][0]
