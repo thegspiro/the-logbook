@@ -3786,6 +3786,49 @@ const SHIFT_PATTERNS = [
   },
 ];
 
+// Imported sign-ups nothing recorded backs: a long unit name beside a long
+// member name, and a date-only one.
+const SIGNUP_REVIEWS = [
+  {
+    id: 'e2e-signup-1',
+    kind: 'shift',
+    status: 'open',
+    member_id: 'e2e-member-1',
+    member: 'Bartholomew Featherstonehaugh-Cholmondeley',
+    activity: 'Medic 106 Night Staff (1900-0700)',
+    title: 'Lead Technician',
+    starts_at: '2026-05-02T23:00:00Z',
+    ends_at: '2026-05-03T11:00:00Z',
+    has_times: true,
+    shift_id: 'e2e-shift-1',
+    event_id: null,
+    matched_kind: null,
+    covered_by: null,
+    note: null,
+    resolved_by: null,
+    resolved_at: null,
+  },
+  {
+    id: 'e2e-signup-2',
+    kind: 'shift',
+    status: 'open',
+    member_id: 'e2e-member-2',
+    member: 'Alice Ng',
+    activity: 'Engine 106 Day Staff',
+    title: 'Driver',
+    starts_at: '2026-04-11T04:00:00Z',
+    ends_at: '2026-04-11T05:00:00Z',
+    has_times: false,
+    shift_id: 'e2e-shift-2',
+    event_id: null,
+    matched_kind: null,
+    covered_by: null,
+    note: null,
+    resolved_by: null,
+    resolved_at: null,
+  },
+];
+
 // A draft still under review, with a long export filename, and one committed
 // with its counts — the two statuses `ShiftHistoryImportStatus` has.
 const HISTORY_IMPORTS = [
@@ -5231,6 +5274,11 @@ const routes = ({
       limit: 50,
     }),
   ],
+  // One page of it, drawn with whatever is in the editor's form.
+  [
+    '**/api/v1/public-site/draft-page',
+    () => '<!doctype html><title>Page</title><main style="height: 2000px"><h1>The page</h1></main>',
+  ],
   // Its photos: one place filled, so both kinds of row are drawn.
   [
     '**/api/v1/public-site/photos',
@@ -5561,23 +5609,28 @@ const routes = ({
           event_type: 'user.login',
           event_category: 'authentication',
           severity: 'info',
+          user_id: TEST_USER.id,
           username: 'e2euser',
-          description: 'Signed in from a new device',
-          created_at: new Date().toISOString(),
+          ip_address: '192.0.2.14',
+          event_data: { method: 'password' },
+          timestamp: new Date().toISOString(),
         },
         {
           id: 2,
           event_type: 'settings.update',
           event_category: 'settings',
           severity: 'warning',
+          user_id: TEST_USER.id,
           username: 'e2euser',
-          description: 'Changed the session timeout',
-          created_at: new Date().toISOString(),
+          ip_address: '192.0.2.14',
+          event_data: { setting: 'session_timeout_minutes' },
+          timestamp: new Date().toISOString(),
         },
       ],
       total: 2,
       skip: 0,
       limit: 25,
+      anchor_id: 2,
     }),
   ],
   // Registered after the list glob above, which also matches this URL: a later
@@ -6294,6 +6347,15 @@ const routes = ({
   // /scheduling still measures what it was ratcheted against.
   ['**/api/v1/scheduling/templates?active_only=false', () => (empty ? [] : SHIFT_TEMPLATES)],
   ['**/api/v1/scheduling/patterns?active_only=false', () => (empty ? [] : SHIFT_PATTERNS)],
+  [
+    '**/api/v1/signup-reviews?**',
+    () => ({
+      items: empty ? [] : SIGNUP_REVIEWS,
+      total: empty ? 0 : SIGNUP_REVIEWS.length,
+      older: empty ? 0 : 41,
+      members: empty ? [] : SIGNUP_REVIEWS.map((row) => ({ id: row.member_id, name: row.member })),
+    }),
+  ],
   // Exact, so `/history-import/:id` — which table-fit-scheduling.spec.ts routes
   // itself — and `/history-import/template` stay where they were.
   ['**/api/v1/scheduling/history-import', () => ({ imports: empty ? [] : HISTORY_IMPORTS })],

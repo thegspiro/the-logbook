@@ -663,7 +663,9 @@ async def process_xapi_statements(
     """Process unprocessed xAPI statements into training records"""
     try:
         service = XAPIService(db)
-        count = await service.process_unprocessed(current_user.organization_id)
+        count = await service.process_unprocessed(
+            current_user.organization_id, created_by=str(current_user.id)
+        )
         await db.commit()
         return {"processed": count}
     except Exception as e:

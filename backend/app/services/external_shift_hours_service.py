@@ -38,8 +38,10 @@ from app.models.external_shift_hours import (
 from app.models.user import ACTIVE_ACCOUNT_STATUSES, Organization, User
 from app.services.evaluation_credit_retry import record_resync_failure
 from app.services.external_apparatus_service import ExternalApparatusService
+from app.services.imported_signup_service import ImportedSignupService
 from app.utils.hours import hours_from_minutes
 from app.utils.model_updates import apply_updates
+from app.utils.org_locks import SIGNUP_MATCHING, lock_organization_scope
 from app.utils.org_timezone import resolve_scheduling_timezone
 
 if TYPE_CHECKING:
@@ -442,6 +444,7 @@ class ExternalShiftHoursService:
         entry_id: str,
         updates: Mapping[str, Any],
     ) -> Optional[ExternalShiftHours]:
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Locked, as a review is: an approval landing between this read and
         # the write left the edit deciding from "pending", so it neither sent
         # the entry back for review nor stopped its hours replacing the ones
@@ -512,15 +515,23 @@ class ExternalShiftHoursService:
         # officer saw, so the entry goes back to the queue. A note or role
         # correction leaves it counted.
         sent_back = False
-        if entry.status == _COUNTED and any(
+        corrected = any(
             getattr(entry, field) != value for field, value in before.items()
-        ):
+        )
+        if entry.status == _COUNTED and corrected:
             org = await self._org(organization_id)
             if external_shifts_require_approval(org.settings if org else None):
                 entry.status = _PENDING
                 entry.reviewed_by = None
                 entry.reviewed_at = None
                 sent_back = True
+        if corrected:
+            entry.vouched_for = False
+            # An imported sign-up it answered is asked about again: the new
+            # date or times are the member's word until an officer reviews them.
+            await ImportedSignupService(self.db).reopen_unbacked(
+                str(organization_id), str(entry.id), changed=True
+            )
         await self.db.commit()
         await self.db.refresh(entry)
         if sent_back:
@@ -534,6 +545,7 @@ class ExternalShiftHoursService:
     async def delete_own(
         self, organization_id: str, user_id: str, entry_id: str
     ) -> Optional[ExternalShiftHours]:
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         # Locked so a rejection landing at the same moment is seen.
         entry = await self.get(
             organization_id, entry_id, user_id=user_id, for_update=True
@@ -551,6 +563,7 @@ class ExternalShiftHoursService:
             entry.id, organization_id
         )
         await self.db.delete(entry)
+        await ImportedSignupService(self.db).reopen_unbacked(organization_id, entry_id)
         await self.db.commit()
         # An evaluation of a shift that no longer counts stops crediting it.
         # The delete is saved, so a failure here must not report it as failed.
@@ -694,6 +707,7 @@ class ExternalShiftHoursService:
     async def reject(
         self, organization_id: str, entry_id: str, reviewer_id: str, reason: str
     ) -> Optional[ExternalShiftHours]:
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         entry = await self._get_for_review(organization_id, entry_id)
         if entry is None:
             return None
@@ -701,6 +715,8 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = reason
+        # An imported sign-up this shift answered needs an answer again.
+        await ImportedSignupService(self.db).reopen_unbacked(organization_id, entry_id)
         await self.db.commit()
         # A rejected shift no longer counts, so its evaluation stops crediting
         # the member's program; restoring it gives the credit back.
@@ -743,6 +759,7 @@ class ExternalShiftHoursService:
         Locked so two officers approving at once serialize: the second finds
         it already counted and is told so, rather than re-stamping the review.
         """
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         entry = await self._get_for_review(organization_id, entry_id)
         if entry is None:
             return None
@@ -754,6 +771,11 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = None
+        entry.vouched_for = str(reviewer_id) != str(entry.user_id)
+        # It counts now, so it can answer an imported sign-up.
+        await ImportedSignupService(self.db).recheck_records(
+            organization_id, {str(entry.id): str(entry.user_id)}
+        )
         await self.db.commit()
         # It counts now, so an evaluation already submitted for it credits
         # the member's program from here on.
@@ -769,6 +791,7 @@ class ExternalShiftHoursService:
         Only a rejected entry: on a pending one this would approve it without
         approve's pending check, and on a counted one re-stamp the review.
         """
+        await lock_organization_scope(self.db, organization_id, SIGNUP_MATCHING)
         entry = await self._get_for_review(organization_id, entry_id)
         if entry is None:
             return None
@@ -780,6 +803,11 @@ class ExternalShiftHoursService:
         entry.reviewed_by = str(reviewer_id)
         entry.reviewed_at = datetime.now(timezone.utc)
         entry.rejection_reason = None
+        entry.vouched_for = str(reviewer_id) != str(entry.user_id)
+        # It counts now, so it can answer an imported sign-up.
+        await ImportedSignupService(self.db).recheck_records(
+            organization_id, {str(entry.id): str(entry.user_id)}
+        )
         await self.db.commit()
         await self._sync_credit_after_save(entry.id, organization_id)
         await self.db.refresh(entry)

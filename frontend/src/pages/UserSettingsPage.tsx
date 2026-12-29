@@ -27,6 +27,7 @@ import {
   Trash2,
   ShieldCheck,
   Download,
+  Share,
   Smartphone,
   Accessibility,
 } from 'lucide-react';
@@ -1813,7 +1814,18 @@ export const UserSettingsPage: React.FC = () => {
                 {/* Push Notifications Toggle — hidden entirely unless this
                   browser supports push AND the server has VAPID keys. On iOS
                   the API only exists once the PWA is on the home screen, so a
-                  member browsing in Safari correctly sees nothing here. */}
+                  member browsing in Safari is told to install it instead. */}
+                {push.needsInstall && (
+                  <div className="border-theme-surface-border border-b py-4">
+                    <p className="text-theme-text-primary text-sm font-medium">Push Notifications on This Device</p>
+                    <p className="text-theme-text-secondary text-sm">
+                      On an iPhone or iPad, lock-screen alerts only work in the installed app. Tap your browser&rsquo;s
+                      Share button <Share className="-mt-0.5 inline h-3.5 w-3.5" aria-hidden="true" />, then choose
+                      &ldquo;Add to Home Screen&rdquo;. Open The Logbook from its new icon, sign in, and turn alerts on
+                      from this page.
+                    </p>
+                  </div>
+                )}
                 {push.supported && (
                   <div className="border-theme-surface-border flex items-center justify-between border-b py-4">
                     <div className="pr-4">

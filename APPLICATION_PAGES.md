@@ -389,6 +389,7 @@ Requires `events.manage` permission. Drawn with the same two-level navigation as
 | Community Outreach | `apparatus_events` | Apparatus Events                                        |
 | Check-ins          | `analytics`        | QR Code Analytics                                       |
 | Check-ins          | `card_checkins`    | Card Check-ins                                          |
+| Check-ins          | `signup_reviews`   | Imported Sign-ups                                       |
 | Settings           | `settings`         | Settings                                                |
 
 A missing or unknown `?tab=` opens Create Event.
@@ -843,6 +844,7 @@ section had no scheduling entry at all. That row is gone.
 | `/scheduling/admin/closeout`                                         | Shift Close-Out — the queue    | `scheduling.manage` |
 | `/scheduling/admin/history-import`                                   | Shift History Import           | `scheduling.manage` |
 | `/scheduling/admin/history-import/:importId`                         | Shift History Import — review  | `scheduling.manage` |
+| `/scheduling/admin/signup-reviews`                                   | Imported Sign-ups              | `scheduling.manage` |
 | `/scheduling/admin/reports`                                          | Scheduling Reports             | `scheduling.report` |
 | `/scheduling/admin/platoons`                                         | Platoon Management             | `scheduling.manage` |
 | `/scheduling/admin/positions`                                        | Position Qualification Roster  | `scheduling.manage` |

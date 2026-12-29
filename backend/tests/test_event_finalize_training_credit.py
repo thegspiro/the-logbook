@@ -24,6 +24,9 @@ from app.services.training_session_service import (
     TrainingSessionService,
 )
 from tests.clock_support import reread_each_test
+from tests.signup_lock_support import without_signup_lock
+
+_no_signup_lock = without_signup_lock("event_service", "training_session_service")
 
 
 @pytest.fixture(autouse=True)
@@ -39,6 +42,17 @@ def _no_staffing_sheet(monkeypatch):
 
 
 pytestmark = pytest.mark.unit
+
+
+@pytest.fixture(autouse=True)
+def _no_imported_signups(monkeypatch):
+    """No imported sign-up rests on this credit; test_imported_signups covers
+    one that does, on real rows."""
+    for name in ("reopen_unbacked", "record_changed"):
+        monkeypatch.setattr(
+            f"app.services.training_session_service.ImportedSignupService.{name}",
+            AsyncMock(return_value=0),
+        )
 
 
 def _clock() -> dict[str, Any]:
@@ -202,6 +216,7 @@ class TestVoiding:
 
     async def test_a_credited_record_is_cancelled_with_a_note(self):
         record = SimpleNamespace(
+            id="record-1",
             user_id="user-1",
             course_id=None,
             status=TrainingStatus.COMPLETED,

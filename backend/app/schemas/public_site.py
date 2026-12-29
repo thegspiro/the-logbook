@@ -330,6 +330,23 @@ class PublicSiteSettingsUpdate(PublicSiteApparatus):
         return normalize_donation_url(str(info.field_name), value)
 
 
+class PublicSiteDraft(BaseModel):
+    """One page to draw with settings that have not been saved."""
+
+    page: Literal[
+        "home",
+        "about",
+        "history",
+        "events",
+        "news",
+        "minutes",
+        "join",
+        "support",
+        "contact",
+    ]
+    settings: PublicSiteSettingsUpdate
+
+
 POST_BODY_MAX_LENGTH = 20_000
 
 PostStatusName = Literal["draft", "published"]

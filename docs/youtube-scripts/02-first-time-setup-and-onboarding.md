@@ -566,6 +566,12 @@ after Youth Firesetter Interventionist. It is the only position besides the IT
 Manager that opens Medical Screening, and like the one above it its extra
 grants have no checkbox here. A fire department now starts with 37 positions.]**
 
+**[PRODUCTION NOTE (2026-12-28): the list also shows **Administrative Aide to
+the Chief** and **Administrative Aide to the President**, after Assistant
+Secretary, so a fire department now starts with 39 positions. Both are office
+jobs, not operational ones. Name them in the administrative line when it is
+re-recorded.]**
+
 ### CUSTOMIZING PERMISSIONS (15:00 – 15:30)
 
 > "You can customize which positions get 'view' versus 'manage' access for each
