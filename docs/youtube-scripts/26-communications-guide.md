@@ -741,6 +741,8 @@ same page is not covered: nothing on the public website uses it yet.]**
 
 > "Pick a look. Then, on the Home page, write a tagline and a short welcome. Now choose your pages. About, events, news, history, how to join, how to reach you. Each one has its own switch, so start with two or three that you'll keep up."
 
+**[PRODUCTION NOTE — 2026-12-27. Not in the narration yet: there is a fourth look, **Fire station** (#5827), and each page's own screen can hold your photos.]**
+
 ### IT KEEPS ITSELF UP TO DATE (0:36 – 0:56)
 
 **[SCREEN: The Contact section, with the department's phone and address. Back to the Events section.]**

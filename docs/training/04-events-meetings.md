@@ -1988,9 +1988,11 @@ who can manage events can change it.
   _"Prospective members are linked to this event, so it cannot be made private:
   their records name it for every applicant reviewer."_ A guest signed in at a
   restricted event does not become a prospective member either.
-- **Going, from someone outside the audience** _(2026-12-21)_, even an officer
-  who can see the event: _"Only the members this private meeting is for can say
-  they are coming. Add yourself to its audience first."_
+- **Any RSVP answer from someone outside the audience** _(2026-12-21; every
+  answer since 2026-12-27)_, even an officer who can see the event: _"Only the
+  members this private meeting is for can answer its RSVP. Add yourself to its
+  audience first."_ That officer sees no RSVP buttons. Before, their **Not
+  going** was accepted and counted in the meeting's totals.
 - **Changing who is invited without Manage all events** _(2026-12-21)_:
   _"Only an events manager can change who a private meeting is for."_
 - **Editing This and all future events when one of those dates is hidden from
@@ -3539,7 +3541,7 @@ and who may see the list, is covered in
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Visibility**         | Which event types and categories appear as filters (**Event Type Visibility**)                                                                               |
 | **Categories**         | Your **Custom Event Categories** and their colours                                                                                                           |
-| **Attendance**         | _"Who sees who's going; who takes requests"_, and **Mandatory event responses**                                                                              |
+| **Attendance**         | _"Who sees who's going; who takes requests"_, **Mandatory event responses** and, on its own page, **Meeting waivers** _(2026-12-26)_                          |
 | **Hour Tracking**      | Mapping events to admin hours                                                                                                                                |
 | **Public Requests**    | Everything about outreach events the public asks for; see below                                                                                             |
 | **Outreach Reminders** | _(2026-12-13)_ The **Roles still open** and **Close-out** reminders: on or off, and how many days; see [Outreach reminders](#outreach-reminders-2026-12-13) |
@@ -3556,8 +3558,13 @@ shows an error under the box and is not saved.
 
 ![Event settings, Attendance: Mandatory event responses with Ask for a response set to 60 days before the event](./images/04-216-mandatory-event-responses.png)
 
-**Public Requests** is the one section with pages of its own, listed in the
-order a request moves through them. It applies only to requests from the
+**Attendance** has two pages if you also hold **Manage meetings** and the
+**Meeting Minutes** module is on: **Attendance**, and **Meeting waivers**, which
+saves with a **Save** button rather than as you change it. See
+[asking to be excused from a business meeting](#business-meeting-waiver-requests-the-screens-2026-11-13).
+
+**Public Requests** also has pages of its own, listed in the order a request
+moves through them. It applies only to requests from the
 public, never to events your members create:
 
 | Page              | What it holds                                                                   |

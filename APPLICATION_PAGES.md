@@ -120,7 +120,7 @@ Complete reference of all pages in the application, organized by module.
 
 > **Learning lessons (`/learning/:pathId`)** _(added 2026-08-24)_. The lesson itself, taught in the app: per step, why it matters, how to do it against the current screens, and what proves it is done. The step content lives in `frontend/src/pages/learning/learningPaths.ts` rather than being rendered from `docs/training/*.md` — the frontend image copies only `frontend/`, so the guide library is not in its build context, and precaching the whole guide library and its screenshots would be the cost of keeping help available offline. The external reference guide stays linked at the foot of each lesson for anyone who wants the full manual. Progress is stored per member in `localStorage` (`logbook.learning-progress.v2.<userId>`); the unnamespaced v1 key was shared by every member of a station browser and is discarded rather than migrated, since nothing records who entered it. Week-one coverage is Getting Started, the phone/PWA lesson, Events, Training, Scheduling and Issued Gear, module-gated where the module can be switched off. A dashboard prompt (`DashboardOrientation`) is the entry point and hides once orientation is complete or dismissed.
 
-> _(2026-05-02)_ The volunteer dashboard "Now" section has been redesigned. The dashboard "Upcoming Events" stat now counts only events in the **next 30 days** (card labeled "Next 30 days") rather than all future events. _(2026-12-26)_ That stat was removed with the other plain totals; the **Personal** tab gained **Your work as (position)**, what is waiting on the member because of the positions they hold. The top navigation shows an **offline / pending-sync pill** indicating queued training submissions and RSVPs that will sync when connectivity returns.
+> _(2026-05-02)_ The volunteer dashboard "Now" section has been redesigned. The dashboard "Upcoming Events" stat now counts only events in the **next 30 days** (card labeled "Next 30 days") rather than all future events. _(2026-12-26)_ That stat was removed with the other plain totals; **Your work as (position)**, what is waiting on the member because of the positions they hold, heads the **My Department** tab, which anyone whose positions carry department work now has. The top navigation shows an **offline / pending-sync pill** indicating queued training submissions and RSVPs that will sync when connectivity returns.
 
 ---
 
@@ -538,7 +538,9 @@ Requires `events.manage` permission. One request from the Community Outreach **R
 
 > Any member may sit a published test, so both routes are authenticated-only.
 > The API scopes an attempt to the member who sat it (an officer may read it,
-> never submit it) and withholds the answers until it is submitted. Writing
+> never submit it) and withholds the answers until it is submitted.
+> _(2026-12-27)_ An open attempt hides the app's menus and records each time the
+> member leaves it. Writing
 > tests and questions is the **Knowledge Tests** tab of the Training Admin hub.
 
 ### Training Admin Hub (`/training/admin`)
@@ -1286,8 +1288,11 @@ lot's number or expiration date require `inventory.check_manage` or
 > the Chief and President, then the Secretary and, failing both, the members who
 > manage meetings, and the API scopes the queue and answers 404 for a request the
 > viewer may not see. The paths are the backend's `decider_path`, which the
-> deciders' emails link to. The settings live under the attendance dashboard and
-> need `meetings.manage`, the permission the API saves the policy under.
+> deciders' emails link to. The settings need
+> `meetings.manage`, the permission the API saves the policy under.
+> _(2026-12-26)_ They are the **Meeting waivers** page of Events Administration →
+> Settings → Attendance. `/minutes/attendance/waiver-settings` forwards there, or
+> draws the screen itself for an officer without `events.manage`.
 
 ---
 
