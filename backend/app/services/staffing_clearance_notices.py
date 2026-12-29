@@ -12,9 +12,10 @@ often holds medical detail.
 
 import html
 from datetime import date
-from typing import List, Optional, Sequence
+from typing import Any, List, Optional, Sequence
 
 from loguru import logger
+from sqlalchemy import ColumnElement, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
@@ -28,6 +29,14 @@ from app.services.email_policy import (
 from app.services.staffing_clearance_service import Clearance, ClearanceReason
 
 CATEGORY = "staffing_clearance"
+
+
+def not_a_clearance_message(category: Any) -> ColumnElement[bool]:
+    """The rows of a delivery log that are not clearance messages, given its
+    category column. For a viewer who may not read a member's clearance
+    history: being sent one says they were not cleared, and when."""
+    return or_(category.is_(None), category != CATEGORY)
+
 
 REASON_LABELS = {
     ClearanceReason.IN_TRAINING: "Still in training",

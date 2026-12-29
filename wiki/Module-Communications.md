@@ -1061,6 +1061,12 @@ explicit `scope=organization` request on `GET /notifications/logs` and
 matching the org-wide "mark all read" it sits beside rather than the read-only
 permission that let the leak happen.
 
+**Staffing clearance messages are left out of both department-wide lists**, this
+view and `GET /message-history`, unless the reader also holds
+`members.confirm_clearance` or `members.manage`. Having been sent one says a
+member was not cleared to staff, and when. "Mark all read" leaves the same rows
+alone.
+
 > **⚠️ API change:** `POST /notifications/logs/read-all` previously **always**
 > swept the whole organization and now defaults to the caller. Pass
 > `scope=organization` for the old behaviour.

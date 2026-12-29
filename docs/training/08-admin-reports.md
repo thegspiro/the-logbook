@@ -2923,7 +2923,9 @@ notifications sent to you. Its **channel filter** narrows the list:
 An email is listed for every member it was sent or copied to. If your email
 address changes later, the emails you were already sent stay in your log.
 Medical screening notices are left out on purpose, as they are from the
-department's email history.
+department's email history. The department's email history also leaves out
+staffing clearance messages, unless you may confirm clearance or manage
+members. The member still sees their own here.
 
 The dashboard's **Notification failures** figure counts deliveries that failed
 in the last 30 days _(2026-12-23)_, and opens this tab on exactly those, for

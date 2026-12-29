@@ -18,7 +18,7 @@ from loguru import logger
 from sqlalchemy import false, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.api.dependencies import require_permission
+from app.api.dependencies import may_see_clearance_history, require_permission
 from app.core.audit import log_audit_event
 from app.core.database import get_db
 from app.core.security import email_fingerprints
@@ -48,6 +48,7 @@ from app.services.recipient_report_service import (
     TEST_SUBJECT_PREFIX,
     RecipientReportService,
 )
+from app.services.staffing_clearance_notices import not_a_clearance_message
 from app.utils.email_attachments import confined_template_attachments
 from app.utils.sql_search import LIKE_ESCAPE_CHAR, like_pattern
 
@@ -75,11 +76,14 @@ async def list_message_history(
     List all emails sent by the application for the current organization.
 
     Supports pagination, status filtering, date-range filtering, and search
-    by subject or recipient.
+    by subject or recipient. Staffing clearance messages are listed only for
+    those who may confirm clearance or manage members.
     """
     q = select(MessageHistory).where(
         MessageHistory.organization_id == current_user.organization_id
     )
+    if not may_see_clearance_history(current_user):
+        q = q.where(not_a_clearance_message(MessageHistory.template_type))
 
     if status_filter:
         try:

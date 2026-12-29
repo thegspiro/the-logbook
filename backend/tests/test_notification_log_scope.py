@@ -25,6 +25,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi import HTTPException
 
+from app.api.v1.endpoints.message_history import list_message_history
 from app.api.v1.endpoints.notifications import (
     _resolve_log_scope,
     list_logs,
@@ -400,3 +401,89 @@ class TestRouteWiring:
                 ]
                 return
         pytest.fail(f"Route not found for {method} {path}")
+
+
+@pytest.mark.parametrize(
+    ("extra", "sees_clearance"),
+    [
+        ([], False),
+        (["members.view"], False),
+        (["members.confirm_clearance"], True),
+        (["members.manage"], True),
+    ],
+)
+class TestClearanceMessagesInTheOrganizationLogs:
+    """Being sent a clearance message says a member was not cleared to staff,
+    and when, which only confirming officers and members-managers may read."""
+
+    async def _world(self, db):
+        org = await _make_org(db)
+        me = await _make_user(db, org, "me")
+        colleague = await _make_user(db, org, "colleague")
+        drill = await _log(db, org, colleague, subject="Drill")
+        notice = await _log(db, org, colleague, subject="Not cleared")
+        drill.category, notice.category = "training", "staffing_clearance"
+        await _log(db, org, colleague, subject="No category")
+        for subject, kind in (
+            ("Drill", "training"),
+            ("Not cleared", "staffing_clearance"),
+            ("No category", None),
+        ):
+            db.add(
+                MessageHistory(
+                    organization_id=org.id,
+                    to_email=colleague.email,
+                    subject=subject,
+                    template_type=kind,
+                )
+            )
+        await db.flush()
+        return org, me, notice
+
+    async def test_the_send_log(self, db_session, extra, sees_clearance):
+        org, me, notice = await self._world(db_session)
+        caller = _user_with(
+            "notifications.manage", *extra, user_id=me.id, organization_id=org.id
+        )
+        listed = await list_logs(
+            channel=None,
+            scope=NotificationLogScope.ORGANIZATION,
+            cursor=None,
+            pagination=_Pagination(),
+            db=db_session,
+            current_user=caller,
+        )
+        expected = {"Drill", "No category"} | (
+            {"Not cleared"} if sees_clearance else set()
+        )
+        assert {entry.subject for entry in listed["logs"]} == expected
+        assert listed["total"] == len(expected)
+
+        marked = await mark_all_logs_read(
+            scope=NotificationLogScope.ORGANIZATION,
+            db=db_session,
+            current_user=caller,
+        )
+        assert marked == {"marked_read": len(expected)}
+        await db_session.refresh(notice)
+        assert notice.read is sees_clearance
+
+    async def test_the_email_history(self, db_session, extra, sees_clearance):
+        org, me, _notice = await self._world(db_session)
+        listed = await list_message_history(
+            skip=0,
+            limit=50,
+            status_filter=None,
+            search=None,
+            sent_after=None,
+            sent_before=None,
+            db=db_session,
+            current_user=_user_with(
+                "settings.manage", *extra, user_id=me.id, organization_id=org.id
+            ),
+        )
+        expected = {"Drill", "No category"} | (
+            {"Not cleared"} if sees_clearance else set()
+        )
+        assert {entry.subject for entry in listed.items} == expected
+        assert listed.total == len(expected)
