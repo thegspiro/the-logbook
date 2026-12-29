@@ -109,6 +109,8 @@ async function renderLoaded() {
   renderWithRouter(<ComplianceRequirementsConfigPage />);
   await waitFor(() => {
     expect(screen.getByRole('heading', { level: 1, name: 'Compliance Settings' })).toBeInTheDocument();
+    // The heading is drawn above the loading spinner too.
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 }
 

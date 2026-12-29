@@ -135,6 +135,7 @@ from app.services.finance_service import (
 from app.services.inventory_service import InventoryService
 from app.services.medical_screening_service import MedicalScreeningService
 from app.services.member_leave_service import covering_day
+from app.services.membership_tier_service import MembershipTierService
 from app.services.organization_service import OrganizationService
 from app.services.pre_shift_work_service import approved_pre_work_minutes
 from app.services.scheduling_service import (
@@ -155,6 +156,7 @@ from app.services.training_module_config_service import (
     get_practical_skills_method,
 )
 from app.utils.certification_currency import held_by_current_member, not_renewed
+from app.utils.counted import counted
 from app.utils.duty_shifts import duty_shifts_only
 from app.utils.event_queries import published_event_clause
 from app.utils.org_timezone import local_date, scheduling_timezone
@@ -670,6 +672,29 @@ async def _members_attention(ctx: MetricContext) -> list[AdminAttentionItem]:
                     oldest_age_days=age,
                 )
             )
+
+    waiting = [
+        w
+        for w in await MembershipTierService(ctx.db).list_awaiting_confirmation(
+            ctx.organization_id
+        )
+        if w.deferral is None
+    ]
+    if waiting:
+        items.append(
+            AdminAttentionItem(
+                key="tier_confirmations",
+                title=(
+                    f"{counted(len(waiting), 'member')} "
+                    f"{'is' if len(waiting) == 1 else 'are'} eligible for a "
+                    "membership tier that needs confirming"
+                ),
+                detail="confirm each one, or set them aside",
+                action_label="Review members",
+                href="/members/admin/advancements",
+                count=len(waiting),
+            )
+        )
 
     return items
 
