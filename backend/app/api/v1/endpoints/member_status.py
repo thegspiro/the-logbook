@@ -2154,7 +2154,7 @@ def _no_dues_entry_changes(settings: Any, tiers: list[dict]) -> list[str]:
 
 
 def _automatic_no_dues(section: Any, years: set[int]) -> dict[str, set[tuple]]:
-    """Per tier a member may stand on: the ``(years of service, tier id)`` at
+    """Per membership status a member may hold: the ``(years of service, tier id)`` at
     which the monthly run moves them onto a tier that pays no dues."""
     ladder = [
         {
@@ -2165,24 +2165,29 @@ def _automatic_no_dues(section: Any, years: set[int]) -> dict[str, set[tuple]]:
         }
         for t in configured_tiers({"membership_tiers": section})
     ]
-    reached: dict[str, set[tuple]] = {t["id"]: set() for t in ladder}
+    standing = {t["id"]: canonical_member_status(t["id"]) or t["id"] for t in ladder}
+    reached: dict[str, set[tuple]] = {held: set() for held in standing.values()}
     if not ladder or not section.get("auto_advance", True):
         return reached
     for start in ladder:
         for served in years:
             target = MembershipTierService.next_rungs(ladder, start, served)[0]
             if target and tier_benefits(target).get("dues_exempt") is True:
-                reached[start["id"]].add((served, target["id"]))
+                reached[standing[start["id"]]].add((served, target["id"]))
     return reached
 
 
-def _newly_automatic_no_dues(settings: Any, section: dict) -> str | None:
+def _newly_automatic_no_dues(
+    settings: Any, section: dict, counts: dict[str, int]
+) -> str | None:
     """The tier that pays no dues a save would start moving members onto.
 
     Asks the advancement rule itself rather than listing settings: the
     automatic switch, the order of the tiers and the confirmation on a tier
-    below all decide who gets there. A tier the save adds is compared with
-    every tier there was, since members can be moved onto it afterwards.
+    below all decide who gets there. Members holding a status that was not on
+    the ladder (``counts``) could not advance at all until the save adds it. A
+    tier added for a status nobody holds is compared with every tier there was,
+    since members can only be moved onto it from one of those.
     """
     names = {
         str(t["id"]): str(t["name"])
@@ -2198,8 +2203,9 @@ def _newly_automatic_no_dues(settings: Any, section: dict) -> str | None:
     }
     before = _automatic_no_dues(stored, years)
     anywhere = set().union(*before.values())
-    for start, now in _automatic_no_dues(section, years).items():
-        for _, tier_id in sorted(now - before.get(start, anywhere)):
+    for held, now in _automatic_no_dues(section, years).items():
+        was = before.get(held, set() if counts.get(held) else anywhere)
+        for _, tier_id in sorted(now - was):
             return names[tier_id]
     return None
 
@@ -2364,8 +2370,11 @@ async def update_membership_tier_config(
             ),
         )
 
+    counts = await _tier_member_counts(db, str(current_user.organization_id))
     newly_automatic = _newly_automatic_no_dues(
-        organization.settings, {"auto_advance": validated.auto_advance, "tiers": tiers}
+        organization.settings,
+        {"auto_advance": validated.auto_advance, "tiers": tiers},
+        counts,
     )
     if newly_automatic and not user_has_permission(current_user, "finance.manage"):
         raise HTTPException(
@@ -2374,7 +2383,7 @@ async def update_membership_tier_config(
                 f"{newly_automatic} pays no dues, and this change would let members "
                 "advance onto it automatically who do not now. That takes the "
                 "Manage finances permission. Ask your Treasurer to make it, or put "
-                "back automatic advancement, the order of the tiers and the officer "
+                "back automatic advancement, the tiers, their order and the officer "
                 "confirmations, and save the rest."
             ),
         )
@@ -2392,7 +2401,6 @@ async def update_membership_tier_config(
         .get("tiers", [])
         if tier.get("id")
     }
-    counts = await _tier_member_counts(db, str(current_user.organization_id))
     submitted_ids = {t["id"] for t in tiers}
     occupied_and_gone = sorted(
         tier_id

@@ -273,6 +273,32 @@ class TestTheConfigIsValidatedByItsOwnModel:
             )
             assert org.settings["membership_tiers"]["auto_advance"] is automatic
 
+    async def test_adding_the_tier_members_already_hold_takes_it_too(
+        self, db_session: AsyncSession
+    ):
+        """A status off the ladder advances nowhere until its tier is added."""
+        active = _tier("active", "Active", 0)
+        life = _tier("life", "Life", 10, 2, dues_exempt=True)
+        org = await _org(db_session, [active, life])
+        coordinator = await _member(db_session, org, "active")
+        await db_session.refresh(coordinator, ["positions"])
+        unused = _tier("captain", "Captain", 0, 1)
+        await update_membership_tier_config(
+            _config(active, unused, life), db_session, coordinator
+        )
+
+        honorary = await _member(db_session, org, "active")
+        honorary.member_status = "honorary"
+        await db_session.flush()
+        with pytest.raises(HTTPException) as refused:
+            await update_membership_tier_config(
+                _config(active, _tier("honorary", "Honorary", 0, 1), life),
+                db_session,
+                coordinator,
+            )
+        assert refused.value.status_code == 403
+        assert "advance onto it automatically" in refused.value.detail
+
     @pytest.mark.parametrize(
         ("tier_id", "name"),
         [("regular", "Regular"), ("administrative", "Administrative")],
