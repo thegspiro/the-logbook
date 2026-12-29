@@ -1,11 +1,17 @@
 {% extends "base.html" %}
+{% from "_words.html" import words %}
 {% block title %}Contact | {{ name }}{% endblock %}
 {% block content %}
 <div class="wrap page">
   <h1>Contact {{ name }}</h1>
+  {% if contact_words %}
+  <div class="prose">
+    {{ words(contact_words) }}
+  </div>
+  {% endif %}
   {% if contact.any %}
   {% include "_contact_details.html" %}
-  {% else %}
+  {% elif not contact_words %}
   <p class="muted">Contact details will be posted here soon.</p>
   {% endif %}
 </div>

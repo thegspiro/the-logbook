@@ -3,7 +3,7 @@
 The settings screen's post editor (``app/api/v1/endpoints/public_site.py``)
 and the public pages (``app/api/public/site.py``) both go through this
 service. "Which posts are on the website" has one definition here,
-``_published``, so the page, the home page's preview and the sitemap cannot
+``published_posts``, so the page, the home page's preview and the sitemap cannot
 disagree about it.
 """
 
@@ -12,7 +12,7 @@ import unicodedata
 from datetime import datetime, timezone
 from typing import Any, Optional
 
-from sqlalchemy import Select, func, select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -22,6 +22,7 @@ from app.models.public_site import (
     PublicSitePostStatus,
 )
 from app.schemas.base import as_utc
+from app.services.public_site_service import PublicSiteService, published_posts
 from app.utils.model_updates import apply_updates
 
 #: Room left at the end of a slug for the "-12" that keeps it unique.
@@ -47,19 +48,6 @@ def slugify(title: str, fallback: str = "post") -> str:
 
 def is_slug(value: str) -> bool:
     return len(value) <= POST_SLUG_MAX_LENGTH and bool(SLUG_PATTERN.fullmatch(value))
-
-
-def _published(organization_id: str) -> Select[PublicSitePost]:
-    # A post published for a time still to come is stored exactly like one
-    # that is live; the comparison with now is all that keeps it off the
-    # website. Nothing runs at the set time, so nothing can run late or twice.
-    return (
-        select(PublicSitePost)
-        .where(PublicSitePost.organization_id == str(organization_id))
-        .where(PublicSitePost.status == PublicSitePostStatus.PUBLISHED.value)
-        .where(PublicSitePost.published_at.is_not(None))
-        .where(PublicSitePost.published_at <= datetime.now(timezone.utc))
-    )
 
 
 class PublicSiteNewsService:
@@ -121,6 +109,9 @@ class PublicSiteNewsService:
         self, organization_id: str, values: dict[str, Any], actor_id: str
     ) -> PublicSitePost:
         status = values.get("status", PublicSitePostStatus.DRAFT.value)
+        await PublicSiteService(self.db).check_elements(
+            organization_id, values["body"], stored=None
+        )
         post = PublicSitePost(
             organization_id=str(organization_id),
             title=values["title"],
@@ -156,6 +147,10 @@ class PublicSiteNewsService:
         post = await self.get_post(organization_id, post_id)
         if post is None:
             return None
+        if "body" in values:
+            await PublicSiteService(self.db).check_elements(
+                organization_id, values["body"], stored=post.body
+            )
         apply_updates(post, {k: v for k, v in values.items() if k in _EDITABLE})
         post.published_at = _publication(post.published_at, post.status, values)
         post.updated_by = actor_id
@@ -178,7 +173,7 @@ class PublicSiteNewsService:
         self, organization_id: str, skip: int = 0, limit: int = 10
     ) -> tuple[list[PublicSitePost], int]:
         """The posts that are on the website, newest first."""
-        query = _published(organization_id)
+        query = published_posts(organization_id)
         total = await self.db.scalar(select(func.count()).select_from(query.subquery()))
         result = await self.db.execute(
             query.order_by(PublicSitePost.published_at.desc(), PublicSitePost.id)
@@ -190,7 +185,7 @@ class PublicSiteNewsService:
     async def is_published(self, organization_id: str, post_id: str) -> bool:
         """Whether this post is on the website now."""
         found = await self.db.scalar(
-            _published(organization_id).where(PublicSitePost.id == str(post_id))
+            published_posts(organization_id).where(PublicSitePost.id == str(post_id))
         )
         return found is not None
 
@@ -200,7 +195,7 @@ class PublicSiteNewsService:
         if not is_slug(slug):
             return None
         return await self.db.scalar(
-            _published(organization_id).where(PublicSitePost.slug == slug)
+            published_posts(organization_id).where(PublicSitePost.slug == slug)
         )
 
 

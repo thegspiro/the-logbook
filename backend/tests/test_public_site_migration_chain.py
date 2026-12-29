@@ -37,6 +37,7 @@ CHAIN = (
     "f4a8c2e6b9d1",
     "a3d7e1c5f9b2",
     "b6d2f8a4c1e9",
+    "c5e1a7d3b9f4",
 )
 
 #: The module constants that name a table, and the scratch name each gets.
@@ -162,10 +163,24 @@ class TestAgainstARealDatabase:
 
     def test_a_website_from_before_its_colors_has_chosen_none(self, scratch):
         _upgrade_with_a_row_present(scratch)
-        names = ", ".join(name for name, _ in MIGRATIONS[-1].COLUMNS)
+        colors = MIGRATIONS[CHAIN.index("b6d2f8a4c1e9")]
+        names = ", ".join(name for name, _ in colors.COLUMNS)
         with scratch.engine.connect() as conn:
             row = conn.exec_driver_sql(f"SELECT {names} FROM {scratch.settings}").one()
         assert set(row) == {None}
+
+    def test_contact_text_comes_and_goes_once_and_a_row_there_has_none(self, scratch):
+        _upgrade_with_a_row_present(scratch)
+        migration = MIGRATIONS[CHAIN.index("c5e1a7d3b9f4")]
+        _run(scratch.engine, migration.upgrade)
+        with scratch.engine.connect() as conn:
+            rows = conn.exec_driver_sql(f"SELECT contact_text FROM {scratch.settings}")
+            assert [tuple(row) for row in rows] == [(None,)]
+        for _ in range(2):
+            _run(scratch.engine, migration.downgrade)
+            assert "contact_text" not in _columns(scratch.engine, scratch.settings)
+        _run(scratch.engine, migration.upgrade)
+        assert "contact_text" in _columns(scratch.engine, scratch.settings)
 
     def test_one_photo_a_place_and_one_a_post_that_goes_with_it(self, scratch):
         _upgrade_with_a_row_present(scratch)

@@ -39,6 +39,7 @@ export interface PublicSiteText {
   about_text: string | null;
   emergency_notice: string | null;
   join_text: string | null;
+  contact_text: string | null;
   public_url: string | null;
   support_text: string | null;
   /** The department's own donation page at each provider; null shows no button. */
@@ -98,6 +99,8 @@ export interface PublicSiteFormLinks {
 export interface PublicSiteFormOption {
   id: string;
   name: string;
+  /** Only a signed-in member may send it in, so on a page it is a button to its own page. */
+  needs_sign_in: boolean;
 }
 
 export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, PublicSiteFormLinks {
@@ -107,6 +110,8 @@ export interface PublicSiteSettings extends PublicSiteSwitches, PublicSiteText, 
   form_options: PublicSiteFormOption[];
   /** False while no form can be linked: Forms is off, or the members' address is not public. */
   form_links_available: boolean;
+  /** False while the members' address is not one a form can be shown in a page from. */
+  forms_can_be_framed: boolean;
   /** Whether the department posts its minutes publicly at all (a Minutes setting, not one of these). */
   minutes_posted_publicly: boolean;
   /** Whether History has any part the website can show switched on for the public (a History setting). */

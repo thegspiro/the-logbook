@@ -16,8 +16,10 @@ Support us and Contact. See
 
 The pages are plain HTML rendered by the backend
 (`backend/app/api/public/site.py`, templates in
-`backend/app/templates/public_site/`). They run no script, so search engines
-and link previews read the same content a visitor does.
+`backend/app/templates/public_site/`). They need no script, so search engines
+and link previews read the same content a visitor does. The one script is on a
+page with a form in its text, and only fits the form's frame to its height; see
+[Forms and buttons in the text](#forms-and-buttons-in-the-text).
 
 The website is served on **a port of its own**, not at the address members
 sign in at:
@@ -61,7 +63,7 @@ changes**; a page's photo is on that page's screen and is saved on its own.
 | Tagline             | One line under the department's name. Also the page description.                                                                                 |
 | Welcome text        | Paragraphs on the home page.                                                                                                                     |
 | About page          | Its own switch, and its text.                                                                                                                    |
-| Contact page        | Its own switch, and one switch each for phone, email and address.                                                                                |
+| Contact page        | Its own switch, optional **Contact text**, and one switch each for phone, email and address.                                                     |
 | Member sign-in link | A footer link to the members' address (`FRONTEND_URL`). Off by default.                                                                          |
 | Website address     | Where the public reaches the website. See [The website's address](#the-websites-address).                                                        |
 | Events page         | Its own switch, and an optional program request form to link.                                                                                    |
@@ -80,7 +82,8 @@ audit log (which fields changed and where the switches stand, not the text).
 address when no separate physical one is kept). The settings screen shows what
 the record holds beside each switch.
 
-**All text is plain text.** A blank line starts a new paragraph. Nothing a
+**All text is plain text**, with [forms and buttons](#forms-and-buttons-in-the-text)
+between its paragraphs. A blank line starts a new paragraph. Nothing a
 department types is treated as markup: the templates escape every value.
 
 The department's logo, when one is uploaded, appears in the header.
@@ -508,6 +511,40 @@ that fails is refused on its field and nothing is saved:
 
 **Support text** is plain text, up to 5,000 characters; each link up to 255.
 
+### Forms and buttons in the text
+
+**Insert a form or button**, under every text box in the editor and under a
+news post's text (2026-12-28), places one of two things where the cursor is:
+
+- **Form**: one of the department's published, public forms. Visitors fill it
+  in on the page itself, and it is saved like any other answer to that form.
+- **Button**: a link to another page of the website, or to a web address that
+  starts with `https://`. Its words are up to 60 characters.
+
+In the editor each is a card between two boxes of text, with buttons to move it
+up or down, change it or remove it. In the stored text it is a paragraph of its
+own, `[[form <form id>]]` or `[[button <page or address> <words>]]`; a save
+that would store a broken one, or a form the public cannot open, is refused. The
+news feed and the opening lines of a post leave them out.
+
+A form is a page of the members' application, shown in a frame
+(`/embed/f/<code>`). It is shown there only while the website is published, the
+Public Information module is on, and both the **Website address** and
+`FRONTEND_URL` start with `https://`. Otherwise, and for a form that needs a
+sign-in, the page has a button that opens the form instead. A form that is
+unpublished, deleted or no longer public is left out, and so is a button to a
+page that is switched off. The preview says so where one is missing.
+
+The department's own website needs no **Allow embedding** on the form and no
+entry in Settings → Forms: placing the form is the permission. Its address may
+frame a published, public form while it is placed on a page that is on, or in
+a published news post, and no other form.
+
+A visitor's browser must be able to reach the members' address to show a form,
+which makes that address public, as a linked form does. Under each form is
+**Open this form on a page of its own**, for a visitor whose browser does not
+show it.
+
 ### Forms the website links to
 
 The Join page and the Events page can each link to one of the department's
@@ -594,7 +631,8 @@ Things to know:
 - The public pages are otherwise kept off the members' address altogether. A
   previewed page is the one exception, so it is sent with a policy that lets
   it load the website's own stylesheets, fonts and images and nothing else: no
-  script, no form, no frame. It is also marked `noindex` and names no
+  script, no form, no frame. A form in the page's text is therefore drawn there
+  as a picture of its questions. It is also marked `noindex` and names no
   canonical address.
 - A sign-in lasts 30 minutes between renewals, and a browser tab cannot renew
   it the way the application does. The button renews it before the tab opens.
@@ -623,7 +661,12 @@ Things to know:
   their content and cached for a long time.
 - The listener sends its own Content-Security-Policy:
   `default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'`, with no script
-  source at all.
+  source at all. A page with a form in its text also gets `script-src 'self'`
+  and a `frame-src` naming the members' address, and nothing else: the backend
+  names that address in an `X-Public-Site-Frames` header, which nginx turns into
+  the policy and does not pass on.
+- That one script is `/assets/form-frames.js`. It listens for the form's height
+  and accepts it only from the frame it placed, at the members' address.
 - `robots.txt` allows crawling while the website is on and disallows it while
   it is off.
 
@@ -635,5 +678,4 @@ last.
 Not built: custom pages or a page builder (the owner chose fixed sections
 with switches), formatted text, a page for each event, a
 per-event "show on the website" switch, more than one photo in a news post, a permission of its own for writing posts,
-donations taken on the website itself, and forms shown on the website itself
-rather than linked.
+donations taken on the website itself, and photos placed inside a page's text.

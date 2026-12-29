@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% from "_photo.html" import picture %}
+{% from "_words.html" import words %}
 {% block title %}{{ post.title }} | {{ name }}{% endblock %}
 {% block content %}
 <article class="wrap page">
@@ -11,9 +12,7 @@
   </div>
   {% endif %}
   <div class="prose">
-    {% for paragraph in post.body %}
-    <p>{{ paragraph }}</p>
-    {% endfor %}
+    {{ words(post.body) }}
   </div>
   <p><a class="more" href="{{ href.news }}">All news</a></p>
 </article>

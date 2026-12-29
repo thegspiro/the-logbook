@@ -136,7 +136,7 @@ save.
 | **Pages**, **Minutes**    | **Show the Minutes page**. A warning shows while the department does not post minutes publicly                                            |
 | **Pages**, **Join**       | **Show the Join page**, **Join text**, an optional **Membership interest form** and a photo                                               |
 | **Pages**, **Support**    | **Show the Support page**, **Support text**, three donation links, **List fundraising goals** and a photo                                 |
-| **Pages**, **Contact**    | **Show the Contact page**, and a box each for **Phone number**, **Email address**, **Address**                                            |
+| **Pages**, **Contact**    | **Show the Contact page**, **Contact text**, and a box each for **Phone number**, **Email address**, **Address**                          |
 | **Pages**, **Every page** | **Emergency notice**, and **Member sign-in link**: a footer link to the members' address, off by default                                  |
 
 Everything starts off. Publishing asks **Publish the website?**; switching it
@@ -160,6 +160,12 @@ audited (which fields changed, not the text).
   later unpublished or made private. A form with the **Membership Interest**
   integration turns each submission into an applicant in
   [Prospective Members](Module-Prospective-Members).
+- **Forms and buttons in the text** _(2026-12-28)_. **Insert a form or button**,
+  under each text box and under a news post, places one where the cursor is. A
+  form is filled in on the website itself. It needs a **Website address** that
+  starts with `https://`; without one, or when the form needs a sign-in, the
+  page has a button that opens the form. The form does not need **Allow
+  embedding** and the website does not need listing under Settings → Forms.
 - **Website address.** Type the public address (for example
   `https://www.yourdepartment.org`, nothing after the domain name) once the
   server points it at the website. Each page then carries its canonical
@@ -225,7 +231,9 @@ gives the steps.
 
 The listener accepts only `GET` and `HEAD` and reaches nothing but the
 website: not the API, not the members' application, and no shared cookie. Its
-pages run no script and send a Content-Security-Policy with no script source.
+pages send a Content-Security-Policy with no script source. A page with a form
+in its text is the exception: it may run the website's own small script, which
+fits the form to its height, and may frame the members' address.
 Until the website is published every path answers a bare 404. If the
 department does not want a public website, leave the port unpublished or
 firewalled.

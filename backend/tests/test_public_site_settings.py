@@ -11,11 +11,11 @@ from app.models.public_site import PublicSiteSettings, PublicSiteTheme
 from app.models.user import Organization, User
 from app.schemas.public_site import PublicSiteSettingsUpdate
 from app.services import public_site_service
+from app.services.public_site_elements import paragraphs
 from app.services.public_site_service import (
     SWITCHES,
     THEMES,
     PublicSiteService,
-    paragraphs,
 )
 
 
