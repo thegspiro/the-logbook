@@ -38,6 +38,7 @@ import { MemberClass, MemberStatus, UserStatus, userStatusLabel } from '../const
 import { MemberPhoto } from '../components/member-profile/MemberPhoto';
 import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
 import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
+import { PastPositionsEditor } from '../components/member-profile/PastPositionsEditor';
 import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
 import { SupervisorSection } from '../components/member-profile/SupervisorSection';
@@ -1404,6 +1405,19 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
                 refreshKey={`${user.status}:${user.hire_date ?? ''}`}
                 onSaved={refreshAfterServiceChange}
               />
+              <div className="card p-6">
+                <h2 className="text-theme-text-primary mb-1 text-lg font-semibold">Earlier Positions</h2>
+                <p className="text-theme-text-muted mb-4 text-sm">
+                  Offices and committees this member no longer holds. One is added here when a position is taken away;
+                  add any from before then yourself.
+                </p>
+                <PastPositionsEditor
+                  userId={user.id}
+                  positions={user.past_positions ?? []}
+                  canEdit
+                  onChange={(past) => setUser((prev) => (prev ? { ...prev, past_positions: past } : prev))}
+                />
+              </div>
               <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
             </div>
             <div hidden={activeTab !== 'staffing'}>

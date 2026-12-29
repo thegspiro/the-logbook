@@ -151,6 +151,7 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [inventoryModuleEnabled, setInventoryModuleEnabled] = useState(false);
+  const [historyModuleEnabled, setHistoryModuleEnabled] = useState(false);
 
   // Edit mode states
   const [isEditing, setIsEditing] = useState(false);
@@ -277,10 +278,13 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
   const fetchModuleStatus = React.useCallback(async () => {
     try {
       const response = await organizationService.getEnabledModules();
-      setInventoryModuleEnabled((response?.enabled_modules ?? []).includes('inventory'));
+      const enabled = response?.enabled_modules ?? [];
+      setInventoryModuleEnabled(enabled.includes('inventory'));
+      setHistoryModuleEnabled(enabled.includes('history'));
     } catch (_err) {
       // If we can't fetch module status, default to not showing inventory
       setInventoryModuleEnabled(false);
+      setHistoryModuleEnabled(false);
     }
   }, []);
 
@@ -427,6 +431,9 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
 
   const canManageMembers = checkPermission('members.manage');
   const canManageTraining = checkPermission('training.manage');
+  // The historian keeps the department's past without managing its roster,
+  // while the department has the History module on.
+  const canEditPastPositions = canManageMembers || (historyModuleEnabled && checkPermission('history.manage'));
   const canManageElections = checkPermission('elections.manage');
 
   // Rank codes are stored on the member; the display name lives on the org's
@@ -788,7 +795,10 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
 
   const statusActionLabel = user?.status === UserStatus.ARCHIVED ? 'Reactivate member' : 'Change status';
   const hasPositions =
-    heldPositions.offices.length > 0 || heldPositions.committees.length > 0 || (user?.past_positions ?? []).length > 0;
+    canEditPastPositions ||
+    heldPositions.offices.length > 0 ||
+    heldPositions.committees.length > 0 ||
+    (user?.past_positions ?? []).length > 0;
 
   if (loading) {
     return (
@@ -927,7 +937,12 @@ const MemberProfile: React.FC<{ userId: string | undefined }> = ({ userId }) => 
                   <HeldPositions label="Offices" roles={heldPositions.offices} />
                   <HeldPositions label="Committees" roles={heldPositions.committees} />
                 </dl>
-                <PastPositions positions={user.past_positions ?? []} tz={tz} />
+                <PastPositions
+                  userId={user.id}
+                  positions={user.past_positions ?? []}
+                  canEdit={canEditPastPositions}
+                  onChange={(past) => setUser((prev) => (prev ? { ...prev, past_positions: past } : prev))}
+                />
               </div>
             )}
           </div>

@@ -27,15 +27,25 @@ Who made the change is recorded when the path knows it: a caller names the
 actor with :func:`note_position_actor` (the position endpoints do), and a
 Core path passes it to :func:`sync_position_terms`. A term opened by the
 system -- onboarding, the membership pipeline's conversion -- has none.
+
+**A closed term can also be written by hand** (owner request 2026-12-26):
+offices held before this record began, and corrections to ones it recorded
+late. Those go through ``MemberPastPositionService``, which never touches an
+open term: the hooks above own those. A date known only to its month or year
+is stored as the first day of that span for a start and the last day for an
+end, with the precision beside it, so ``ended_at >= started_at`` holds for
+every pair of partial dates that can be right.
 """
 
 from datetime import datetime, timezone
 from typing import Any, Iterable, Optional
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Computed,
     DateTime,
+    Enum,
     ForeignKey,
     Index,
     Integer,
@@ -54,6 +64,7 @@ from sqlalchemy.sql import Select
 
 from app.core.database import Base
 from app.core.utils import generate_uuid
+from app.models.history import DatePrecision
 from app.models.user import Position, User, user_positions
 
 # The generated column's expression, shared with the migration that creates
@@ -62,6 +73,13 @@ OPEN_MARKER_EXPRESSION = "CASE WHEN ended_at IS NULL THEN 1 ELSE NULL END"
 
 # session.info key naming who is making this session's position changes.
 _ACTOR = "position_terms_actor_id"
+
+
+def _precision_type() -> Enum:
+    return Enum(
+        DatePrecision,
+        values_callable=lambda members: [member.value for member in members],
+    )
 
 
 class MemberPositionTerm(Base):
@@ -107,6 +125,24 @@ class MemberPositionTerm(Base):
     )
     ended_at: Mapped[Optional[datetime]] = mapped_column(
         DateTime(timezone=True), nullable=True
+    )
+    started_precision: Mapped[DatePrecision] = mapped_column(
+        _precision_type(),
+        nullable=False,
+        default=DatePrecision.DAY,
+        server_default="day",
+    )
+    started_circa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
+    )
+    ended_precision: Mapped[DatePrecision] = mapped_column(
+        _precision_type(),
+        nullable=False,
+        default=DatePrecision.DAY,
+        server_default="day",
+    )
+    ended_circa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="0"
     )
     open_marker: Mapped[Optional[int]] = mapped_column(
         Integer, Computed(OPEN_MARKER_EXPRESSION, persisted=True)

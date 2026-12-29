@@ -41,7 +41,8 @@ export function memberEditTabs(shown: MemberEditTabsShown): AdminHubCardTab<Memb
     {
       id: 'membership',
       icon: IdCard,
-      description: 'Number, rank, station, class and standing, years of service, and who they report to.',
+      description:
+        'Number, rank, station, class and standing, years of service, earlier positions, and who they report to.',
     },
     { id: 'staffing', icon: Award, description: 'The qualifications that decide which shift seats they are offered.' },
     { id: 'account', icon: KeyRound, description: `The member's ${listed(account)}.` },
