@@ -16,7 +16,7 @@ Pins what was agreed with the department:
   * running it again writes nothing twice.
 """
 
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -945,6 +945,47 @@ class TestShiftsStillToCome:
 
         crew = await self._crew(db_session, org, date(NEXT_YEAR, 5, 2))
         assert crew == {bob: "ems"}
+
+    async def test_a_seat_left_open_takes_no_hours_from_an_event(
+        self, db_session, monkeypatch
+    ):
+        """One hours entry answers one sign-up. The seat overlaps these hours
+        longer, but nobody was put in it, so they back the event."""
+        org, admin, import_id, alice, _ = await self._setup(db_session)
+        await self._hold(db_session, org, admin, alice)
+        staffing = HistoricalStaffingService(db_session)
+        seats = "\n".join(
+            [
+                "EventID,PositionID,Title,VID,Name,MinimumStaffing",
+                "500,1,Driver,101,Alice Ng,1",
+                "502,5,Attendee,101,Alice Ng,0",
+            ]
+        )
+        events = "\n".join(
+            [
+                "EventID,eDate,StartTime,EndTime,Location,Activity",
+                f"500,{NEXT_YEAR}-05-02,0800,1200,Station 6,LA106 Day Staff",
+                f"502,{NEXT_YEAR}-05-02,1000,1100,Meeting Hall,Birthday Party",
+            ]
+        )
+        await staffing.upload(org, import_id, "seats", "s.csv", seats, admin)
+        await staffing.upload(org, import_id, "events", "e.csv", events, admin)
+        service = HistoricalStaffingCommitService(db_session)
+        counts = await service.commit(org, import_id, admin)
+        assert counts["seats_left_open_not_cleared"] == 1
+
+        # 09:00 to 12:00 in New York.
+        start = datetime(NEXT_YEAR, 5, 2, 13, tzinfo=timezone.utc)
+        await _hours_entry(db_session, org, alice, start, start + timedelta(hours=3))
+        monkeypatch.setattr(engine.StaffingEvent, "is_upcoming", lambda *_: False)
+        await service.commit(org, import_id, admin)
+
+        checked_in = await db_session.scalar(
+            select(EventRSVP.checked_in).where(
+                EventRSVP.organization_id == org, EventRSVP.user_id == alice
+            )
+        )
+        assert checked_in is True
 
     async def test_a_held_member_is_not_moved_into_a_crew_seat(self, db_session):
         org, admin, import_id, alice, bob = await self._setup(db_session)
