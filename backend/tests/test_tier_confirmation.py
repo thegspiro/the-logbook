@@ -15,7 +15,7 @@ from zoneinfo import ZoneInfo
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from app.api.dependencies import user_has_permission
 from app.api.v1.endpoints import member_status as endpoints
@@ -433,6 +433,21 @@ class TestNotNow:
         listed = (await _waiting(db_session, officer))[member.id]
         assert listed.deferral.note == "Waiting on the vote"
         assert listed.deferral.by_name == officer.display_name
+
+    async def test_the_reason_is_ciphertext_in_the_table(self, db_session):
+        org, officer = await _seed(db_session)
+        member = await _member(db_session, org, "active", 25)
+        await self._defer(db_session, officer, member, "Away for surgery")
+        stored = (
+            await db_session.execute(
+                text("SELECT note FROM membership_tier_deferrals WHERE user_id = :u"),
+                {"u": str(member.id)},
+            )
+        ).scalar_one()
+        assert "surgery" not in stored
+        (row,) = await self._rows(db_session, member)
+        await db_session.refresh(row)
+        assert row.note == "Away for surgery"
 
     async def test_the_reason_stays_out_of_the_audit_log(self, db_session):
         """People who read the audit log need not be able to manage members."""

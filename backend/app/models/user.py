@@ -1351,7 +1351,9 @@ class MembershipTierDeferral(Base):
         nullable=False,
     )
     tier_id: Mapped[str] = mapped_column(String(50), nullable=False)
-    note: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    # Free text about a member, so it is encrypted like leave reasons are. The
+    # request schema holds it to 500 characters.
+    note: Mapped[Optional[str]] = mapped_column(EncryptedText, nullable=True)
     deferred_by: Mapped[Optional[str]] = mapped_column(
         String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
