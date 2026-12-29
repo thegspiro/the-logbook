@@ -3652,6 +3652,8 @@ class SchedulingService:
         organization_id: UUID | str,
         previous_date: Optional[date],
         previous_start: Optional[datetime],
+        *,
+        was_over: bool,
     ) -> Optional[str]:
         """Refuse a move that would seat a member who is not cleared to staff.
 
@@ -3663,6 +3665,10 @@ class SchedulingService:
         a leave (owner decision 2026-12-27); correcting the date of a shift
         that has started is not a new assignment, so leave does not stop it.
 
+        Putting a shift that was over back on is refused too, even when only
+        its end changes: its crew would be on duty today, so a hold placed
+        since it ended counts.
+
         Called as ``_reclear_crew_for_date_change`` is.
         """
         day = shift.shift_date
@@ -3671,13 +3677,17 @@ class SchedulingService:
         start = _as_utc(shift.start_time)
         ahead = start is not None and start > datetime.now(timezone.utc)
         restarted = ahead and start != _as_utc(previous_start)
-        if day == previous_date and not restarted:
+        # Saving the edit takes the shift's lock, which has to come before its
+        # crew's, and lets the check below read the new times.
+        await self.db.flush()
+        reopened = was_over and not await self._shift_is_over(
+            shift, organization_id, locked=True
+        )
+        if day == previous_date and not restarted and not reopened:
             return None
-        # The edit has to hold the shift's lock first, which saving it takes.
-        # Then a locking read: a member seated while this waited for that lock
+        # A locking read: a member seated while this waited for the shift's lock
         # is not in this transaction's snapshot. Shared, as seating a member
         # reads their seats, or the two could each wait for the other.
-        await self.db.flush()
         crew = (
             await self.db.execute(
                 select(ShiftAssignment.position, ShiftAssignment.user_id)
@@ -3703,10 +3713,11 @@ class SchedulingService:
         crew_ids = [user_id for _, user_id in seats]
         await self._lock_members_for_seating(organization_id, crew_ids)
         clearance = StaffingClearanceService(self.db)
+        held_day = await self._holds_day(shift, organization_id) if reopened else day
         stopped = {
             training: await clearance.held_on(
                 str(organization_id),
-                day,
+                held_day,
                 training_seats=training,
                 user_ids=crew_ids,
                 lock=True,
@@ -3719,7 +3730,7 @@ class SchedulingService:
             if user_id
             in stopped[self.training_seat_on_shift(shift, position) is not None]
         }
-        if ahead:
+        if ahead or reopened:
             blocked_ids |= await clearance.on_leave(
                 str(organization_id), day, crew_ids, lock=True
             )
@@ -3739,7 +3750,7 @@ class SchedulingService:
         return list_within_detail_limit(
             "These members are not cleared to staff the shift at its new time: ",
             blocked,
-            ". Remove them first, then move the shift.",
+            ". Remove them first, then change the shift.",
         )
 
     async def _non_riding_officer(
@@ -4057,7 +4068,7 @@ class SchedulingService:
             reclear_error = await self._reclear_crew_for_date_change(
                 shift, organization_id, old_when[0]
             ) or await self._refuse_moving_uncleared_crew(
-                shift, organization_id, old_when[0], old_when[1]
+                shift, organization_id, old_when[0], old_when[1], was_over=was_over
             )
             if reclear_error:
                 await self.db.rollback()

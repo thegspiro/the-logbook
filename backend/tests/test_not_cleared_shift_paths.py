@@ -470,6 +470,85 @@ class TestMovingAShift:
         _, error = await self._move(db_session, org_id, shift, timedelta(days=-1))
         assert error is None
 
+    async def _finished(self, db, org_id, member, *, seated=True) -> Shift:
+        """Yesterday's shift, over, with *member* on it or named its officer."""
+        shift = await _shift(db, org_id)
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        shift.shift_date = now.date() - timedelta(days=1)
+        shift.start_time = now - timedelta(hours=30)
+        shift.end_time = now - timedelta(hours=1)
+        if seated:
+            db.add(
+                ShiftAssignment(
+                    organization_id=org_id,
+                    shift_id=shift.id,
+                    user_id=member.id,
+                    position="firefighter",
+                )
+            )
+        else:
+            shift.positions = [{"position": "firefighter", "required": True}]
+            shift.shift_officer_id = member.id
+        await db.flush()
+        return shift
+
+    async def _extend(self, db, org_id, shift, by: timedelta):
+        end = datetime.now(timezone.utc).replace(microsecond=0) + by
+        return await SchedulingService(db).update_shift(
+            uuid.UUID(shift.id), uuid.UUID(org_id), {"end_time": end}
+        )
+
+    @pytest.mark.parametrize("seated", [True, False])
+    async def test_a_finished_shift_does_not_reopen_with_them_on_it(
+        self, db_session, dept, seated
+    ):
+        """Changing only its end puts the crew back on duty today, so a hold
+        placed since the shift counts."""
+        org_id, chief, alice, _ = dept
+        shift = await self._finished(db_session, org_id, alice, seated=seated)
+        await _hold(db_session, org_id, alice, chief)
+        await db_session.commit()
+        name = alice.full_name
+        reopened, error = await self._extend(
+            db_session, org_id, shift, timedelta(hours=3)
+        )
+        assert reopened is None
+        assert "not cleared to staff" in error
+        assert name in error
+
+    async def test_nor_with_a_member_on_leave_that_day(self, db_session, dept):
+        org_id, _, alice, _ = dept
+        shift = await self._finished(db_session, org_id, alice)
+        await self._leave(db_session, org_id, alice, shift.shift_date, shift.shift_date)
+        await db_session.commit()
+        reopened, error = await self._extend(
+            db_session, org_id, shift, timedelta(hours=3)
+        )
+        assert reopened is None
+        assert "not cleared to staff" in error
+
+    async def test_a_finished_shift_reopens_with_a_cleared_crew(self, db_session, dept):
+        org_id, _, alice, _ = dept
+        shift = await self._finished(db_session, org_id, alice)
+        _, error = await self._extend(db_session, org_id, shift, timedelta(hours=3))
+        assert error is None
+
+    async def test_correcting_when_a_finished_shift_ended_is_allowed(
+        self, db_session, dept
+    ):
+        org_id, chief, alice, _ = dept
+        shift = await self._finished(db_session, org_id, alice)
+        await _hold(db_session, org_id, alice, chief)
+        _, error = await self._extend(db_session, org_id, shift, timedelta(minutes=-5))
+        assert error is None
+
+    async def test_a_shift_still_on_can_run_later(self, db_session, dept):
+        org_id, chief, alice, _ = dept
+        shift = await self._under_way(db_session, org_id, alice, chief)
+        await _hold(db_session, org_id, alice, chief)
+        _, error = await self._extend(db_session, org_id, shift, timedelta(hours=12))
+        assert error is None
+
     async def test_a_cleared_crew_moves(self, db_session, dept):
         org_id, chief, alice, _ = dept
         shift = await self._under_way(db_session, org_id, alice, chief)
