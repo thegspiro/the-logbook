@@ -527,7 +527,7 @@ Training off saw an empty Training card on each one.
 | **Contact Information**  | Email, personal email, phone, mobile                                                                                                                                               | Depends on the department setting and the member's own choices (see below)                |
 | **Address**              | Home address                                                                                                                                                                       | Where visible                                                                             |
 | **Emergency Contacts**   | The member's emergency contacts                                                                                                                                                    | **Only the member and officers who can manage members.** No setting can show it to others |
-| **Membership**           | Rank, member class and membership status, station, platoon and "Member since"                                                                                                      | Everyone; officers also see the status here                                               |
+| **Membership**           | Rank, **Member type** (class and membership status on one line), station, platoon and "Member since"                                                                               | Everyone; officers also see the status here                                               |
 | **Service History**      | Credited and earlier length of service, stint by stint                                                                                                                             | The member, and officers who can manage members                                           |
 | **Reports To**           | Who the member reports to now, and who they reported to before                                                                                                                     | The member, and officers who can manage members                                           |
 | **Qualifications**       | What the member is certified to do (EMT, Paramedic, Driver / Operator, Firefighter I/II)                                                                                           | Officers who can manage members or training                                               |
@@ -1095,16 +1095,18 @@ file.
 
 1. Go to **Administration > Members > Members Administration** (the **Member
    Management** tab) and open the **Import Members** tab.
-2. Select **Download CSV Template** to see the columns.
-3. Fill in your member data. **Delete the example row** (see below).
+2. Select **Download CSV Template**. Its ten example rows show different kinds
+   of members, using your department's own ranks, roles, stations and tiers.
+   Open **What each column accepts** on the page for every value you can use.
+3. Fill in your member data. **Delete the example rows** (see below).
 4. Upload the finished file. Every row is checked straight away.
 5. Read the review: how many rows will import, which will not, and why.
 6. Decide whether to **send welcome emails**. This is off unless you turn it
    on.
 7. Start the import and watch the counter. You can select **Stop importing**
    part-way.
-8. If any rows were rejected, select **Download Error Report**, fix the rows
-   and upload the file again.
+8. If any rows were rejected, correct them on the page (see below), or select
+   **Download Error Report**, fix the rows and upload the file again.
 
 **One file at a time** _(2026-12-01)_. While a file is being checked or
 imported, the upload area does not take another file and **Remove file** is
@@ -1126,9 +1128,12 @@ on screen.
 | `username`                                                                       | Sign-in name. If blank, it is the part of the email before `@`                                                                                                     |
 | `dateOfBirth`, `joinDate`                                                        | Write dates as `YYYY-MM-DD` or `MM/DD/YYYY`. A two-digit year is never read as a future birth date: `65` is 1965                                                   |
 | `street`, `city`, `state`, `zipCode`                                             | Put double quotes around any value that has a comma in it                                                                                                          |
-| `primaryPhone`, `secondaryPhone`                                                 |                                                                                                                                                                    |
+| `primaryPhone`, `secondaryPhone`                                                 | 7 to 15 digits. Spaces, dashes, dots and parentheses are fine, and so is an extension: `555-222-0106 ext 4`                                                        |
 | `membershipType`                                                                 | `probationary`, `regular`, `life` or `administrative`. Blank imports as regular                                                                                    |
-| `rank`, `station`, `platoon`                                                     |                                                                                                                                                                    |
+| `memberClass`                                                                    | `operational`, `administrative` or `social`. Wins over `membershipType`                                                                                            |
+| `memberStatus`                                                                   | A membership status, such as `life` or `retired`, or one of your membership tiers by name. Wins over `membershipType`                                              |
+| `rank`                                                                           | Must be one of your department's ranks. Leave it blank for an administrative member                                                                                |
+| `station`, `platoon`                                                             | Imported as typed, without a check. Copy the station's name exactly                                                                                                |
 | `role`                                                                           | Must match a role name set up under **Roles**                                                                                                                      |
 | `emergencyName1`, `emergencyRelationship1`, `emergencyPhone1`                    | Fill in all three, or leave all three blank                                                                                                                        |
 | `emergencyEmail1`                                                                |                                                                                                                                                                    |
@@ -1155,19 +1160,22 @@ once**, and each reason names the column and the value that is wrong.
 
 What is checked before anything is created:
 
-| Check                                              | Example message                                                                                                                    |
-| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Required fields present                            | `Missing required field: lastName`                                                                                                 |
-| Email looks like an email                          | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
-| Date format                                        | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
-| Field lengths                                      | `rank is 104 characters long; the limit is 100`                                                                                    |
-| Username at least 3 characters                     | Includes a username made from a short email, even if your file has no username column                                              |
-| Emergency contacts complete                        | Names the missing columns by number, even when the contact's name is the one missing                                               |
-| `role` matches a role that is set up               | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
-| No rank on an administrative member _(2026-11-13)_ | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
-| Duplicates **inside the file**                     | `email "…" is already used on line 14 of this file`                                                                                |
-| Duplicates **against your current roster**         | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
-| Row longer than the header                         | `Row has 21 values but the header has 19 columns, …`                                                                               |
+| Check                                                      | Example message                                                                                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Required fields present                                    | `Missing required field: lastName`                                                                                                 |
+| Email looks like an email                                  | `email "5715551212" is not an email address — that looks like a phone number, …`                                                   |
+| Date format                                                | `dateOfBirth "31/12/1990" is not a recognized date — use YYYY-MM-DD or MM/DD/YYYY`                                                 |
+| Field lengths                                              | `rank is 104 characters long; the limit is 100`                                                                                    |
+| Username at least 3 characters                             | Includes a username made from a short email, even if your file has no username column                                              |
+| Emergency contacts complete                                | Names the missing columns by number, even when the contact's name is the one missing                                               |
+| `role` matches a role that is set up                       | `role "Engine Operator" does not match any role configured under Roles — …`                                                        |
+| No rank on an administrative member _(2026-11-13)_         | `rank "Captain" is set on an administrative member, who holds no operational rank — clear the rank or make the member operational` |
+| `rank` is one of your ranks _(2026-12-28)_                 | `rank "Captian" is not one of this department's ranks — use one of: Chief, Captain, …`                                             |
+| `memberStatus` is a status or tier you have _(2026-12-28)_ | `memberStatus "veteran" is not a membership status or tier here — use one of: …`                                                   |
+| Phone numbers _(2026-12-28)_                               | `primaryPhone "call me maybe" is not a phone number — …`                                                                           |
+| Duplicates **inside the file**                             | `email "…" is already used on line 14 of this file`                                                                                |
+| Duplicates **against your current roster**                 | `membershipNumber "214" already belongs to J. Alvarez in this organization — …`                                                    |
+| Row longer than the header                                 | `Row has 21 values but the header has 19 columns, …`                                                                               |
 
 The review tells you the count before anything happens, for example
 **"2 of 6 rows are ready; 4 will be skipped"**. It previews the rows that will
@@ -1180,10 +1188,34 @@ A second notice names any optional columns your file left out, for example
 "Importing without 15 optional columns". This is information, not a
 problem. Those members import with those fields empty.
 
+### Fix Rejected Rows on the Page
+
+_(2026-12-28)_ Each rejected row shows the columns that need a change, ready to
+edit. You do not have to go back to the spreadsheet.
+
+1. Correct the values. Rank, role, class and status are lists of what your
+   department accepts; the other columns are typed.
+2. If the same wrong value is on other rows, select **Do the same for … other
+   rows**. A roster that says `FF` can become `Firefighter` everywhere at once.
+3. Select **Check Corrections**. Rows that now pass join the ones ready to
+   import. Any that still have a problem stay, with the reason.
+4. Import when you are ready.
+
+If a comma in an address pushed a row's values along, and the row makes sense
+with the address put back together, you are offered it: **street “123 Main St,
+Apt 4”, city “Oakville”**. When the comma could belong to the street or the
+city, both are shown and you select the right one. If neither is right, fix the
+row in the file. Nothing changes until you select one.
+
+Your file on disk is not changed. Correct rows **before** you import: a row
+still wrong at that point is left out, and so is any correction you have typed
+but not checked. Rows refused during the import itself are in the error report
+only.
+
 ### The Rejected-Rows Report
 
-The error report is a CSV of the failed rows. Each one is **your original row,
-unchanged**, with the reasons in a new first column called `errorReason`.
+The error report is a CSV of the failed rows. Each one is **your row**, with
+any corrections you checked on the page, and the reasons in a new first column called `errorReason`.
 
 - The reasons go first, so they cannot clash with a row that has too many
   values.
@@ -1216,10 +1248,11 @@ afterwards."
 
 ### Edge Cases Worth Knowing
 
-- **Delete the template's example row.** The template comes with a filled-in
-  John Doe so the columns explain themselves. The Logbook recognises this
-  example and rejects that row. First name, last name **and** email must all
-  match, so a real John Doe on your roster is not affected.
+- **Delete the template's example rows.** The template comes with ten filled-in
+  members: an officer, a probationary member, a life member, an administrative
+  member and others _(2026-12-28; before, only John Doe)_. The Logbook
+  recognises them and rejects those rows. First name, last name **and** email
+  must all match, so a real John Doe on your roster is not affected.
 - **A shifted row is rejected, never guessed at.** A comma in an address
   without quotes pushes every later value one column along. A phone number
   can end up in the email column. The Logbook rejects any row with more
@@ -1260,33 +1293,44 @@ The page is titled **Edit Member:** _name_. To go back, use the trail above
 the title, "Administration > Members > Members Administration" _(2026-12-14;
 the **Back to Members Administration** link is gone)_.
 
-The Admin Edit page has these sections:
+The page shows one section of the record at a time _(2026-12-28; it used to be
+one long page)_. Choose a tab across the top:
 
-- **Personal Information:** name, preferred name, date of birth, personal
-  email.
-- **Department Information:** membership number, rank and station (both chosen
-  from your department's lists), platoon, hire date, **Member class**,
-  **Membership status**, and **Exempt from Compliance**.
-- **Contact Information:** organization email, phone, mobile and notification
-  preferences. Changing the email asks you to confirm it's you, because
-  password resets go to that address.
-- **Address.**
-- **Emergency Contacts:** add, change or remove contacts.
+- **Personal:** photo, name, preferred name, date of birth and personal email.
+- **Contact:** organization email, phone, mobile and notification
+  preferences, the address, and emergency contacts. Changing the organization
+  email asks you to confirm it's you, because password resets go to that
+  address.
+- **Membership:** under **Department Information**, the membership number, rank
+  and station (both chosen from your department's lists), platoon, hire date,
+  **Member class**, **Membership status** and **Exempt from Compliance**. Below
+  it, **Service History** and **Reports To** (the supervisor).
+- **Staffing:** the member's **Qualifications**, and above them **Cleared to
+  Staff**, which everyone who opens this page can read and only an officer who
+  may confirm it can change. See
+  [Cleared to Staff](#cleared-to-staff-2026-12-27).
+- **Account:** **Account Status**, where you change the status or reactivate an
+  archived member. If your department uses them, also **ID cards** (for
+  officers who manage them) and the member's **Google** or **Microsoft
+  account**, if The Logbook created one.
+- **Voting:** voting eligibility. Shown only if you manage elections.
 
-**Save Changes** saves everything above. The parts below save on their own, and
-work the same way as on the member's profile _(2026-12-26)_. Saving one of them
-keeps whatever you have typed above and not saved yet.
+**One Save covers the boxes you type in.** You can change things on Personal,
+Contact and Membership before saving. Each tab shows how many changes are
+waiting on it, and the bar at the bottom of the screen names those tabs, for
+example "Not saved yet: Personal, Contact." Select **Save Changes** to save
+them all, or **Discard** to go back to what was last saved. If you try to leave
+with changes waiting, The Logbook asks first. If something is refused, the page
+opens the tab it is on and flags the box.
 
-- **Photo**, in Personal Information: a new photo is saved as soon as you
-  choose it.
-- **Account Status:** change the status, or reactivate an archived member. You
-  can also select **Change** beside the status under the page title.
-- **Cleared to Staff**, if you may confirm it. Everyone else who opens this page
-  can read it. See [Cleared to Staff](#cleared-to-staff-2026-12-27).
-- **Service History**, **Reports To** (the supervisor) and **Qualifications.**
-- **Voting eligibility**, if you manage elections.
-- **ID cards**, if you manage ID cards and your department uses them.
-- The member's **Google** or **Microsoft account**, if The Logbook created one.
+**These save on their own**, the same way as on the member's profile
+_(2026-12-26)_: the photo, service history, the supervisor, qualifications,
+clearance to staff, account status, ID cards, the Google or Microsoft account
+and voting eligibility. Saving one of them keeps whatever you have typed and not
+saved yet.
+
+You can also select **Change** beside the status under the page title, and
+**View History** at the top of the page, whichever tab is open.
 
 The member's profile has an **Edit Member** button that opens this page.
 
@@ -1298,7 +1342,7 @@ Management. That list leaves out the positions named after a rank; a member
 who was given one before this version still sees it there, marked **Rank**,
 so it can be taken off.
 
-![The Edit Member page: Personal Information, Department Information with Member Class and Membership Status, Contact Information, Address and Emergency Contacts, with Save Changes at the foot](./images/01-07-admin-member-edit.png)
+![The Edit Member page: tabs for Personal, Contact, Membership, Staffing, Account and Voting, with Personal open and Save Changes below it](./images/01-07-admin-member-edit.png)
 
 > **Tip.** Rank and station are dropdowns filled from your department's own
 > lists, so every member record uses the same names.
@@ -1395,7 +1439,7 @@ dropped members."
 **Who can do this:** officers who can manage members.
 
 Open the member's [Admin Edit](#member-admin-edit) page and select
-**View History** at the bottom. You see every recorded change to the member's
+**View History** at the top. You see every recorded change to the member's
 record, newest first. The trail above the **Audit History** title ends with
 the member's name, which takes you back to their edit page _(2026-12-14; it
 replaces the **Back to Edit Member** link)_.
@@ -2144,7 +2188,7 @@ _(2026-11-04)_ Every member sees the department's tier names, in the member
 directory's membership-status filter (the one that starts at **All Membership
 Statuses**) and on profiles, not only officers who manage members.
 
-On the edit page, both controls sit in **Department Information**: **Member
+On the edit page, both controls are on the **Membership** tab: **Member
 class** beside the hire date, **Membership status** below it. Each has a line
 beneath it saying what it means.
 
@@ -2741,8 +2785,8 @@ can change their own clearance.
 
 **To mark a member not cleared:**
 
-1. Open the member's profile or their **Edit Member** page and find **Cleared to
-   staff**.
+1. Open the member's profile or their **Edit Member** page (the **Staffing**
+   tab) and find **Cleared to staff**.
 2. Select **Mark not cleared** (or **Add another reason**).
 3. Choose the reason and write the **Message to the member**. Say what is wrong
    and what they need to do. It is emailed to them as you write it.
@@ -4573,7 +4617,7 @@ The Public Portal's **Configuration** tab points to this section.
 | "Username already exists" but you gave no username             | A username defaults to the part of the email before the `@`. So `j.doe@a.com` and `j.doe@b.org` clash. Add a `username` column with different values.                                                                                                                                                                                            |
 | Importing sent welcome emails you did not want                 | **Send welcome emails now** is on the review step and is **off by default** for imports. Leave it off to load the roster quietly, then give people passwords later with **Reset Password**. Tick it to email everyone a temporary password as they are created; they must change it at first sign-in.                                            |
 | A row matches someone already on the roster                    | The current roster is checked when you choose the file. A row whose email, username or membership number is already taken is reported straight away, naming who has it. Useful when re-uploading a corrected file.                                                                                                                               |
-| The import created a member called John Doe                    | The template's example row was left in the file. The importer recognises it and refuses that row. Delete it from your file.                                                                                                                                                                                                                      |
+| Sample members such as John Doe were refused                   | They are the template's example rows, left in the file. The importer recognises them and refuses them. Delete them from your file.                                                                                                                                                                                                               |
 | A large import seems stuck, or you started it by mistake       | The review step shows progress, such as "Importing 23 of 47", and a **Stop importing** button. Members already created stay created. Rows not reached appear in the error report as "Not imported — the import was stopped before this row". Upload that report to finish.                                                                       |
 | "Missing required columns" when uploading                      | Download a fresh template and copy your data into it.                                                                                                                                                                                                                                                                                            |
 | Every row fails because the role does not match                | The `role` column must match a name under **Roles**, not a rank or an assignment ("Engine Operator" and "EMT" are usually assignments). Unmatched names are reported when you choose the file. Create the roles, or clear the column and use the `rank` column instead.                                                                          |

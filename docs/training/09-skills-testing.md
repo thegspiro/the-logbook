@@ -120,7 +120,7 @@ Go to **Training Administration > Evaluations > Skills Test Templates** and sele
 
 _(2026-12-14)_ The template builder (new, edit and view) opens under the
 Administration header: the trail starts **⌂ › Administration**, then the
-ADMINISTRATION label and the template's title. It no longer has a back link;
+template's title. It no longer has a back link;
 use the trail.
 
 > **Tip.** **Add from library** next to it copies a ready-made starter sheet,

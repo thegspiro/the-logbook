@@ -1923,9 +1923,9 @@ never the screening type or result.
   paid.
 
 While an invoice is paid, the screening side refuses to change its visits'
-date, cost or payer. Nothing is posted to a budget line. The page is not in
-`financeHubCards.ts`, so only Medical Screening's **Clinic invoices** button
-links to it.
+date, cost or payer. Nothing is posted to a budget line. Finance
+Administration lists the page under **Reports** _(2026-12-27)_, and Medical
+Screening's **Clinic invoices** button opens it too.
 
 ## Context
 

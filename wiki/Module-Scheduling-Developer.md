@@ -359,7 +359,7 @@ GET    /evoc-check/{apparatus_id}/{user_id}     # Would this member clear the un
 ```
 
 A request grants nothing until approved; the requester cannot approve it and
-the member it covers cannot approve their own. `valid_until` is required and
+the member it covers cannot approve their own. Either may deny it _(2026-12-28)_. `valid_until` is required and
 at most 366 days after `valid_from` (`MAX_VALIDITY_DAYS` in `driver_exception_service.py`). A
 NULL `apparatus_id` covers any unit; when both match, the unit-specific
 exception is preferred. `apparatus.approve_driver_exception` is granted by

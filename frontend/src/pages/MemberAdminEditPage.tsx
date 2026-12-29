@@ -4,13 +4,10 @@
  * Comprehensive admin edit page for member management.
  * Accessible from the Members Admin Hub, allows admins to edit ALL member fields.
  *
- * Sections:
- * - Personal Information (name, DOB, personal email)
- * - Department Information (membership number, rank, station, hire date, membership type)
- * - Contact Information (organization email, phone, mobile, notifications)
- * - Address
- * - Emergency Contacts (dynamic list)
- * - Actions (view history, save, cancel)
+ * The record is shown one section at a time (owner decision, 2026-12-28): the
+ * page had grown to some twelve cards in one column. The tabs are listed in
+ * `memberEditTabs.ts`. They share one form, so changes made on several of them
+ * are kept while moving between them and saved together.
  *
  * Around that form are the parts of the record that save on their own, the same
  * components the member's profile uses: photo, account status, service history,
@@ -20,7 +17,7 @@
  */
 
 import React, { useEffect, useState, useCallback, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router';
 import { userService, locationsService } from '../services/api';
 import type { Location } from '../services/api';
 import type { UserWithRoles } from '../types/role';
@@ -33,14 +30,16 @@ import { blankToNull } from '../utils/formValues';
 import { formatMemberName } from '../utils/memberName';
 import { getErrorMessage } from '../utils/errorHandling';
 import { AdminPageHeader } from '../components/admin/AdminPageHeader';
+import AdminPageTabs from '../components/admin/AdminPageTabs';
+import { adminTabPanelProps } from '../components/admin/adminTabPanel';
 import { MemberClassificationFields } from '../components/members/MemberClassificationFields';
 import { useMembershipTierOptions } from '../hooks/useMembershipTierOptions';
 import { MemberClass, MemberStatus, UserStatus, userStatusLabel } from '../constants/enums';
 import { MemberPhoto } from '../components/member-profile/MemberPhoto';
 import { MemberStatusControls } from '../components/member-profile/MemberStatusControls';
 import { MemberStatusDialogs } from '../components/member-profile/MemberStatusDialogs';
-import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ClearanceSection } from '../components/member-profile/ClearanceSection';
+import { QualificationsSection } from '../components/member-profile/QualificationsSection';
 import { ServiceHistorySection } from '../components/member-profile/ServiceHistorySection';
 import { SupervisorSection } from '../components/member-profile/SupervisorSection';
 import { VotingEligibilitySection } from '../components/member-profile/VotingEligibilitySection';
@@ -55,9 +54,12 @@ import { useTimezone } from '../hooks/useTimezone';
 import { useAuthStore } from '../stores/authStore';
 import { statusDialogFor, type MemberStatusDialog } from '../utils/memberStatusDialog';
 import { FormField } from '../components/ux/FormField';
-import { useDiscardGuard } from '../hooks/useDiscardGuard';
+import { useConfirm } from '../contexts/ConfirmContext';
+import { useLeaveGuard } from '../hooks/useLeaveGuard';
+import { useUnsavedChanges } from '../hooks/useUnsavedChanges';
 import { mapServerFieldErrors, type ServerFieldSpec } from '../utils/serverFieldErrors';
 import { isStepUpRequired } from '../utils/stepUp';
+import { memberEditTabs, tabLabel, type MemberEditTab } from './memberEditTabs';
 
 /**
  * Written out because the URL cannot supply it: `/members/admin/edit` is not a
@@ -141,11 +143,43 @@ function buildInitialForm(
  * touched takes the new value, and one they have typed in keeps what they typed.
  */
 function rebaseForm(form: FormData, before: FormData, after: FormData): FormData {
-  const edited = (Object.keys(form) as (keyof FormData)[]).filter(
-    (key) => JSON.stringify(form[key]) !== JSON.stringify(before[key])
-  );
-  return { ...after, ...Object.fromEntries(edited.map((key) => [key, form[key]])) };
+  return { ...after, ...Object.fromEntries(changedFields(form, before).map((key) => [key, form[key]])) };
 }
+
+/**
+ * The tab each field is on. Every field needs one: it decides which tab says it
+ * has unsaved changes, and which one opens when the field is refused.
+ */
+const FIELD_TAB: Record<keyof FormData, MemberEditTab> = {
+  first_name: 'personal',
+  middle_name: 'personal',
+  last_name: 'personal',
+  preferred_name: 'personal',
+  date_of_birth: 'personal',
+  personal_email: 'personal',
+  membership_number: 'membership',
+  rank: 'membership',
+  station: 'membership',
+  platoon: 'membership',
+  hire_date: 'membership',
+  member_class: 'membership',
+  member_status: 'membership',
+  compliance_exempt: 'membership',
+  email: 'contact',
+  phone: 'contact',
+  mobile: 'contact',
+  email_notifications: 'contact',
+  sms_notifications: 'contact',
+  address_street: 'contact',
+  address_city: 'contact',
+  address_state: 'contact',
+  address_zip: 'contact',
+  address_country: 'contact',
+  emergency_contacts: 'contact',
+};
+
+const changedFields = (form: FormData, stored: FormData): (keyof FormData)[] =>
+  (Object.keys(form) as (keyof FormData)[]).filter((key) => JSON.stringify(form[key]) !== JSON.stringify(stored[key]));
 
 type TextField =
   | 'first_name'
@@ -204,7 +238,10 @@ const CONTACT_FIELDS: Record<ContactField, ServerFieldSpec> = {
 };
 const contactKey = (index: number, field: ContactField) => `contact-${index}-${field}`;
 
-const LABEL_CLASS = 'text-theme-text-muted mb-1 block text-xs font-medium uppercase';
+const LABEL_CLASS = 'form-label';
+const FORM_ID = 'member-edit-form';
+const TABS_ID = 'member-edit';
+const FORM_TABS: readonly MemberEditTab[] = [...new Set(Object.values(FIELD_TAB))];
 const INPUT_CLASS = 'form-input bg-theme-surface-secondary px-3 text-sm';
 
 function createEmptyContact(): EmergencyContact {
@@ -229,6 +266,7 @@ export const MemberAdminEditPage: React.FC = () => {
 
 const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) => {
   const navigate = useNavigate();
+  const { confirm } = useConfirm();
   const { rankOptions, formatRank } = useRanks();
   const tz = useTimezone();
   const { user: currentUser, checkPermission } = useAuthStore();
@@ -252,6 +290,10 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   // Keyed by profile field name, or by `contact-<index>-<field>` for a contact.
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
+  // What takes focus once its tab is open and the save that refused it is over:
+  // a field on a closed tab, or one disabled by a running save, cannot.
+  const pendingFocus = useRef<{ tab: MemberEditTab; id: string } | null>(null);
+  const messagesRef = useRef<HTMLDivElement>(null);
   const clearFieldError = (key: string) => setFieldErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
 
   const fetchUser = useCallback(async () => {
@@ -281,6 +323,21 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   useEffect(() => {
     void fetchUser();
   }, [fetchUser]);
+
+  const showVoting = electionsEnabled && checkPermission('elections.manage');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab');
+  const openTab = (next: MemberEditTab) => {
+    // Replaced, not pushed: Back leaves the member rather than walking the tabs.
+    setSearchParams(
+      (prev) => {
+        const params = new URLSearchParams(prev);
+        params.set('tab', next);
+        return params;
+      },
+      { replace: true }
+    );
+  };
 
   /** Re-read the member after one of the parts that save on their own. */
   const [serviceHistorySaves, setServiceHistorySaves] = useState(0);
@@ -344,6 +401,32 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
         /* non-critical UI data */
       });
   }, []);
+
+  const tabs = memberEditTabs({
+    idCards: showIdCards,
+    directoryAccount: Boolean(directoryAccount.account),
+    voting: showVoting,
+  });
+  // A tab this viewer is not shown opens the first one instead.
+  const activeTab = tabs.find((tab) => tab.id === requestedTab)?.id ?? 'personal';
+
+  // Save is pinned to the foot of the screen, and what it answers is written at
+  // the top of the page, which may be scrolled out of view. A refused field says
+  // what is wrong beside itself, so it is left in view instead. This runs before
+  // the effect below, which clears the pending field.
+  useEffect(() => {
+    if (saving || pendingFocus.current || !(error || successMessage)) return;
+    messagesRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [saving, error, successMessage]);
+
+  // Follows the refusals as well as the save: one found before anything is sent
+  // starts and ends the save in a single update, so `saving` never changes here.
+  useEffect(() => {
+    const target = pendingFocus.current;
+    if (!target || saving || target.tab !== activeTab) return;
+    pendingFocus.current = null;
+    document.getElementById(target.id)?.focus();
+  }, [activeTab, saving, fieldErrors]);
 
   // An administrative member holds no operational rank: the server refuses the
   // pair, so the rank is cleared in the same request as the class. The rank they
@@ -759,22 +842,42 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
           : `${PROFILE_FIELDS[first as TextField]?.label ?? 'One field'} was not saved. Fix it and save again.`)
     );
     if (savedRest) setSuccessMessage('The rest of the member information was saved.');
-    if (first) document.getElementById(PROFILE_FIELDS[first as TextField]?.id ?? first)?.focus();
+    if (first) {
+      const target = {
+        tab: contact ? FIELD_TAB.emergency_contacts : FIELD_TAB[first as TextField],
+        id: PROFILE_FIELDS[first as TextField]?.id ?? first,
+      };
+      pendingFocus.current = target;
+      openTab(target.tab);
+    }
   };
 
-  const isDirty = form !== null && initialForm !== null && JSON.stringify(form) !== JSON.stringify(initialForm);
-  // Cancel leaves the page, which throws away what was typed into it.
-  const handleCancel = useDiscardGuard({
-    isDirty,
-    onClose: () => {
-      void navigate('/members/admin');
-    },
-  });
+  const changed = form && initialForm ? changedFields(form, initialForm) : [];
+  const isDirty = changed.length > 0;
+  const changesOn = (tab: MemberEditTab) => changed.filter((key) => FIELD_TAB[key] === tab).length;
+  const changedTabs = tabs.filter((tab) => changesOn(tab.id) > 0).map((tab) => tabLabel(tab.id));
+  useUnsavedChanges({ hasChanges: isDirty });
+  const guardLinks = useLeaveGuard(isDirty);
+
+  const handleDiscard = async () => {
+    const agreed = await confirm({
+      title: 'Discard unsaved changes?',
+      message: `Your changes in ${changedTabs.join(', ')} go back to what was last saved.`,
+      confirmLabel: 'Discard changes',
+      cancelLabel: 'Keep editing',
+      variant: 'warning',
+    });
+    if (!agreed) return;
+    setForm(initialForm);
+    setFieldErrors({});
+    setError(null);
+    setSuccessMessage(null);
+  };
 
   if (loading) {
     return (
       <div className="min-h-screen">
-        <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="flex h-64 items-center justify-center">
             <div className="text-theme-text-muted" role="status" aria-live="polite">
               Loading member data...
@@ -788,7 +891,7 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   if (!user || !form) {
     return (
       <div className="min-h-screen">
-        <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+        <div data-page-main className="max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
           <AdminPageHeader title="Edit Member" breadcrumbs={EDIT_MEMBER_TRAIL} className="mb-6" />
           <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4" role="alert" aria-live="assertive">
             <p className="text-sm text-red-800 dark:text-red-300">{error || 'Member not found.'}</p>
@@ -848,14 +951,27 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
   };
 
   return (
-    <div className="min-h-screen">
-      <div data-page-main className="max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
+    <div className="min-h-screen" onClickCapture={guardLinks}>
+      <div data-page-main className="max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         <AdminPageHeader
+          actions={
+            <Link to={`/members/admin/history/${userId}`} className="btn-secondary text-sm font-medium">
+              View History
+            </Link>
+          }
           title={`Edit Member: ${memberDisplayName}`}
           breadcrumbs={EDIT_MEMBER_TRAIL}
           description={
             <>
-              @{user.username} &middot; Status: {userStatusLabel(user.status)}{' '}
+              {[
+                `@${user.username}`,
+                user.membership_number && `#${user.membership_number}`,
+                user.rank && formatRank(user.rank),
+                user.station,
+              ]
+                .filter(Boolean)
+                .join(' · ')}{' '}
+              &middot; Status: {userStatusLabel(user.status)}{' '}
               <button
                 type="button"
                 onClick={() => setStatusDialog(statusDialogFor(user.status))}
@@ -869,423 +985,454 @@ const MemberAdminEdit: React.FC<{ userId: string | undefined }> = ({ userId }) =
           className="mb-6"
         />
 
-        {/* Success Message */}
-        {successMessage && (
-          <div
-            className="mb-6 rounded-lg border border-green-500/30 bg-green-500/10 p-4"
-            role="status"
-            aria-live="polite"
-          >
-            <p className="text-sm text-green-700 dark:text-green-400">{successMessage}</p>
-          </div>
-        )}
-
-        {/* Error Message */}
-        {error && (
-          <div
-            className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4"
-            role="alert"
-            aria-live="assertive"
-          >
-            <p className="text-sm text-red-800 dark:text-red-300">{error}</p>
-          </div>
-        )}
-
-        <form
-          className="space-y-6"
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleSave();
-          }}
-        >
-          {/* Personal Information */}
-          <div className="card p-6">
-            <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Personal Information</h2>
-            <div className="mb-4 flex items-center gap-4">
-              <MemberPhoto
-                member={user}
-                canEdit
-                isSelf={isSelf}
-                onChange={(photoUrl) => setUser((prev) => (prev ? { ...prev, photo_url: photoUrl } : prev))}
-                onError={setPhotoError}
-              />
-              <div className="text-sm">
-                {photoError ? (
-                  <p className="text-red-700 dark:text-red-400" role="alert">
-                    {photoError}
-                  </p>
-                ) : (
-                  <p className="text-theme-text-muted">
-                    JPEG, PNG or WebP, up to 5MB. A new photo is saved as soon as you choose it.
-                  </p>
-                )}
-              </div>
+        <div ref={messagesRef} className="scroll-mt-20">
+          {/* Success Message */}
+          {successMessage && (
+            <div
+              className="mb-6 rounded-lg border border-green-500/30 bg-green-500/10 p-4"
+              role="status"
+              aria-live="polite"
+            >
+              <p className="text-sm text-green-700 dark:text-green-400">{successMessage}</p>
             </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {textField('first_name', 'First Name', { required: true })}
-              {textField('middle_name', 'Middle Name')}
-              {textField('last_name', 'Last Name', { required: true })}
-            </div>
-
-            {textField('preferred_name', 'Preferred Name', {
-              className: 'mt-4 sm:max-w-sm',
-              hint: 'Shown in place of the first name on shifts, events and rosters. Reports and official records keep the legal first name.',
-            })}
-
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {textField('date_of_birth', 'Date of Birth', {
-                type: 'date',
-                hint: 'This field is typically set once. Changes are logged.',
-              })}
-              {textField('personal_email', 'Personal Email', { type: 'email' })}
-            </div>
-          </div>
-
-          {/* Department Information */}
-          <div className="card p-6">
-            <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Department Information</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {textField('membership_number', 'Membership Number')}
-              <FormField
-                label="Rank"
-                id={PROFILE_FIELDS.rank.id}
-                error={fieldErrors.rank}
-                hint={isAdministrative ? ADMINISTRATIVE_RANK_HINT : undefined}
-                labelClassName={LABEL_CLASS}
-              >
-                {(field) => (
-                  <select
-                    {...field}
-                    value={form.rank}
-                    onChange={(e) => handleFieldChange('rank', e.target.value)}
-                    className={INPUT_CLASS}
-                    disabled={saving || isAdministrative}
-                  >
-                    <option value="">Select Rank</option>
-                    <RankOptions
-                      options={withStoredOption(rankOptions, initialForm?.rank, formatRank(initialForm?.rank))}
-                      held={initialForm?.rank}
-                    />
-                  </select>
-                )}
-              </FormField>
-              <FormField
-                label="Station"
-                id={PROFILE_FIELDS.station.id}
-                error={fieldErrors.station}
-                labelClassName={LABEL_CLASS}
-              >
-                {(field) => (
-                  <select
-                    {...field}
-                    value={form.station}
-                    onChange={(e) => handleFieldChange('station', e.target.value)}
-                    className={INPUT_CLASS}
-                    disabled={saving}
-                  >
-                    <option value="">Select Station</option>
-                    {withStoredOption(
-                      availableStations.map((s) => ({ value: s.name, label: s.name })),
-                      initialForm?.station
-                    ).map((s) => (
-                      <option key={s.value} value={s.value}>
-                        {s.label}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </FormField>
-              {textField('platoon', 'Platoon', {
-                placeholder: 'e.g. A, B, C',
-                hint: 'Duty platoon for shift rotations',
-              })}
-            </div>
-
-            <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {textField('hire_date', 'Hire Date', {
-                type: 'date',
-                hint: 'This field is typically set once. Changes are logged.',
-              })}
-              <MemberClassificationFields
-                idPrefix="edit"
-                memberClass={form.member_class}
-                memberStatus={form.member_status}
-                onClassChange={(value) => {
-                  if (value === MemberClass.ADMINISTRATIVE && !isAdministrative) {
-                    rankBeforeAdministrative.current = form.rank;
-                    handleFieldChange('rank', '');
-                  } else if (value !== MemberClass.ADMINISTRATIVE && isAdministrative) {
-                    handleFieldChange('rank', rankBeforeAdministrative.current);
-                  }
-                  handleFieldChange('member_class', value);
-                }}
-                onStatusChange={(value) => handleFieldChange('member_status', value)}
-                tiers={tiers}
-                currentStatus={form.member_status}
-                disabled={saving}
-                labelClassName="text-theme-text-muted mb-1 block text-xs font-medium uppercase"
-                selectClassName="form-input bg-theme-surface-secondary px-3 text-sm"
-              />
-            </div>
-
-            {/* Compliance Exemption */}
-            <div className="card-secondary mt-4 p-4">
-              <label className="flex cursor-pointer items-start gap-3">
-                <input
-                  type="checkbox"
-                  checked={form.compliance_exempt}
-                  onChange={(e) => handleFlagChange('compliance_exempt', e.target.checked)}
-                  className="form-checkbox border-theme-surface-border mt-0.5"
-                  disabled={saving}
-                />
-                <div>
-                  <span className="text-theme-text-primary text-sm font-medium">Exempt from Compliance</span>
-                  <p className="text-theme-text-muted mt-1 text-xs">
-                    This member is not checked against training requirements, shift minimums, admin-hour targets or
-                    certificate maintenance, and does not appear as non-compliant in reports or dashboards. Use for
-                    retired, honorary or other members who do not need to stay compliant.
-                  </p>
-                </div>
-              </label>
-            </div>
-          </div>
-
-          {/* Contact Information */}
-          <div className="card p-6">
-            <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Contact Information</h2>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              {textField('email', 'Organization Email', {
-                type: 'email',
-                required: true,
-                hint: "Password resets go to this address. Changing it asks you to confirm it's you.",
-              })}
-              {textField('phone', 'Phone', { type: 'tel' })}
-              {textField('mobile', 'Mobile', { type: 'tel' })}
-            </div>
-            <fieldset className="border-theme-surface-border mt-4 border-t pt-4" disabled={saving}>
-              <legend className="sr-only">Notification preferences</legend>
-              <p className="text-theme-text-muted mb-3 text-xs font-medium uppercase" aria-hidden="true">
-                Notification Preferences
-              </p>
-              <div className="space-y-2">
-                <label className="flex cursor-pointer items-center">
-                  <input
-                    type="checkbox"
-                    checked={form.email_notifications}
-                    onChange={(e) => handleFlagChange('email_notifications', e.target.checked)}
-                    className="form-checkbox border-theme-surface-border"
-                  />
-                  <span className="text-theme-text-secondary ml-2 text-sm">Email notifications</span>
-                </label>
-                {/* Off without the member's own consent on record, because the
-                    send path checks that consent and nothing set here can
-                    switch texts on for a member who never gave it. */}
-                <label
-                  className={`flex items-center ${smsConsentGranted === true ? 'cursor-pointer' : 'cursor-not-allowed'}`}
-                >
-                  <input
-                    type="checkbox"
-                    checked={form.sms_notifications && smsConsentGranted === true}
-                    disabled={smsConsentGranted !== true}
-                    onChange={(e) => handleFlagChange('sms_notifications', e.target.checked)}
-                    className="form-checkbox border-theme-surface-border disabled:opacity-50"
-                  />
-                  <span className="text-theme-text-secondary ml-2 text-sm">
-                    Urgent text messages (in addition to email)
-                  </span>
-                </label>
-                {smsConsentGranted === false && (
-                  <p className="text-theme-text-muted text-sm">
-                    No text-message consent on record. Texts stay off until the member turns them on in Settings →
-                    Notifications. Staff cannot give consent for them.
-                  </p>
-                )}
-              </div>
-            </fieldset>
-          </div>
-
-          {/* Address */}
-          <div className="card p-6">
-            <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Address</h2>
-            <div className="space-y-4">
-              {textField('address_street', 'Street Address')}
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-                {textField('address_city', 'City')}
-                {textField('address_state', 'State')}
-                {textField('address_zip', 'ZIP Code')}
-                {textField('address_country', 'Country')}
-              </div>
-            </div>
-          </div>
-
-          {/* Emergency Contacts */}
-          <div className="card p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-theme-text-primary text-lg font-semibold">Emergency Contacts</h2>
-              <button
-                type="button"
-                onClick={handleAddEmergencyContact}
-                className="btn-info rounded-md px-3 py-1.5 text-xs font-medium"
-                disabled={saving}
-              >
-                Add Contact
-              </button>
-            </div>
-
-            {form.emergency_contacts.length === 0 && (
-              <p className="text-theme-text-muted text-sm italic">
-                No emergency contacts yet. Select Add Contact to add one.
-              </p>
-            )}
-
-            <div className="space-y-4">
-              {form.emergency_contacts.map((contact, index) => (
-                <div key={index} className="card-secondary p-4">
-                  <div className="mb-3 flex items-center justify-between">
-                    <span className="text-theme-text-primary text-sm font-medium">Contact {index + 1}</span>
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveEmergencyContact(index)}
-                      className="touch-target-phone text-xs font-medium text-red-800 hover:text-red-900 dark:text-red-300 dark:hover:text-red-200"
-                      disabled={saving}
-                    >
-                      Remove
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    {(
-                      [
-                        ['name', 'Name', 'text'],
-                        ['relationship', 'Relationship', 'text'],
-                        ['phone', 'Phone', 'tel'],
-                        ['email', 'Email', 'email'],
-                      ] as const
-                    ).map(([field, label, type]) => {
-                      const value = (field === 'email' ? contact.email : contact[field]) || '';
-                      return (
-                        <FormField
-                          key={field}
-                          label={label}
-                          id={contactKey(index, field)}
-                          required={field !== 'email'}
-                          error={fieldErrors[contactKey(index, field)]}
-                          maxLength={CONTACT_FIELDS[field].maxLength}
-                          count={value.length}
-                          labelClassName={LABEL_CLASS}
-                        >
-                          {(control) => (
-                            <input
-                              {...control}
-                              type={type}
-                              autoComplete="off"
-                              value={value}
-                              onChange={(e) => handleEmergencyContactChange(index, field, e.target.value)}
-                              className="form-input px-3 text-sm"
-                              disabled={saving}
-                            />
-                          )}
-                        </FormField>
-                      );
-                    })}
-                  </div>
-                  <div className="mt-3">
-                    <label className="flex cursor-pointer items-center gap-2">
-                      <input
-                        type="checkbox"
-                        checked={contact.is_primary}
-                        onChange={(e) => handleEmergencyContactChange(index, 'is_primary', e.target.checked)}
-                        className="form-checkbox border-theme-surface-border"
-                        disabled={saving}
-                      />
-                      <span className="text-theme-text-secondary text-sm">Primary contact</span>
-                    </label>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Actions */}
-          <div className="card p-6">
-            <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-              <div>
-                <Link
-                  to={`/members/admin/history/${userId}`}
-                  className="touch-target-phone inline-flex items-center text-sm text-blue-800 underline hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-                >
-                  View History
-                </Link>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handleCancel}
-                  className="btn-secondary text-theme-text-secondary text-sm font-medium"
-                  disabled={saving}
-                >
-                  Cancel
-                </button>
-                <button type="submit" className="btn-info rounded-md text-sm font-medium" disabled={saving}>
-                  {saving ? 'Saving...' : 'Save Changes'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </form>
-
-        {/* Each of these saves on its own, so they sit outside the form and
-            its Save button. */}
-        <div className="mt-6 space-y-6">
-          <div className="card p-6">
-            <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Account Status</h2>
-            <MemberStatusControls
-              member={user}
-              isSelf={isSelf}
-              tz={tz}
-              onOpenDialog={setStatusDialog}
-              onUndone={refreshMember}
-            />
-          </div>
-          <ClearanceSection userId={user.id} memberName={memberDisplayName} isSelf={isSelf} tz={tz} />
-          <ServiceHistorySection
-            userId={user.id}
-            canEdit
-            tz={tz}
-            refreshKey={`${user.status}:${user.hire_date ?? ''}`}
-            onSaved={refreshAfterServiceChange}
-          />
-          <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
-          <QualificationsSection
-            userId={user.id}
-            memberName={memberDisplayName}
-            tz={tz}
-            canManageMembers
-            canManageTraining={checkPermission('training.manage')}
-          />
-          {electionsEnabled && checkPermission('elections.manage') && (
-            <VotingEligibilitySection
-              userId={user.id}
-              memberName={memberDisplayName}
-              refreshKey={[
-                user.member_class,
-                user.member_status,
-                user.status,
-                user.hire_date,
-                serviceHistorySaves,
-              ].join(':')}
-            />
           )}
-          {showIdCards && <MemberIdCardsPanel userId={user.id} memberName={memberDisplayName} />}
-          {directoryAccount.account && (
-            <GoogleAccountPanel
-              userId={user.id}
-              account={directoryAccount.account}
-              onChange={directoryAccount.setAccount}
-              onReload={directoryAccount.reload}
-            />
+
+          {/* Error Message */}
+          {error && (
+            <div
+              className="mb-6 rounded-lg border border-red-500/30 bg-red-500/10 p-4"
+              role="alert"
+              aria-live="assertive"
+            >
+              <p className="text-sm text-red-800 dark:text-red-300">{error}</p>
+            </div>
           )}
         </div>
+
+        <AdminPageTabs<MemberEditTab>
+          tabs={tabs.map((tab) => {
+            const count = changesOn(tab.id);
+            return { ...tab, count, countLabel: count === 1 ? 'unsaved change' : 'unsaved changes' };
+          })}
+          activeTab={activeTab}
+          onTabChange={openTab}
+          label="Member record sections"
+          idPrefix={TABS_ID}
+          className="mb-6"
+        />
+
+        {/* Every section stays mounted and the closed ones are hidden, so what is
+            typed in one that saves on its own survives a look at another tab. */}
+        <div {...adminTabPanelProps(TABS_ID, activeTab)} className="clear-of-action-bar">
+          <form
+            id={FORM_ID}
+            hidden={!FORM_TABS.includes(activeTab)}
+            className="space-y-6"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              // Enter in a box submits even while the Save button has nothing to save.
+              if (isDirty && !saving) void handleSave();
+            }}
+          >
+            {/* Personal Information */}
+            <div className="card p-6" hidden={activeTab !== 'personal'}>
+              <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Personal Information</h2>
+              <div className="mb-4 flex items-center gap-4">
+                <MemberPhoto
+                  member={user}
+                  canEdit
+                  isSelf={isSelf}
+                  onChange={(photoUrl) => setUser((prev) => (prev ? { ...prev, photo_url: photoUrl } : prev))}
+                  onError={setPhotoError}
+                />
+                <div className="text-sm">
+                  {photoError ? (
+                    <p className="text-red-700 dark:text-red-400" role="alert">
+                      {photoError}
+                    </p>
+                  ) : (
+                    <p className="text-theme-text-muted">
+                      JPEG, PNG or WebP, up to 5MB. A new photo is saved as soon as you choose it.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {textField('first_name', 'First Name', { required: true })}
+                {textField('middle_name', 'Middle Name')}
+                {textField('last_name', 'Last Name', { required: true })}
+                {textField('preferred_name', 'Preferred Name', {
+                  hint: 'Shown in place of the first name on shifts, events and rosters. Reports and official records keep the legal first name.',
+                })}
+                {textField('date_of_birth', 'Date of Birth', {
+                  type: 'date',
+                  hint: 'This field is typically set once. Changes are logged.',
+                })}
+                {textField('personal_email', 'Personal Email', { type: 'email' })}
+              </div>
+            </div>
+
+            {/* Department Information */}
+            <div className="card p-6" hidden={activeTab !== 'membership'}>
+              <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Department Information</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {textField('membership_number', 'Membership Number')}
+                <FormField
+                  label="Rank"
+                  id={PROFILE_FIELDS.rank.id}
+                  error={fieldErrors.rank}
+                  hint={isAdministrative ? ADMINISTRATIVE_RANK_HINT : undefined}
+                  labelClassName={LABEL_CLASS}
+                >
+                  {(field) => (
+                    <select
+                      {...field}
+                      value={form.rank}
+                      onChange={(e) => handleFieldChange('rank', e.target.value)}
+                      className={INPUT_CLASS}
+                      disabled={saving || isAdministrative}
+                    >
+                      <option value="">Select Rank</option>
+                      <RankOptions
+                        options={withStoredOption(rankOptions, initialForm?.rank, formatRank(initialForm?.rank))}
+                        held={initialForm?.rank}
+                      />
+                    </select>
+                  )}
+                </FormField>
+                <FormField
+                  label="Station"
+                  id={PROFILE_FIELDS.station.id}
+                  error={fieldErrors.station}
+                  labelClassName={LABEL_CLASS}
+                >
+                  {(field) => (
+                    <select
+                      {...field}
+                      value={form.station}
+                      onChange={(e) => handleFieldChange('station', e.target.value)}
+                      className={INPUT_CLASS}
+                      disabled={saving}
+                    >
+                      <option value="">Select Station</option>
+                      {withStoredOption(
+                        availableStations.map((s) => ({ value: s.name, label: s.name })),
+                        initialForm?.station
+                      ).map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </FormField>
+                {textField('platoon', 'Platoon', {
+                  placeholder: 'e.g. A, B, C',
+                  hint: 'Duty platoon for shift rotations',
+                })}
+                {textField('hire_date', 'Hire Date', {
+                  type: 'date',
+                  hint: 'This field is typically set once. Changes are logged.',
+                })}
+                <MemberClassificationFields
+                  idPrefix="edit"
+                  memberClass={form.member_class}
+                  memberStatus={form.member_status}
+                  onClassChange={(value) => {
+                    if (value === MemberClass.ADMINISTRATIVE && !isAdministrative) {
+                      rankBeforeAdministrative.current = form.rank;
+                      handleFieldChange('rank', '');
+                    } else if (value !== MemberClass.ADMINISTRATIVE && isAdministrative) {
+                      handleFieldChange('rank', rankBeforeAdministrative.current);
+                    }
+                    handleFieldChange('member_class', value);
+                  }}
+                  onStatusChange={(value) => handleFieldChange('member_status', value)}
+                  tiers={tiers}
+                  currentStatus={form.member_status}
+                  disabled={saving}
+                  labelClassName={LABEL_CLASS}
+                  selectClassName={INPUT_CLASS}
+                />
+              </div>
+
+              {/* Compliance Exemption */}
+              <div className="card-secondary mt-4 p-4">
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input
+                    type="checkbox"
+                    checked={form.compliance_exempt}
+                    onChange={(e) => handleFlagChange('compliance_exempt', e.target.checked)}
+                    className="form-checkbox border-theme-surface-border mt-0.5"
+                    disabled={saving}
+                  />
+                  <div>
+                    <span className="text-theme-text-primary text-sm font-medium">Exempt from Compliance</span>
+                    <p className="text-theme-text-muted mt-1 text-xs">
+                      This member is not checked against training requirements, shift minimums, admin-hour targets or
+                      certificate maintenance, and does not appear as non-compliant in reports or dashboards. Use for
+                      retired, honorary or other members who do not need to stay compliant.
+                    </p>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            {/* Contact Information */}
+            <div className="card p-6" hidden={activeTab !== 'contact'}>
+              <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Contact Information</h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                {textField('email', 'Organization Email', {
+                  type: 'email',
+                  required: true,
+                  hint: "Password resets go to this address. Changing it asks you to confirm it's you.",
+                })}
+                {textField('phone', 'Phone', { type: 'tel' })}
+                {textField('mobile', 'Mobile', { type: 'tel' })}
+              </div>
+              <fieldset className="border-theme-surface-border mt-4 border-t pt-4" disabled={saving}>
+                <legend className="sr-only">Notification preferences</legend>
+                <p className="form-label mb-3" aria-hidden="true">
+                  Notification Preferences
+                </p>
+                <div className="space-y-2">
+                  <label className="flex cursor-pointer items-center">
+                    <input
+                      type="checkbox"
+                      checked={form.email_notifications}
+                      onChange={(e) => handleFlagChange('email_notifications', e.target.checked)}
+                      className="form-checkbox border-theme-surface-border"
+                    />
+                    <span className="text-theme-text-secondary ml-2 text-sm">Email notifications</span>
+                  </label>
+                  {/* Off without the member's own consent on record, because the
+                    send path checks that consent and nothing set here can
+                    switch texts on for a member who never gave it. */}
+                  <label
+                    className={`flex items-center ${smsConsentGranted === true ? 'cursor-pointer' : 'cursor-not-allowed'}`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={form.sms_notifications && smsConsentGranted === true}
+                      disabled={smsConsentGranted !== true}
+                      onChange={(e) => handleFlagChange('sms_notifications', e.target.checked)}
+                      className="form-checkbox border-theme-surface-border disabled:opacity-50"
+                    />
+                    <span className="text-theme-text-secondary ml-2 text-sm">
+                      Urgent text messages (in addition to email)
+                    </span>
+                  </label>
+                  {smsConsentGranted === false && (
+                    <p className="text-theme-text-muted text-sm">
+                      No text-message consent on record. Texts stay off until the member turns them on in Settings →
+                      Notifications. Staff cannot give consent for them.
+                    </p>
+                  )}
+                </div>
+              </fieldset>
+            </div>
+
+            {/* Address */}
+            <div className="card p-6" hidden={activeTab !== 'contact'}>
+              <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Address</h2>
+              <div className="space-y-4">
+                {textField('address_street', 'Street Address')}
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
+                  {textField('address_city', 'City')}
+                  {textField('address_state', 'State')}
+                  {textField('address_zip', 'ZIP Code')}
+                  {textField('address_country', 'Country')}
+                </div>
+              </div>
+            </div>
+
+            {/* Emergency Contacts */}
+            <div className="card p-6" hidden={activeTab !== 'contact'}>
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="text-theme-text-primary text-lg font-semibold">Emergency Contacts</h2>
+                <button
+                  type="button"
+                  onClick={handleAddEmergencyContact}
+                  className="btn-info rounded-md px-3 py-1.5 text-xs font-medium"
+                  disabled={saving}
+                >
+                  Add Contact
+                </button>
+              </div>
+
+              {form.emergency_contacts.length === 0 && (
+                <p className="text-theme-text-muted text-sm italic">
+                  No emergency contacts yet. Select Add Contact to add one.
+                </p>
+              )}
+
+              <div className="space-y-4">
+                {form.emergency_contacts.map((contact, index) => (
+                  <div key={index} className="card-secondary p-4">
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-theme-text-primary text-sm font-medium">Contact {index + 1}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveEmergencyContact(index)}
+                        className="touch-target-phone text-xs font-medium text-red-800 hover:text-red-900 dark:text-red-300 dark:hover:text-red-200"
+                        disabled={saving}
+                      >
+                        Remove
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                      {(
+                        [
+                          ['name', 'Name', 'text'],
+                          ['relationship', 'Relationship', 'text'],
+                          ['phone', 'Phone', 'tel'],
+                          ['email', 'Email', 'email'],
+                        ] as const
+                      ).map(([field, label, type]) => {
+                        const value = (field === 'email' ? contact.email : contact[field]) || '';
+                        return (
+                          <FormField
+                            key={field}
+                            label={label}
+                            id={contactKey(index, field)}
+                            required={field !== 'email'}
+                            error={fieldErrors[contactKey(index, field)]}
+                            maxLength={CONTACT_FIELDS[field].maxLength}
+                            count={value.length}
+                            labelClassName={LABEL_CLASS}
+                          >
+                            {(control) => (
+                              <input
+                                {...control}
+                                type={type}
+                                autoComplete="off"
+                                value={value}
+                                onChange={(e) => handleEmergencyContactChange(index, field, e.target.value)}
+                                className="form-input px-3 text-sm"
+                                disabled={saving}
+                              />
+                            )}
+                          </FormField>
+                        );
+                      })}
+                    </div>
+                    <div className="mt-3">
+                      <label className="flex cursor-pointer items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={contact.is_primary}
+                          onChange={(e) => handleEmergencyContactChange(index, 'is_primary', e.target.checked)}
+                          className="form-checkbox border-theme-surface-border"
+                          disabled={saving}
+                        />
+                        <span className="text-theme-text-secondary text-sm">Primary contact</span>
+                      </label>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </form>
+
+          {/* Each of these saves on its own, so they sit outside the form and
+            its Save button. */}
+          <div className={`space-y-6 ${activeTab === 'membership' ? 'mt-6' : ''}`}>
+            <div className="card p-6" hidden={activeTab !== 'account'}>
+              <h2 className="text-theme-text-primary mb-4 text-lg font-semibold">Account Status</h2>
+              <MemberStatusControls
+                member={user}
+                isSelf={isSelf}
+                tz={tz}
+                onOpenDialog={setStatusDialog}
+                onUndone={refreshMember}
+              />
+            </div>
+            <div className="space-y-6" hidden={activeTab !== 'membership'}>
+              <ServiceHistorySection
+                userId={user.id}
+                canEdit
+                tz={tz}
+                refreshKey={`${user.status}:${user.hire_date ?? ''}`}
+                onSaved={refreshAfterServiceChange}
+              />
+              <SupervisorSection userId={user.id} memberName={memberDisplayName} canEdit tz={tz} />
+            </div>
+            <div className="space-y-6" hidden={activeTab !== 'staffing'}>
+              <ClearanceSection userId={user.id} memberName={memberDisplayName} isSelf={isSelf} tz={tz} />
+              <QualificationsSection
+                userId={user.id}
+                memberName={memberDisplayName}
+                tz={tz}
+                canManageMembers
+                canManageTraining={checkPermission('training.manage')}
+              />
+            </div>
+            {showVoting && (
+              <div hidden={activeTab !== 'voting'}>
+                <VotingEligibilitySection
+                  userId={user.id}
+                  memberName={memberDisplayName}
+                  refreshKey={[
+                    user.member_class,
+                    user.member_status,
+                    user.status,
+                    user.hire_date,
+                    serviceHistorySaves,
+                  ].join(':')}
+                />
+              </div>
+            )}
+            <div className="space-y-6" hidden={activeTab !== 'account'}>
+              {showIdCards && <MemberIdCardsPanel userId={user.id} memberName={memberDisplayName} />}
+              {directoryAccount.account && (
+                <GoogleAccountPanel
+                  userId={user.id}
+                  account={directoryAccount.account}
+                  onChange={directoryAccount.setAccount}
+                  onReload={directoryAccount.reload}
+                />
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Pinned only once there is something to save: until then it would cover
+            the end of what is being read, a good part of a phone. The tabs whose
+            sections save on their own show it only for changes waiting on others. */}
+        {(isDirty || FORM_TABS.includes(activeTab)) && (
+          <div
+            className={`mt-6 flex flex-wrap items-center justify-end gap-3 ${
+              isDirty ? 'sticky-action-bar -mx-4 sm:mx-0 sm:rounded-lg sm:border' : 'card px-4 py-3'
+            }`}
+          >
+            <p className="text-theme-text-muted min-w-0 grow basis-full text-sm sm:basis-48" role="status">
+              {isDirty ? `Not saved yet: ${changedTabs.join(', ')}.` : 'No unsaved changes.'}
+            </p>
+            {isDirty ? (
+              <button
+                type="button"
+                onClick={() => void handleDiscard()}
+                className="btn-secondary text-sm font-medium"
+                disabled={saving}
+              >
+                Discard
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => void navigate('/members/admin')}
+                className="btn-secondary text-sm font-medium"
+                disabled={saving}
+              >
+                Cancel
+              </button>
+            )}
+            <button type="submit" form={FORM_ID} className="btn-info text-sm font-medium" disabled={saving || !isDirty}>
+              {saving ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        )}
 
         <MemberStatusDialogs
           member={user}

@@ -281,6 +281,12 @@ every screen. Some screens still use older wording: the batch scanner is titled
 - **Mobile Card Views & FAB** — responsive card layouts on mobile, and a
   floating action button offering **Add Item** and **Distribute Items** to
   quartermasters
+- **Quartermaster** — its own entry in the Administration menu _(2026-12-27)_,
+  for `inventory.manage`. The **Desk** finds the member at the counter by name,
+  number or ID card, and lists who is asking for gear, bringing it back or
+  leaving with it. The other tabs are Member Gear, Requests & Returns, Loans,
+  Kits & Limits, and Losses & Charges. Inventory Administration keeps the
+  catalog, stock and setup, including **Reorder Requests**
 - **Member Gear** — the member list beside one member's sizes, requests and
   everything they hold _(2026-12-28)_. The list sorts by name, most items,
   overdue first or most assigned to keep
@@ -341,8 +347,9 @@ every screen. Some screens still use older wording: the batch scanner is titled
   show the shared `LoadErrorAlert` (the reason with **Try again**) in place of
   the empty state and its create-first button. Those screens and Members and
   the item list also drop an answer from a superseded filter, search or
-  selection. The admin hub's **Waiting for action** says "Filed 3d ago" for
-  requests, return notices and write-offs instead of "3d overdue"
+  selection. Requests, return notices and write-offs say when they were
+  made instead of "3d overdue"; since 2026-12-27 they are listed on the
+  Quartermaster's Desk, not on the admin hub
 
 ---
 
