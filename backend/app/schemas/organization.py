@@ -905,6 +905,14 @@ class MembershipTier(BaseModel):
         ),
     )
 
+    requires_confirmation: bool = Field(
+        default=False,
+        description=(
+            "Whether an officer confirms each member who reaches this tier. "
+            "When false the monthly run moves them up by itself"
+        ),
+    )
+
     @field_validator("ranks_as")
     @classmethod
     def _ranks_as_is_a_builtin_status(cls, value: Optional[str]) -> Optional[str]:
@@ -994,6 +1002,7 @@ class MembershipTierSettings(BaseModel):
                 name="Life Member",
                 years_required=20,
                 sort_order=3,
+                requires_confirmation=True,
                 benefits=MembershipTierBenefits(
                     training_exempt=True,
                     training_exempt_non_riding_only=True,

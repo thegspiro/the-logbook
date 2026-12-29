@@ -513,6 +513,8 @@ export interface MembershipTier {
    * needs none; any other tier counts as nothing until this is set.
    */
   ranks_as?: MemberStatus | null | undefined;
+  /** Members reach this tier only once an officer confirms each one. */
+  requires_confirmation?: boolean | undefined;
 }
 
 export interface MembershipTierConfig {
@@ -679,6 +681,30 @@ export interface ReportingLines {
   /** The department's today, which every line is read on. */
   as_of: string;
   members: ReportingLineMember[];
+}
+
+/** A member with the years for a tier an officer confirms. */
+export interface TierAdvancement {
+  user_id: string;
+  name: string;
+  membership_number: string | null;
+  /** Tier names, not ids. */
+  current_tier: string;
+  tier_id: string;
+  tier_name: string;
+  years_required: number;
+  credited_years: number;
+  hire_date: string | null;
+  /** Set while an officer has said "Not now". */
+  deferral: { note: string | null; by_name: string | null; deferred_at: string } | null;
+}
+
+export interface TierAdvancements {
+  /** The department's today: the latest date a tier can be granted on. */
+  as_of: string;
+  /** Whether any tier on the ladder needs confirming. */
+  has_confirmed_tier: boolean;
+  members: TierAdvancement[];
 }
 
 /** A current member who may be named as a supervisor. */

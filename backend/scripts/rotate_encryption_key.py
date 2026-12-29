@@ -142,6 +142,7 @@ _PLAIN_COLUMNS = [
     ("member_leaves_of_absence", "id", ["reason"]),
     ("staffing_holds", "id", ["note", "end_note"]),
     ("member_service_periods", "id", ["notes"]),
+    ("membership_tier_deferrals", "id", ["note"]),
     ("meeting_attendees", "id", ["waiver_reason"]),
     ("imported_signup_reviews", "id", ["note"]),
     ("prospect_election_packages", "id", ["coordinator_notes"]),

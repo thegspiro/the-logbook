@@ -9,7 +9,7 @@ Guide to developing the React/TypeScript frontend for The Logbook.
 | Technology      | Version | Purpose                                           |
 | --------------- | ------- | ------------------------------------------------- |
 | React           | 19      | UI framework                                      |
-| TypeScript      | 7.0     | Compiler (`tsc-native`); 5.9 for type-aware lint  |
+| TypeScript      | 7.0     | Compiler (`tsc-native`); 6.0 for type-aware lint  |
 | Vite            | 8.4     | Build tool and dev server                         |
 | Vitest          | 5       | Unit/integration testing                          |
 | Tailwind CSS    | 4.x     | Utility-first CSS                                 |

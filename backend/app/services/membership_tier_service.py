@@ -27,6 +27,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.api.dependencies import user_has_permission
 from app.core.audit import log_audit_event
 from app.core.event_audience import INCLUDE_RESTRICTED, not_from_restricted_event
 from app.models.meeting import Meeting, MeetingAttendee, attendance_counts
@@ -34,6 +35,7 @@ from app.models.user import (
     ACTIVE_ACCOUNT_STATUSES,
     MemberLeaveOfAbsence,
     MemberServicePeriod,
+    MembershipTierDeferral,
     Organization,
     User,
     UserStatus,
@@ -43,6 +45,7 @@ from app.models.user import (
 from app.services.admin_continuity_service import (
     LastAdministratorError,
     assert_rank_change_retains_administrator,
+    lock_administrator_continuity,
 )
 from app.services.member_service_history_service import (
     MemberServiceHistoryService,
@@ -69,6 +72,7 @@ from app.utils.membership import (
 )
 from app.utils.org_timezone import (
     local_date,
+    local_day_start_utc,
     resolve_org_today,
     resolve_scheduling_timezone,
     scheduling_timezone,
@@ -439,6 +443,18 @@ def wait_ineligibility_reason(outcome: WaitOutcome) -> Optional[str]:
     return None
 
 
+@dataclass(frozen=True)
+class AwaitingMember:
+    """A member with the years for a tier that an officer has to confirm."""
+
+    member: User
+    current_tier: Dict[str, Any]
+    tier: Dict[str, Any]
+    credited_years: int
+    # Set while an officer has said "Not now".
+    deferral: Optional[MembershipTierDeferral]
+
+
 class MembershipTierService:
     """Manages membership tier progression and meeting attendance queries."""
 
@@ -660,6 +676,38 @@ class MembershipTierService:
                     best = tier
         return best
 
+    @staticmethod
+    def next_rungs(
+        tiers: Sequence[Dict[str, Any]], current: Dict[str, Any], years: int
+    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]]]:
+        """Where ``years`` of service take a member standing on ``current``.
+
+        ``(automatic, awaiting)``: the rung the monthly run moves them to by
+        itself, and the first rung above it that an officer has to confirm.
+        The climb stops there, so no automatic rung higher up carries a member
+        past a tier nobody has confirmed.
+
+        A rung to confirm that shares its stored standing with one below it
+        is passed over: nobody can stand on it, so the same member would be
+        offered again after every confirmation. The settings screen refuses
+        such a ladder.
+        """
+        automatic: Optional[Dict[str, Any]] = None
+        floor = current.get("sort_order", 0)
+        for tier in sorted(tiers, key=lambda t: t.get("sort_order", 0)):
+            if (
+                tier.get("sort_order", 0) <= floor
+                or years < tier.get("years_required", 0)
+                or tier["id"] == current["id"]
+            ):
+                continue
+            if tier.get("requires_confirmation"):
+                if tier_for_status(tiers, tier["id"]) is not tier:
+                    continue
+                return automatic, tier
+            automatic, floor = tier, tier.get("sort_order", 0)
+        return automatic, None
+
     def get_tier_by_id(
         self, tiers: List[Dict[str, Any]], tier_id: str
     ) -> Optional[Dict[str, Any]]:
@@ -740,6 +788,56 @@ class MembershipTierService:
             getattr(member, "member_class", None), legacy
         )
 
+    def _apply_move(
+        self,
+        organization: Organization,
+        member: User,
+        previous_tier: str,
+        target_tier: Dict[str, Any],
+        now: datetime,
+        credited_years: int,
+    ) -> Dict[str, Any]:
+        """Put ``member`` on ``target_tier`` and describe what moved, for the
+        audit entry. The caller holds the Organization and member locks."""
+        self._move_to_tier(member, target_tier["id"])
+        member.membership_type_changed_at = now
+
+        # An administrative member holds no operational rank, and this is a
+        # writer of the membership class like any other — the monthly run an
+        # unattended one, which is what makes it the dangerous one. Tier ids
+        # are organization-configurable, so a department that names a tier
+        # `administrative` moves ranked operational members into that class
+        # on a schedule, and without this they would keep every permission
+        # their rank confers while nobody is watching the change happen.
+        cleared_rank = member.rank
+        if cleared_rank and is_administrative(None, target_tier["id"]):
+            member.rank = None
+        else:
+            cleared_rank = None
+
+        # The account status follows the tier the same way it follows a
+        # change made by hand: a member advanced off the probationary rung
+        # becomes active. Applied here so the audit entry records it.
+        status_change = sync_account_status_with_membership(
+            member,
+            now=now,
+            member_status=canonical_member_status(target_tier["id"]),
+            ranks_as_by_tier=self.ranks_as_by_tier(organization),
+        )
+        entry: Dict[str, Any] = {
+            "user_id": str(member.id),
+            # The key the member's audit history looks a target up by.
+            "target_user_id": str(member.id),
+            "name": member.display_name,
+            "previous_tier": previous_tier,
+            "new_tier": target_tier["id"],
+            "years_of_service": credited_years,
+            "cleared_rank": cleared_rank,
+        }
+        if status_change:
+            entry["previous_status"], entry["new_status"] = status_change
+        return entry
+
     # ------------------------------------------------------------------
     # Batch auto-advance
     # ------------------------------------------------------------------
@@ -751,7 +849,8 @@ class MembershipTierService:
     ) -> Dict[str, Any]:
         """
         Scan every active/probationary member and promote them to the
-        highest tier they qualify for.  Returns a summary of changes.
+        highest tier they qualify for without an officer's confirmation (see
+        ``next_rungs``).  Returns a summary of changes.
 
         **A member is only advanced along a ladder they are already on.** A
         ``membership_type`` that is not one of this organization's configured
@@ -841,6 +940,9 @@ class MembershipTierService:
                     severity="info",
                     event_data=entry,
                     user_id=performed_by,
+                    # The scheduled run's actor is not a member, so the
+                    # department cannot be read off them.
+                    organization_id=str(organization_id),
                 )
         # Unconditional: with nothing advanced this is what releases the
         # Organization lock, which would otherwise be held until whatever owns
@@ -915,10 +1017,6 @@ class MembershipTierService:
             yos = summarize(
                 candidate, stints_by_member.get(str(candidate.id), []), today, org_tz
             ).credited_years
-            target_tier = self.resolve_tier(tiers, yos)
-            if not target_tier:
-                continue
-
             current_tier_def = self.tier_for_status(
                 tiers, self._current_standing(candidate)
             )
@@ -928,12 +1026,8 @@ class MembershipTierService:
                 # shipped defaults) is left where it is.
                 off_ladder += 1
                 continue
-            if current_tier_def["id"] == target_tier["id"]:
-                continue
-            # Only advance (don't demote)
-            if target_tier.get("sort_order", 0) <= current_tier_def.get(
-                "sort_order", 0
-            ):
+            # Upward only, and never onto a tier an officer confirms.
+            if self.next_rungs(tiers, current_tier_def, yos)[0] is None:
                 continue
 
             # Lock this member's row before mutating it: this is another
@@ -965,11 +1059,8 @@ class MembershipTierService:
             if current_tier_def is None:
                 off_ladder += 1
                 continue
-            if current_tier_def["id"] == target_tier["id"]:
-                continue
-            if target_tier.get("sort_order", 0) <= current_tier_def.get(
-                "sort_order", 0
-            ):
+            target_tier = self.next_rungs(tiers, current_tier_def, yos)[0]
+            if target_tier is None:
                 continue
 
             # A move into an administrative tier clears the rank, and the
@@ -991,50 +1082,295 @@ class MembershipTierService:
                     kept_for_administrator += 1
                     continue
 
-            previous_type = current_tier_def["id"]
-            self._move_to_tier(member, target_tier["id"])
-            member.membership_type_changed_at = now
-
-            # An administrative member holds no operational rank, and this is a
-            # writer of the membership class like any other — an unattended one,
-            # which is what makes it the dangerous one. Tier ids are
-            # organization-configurable, so a department that names a tier
-            # `administrative` moves ranked operational members into that class
-            # on a schedule, and without this they would keep every permission
-            # their rank confers while nobody is watching the change happen.
-            cleared_rank = member.rank
-            if cleared_rank and is_administrative(None, target_tier["id"]):
-                member.rank = None
-            else:
-                cleared_rank = None
-
-            # The account status follows the tier the same way it follows a
-            # change made by hand: a member advanced off the probationary rung
-            # becomes active. Applied here so the audit entry records it.
-            status_change = sync_account_status_with_membership(
-                member,
-                now=now,
-                member_status=canonical_member_status(target_tier["id"]),
-                ranks_as_by_tier=self.ranks_as_by_tier(organization),
-            )
-
             advanced.append(
-                {
-                    "user_id": str(member.id),
-                    "name": member.display_name,
-                    "previous_tier": previous_type,
-                    "new_tier": target_tier["id"],
-                    "years_of_service": yos,
-                    "cleared_rank": cleared_rank,
-                    **(
-                        {
-                            "previous_status": status_change[0],
-                            "new_status": status_change[1],
-                        }
-                        if status_change
-                        else {}
-                    ),
-                }
+                self._apply_move(
+                    organization, member, current_tier_def["id"], target_tier, now, yos
+                )
             )
 
         return advanced, off_ladder, kept_for_administrator
+
+    # ------------------------------------------------------------------
+    # Tiers an officer confirms
+    # ------------------------------------------------------------------
+
+    async def list_awaiting_confirmation(
+        self, organization_id: str
+    ) -> List[AwaitingMember]:
+        """Current members with the years for a tier an officer confirms.
+
+        Includes the ones set aside with "Not now", each carrying its
+        deferral, so a caller can list them apart. Read whether or not the
+        department runs automatic advancement: a department that switched it
+        off to promote by vote is the one this list is for.
+        """
+        organization = (
+            await self.db.execute(
+                select(Organization).where(Organization.id == str(organization_id))
+            )
+        ).scalar_one_or_none()
+        if organization is None:
+            return []
+        tiers = self._load_tiers(organization)
+        if not any(tier.get("requires_confirmation") for tier in tiers):
+            return []
+        members = (
+            (
+                await self.db.execute(
+                    select(User)
+                    .where(
+                        User.organization_id == str(organization_id),
+                        User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                        User.deleted_at.is_(None),
+                    )
+                    .order_by(User.last_name, User.first_name, User.id)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        stints = await MemberServiceHistoryService(self.db).periods_by_user(
+            str(organization_id), [m.id for m in members]
+        )
+        deferrals = {
+            (str(d.user_id), d.tier_id): d
+            for d in (
+                await self.db.execute(
+                    select(MembershipTierDeferral).where(
+                        MembershipTierDeferral.organization_id == str(organization_id)
+                    )
+                )
+            )
+            .scalars()
+            .all()
+        }
+        org_tz = scheduling_timezone(organization)
+        today = today_in(org_tz)
+        waiting: List[AwaitingMember] = []
+        for member in members:
+            current = self.tier_for_status(tiers, self._current_standing(member))
+            if current is None:
+                continue
+            years = summarize(
+                member, stints.get(str(member.id), []), today, org_tz
+            ).credited_years
+            tier = self.next_rungs(tiers, current, years)[1]
+            if tier is not None:
+                waiting.append(
+                    AwaitingMember(
+                        member=member,
+                        current_tier=current,
+                        tier=tier,
+                        credited_years=years,
+                        deferral=deferrals.get((str(member.id), tier["id"])),
+                    )
+                )
+        return waiting
+
+    async def _lock_awaiting(
+        self, organization_id: str, user_id: str, tier_id: str
+    ) -> Tuple[Organization, AwaitingMember]:
+        """Lock the ladder, then the member, and prove they wait for ``tier_id``.
+
+        Organization before member, the order every writer of a tier uses
+        (USR-10a). Judged again under the locks, because the list the officer
+        clicked in may be minutes old. Raises LookupError when no such current
+        member exists and ValueError when they are not waiting for the tier.
+        """
+        if is_administrative(None, tier_id):
+            # Such a rung clears the rank, and the continuity lock comes
+            # before every row lock.
+            await lock_administrator_continuity(self.db, str(organization_id))
+        organization = (
+            await self.db.execute(
+                select(Organization)
+                .where(Organization.id == str(organization_id))
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one()
+        member = (
+            await self.db.execute(
+                select(User)
+                .where(
+                    User.id == str(user_id),
+                    User.organization_id == str(organization_id),
+                    User.status.in_(ACTIVE_ACCOUNT_STATUSES),
+                    User.deleted_at.is_(None),
+                )
+                .options(selectinload(User.positions))
+                .with_for_update()
+                .execution_options(populate_existing=True)
+            )
+        ).scalar_one_or_none()
+        if member is None:
+            raise LookupError("Member not found")
+        tiers = self._load_tiers(organization)
+        periods = await MemberServiceHistoryService(self.db).list_periods(
+            str(organization_id), str(user_id), for_update=True
+        )
+        org_tz = scheduling_timezone(organization)
+        years = summarize(member, periods, today_in(org_tz), org_tz).credited_years
+        current = self.tier_for_status(tiers, self._current_standing(member))
+        tier = self.next_rungs(tiers, current, years)[1] if current else None
+        if current is None or tier is None or tier["id"] != tier_id:
+            raise ValueError(
+                f"{member.display_name} is no longer waiting for this tier. "
+                "Reload the list."
+            )
+        deferral = (
+            await self.db.execute(
+                select(MembershipTierDeferral)
+                .where(
+                    MembershipTierDeferral.organization_id == str(organization_id),
+                    MembershipTierDeferral.user_id == str(user_id),
+                    MembershipTierDeferral.tier_id == tier_id,
+                )
+                .with_for_update()
+            )
+        ).scalar_one_or_none()
+        return organization, AwaitingMember(member, current, tier, years, deferral)
+
+    async def confirm_tier(
+        self,
+        organization_id: str,
+        user_id: str,
+        tier_id: str,
+        granted_on: date,
+        note: Optional[str],
+        performed_by: User,
+    ) -> Dict[str, Any]:
+        """Grant the tier ``user_id`` is waiting for, as of ``granted_on``.
+
+        The date is when the department granted it, which a vote may have done
+        before anyone opened this list. A voting waiting period counts from
+        when the member became the type, so an earlier date can shorten one.
+        Moving that start is elections.manage's to do on the member's voting
+        card, and it is here too: from anyone else the wait counts from now.
+        """
+        organization, waiting = await self._lock_awaiting(
+            organization_id, user_id, tier_id
+        )
+        member = waiting.member
+        org_tz = scheduling_timezone(organization)
+        if granted_on > today_in(org_tz):
+            raise ValueError("The date granted cannot be in the future.")
+        if member.hire_date and granted_on < member.hire_date:
+            raise ValueError(
+                "The date granted cannot be before the member's hire date."
+            )
+        if member.rank and is_administrative(None, tier_id):
+            try:
+                await assert_rank_change_retains_administrator(
+                    self.db,
+                    str(organization_id),
+                    member,
+                    None,
+                    action="move to the administrative class",
+                )
+            except LastAdministratorError as e:
+                raise ValueError(str(e)) from e
+        # Read before the move: an officer confirming their own tier can lose the
+        # rank that grants this.
+        sets_wait = granted_on == today_in(org_tz) or user_has_permission(
+            performed_by, "elections.manage"
+        )
+        was = (member.member_class, member.member_status)
+        entry = self._apply_move(
+            organization,
+            member,
+            waiting.current_tier["id"],
+            waiting.tier,
+            datetime.now(timezone.utc),
+            waiting.credited_years,
+        )
+        if waiting.deferral is not None:
+            await self.db.delete(waiting.deferral)
+        # The flush listener stamps a changed class or status with the moment
+        # of the write; the granted date replaces that stamp afterwards.
+        await self.db.flush()
+        if sets_wait:
+            granted_at = local_day_start_utc(granted_on, org_tz)
+            if member.member_class != was[0]:
+                member.member_class_since = granted_at
+            if member.member_status != was[1]:
+                member.member_status_since = granted_at
+        entry["granted_on"] = granted_on.isoformat()
+        entry["voting_wait_from_grant"] = sets_wait
+        entry["note"] = note
+        await self._audit(performed_by, "membership_tier_confirmed", entry)
+        await self.db.commit()
+        return entry
+
+    async def defer_tier(
+        self,
+        organization_id: str,
+        user_id: str,
+        tier_id: str,
+        note: Optional[str],
+        performed_by: User,
+    ) -> None:
+        """Take the member off the waiting list for ``tier_id`` ("Not now").
+
+        Saying it twice keeps one row, with the latest note.
+        """
+        _organization, waiting = await self._lock_awaiting(
+            organization_id, user_id, tier_id
+        )
+        deferral = waiting.deferral
+        if deferral is None:
+            deferral = MembershipTierDeferral(
+                organization_id=str(organization_id),
+                user_id=str(user_id),
+                tier_id=tier_id,
+            )
+            self.db.add(deferral)
+        deferral.note = note
+        deferral.deferred_by = str(performed_by.id)
+        deferral.deferred_at = datetime.now(timezone.utc)
+        # The reason stays on the deferral, which needs members.manage to read;
+        # the audit log is open to people without it.
+        await self._audit(
+            performed_by,
+            "membership_tier_deferred",
+            {
+                "target_user_id": str(user_id),
+                "name": waiting.member.display_name,
+                "tier": tier_id,
+            },
+        )
+        await self.db.commit()
+
+    async def resume_tier(
+        self, organization_id: str, user_id: str, tier_id: str, performed_by: User
+    ) -> None:
+        """Put a member set aside with "Not now" back on the waiting list."""
+        _organization, waiting = await self._lock_awaiting(
+            organization_id, user_id, tier_id
+        )
+        if waiting.deferral is not None:
+            await self.db.delete(waiting.deferral)
+            await self._audit(
+                performed_by,
+                "membership_tier_deferral_ended",
+                {
+                    "target_user_id": str(user_id),
+                    "name": waiting.member.display_name,
+                    "tier": tier_id,
+                },
+            )
+        await self.db.commit()
+
+    async def _audit(
+        self, performed_by: User, event_type: str, event_data: Dict[str, Any]
+    ) -> None:
+        """Written before the commit, so the entry lands with its change."""
+        await log_audit_event(
+            db=self.db,
+            event_type=event_type,
+            event_category="user_management",
+            severity="info",
+            event_data=event_data,
+            user_id=str(performed_by.id),
+            username=performed_by.username,
+        )

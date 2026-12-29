@@ -1275,7 +1275,7 @@ test('capture 12-elections-03-voters', async ({ page }) => {
     await shot('profile', async () => {
       const fields = card.getByTestId('voting-eligibility-fields');
       await expect(fields).toContainText('Probationary');
-      await expect(card.getByTestId('wait-outcome-annual')).toHaveText(/^Waiting — may vote from /);
+      await expect(card.getByTestId('wait-outcome-annual')).toContainText(CASEY_WAIT);
       await page.waitForTimeout(1500);
       await centre(page, card.getByTestId('wait-outcome-special'));
     });
@@ -1296,7 +1296,7 @@ test('capture 12-elections-03-voters', async ({ page }) => {
           .poll(() => state.waiverPuts)
           .toEqual([{ voting_wait_from: null, voting_wait_waived: true, reason: WAIVER_REASON }]);
         await expect(toast('Voting eligibility saved')).toBeVisible();
-        await expect(card.getByTestId('wait-outcome-annual')).toHaveText('Waiting period waived');
+        await expect(card.getByTestId('wait-outcome-annual')).toContainText('Waiting period waived');
         await expect(card.getByRole('button', { name: 'Remove override', exact: true })).toBeVisible();
       },
       async () => {

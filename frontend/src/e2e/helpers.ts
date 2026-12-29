@@ -6475,6 +6475,31 @@ const routes = ({
       member_counts: { active: 2 },
     }),
   ],
+  // One member waiting for a tier and one set aside, so the page's three
+  // buttons are measured.
+  [
+    '**/api/v1/users/membership-tiers/advancements**',
+    () => ({
+      as_of: '2026-12-26',
+      has_confirmed_tier: true,
+      members: empty
+        ? []
+        : ['Bartholomew Featherstonehaugh', 'Sam Roe'].map((name, index) => ({
+            user_id: `tier-${index}`,
+            name,
+            membership_number: `10${index}`,
+            current_tier: 'Senior Member',
+            tier_id: 'life',
+            tier_name: 'Life Member',
+            years_required: 20,
+            credited_years: 24,
+            hire_date: '2002-05-01',
+            deferral: index
+              ? { note: 'Waiting on the annual meeting', by_name: 'Dana Ruiz', deferred_at: '2026-12-01T15:00:00Z' }
+              : null,
+          })),
+    }),
+  ],
   // Who is copied on the property return email. Without this the catch-all's
   // `{}` reaches the Leaving Members section, which reads both lists.
   [
@@ -7609,14 +7634,26 @@ const memberRecordRoutes = (): [string, () => unknown][] => [
     '**/api/v1/elections/members/*/voting-eligibility',
     () => ({
       user_id: TEST_USER.id,
-      member_type: 'operational',
-      member_type_label: 'Operational',
-      type_since: '2018-01-10',
-      wait_starts: '2018-01-10',
+      member_type: 'administrative',
+      member_type_label: 'Administrative',
+      type_since: '2026-06-01',
+      wait_starts: '2026-06-01',
       voting_wait_from: null,
       voting_wait_waived: false,
       voting_wait_override_reason: null,
-      outcomes: [],
+      // One of each standing, at the longest wording the server sends.
+      outcomes: [
+        {
+          meeting_kind: 'regular',
+          state: 'waiting',
+          months: 12,
+          eligible_from: '2027-06-01',
+          reason: 'Administrative members may vote 12 months after becoming administrative; eligible from Jun 1, 2027',
+        },
+        { meeting_kind: 'annual', state: 'never', reason: 'Administrative members may not vote' },
+        { meeting_kind: 'bylaws', state: 'eligible', months: 3, eligible_from: '2026-09-01', reason: null },
+        { meeting_kind: 'special', state: 'no_rule', reason: null },
+      ],
     }),
   ],
   [

@@ -3950,6 +3950,10 @@ _AUDIT_EVENT_DESCRIPTIONS = {
     "user_photo_removed": "Profile photo removed",
     "member_status_changed": "Member status changed",
     "membership_type_changed": "Membership type changed",
+    "membership_tier_auto_advanced": "Advanced to the next membership tier",
+    "membership_tier_confirmed": "Membership tier confirmed",
+    "membership_tier_deferred": "Membership tier set aside for now",
+    "membership_tier_deferral_ended": "Membership tier back on the waiting list",
     "member_archived": "Member archived",
     "member_reactivated": "Member reactivated",
     "leave_of_absence_created": "Leave of absence created",
@@ -3993,7 +3997,13 @@ _AUDIT_EVENT_FILTERS: dict[str, list[str]] = {
     ],
     "role_change": ["user_role_assigned", "user_role_removed"],
     "password_reset": ["admin_password_reset"],
-    "membership_change": ["membership_type_changed"],
+    "membership_change": [
+        "membership_type_changed",
+        "membership_tier_auto_advanced",
+        "membership_tier_confirmed",
+        "membership_tier_deferred",
+        "membership_tier_deferral_ended",
+    ],
 }
 
 

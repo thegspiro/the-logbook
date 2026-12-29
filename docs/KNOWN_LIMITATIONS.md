@@ -7497,6 +7497,9 @@ are adding a reader, take the derived value.
 
 ## Frontend — ESLint And `tsc` Run Different TypeScript Versions (2026-08-10)
 
+**Update (2026-12-29):** the linter's version is now `6.0.3`; `5.9.3` below is
+what it was at the time.
+
 **Superseded in part (2026-09-10)** — `typescript-eslint` has since moved to
 `^8.69.0` (still `<6.1.0`-capped, same constraint) and, contrary to what
 this entry says below, an explicit `typescript: 5.9.3` pin in
@@ -7660,6 +7663,11 @@ for this tree (it has produced this same invalid entry, silently shifted
 the root `typescript` to an undeclared version, and crashed npm outright,
 on different attempts from the same starting state) and should never be
 used to diagnose or "clean up" this dependency graph.
+
+**✅ Resolved (2026-12-29):** moving plain `typescript` to `6.0.3`, inside
+typescript-eslint's `<6.1.0` cap, let npm install one copy of each compiler.
+`npm ls typescript` is clean after a fresh `npm ci`. The alias itself stays until
+typescript-eslint supports TypeScript 7.
 
 **Accepted by the owner (2026-10-05):** the `ELSPROBLEMS` entry is accepted
 until typescript-eslint ships TypeScript 7 support; then the alias is collapsed

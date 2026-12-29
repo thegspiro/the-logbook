@@ -1004,6 +1004,34 @@ export const memberStatusService = {
     return { as_of: response.data?.as_of ?? '', members: asArray(response.data?.members ?? []) };
   },
 
+  /** Members with the years for a tier an officer confirms, "Not now" ones included. */
+  async getTierAdvancements(): Promise<import('../types/user').TierAdvancements> {
+    const response = await api.get<Partial<import('../types/user').TierAdvancements>>(
+      '/users/membership-tiers/advancements'
+    );
+    return {
+      as_of: response.data?.as_of ?? '',
+      has_confirmed_tier: response.data?.has_confirmed_tier ?? false,
+      members: asArray(response.data?.members ?? []),
+    };
+  },
+
+  async confirmTierAdvancement(
+    userId: string,
+    payload: { tier_id: string; granted_on: string; note?: string | undefined }
+  ): Promise<void> {
+    await api.post(`/users/${userId}/tier-advancement`, payload);
+  },
+
+  /** "Not now": off the waiting list until put back. */
+  async deferTierAdvancement(userId: string, payload: { tier_id: string; note?: string | undefined }): Promise<void> {
+    await api.post(`/users/${userId}/tier-advancement/deferral`, payload);
+  },
+
+  async resumeTierAdvancement(userId: string, tierId: string): Promise<void> {
+    await api.delete(`/users/${userId}/tier-advancement/deferral/${encodeURIComponent(tierId)}`);
+  },
+
   /** Current members who may be named as this member's supervisor. */
   async getSupervisorCandidates(userId: string): Promise<import('../types/user').SupervisorCandidate[]> {
     const response = await api.get<{ candidates: import('../types/user').SupervisorCandidate[] }>(
