@@ -537,8 +537,8 @@ page that is switched off. The preview says so where one is missing.
 
 The department's own website needs no **Allow embedding** on the form and no
 entry in Settings → Forms: placing the form is the permission. Its address may
-frame a published, public form that is placed in one of its texts or news
-posts, and no other form.
+frame a published, public form while it is placed on a page that is on, or in
+a published news post, and no other form.
 
 A visitor's browser must be able to reach the members' address to show a form,
 which makes that address public, as a linked form does. Under each form is

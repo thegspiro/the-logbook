@@ -12,6 +12,8 @@ Pinned:
 * a form may be framed by the department's website without being listed.
 """
 
+from datetime import datetime, timedelta, timezone
+
 import pytest
 
 from app.api.public import site
@@ -342,7 +344,7 @@ class TestWhoMayFrameAForm:
     async def _site_with_a_form(self, db):
         org = await _website(db)
         form = await _open_form(db, org)
-        await _write(db, org, about_text=_placed(form))
+        await _write(db, org, show_about=True, about_text=_placed(form))
 
         async def origin():
             return await PublicSiteService(db).framing_origin(str(org.id), form.id)
@@ -365,17 +367,33 @@ class TestWhoMayFrameAForm:
 
         await _write(db_session, org, about_text="No form.")
         assert await origin() is None
-        db_session.add(
-            PublicSitePost(
-                organization_id=str(org.id),
-                title="T",
-                slug="t",
-                body=f"Sign up.\n\n{_placed(form)}",
-                status="published",
-            )
+
+    async def test_only_while_the_public_can_see_it_there(self, db_session):
+        """The answer is public, so it must not tell of a page or post that is
+        not."""
+        org, form, origin = await self._site_with_a_form(db_session)
+        await _write(db_session, org, show_about=False)
+        assert await origin() is None
+
+        now = datetime.now(timezone.utc)
+        post = PublicSitePost(
+            organization_id=str(org.id),
+            title="T",
+            slug="t",
+            body=f"Sign up.\n\n{_placed(form)}",
+            status="draft",
         )
-        await db_session.flush()
-        assert await origin() == WEBSITE
+        db_session.add(post)
+        for status, published_at, expected in (
+            ("draft", None, None),
+            ("published", now + timedelta(days=1), None),
+            ("published", now - timedelta(days=1), WEBSITE),
+        ):
+            post.status, post.published_at = status, published_at
+            await db_session.flush()
+            assert await origin() == expected
+        await _write(db_session, org, show_news=False)
+        assert await origin() is None
 
     async def test_and_not_while_its_module_is_off(self, db_session):
         org, _, origin = await self._site_with_a_form(db_session)

@@ -246,6 +246,7 @@ class TestEmbedPolicy:
                 organization_id=org,
                 enabled=True,
                 public_url="https://www.example.org",
+                show_about=True,
                 about_text=f"[[form {closed.id}]]\n\n[[form {private.id}]]",
             )
         )

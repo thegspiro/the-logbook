@@ -7,6 +7,7 @@ published page cannot disagree about what the record holds.
 """
 
 from dataclasses import dataclass, field
+from datetime import datetime, timezone
 from typing import Any, Iterable, Mapping, Optional
 
 from sqlalchemy import Select, func
@@ -19,12 +20,18 @@ from app.core.config import settings as app_settings
 from app.models.forms import FieldType, Form, FormField, FormStatus
 from app.models.public_site import (
     PublicSitePost,
+    PublicSitePostStatus,
     PublicSiteSettings,
     PublicSiteTheme,
 )
 from app.models.user import Organization
 from app.services.organization_service import OrganizationService
-from app.services.public_site_elements import FORM_MARK, placed_forms, refuse_broken
+from app.services.public_site_elements import (
+    FORM_MARK,
+    TEXT_SWITCHES,
+    placed_forms,
+    refuse_broken,
+)
 from app.services.public_site_station import COLOR_FIELDS
 from app.utils.embed_origins import normalize_embed_origin
 from app.utils.minutes_settings import minutes_publishing_settings_in
@@ -81,15 +88,7 @@ TEXT_FIELDS = (
     "apparatus_lettering",
 )
 
-#: The columns holding a page's own text, in which forms and buttons may be
-#: placed (app/services/public_site_elements.py).
-PAGE_TEXTS = (
-    "welcome_text",
-    "about_text",
-    "join_text",
-    "support_text",
-    "contact_text",
-)
+PAGE_TEXTS = tuple(TEXT_SWITCHES)
 
 #: The columns that point at a public form the website links to.
 FORM_LINKS = ("join_form_id", "program_request_form_id")
@@ -283,6 +282,21 @@ def _cleaned(values: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
+def published_posts(organization_id: str) -> Select[PublicSitePost]:
+    """The news posts that are on the website, the switch of the News page
+    aside."""
+    # A post published for a time still to come is stored exactly like one
+    # that is live; the comparison with now is all that keeps it off the
+    # website. Nothing runs at the set time, so nothing can run late or twice.
+    return (
+        select(PublicSitePost)
+        .where(PublicSitePost.organization_id == str(organization_id))
+        .where(PublicSitePost.status == PublicSitePostStatus.PUBLISHED.value)
+        .where(PublicSitePost.published_at.is_not(None))
+        .where(PublicSitePost.published_at <= datetime.now(timezone.utc))
+    )
+
+
 class PublicSiteService:
     def __init__(self, db: AsyncSession) -> None:
         self.db = db
@@ -410,19 +424,23 @@ class PublicSiteService:
         return website_origin(row)
 
     async def _form_is_placed(self, row: PublicSiteSettings, form_id: str) -> bool:
-        if any(form_id in placed_forms(getattr(row, name)) for name in PAGE_TEXTS):
-            return True
-        bodies = await self.db.scalars(
-            select(PublicSitePost.body)
-            .where(PublicSitePost.organization_id == str(row.organization_id))
-            .where(
+        """Whether the website shows the form. A page that is off, or a post
+        that is not published, does not count: anybody may ask this."""
+        for name, switch in TEXT_SWITCHES.items():
+            on = switch is None or getattr(row, switch)
+            if on and form_id in placed_forms(getattr(row, name)):
+                return True
+        if not row.show_news:
+            return False
+        posts = await self.db.scalars(
+            published_posts(str(row.organization_id)).where(
                 PublicSitePost.body.like(
                     like_pattern(FORM_MARK.format(form_id=form_id)),
                     escape=LIKE_ESCAPE_CHAR,
                 )
             )
         )
-        return any(form_id in placed_forms(body) for body in bodies.all())
+        return any(form_id in placed_forms(post.body) for post in posts.all())
 
     async def form_url(
         self, organization_id: str, form_id: Optional[str]

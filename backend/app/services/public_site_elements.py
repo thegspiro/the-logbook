@@ -40,6 +40,16 @@ BUTTON_URL_MAX_LENGTH = 500
 #: How a placed form is written, to look for one in the stored texts.
 FORM_MARK = "[[form {form_id}]]"
 
+#: Every text an element can be placed in, and the switch of the page it is on.
+#: The home page has none.
+TEXT_SWITCHES: dict[str, Optional[str]] = {
+    "welcome_text": None,
+    "about_text": "show_about",
+    "join_text": "show_join",
+    "support_text": "show_support",
+    "contact_text": "show_contact",
+}
+
 _FORM = re.compile(r"\[\[form ([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})\]\]")
 _BUTTON = re.compile(
     r"\[\[button (\S{1,%d}) ([^\r\n\[\]]{1,%d})\]\]"
