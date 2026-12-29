@@ -115,6 +115,12 @@ class _Backing:
     )
 
 
+# In the stored results for later commits, never in an answer: see
+# ``_shown_result``.
+_LEFT_OPEN = "left_open"
+_KEPT_BACK = frozenset({PAIRED_HOURS, _LEFT_OPEN})
+
+
 def _open_seat_key(planned: plan_rules.PlannedEvent, user_id: str) -> str:
     """A roster shift's seat by event and member. Not the seat's own key: that
     can be a line number, which is another seat once the file is replaced."""
@@ -220,12 +226,14 @@ class HistoricalStaffingCommitService:
 
     @staticmethod
     def _shown_result(record: HistoricalImport) -> Optional[Dict[str, Any]]:
-        """What the last commit wrote, without the hours it paired: one id for
-        each of thousands of seats, which only later matching reads."""
+        """What the last commit wrote, without what only a later commit reads:
+        the hours it paired, one id for each of thousands of seats, and who was
+        left off a shift, because whoever imports may not see who is not
+        cleared or on leave. The count of those seats is shown."""
         result = (record.results or {}).get("staffing")
         if not isinstance(result, dict):
             return None
-        return {k: v for k, v in result.items() if k != PAIRED_HOURS}
+        return {k: v for k, v in result.items() if k not in _KEPT_BACK}
 
     @staticmethod
     def _preview_member_of(
@@ -881,7 +889,7 @@ class HistoricalStaffingCommitService:
     def _seats_left_open(record: HistoricalImport) -> set[str]:
         """The seats earlier commits left open, by ``_open_seat_key``."""
         staffing = (record.results or {}).get("staffing") or {}
-        return set(staffing.get("left_open") or [])
+        return set(staffing.get(_LEFT_OPEN) or [])
 
     async def _pairing_inputs(
         self,
@@ -1563,7 +1571,7 @@ class HistoricalStaffingCommitService:
         results["staffing"] = {
             **dict(counts),
             "reseated": reseated,
-            "left_open": sorted(left_open),
+            _LEFT_OPEN: sorted(left_open),
             PAIRED_HOURS: paired,
             "committed_at": now.isoformat(),
             "committed_by": str(committed_by),

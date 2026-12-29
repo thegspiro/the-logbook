@@ -16,6 +16,7 @@ Pins what was agreed with the department:
   * running it again writes nothing twice.
 """
 
+import json
 from datetime import date, datetime, time, timedelta, timezone
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -945,6 +946,17 @@ class TestShiftsStillToCome:
 
         crew = await self._crew(db_session, org, date(NEXT_YEAR, 5, 2))
         assert crew == {bob: "ems"}
+
+    async def test_the_importer_is_told_how_many_seats_not_whose(self, db_session):
+        """Importing is its own permission: it does not let anyone see who is
+        not cleared or on leave."""
+        org, admin, import_id, alice, _ = await self._setup(db_session)
+        await self._hold(db_session, org, admin, alice)
+        service = HistoricalStaffingCommitService(db_session)
+        await service.commit(org, import_id, admin)
+        shown = (await service.preview(org, import_id))["result"]
+        assert shown["seats_left_open_not_cleared"] == 1
+        assert alice not in json.dumps(shown)
 
     async def test_a_seat_left_open_takes_no_hours_from_an_event(
         self, db_session, monkeypatch
